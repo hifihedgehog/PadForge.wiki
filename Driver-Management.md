@@ -1,0 +1,143 @@
+# Driver Management
+
+PadForge can install and uninstall the optional drivers it uses directly from the Settings page. No need to download separate installers or visit external websites.
+
+![Driver Management](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/settings-drivers.jpg)
+
+---
+
+## Overview
+
+Three optional drivers extend PadForge's capabilities:
+
+| Driver | What It Does | Required For |
+|--------|-------------|--------------|
+| **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers | Xbox 360 and DS4 output types |
+| **vJoy** | Creates virtual joysticks with fully customizable HID descriptors and force feedback | vJoy output type |
+| **HidHide** | Hides physical controllers from games so they only see the virtual ones | Preventing double input |
+
+---
+
+## ViGEmBus
+
+### What Is ViGEmBus?
+
+ViGEmBus (Virtual Gamepad Emulation Bus) is a Windows driver that creates virtual Xbox 360 and DualShock 4 controllers. Games see these virtual controllers as real hardware.
+
+### When Do You Need It?
+
+You need ViGEmBus if you want to use **Xbox 360** or **DualShock 4** output types. Without it, those type options are dimmed on the Dashboard slot cards and cannot be selected.
+
+### Installing
+
+1. Go to **Settings**.
+2. Find the **ViGEmBus Driver** card.
+3. Click **Install**.
+4. A UAC (User Account Control) prompt may appear -- click **Yes** to allow the installation.
+5. The status indicator turns green and shows "Installed" when complete.
+
+### Uninstalling
+
+1. Go to **Settings**.
+2. Find the **ViGEmBus Driver** card.
+3. Click **Uninstall**.
+4. Approve the UAC prompt.
+5. The status changes to "Not Installed."
+
+> **Note:** Uninstalling ViGEmBus will immediately remove all virtual Xbox 360 and DS4 controllers from the system.
+
+---
+
+## vJoy
+
+### What Is vJoy?
+
+vJoy is a virtual joystick driver that creates HID game controllers with configurable axes, buttons, POV hats, and force feedback support. Unlike ViGEmBus controllers which emulate specific hardware, vJoy controllers are fully customizable.
+
+### When Do You Need It?
+
+You need the vJoy driver if you want to use the **vJoy** output type. This is ideal for:
+
+- Flight simulators that expect joystick input
+- Racing games that need custom wheel/pedal configurations
+- Any application that works with DirectInput but not XInput
+- Scenarios requiring more than 11 buttons (up to 128), more than 2 sticks (up to 4), or force feedback via DirectInput
+
+### Installing
+
+1. Go to **Settings**.
+2. Find the **vJoy Driver** card.
+3. Click **Install**.
+4. Approve the UAC prompt.
+5. The status shows "Installed" when complete.
+
+### Auto-Elevation
+
+When the vJoy driver is installed, PadForge requests administrator privileges on startup. This is necessary because managing vJoy device nodes requires elevated access. If you decline the UAC prompt, PadForge will still work but vJoy functionality will be limited.
+
+### Uninstalling
+
+1. Go to **Settings**.
+2. Click **Uninstall** on the vJoy Driver card.
+3. Approve the UAC prompt.
+4. PadForge will no longer request admin on startup (after restarting the application).
+
+---
+
+## HidHide
+
+### What Is HidHide?
+
+HidHide is a driver that selectively hides physical HID (Human Interface Device) controllers from applications. This solves the "double input" problem where games see both your physical controller and the PadForge virtual controller, causing doubled button presses and stick movements.
+
+### When Do You Need It?
+
+You need HidHide if games are detecting both your physical controller and the PadForge virtual controller at the same time. Symptoms of double input include:
+
+- Every button press registers twice
+- Menus scroll too fast
+- Character movement is erratic
+- The game shows two controllers in its input settings
+
+### Installing
+
+1. Go to **Settings**.
+2. Find the **HidHide Driver** card.
+3. Click **Install**.
+4. Approve the UAC prompt.
+5. The status shows "Installed" when complete.
+6. A system restart may be required for HidHide to take full effect.
+
+### Uninstalling
+
+1. Go to **Settings**.
+2. Click **Uninstall** on the HidHide Driver card.
+3. Approve the UAC prompt.
+4. Physical controllers will become visible to games again.
+
+---
+
+## Driver Status on Dashboard
+
+The [[Dashboard]] also shows a summary of all three driver statuses in the **Drivers** section. This gives you a quick way to check which drivers are installed without navigating to Settings.
+
+---
+
+## Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| Install button does nothing | Make sure you approve the UAC prompt. PadForge needs admin rights to install drivers. |
+| Driver shows installed but does not work | Try uninstalling and reinstalling. A system restart may help. |
+| Xbox 360 / DS4 types are grayed out | ViGEmBus is not installed. Install it from Settings. |
+| vJoy type is grayed out | vJoy driver is not installed. Install it from Settings. |
+| Games still see double input after HidHide | Restart the game after installing HidHide. Some games cache device lists at startup. |
+
+---
+
+## Related Pages
+
+- [[Settings]] -- Access driver management from the Settings page
+- [[Dashboard]] -- Quick driver status overview
+- [[Controller Slots]] -- Driver requirements per controller type
+- [[Troubleshooting]] -- More help with driver issues
