@@ -23,7 +23,7 @@ Each slot can output as one of three virtual controller types. You can switch ty
 |------|----------------|-------------|
 | **Xbox 360** | ViGEmBus | Standard Xbox 360 gamepad. Works with most modern PC games natively. 2 sticks, 2 triggers, 1 D-Pad, 11 buttons. |
 | **DualShock 4** | ViGEmBus | Sony DualShock 4 controller. Used by games that expect PlayStation input or need touchpad/gyro features. 2 sticks, 2 triggers, 1 D-Pad, 14 buttons. |
-| **vJoy** | vJoy | Fully customizable virtual joystick. Choose your own axis, button, and POV counts. Supports force feedback via DirectInput. Ideal for flight sims, racing wheels, and custom setups. |
+| **DirectInput** | vJoy | Fully customizable virtual joystick or gamepad. Choose your own axis, button, and POV counts. Supports DirectInput force feedback. Ideal for flight sims, racing wheels, and custom setups. |
 
 If the required driver is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Install drivers from [[Settings]] or see [[Driver Management]].
 
@@ -31,11 +31,11 @@ If the required driver is not installed, the type icon will be dimmed on the Das
 
 ## Slot Limits
 
-PadForge supports up to **16** virtual controller slots total. You can use any combination of Xbox 360, DualShock 4, and vJoy types up to that limit.
+PadForge supports up to **16** virtual controller slots total. You can use any combination of Xbox 360, DualShock 4, and DirectInput types up to that limit.
 
 The **Add Controller** card disappears when all 16 slots are in use. When adding a controller, a type will be dimmed and unavailable if its required driver is not installed or if that type has reached its capacity.
 
-> **Note on visibility:** The XInput API (used by most modern PC games) can only see 4 controllers at a time. If you create more than 4 Xbox 360 virtual controllers, they all exist and function, but games using XInput will only detect the first 4. Games using other APIs (such as DirectInput, SDL, or raw HID) may see more. DualShock 4 and vJoy controllers are not subject to the XInput 4-slot limit.
+> **Note on visibility:** The XInput API (used by most modern PC games) can only see 4 controllers at a time. If you create more than 4 Xbox 360 virtual controllers, they all exist and function, but games using XInput will only detect the first 4. Games using other APIs (such as DirectInput, SDL, or raw HID) may see more. DualShock 4 and DirectInput controllers are not subject to the XInput 4-slot limit.
 
 ---
 

@@ -2,7 +2,7 @@
 
 Welcome to the PadForge wiki — the complete reference for users and developers.
 
-PadForge is a modern controller mapping utility for Windows. It maps any controller, keyboard, or mouse to virtual Xbox 360, DualShock 4, or vJoy controllers that games see as real hardware.
+PadForge is a modern controller mapping utility for Windows. It maps any controller, keyboard, or mouse to virtual Xbox 360, DualShock 4, or custom DirectInput controllers that games see as real hardware.
 
 ---
 
@@ -19,8 +19,8 @@ Everything you need to get started and master PadForge.
 | [[Button and Axis Mappings]] | Mapping physical inputs to virtual outputs |
 | [[Stick Dead Zones]] | Thumbstick dead zone, anti-dead zone, and response curves |
 | [[Trigger Dead Zones]] | Trigger dead zone and range configuration |
-| [[Force Feedback]] | Rumble passthrough, haptic fallback, and vJoy FFB |
-| [[Macros]] | Button combo triggers, action sequences, and custom vJoy buttons |
+| [[Force Feedback]] | Rumble passthrough, haptic fallback, and DirectInput FFB |
+| [[Macros]] | Button combo triggers, action sequences, and custom DirectInput buttons |
 | [[Profiles]] | Per-application automatic profile switching |
 | [[Devices]] | Physical device list and raw input state viewer |
 | [[DSU Motion Server]] | Gyro and accelerometer broadcasting for emulators |
@@ -39,7 +39,7 @@ Deep technical documentation for contributors and developers who want to underst
 | [[Architecture Overview]] | Solution structure, project layout, and design philosophy |
 | [[Input Pipeline]] | The 6-step polling loop from physical input to virtual output |
 | [[SDL3 Integration]] | SDL3 device enumeration, gamepad API, sensors, and haptics |
-| [[Virtual Controllers]] | Xbox 360, DualShock 4, and vJoy output implementations |
+| [[Virtual Controllers]] | Xbox 360, DualShock 4, and DirectInput (vJoy) output implementations |
 | [[vJoy Deep Dive]] | HID descriptors, FFB, device node management, and registry |
 | [[Settings and Serialization]] | PadForge.xml format, PadSetting, UserDevice, UserSetting |
 | [[Services Layer]] | InputService, SettingsService, DeviceService, RecorderService |

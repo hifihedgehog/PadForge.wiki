@@ -35,9 +35,9 @@ A real-time value bar shows the current trigger output after dead zone, range, a
 
 ---
 
-## vJoy Custom Triggers
+## Custom DirectInput Triggers
 
-When a slot is set to vJoy with the **Custom** preset, the Triggers tab dynamically shows controls for each trigger based on the **TriggerCount** setting:
+When a slot is set to DirectInput with the **Custom** preset, the Triggers tab dynamically shows controls for each trigger based on the **TriggerCount** setting:
 
 - **0 triggers** -- The Triggers tab is empty.
 - **1 trigger** -- Shows dead zone controls for Trigger 1 only.

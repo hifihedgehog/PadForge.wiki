@@ -57,9 +57,9 @@ Changes take effect immediately -- there is no apply button.
 
 ---
 
-## vJoy Custom Sticks
+## Custom DirectInput Sticks
 
-When a slot is set to vJoy with the **Custom** preset, the Sticks tab dynamically shows dead zone controls for each thumbstick based on the **ThumbstickCount** setting:
+When a slot is set to DirectInput with the **Custom** preset, the Sticks tab dynamically shows dead zone controls for each thumbstick based on the **ThumbstickCount** setting:
 
 - **0 sticks** -- The Sticks tab is empty.
 - **1 stick** -- Shows dead zone controls for Stick 1 only.

@@ -84,16 +84,16 @@ These are useful when you have multiple controllers of the same type and want to
 
 ---
 
-## vJoy Custom Mappings
+## Custom DirectInput Mappings
 
-When a slot is set to vJoy with the **Custom** preset, the mapping grid dynamically adjusts to match your configured layout:
+When a slot is set to DirectInput with the **Custom** preset, the mapping grid dynamically adjusts to match your configured layout:
 
 - **Sticks** -- Rows for each stick's X and Y axes, based on ThumbstickCount (0-4 sticks)
 - **Triggers** -- Rows for each trigger axis, based on TriggerCount (0-4 triggers)
 - **Buttons** -- Rows for each button, based on ButtonCount (0-128 buttons)
 - **POVs** -- Rows for each POV hat's four directions (Up, Right, Down, Left), based on PovCount (0-4 POVs)
 
-If you change the vJoy configuration (add more buttons, remove a stick, etc.), the mapping grid rebuilds automatically to reflect the new layout.
+If you change the DirectInput configuration (add more buttons, remove a stick, etc.), the mapping grid rebuilds automatically to reflect the new layout.
 
 ---
 

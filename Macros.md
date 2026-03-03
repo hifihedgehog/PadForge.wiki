@@ -97,11 +97,11 @@ Disable this option if you want the trigger buttons to pass through to the game 
 
 ---
 
-## vJoy Custom Button Support
+## Custom DirectInput Button Support
 
-When a slot is set to vJoy with the **Custom** preset, macros support up to **128 buttons**. The trigger recording and button action lists dynamically expand to show all available buttons based on the ButtonCount setting.
+When a slot is set to DirectInput with the **Custom** preset, macros support up to **128 buttons**. The trigger recording and button action lists dynamically expand to show all available buttons based on the ButtonCount setting.
 
-For Xbox 360 and DualShock 4 output types (or vJoy with gamepad presets), macros use the standard gamepad button names (A, B, X, Y, LB, RB, etc.).
+For Xbox 360 and DualShock 4 output types (or DirectInput with gamepad presets), macros use the standard gamepad button names (A, B, X, Y, LB, RB, etc.).
 
 ---
 

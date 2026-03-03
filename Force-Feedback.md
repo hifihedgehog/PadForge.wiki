@@ -61,15 +61,15 @@ This happens automatically -- you do not need to configure anything. If your dev
 
 ---
 
-## vJoy Force Feedback
+## DirectInput Force Feedback
 
-When a slot is set to vJoy output, force feedback works through DirectInput instead of ViGEm:
+When a slot is set to DirectInput output, force feedback works through DirectInput instead of ViGEm:
 
-- Games send DirectInput force feedback effects (ConstantForce, Sine, etc.) to the vJoy virtual device.
+- Games send DirectInput force feedback effects (ConstantForce, Sine, etc.) to the virtual device.
 - PadForge receives these effects and translates them into rumble commands for your physical controller.
 - Overall Gain, per-motor strength, and Swap Motors settings all apply.
 
-The vJoy driver includes full PID (Physical Interface Device) descriptor support, so DirectInput games can discover and use the force feedback capabilities of your virtual controller.
+The underlying vJoy driver includes full PID (Physical Interface Device) descriptor support, so DirectInput games can discover and use the force feedback capabilities of your virtual controller.
 
 ---
 
