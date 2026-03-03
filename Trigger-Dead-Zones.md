@@ -42,7 +42,7 @@ When a slot is set to DirectInput with the **Custom** preset, the Triggers tab d
 - **0 triggers** -- The Triggers tab is empty.
 - **1 trigger** -- Shows dead zone controls for Trigger 1 only.
 - **2 triggers** -- Shows controls for Trigger 1 and Trigger 2 (same as Xbox 360 / DS4 presets).
-- **3-4 triggers** -- Shows controls for each additional trigger.
+- **3-4 triggers** -- Shows controls for each additional trigger (each trigger uses 1 of the 8 available axes shared with sticks).
 
 Each trigger gets its own independent range slider, anti-dead zone, and live value bar.
 

@@ -23,7 +23,7 @@ Each slot can output as one of three virtual controller types. You can switch ty
 |------|----------------|-------------|
 | **Xbox 360** | ViGEmBus | Standard Xbox 360 gamepad. Works with most modern PC games natively. 2 sticks, 2 triggers, 1 D-Pad, 11 buttons. |
 | **DualShock 4** | ViGEmBus | Sony DualShock 4 controller. Used by games that expect PlayStation input or need touchpad/gyro features. 2 sticks, 2 triggers, 1 D-Pad, 14 buttons. |
-| **DirectInput** | vJoy | Fully customizable virtual joystick or gamepad. Choose your own axis, button, and POV counts. Supports DirectInput force feedback. Ideal for flight sims, racing wheels, and custom setups. |
+| **DirectInput** | vJoy | Fully customizable virtual joystick or gamepad with up to 8 axes (sticks and triggers combined, where each stick uses 2 axes and each trigger uses 1), 128 buttons, and 4 POV hats. Supports DirectInput force feedback. Ideal for flight sims, racing wheels, and custom setups. |
 
 If the required driver is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Install drivers from [[Settings]] or see [[Driver Management]].
 

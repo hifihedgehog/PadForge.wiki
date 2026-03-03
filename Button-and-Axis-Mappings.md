@@ -88,10 +88,12 @@ These are useful when you have multiple controllers of the same type and want to
 
 When a slot is set to DirectInput with the **Custom** preset, the mapping grid dynamically adjusts to match your configured layout:
 
-- **Sticks** -- Rows for each stick's X and Y axes, based on ThumbstickCount (0-4 sticks)
-- **Triggers** -- Rows for each trigger axis, based on TriggerCount (0-4 triggers)
+- **Sticks** -- Rows for each stick's X and Y axes, based on ThumbstickCount (0-4 sticks, each using 2 of the 8 available axes)
+- **Triggers** -- Rows for each trigger axis, based on TriggerCount (0-4 triggers, each using 1 of the 8 available axes)
 - **Buttons** -- Rows for each button, based on ButtonCount (0-128 buttons)
 - **POVs** -- Rows for each POV hat's four directions (Up, Right, Down, Left), based on PovCount (0-4 POVs)
+
+Sticks and triggers share a pool of 8 axes total. For example, 2 sticks (4 axes) + 2 triggers (2 axes) = 6 axes used of 8 available.
 
 If you change the DirectInput configuration (add more buttons, remove a stick, etc.), the mapping grid rebuilds automatically to reflect the new layout.
 

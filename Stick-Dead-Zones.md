@@ -64,7 +64,7 @@ When a slot is set to DirectInput with the **Custom** preset, the Sticks tab dyn
 - **0 sticks** -- The Sticks tab is empty.
 - **1 stick** -- Shows dead zone controls for Stick 1 only.
 - **2 sticks** -- Shows controls for Stick 1 and Stick 2 (same as Xbox 360 / DS4 presets).
-- **3-4 sticks** -- Shows controls for each additional stick.
+- **3-4 sticks** -- Shows controls for each additional stick (each stick uses 2 of the 8 available axes shared with triggers).
 
 Each stick gets its own independent dead zone, anti-dead zone, and linear settings along with its own circular preview.
 
