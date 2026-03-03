@@ -111,7 +111,7 @@ Semi-transparent overlay shown during driver install/uninstall operations:
 
 ### Composition Root (Code-Behind)
 
-`MainWindow.xaml.cs` is the **service wiring hub** (~1400 lines). Constructor:
+`MainWindow.xaml.cs` is the **service wiring hub** (~2600 lines). Constructor:
 
 1. Creates `MainViewModel` as root ViewModel; sets `DataContext`.
 2. Sets child `DataContext`: Dashboard, Devices, Settings, Profiles pages.

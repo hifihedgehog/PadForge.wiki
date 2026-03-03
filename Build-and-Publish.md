@@ -154,7 +154,7 @@ These are extracted at runtime by `DriverInstaller.cs` when the user clicks Inst
 <EmbeddedResource Include="3DModels\**\*.obj" />
 ```
 
-OBJ mesh files for Xbox 360 (25 files) and DualShock 4 (36 files) controller visualization. Loaded by `ControllerModelBase.LoadObj()` at runtime.
+OBJ mesh files for Xbox 360 (31 files) and DualShock 4 (36 files) controller visualization. Loaded by `ControllerModelBase.LoadModel()` at runtime.
 
 ### 2D Model Assets (Resource)
 

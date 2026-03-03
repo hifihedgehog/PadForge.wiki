@@ -20,7 +20,7 @@ Every physical thumbstick has some amount of natural drift -- small movements th
 
 ## Per-Axis Control
 
-Each thumbstick has independent settings for the X axis (horizontal) and Y axis (vertical). This means you can, for example, set a larger dead zone on the Y axis if your stick drifts vertically but not horizontally.
+Each thumbstick has independent Dead Zone and Anti-Dead Zone settings for the X axis (horizontal) and Y axis (vertical). This means you can, for example, set a larger dead zone on the Y axis if your stick drifts vertically but not horizontally. The **Linear** parameter is shared across both axes of each stick.
 
 ---
 
@@ -29,8 +29,7 @@ Each thumbstick has independent settings for the X axis (horizontal) and Y axis 
 Next to the sliders, a circular preview shows:
 
 - **The dead zone region** as a shaded circle in the center. Any stick position within this circle is treated as zero.
-- **Your current stick position** as a dot that moves in real time as you push the stick around.
-- **The output position** after dead zone and response curve processing.
+- **The output position** as a dot that moves in real time, showing the processed result after dead zone and response curve are applied.
 
 This preview makes it easy to see exactly how your settings affect the stick's behavior. Push your stick around and watch the dot to find the right balance between drift elimination and responsiveness.
 

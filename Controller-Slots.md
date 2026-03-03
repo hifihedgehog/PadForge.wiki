@@ -17,7 +17,7 @@ When you add a controller, PadForge creates a new slot with default settings. Th
 
 ## Choosing a Controller Type
 
-Each slot can output as one of three virtual controller types. You can switch types at any time by clicking the type icons on the Dashboard slot card or from the controller's configuration page.
+Each slot can output as one of three virtual controller types. You can switch types at any time by clicking the type icons on the Dashboard slot card.
 
 | Type | Driver Required | Description |
 |------|----------------|-------------|
@@ -25,15 +25,15 @@ Each slot can output as one of three virtual controller types. You can switch ty
 | **DualShock 4** | ViGEmBus | Sony DualShock 4 controller. Used by games that expect PlayStation input or need touchpad/gyro features. 2 sticks, 2 triggers, 1 D-Pad, 14 buttons. |
 | **vJoy** | vJoy | Fully customizable virtual joystick. Choose your own axis, button, and POV counts. Supports force feedback via DirectInput. Ideal for flight sims, racing wheels, and custom setups. |
 
-If the required driver is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Install drivers from [[Settings]] > Drivers or see [[Driver Management]].
+If the required driver is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Install drivers from [[Settings]] or see [[Driver Management]].
 
 ---
 
 ## Slot Limits
 
-PadForge supports up to **16** virtual controller slots total. You can use any combination of Xbox 360, DualShock 4, and vJoy types up to that global limit -- there is no per-type cap.
+PadForge supports up to **16** virtual controller slots total. You can use any combination of Xbox 360, DualShock 4, and vJoy types up to that limit.
 
-The **Add Controller** card disappears when all 16 slots are in use. When adding a controller, a type will be unavailable only if its required driver is not installed.
+The **Add Controller** card disappears when all 16 slots are in use. When adding a controller, a type will be dimmed and unavailable if its required driver is not installed or if that type has reached its capacity.
 
 > **Note on visibility:** The XInput API (used by most modern PC games) can only see 4 controllers at a time. If you create more than 4 Xbox 360 virtual controllers, they all exist and function, but games using XInput will only detect the first 4. Games using other APIs (such as DirectInput, SDL, or raw HID) may see more. DualShock 4 and vJoy controllers are not subject to the XInput 4-slot limit.
 
@@ -57,7 +57,7 @@ Click the **X** button in the upper-right corner of a slot card on the Dashboard
 
 ## Drag Reordering
 
-You can reorder controller slots by dragging them in the sidebar. The order determines the slot numbering that games see. For example, if a game expects "Controller 1", that will be whichever slot is first in the list.
+You can reorder controller slots by dragging them on the Dashboard or in the sidebar. The order determines the slot numbering that games see. For example, if a game expects "Controller 1", that will be whichever slot is first in the list.
 
 ---
 

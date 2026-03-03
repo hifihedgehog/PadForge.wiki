@@ -25,8 +25,8 @@ This page covers common problems and their solutions. If your issue is not liste
 
 **Solutions:**
 
-1. **Install ViGEmBus.** Xbox 360 and DualShock 4 output types require the ViGEmBus driver. Go to [[Settings]] > Drivers and click Install next to ViGEmBus.
-2. **Install vJoy.** The vJoy output type requires the vJoy driver. Install it from Settings > Drivers.
+1. **Install ViGEmBus.** Xbox 360 and DualShock 4 output types require the ViGEmBus driver. Go to [[Settings]] and click Install next to ViGEmBus.
+2. **Install vJoy.** The vJoy output type requires the vJoy driver. Install it from the [[Settings]] page.
 3. **Make sure the slot is enabled.** The power icon on the Dashboard slot card should be green, not red.
 4. **Make sure the engine is running.** The engine status on the Dashboard should show "Running" with a green power icon.
 5. **Restart the game.** Some games only scan for controllers at startup.
@@ -40,7 +40,7 @@ This page covers common problems and their solutions. If your issue is not liste
 
 **Solutions:**
 
-1. **Install HidHide.** Go to [[Settings]] > Drivers and install HidHide. This driver hides your physical controller from games so they only see the PadForge virtual controller.
+1. **Install HidHide.** Go to [[Settings]] and install HidHide. This driver hides your physical controller from games so they only see the PadForge virtual controller.
 2. **Restart the game** after installing HidHide.
 3. **Check the game's controller settings.** Some games let you disable specific controllers. Disable the physical one and keep the virtual one.
 
@@ -53,7 +53,7 @@ This page covers common problems and their solutions. If your issue is not liste
 **Solutions:**
 
 1. **Run PadForge as administrator.** vJoy device management requires elevated privileges. If PadForge did not prompt for admin on startup, right-click PadForge.exe and select "Run as administrator."
-2. **Check the vJoy driver** in Settings > Drivers. Make sure it shows "Installed."
+2. **Check the vJoy driver** on the [[Settings]] page. Make sure it shows "Installed."
 3. **Verify in joy.cpl.** Press Win+R, type `joy.cpl`, and press Enter. You should see your vJoy controllers listed.
 4. **Restart PadForge** if you just installed the vJoy driver. The driver may need a fresh start to initialize properly.
 

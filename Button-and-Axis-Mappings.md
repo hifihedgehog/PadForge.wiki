@@ -12,10 +12,11 @@ The mapping grid shows one row per virtual output. Each row has:
 
 | Column | Description |
 |--------|-------------|
-| **Target** | The virtual controller output (e.g., "A", "Left Stick X", "Right Trigger", "D-Pad Up") |
+| **Output** | The virtual controller output (e.g., "A", "Left Stick X", "Right Trigger", "D-Pad Up") |
 | **Source** | The physical input currently assigned (e.g., "Button 0", "Axis 1", "POV 0 Up"), or blank if unmapped |
+| **Value** | The current live value of this mapping (useful for verifying inputs) |
 | **Record** | Click to start recording -- then press a button or move an axis on your physical controller |
-| **Modifiers** | "I" (Invert) and "H" (Half-axis) toggles for axis mappings |
+| **Options** | "Inv" (Invert) and "Half" (Half-axis) checkboxes for axis mappings |
 | **Clear** | Remove the mapping from this row |
 
 ---
@@ -36,10 +37,10 @@ PadForge detects:
 
 ## Modifiers
 
-Two modifier toggles appear on axis mapping rows:
+Two modifier checkboxes appear in the Options column on axis mapping rows:
 
-- **I (Invert)** -- Flips the axis direction. Useful when a physical axis reports values in the opposite direction from what the game expects.
-- **H (Half-axis)** -- Treats the axis as a half-range (0 to max) instead of full-range (-max to +max). Useful for mapping a trigger (which is half-axis) to a full stick axis, or vice versa.
+- **Inv (Invert)** -- Flips the axis direction. Useful when a physical axis reports values in the opposite direction from what the game expects.
+- **Half (Half-axis)** -- Treats the axis as a half-range (0 to max) instead of full-range (-max to +max). Useful for mapping a trigger (which is half-axis) to a full stick axis, or vice versa.
 
 ---
 
@@ -48,10 +49,10 @@ Two modifier toggles appear on axis mapping rows:
 The **Map All** button walks you through every mapping row one at a time:
 
 1. Click **Map All**.
-2. PadForge highlights the first unmapped row and starts recording.
+2. PadForge highlights the first row and starts recording.
 3. Press the corresponding button or move the corresponding axis on your controller.
 4. PadForge moves to the next row automatically.
-5. Repeat until all rows are mapped, or press Escape to stop early.
+5. Repeat until all rows are done, or press Escape to stop early.
 
 This is the fastest way to set up a controller from scratch.
 
@@ -74,7 +75,7 @@ The toolbar above the mapping grid provides bulk operations:
 
 | Button | Action |
 |--------|--------|
-| **Clear** | Remove all mappings for the current device on this slot |
+| **Clear All** | Remove all mappings for the current device on this slot |
 | **Copy** | Copy the current mapping configuration to the clipboard |
 | **Paste** | Apply a previously copied mapping configuration |
 | **Copy From** | Opens a dialog to copy mappings from another virtual controller slot or another device |

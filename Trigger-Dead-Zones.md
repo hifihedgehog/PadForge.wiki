@@ -31,12 +31,7 @@ The **Anti-Dead Zone** slider (0-100%) adds an initial offset to the output when
 
 ## Live Value Bar
 
-A real-time value bar shows:
-
-- **Raw input** -- The unprocessed physical trigger value.
-- **Processed output** -- The final value after dead zone, range, and anti-dead zone processing.
-
-Watch the bars as you press and release the trigger to see exactly how your settings affect the output.
+A real-time value bar shows the current trigger output after dead zone, range, and anti-dead zone processing. Watch the bar as you press and release the trigger to see exactly how your settings affect the output.
 
 ---
 

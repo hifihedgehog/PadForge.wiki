@@ -8,7 +8,7 @@ Profiles let PadForge automatically switch your controller configuration when yo
 
 ## How It Works
 
-1. You create profiles and associate each one with one or more application exe names.
+1. You create profiles and associate each one with one or more application executables.
 2. PadForge monitors which application is in the foreground.
 3. When a matching application gains focus, PadForge automatically switches to that profile's settings.
 4. When you switch to an application with no matching profile, PadForge reverts to the **Default** profile.
@@ -24,18 +24,17 @@ On the **Profiles** page, check **Auto-switch profiles based on foreground appli
 ## Creating a Profile
 
 1. Navigate to the **Profiles** page from the sidebar.
-2. Click **Save As** to clone your current configuration into a new profile.
+2. Click **New** to create an empty profile, or **Save As** to clone your current configuration into a new profile.
 3. Enter a name for the profile (e.g., "Racing Games", "Elden Ring", "Flight Sim").
-4. In the **Executables** field, enter the exe names of the applications this profile should activate for (e.g., `eldenring, sekiro`).
+4. Click **Browse...** to add the game executables this profile should activate for. You can select multiple files at once.
 
 ### Executable Matching
 
-- Enter one or more exe names, separated by commas.
-- Matching is **case-insensitive**.
-- The `.exe` extension is optional -- `eldenring` and `eldenring.exe` both work.
-- PadForge checks the process name of the foreground window approximately 30 times per second.
-
-> **Example:** For a profile that activates for both Elden Ring and Dark Souls III, enter: `eldenring, DarkSoulsIII`
+- Executables are added via the **Browse...** file dialog and stored as full paths.
+- You can add multiple executables per profile to match several games.
+- Use the **Remove** button to remove a selected executable from the list.
+- Matching is **case-insensitive** against the foreground application's full executable path.
+- PadForge checks the foreground window approximately 30 times per second.
 
 ---
 
@@ -75,9 +74,10 @@ This gives you a quick visual overview of what each profile contains without hav
 
 | Action | How |
 |--------|-----|
-| **Create** | Click **Save As** to clone the current configuration into a new profile |
-| **Edit** | Double-click a profile in the list, or select it and modify the name and executables |
-| **Activate** | Select a profile and click **Activate**, or let auto-switching handle it |
+| **New** | Click **New** to create an empty profile with no controller slots |
+| **Save As** | Click **Save As** to clone your current configuration (all slots, mappings, macros) into a new profile |
+| **Edit** | Select a profile and click **Edit** to rename it or modify its executable list |
+| **Load** | Select a profile and click **Load** to apply its settings (double-click also loads) |
 | **Delete** | Select a profile and click **Delete** (the Default profile cannot be deleted) |
 
 ---

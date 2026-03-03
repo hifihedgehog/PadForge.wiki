@@ -324,7 +324,7 @@ All OBJ files are embedded as `EmbeddedResource` in the project file:
 
 **File:** `PadForge.App/Views/ControllerModelView.xaml`, `ControllerModelView.xaml.cs`
 
-WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~1000 lines of code-behind.
+WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~1200 lines of code-behind.
 
 ### XAML Structure
 

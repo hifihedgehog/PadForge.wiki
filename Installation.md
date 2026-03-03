@@ -27,7 +27,7 @@ PadForge can install all of these for you from the Settings page:
 ## First Launch
 
 1. On first launch, PadForge opens the **Dashboard** page
-2. If ViGEmBus is not installed, go to **Settings > Drivers** and click **Install** next to ViGEmBus
+2. If ViGEmBus is not installed, go to **[[Settings]]** and click **Install** next to ViGEmBus
 3. Click **Add Controller** on the Dashboard to create your first virtual controller slot
 4. Go to the **Devices** page to see detected physical controllers
 5. Assign a device to your virtual controller slot by clicking the slot badge on the device card

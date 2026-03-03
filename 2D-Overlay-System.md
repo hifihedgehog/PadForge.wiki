@@ -120,7 +120,7 @@ DS4 reuses `DS4_Face_Button.png` for all four face buttons (same highlight overl
 
 ```
 PadForge.App/2DModels/
-  XBOX360/  (19 images)
+  XBOX360/  (21 images)
     XB360_base.png                        (1545x955, base controller image)
     Xbox 360 Controller Overlay.png       (composite overlay for refinement tool)
     XB360_A_Button.png, XB360_B_Button.png, ...
@@ -130,7 +130,7 @@ PadForge.App/2DModels/
     XB360_LeftStick_Click.png, XB360_RightStick_Click.png
     XB360_D-PAD_Up/Down/Left/Right.png
     XB360_BackButton.png, XB360_StartButton.png, XB360_GuideButton.png
-  DS4/  (17 images)
+  DS4/  (16 images)
     DS4_V2_base.png                       (1466x783, base controller image)
     DualShock 4 Controller V2 Model Overlay.png  (composite overlay for refinement tool)
     DS4_Face_Button.png                   (single image for all 4 face buttons)

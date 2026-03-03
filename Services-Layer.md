@@ -1,6 +1,6 @@
 # Services Layer
 
-This page documents the five service classes that bridge the **PadForge.Engine** background processing with the **WPF UI layer**. All services live in `PadForge.App/Services/` and operate primarily on the WPF dispatcher thread unless otherwise noted.
+This page documents the six service classes that bridge the **PadForge.Engine** background processing with the **WPF UI layer**. All services live in `PadForge.App/Services/` and operate primarily on the WPF dispatcher thread unless otherwise noted.
 
 ---
 
@@ -33,7 +33,7 @@ This page documents the five service classes that bridge the **PadForge.Engine**
                     ForegroundMonitorService
 ```
 
-**Thread model**: InputManager runs on a dedicated background thread at ~1000Hz. All five services run their primary logic on the WPF dispatcher thread. Engine events (`DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`) are marshalled to the UI thread via `Dispatcher.BeginInvoke`. The DSU motion server has its own receive thread but is called for broadcast from the engine's polling thread.
+**Thread model**: InputManager runs on a dedicated background thread at ~1000Hz. All six services run their primary logic on the WPF dispatcher thread. Engine events (`DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`) are marshalled to the UI thread via `Dispatcher.BeginInvoke`. The DSU motion server has its own receive thread but is called for broadcast from the engine's polling thread.
 
 ---
 

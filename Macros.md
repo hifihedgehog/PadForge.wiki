@@ -9,7 +9,7 @@ Macros let you trigger sequences of actions with button combinations. Press a co
 ## Creating a Macro
 
 1. Navigate to a virtual controller slot and switch to the **Macros** tab.
-2. Click **Add Macro** to create a new macro.
+2. Click **Add** to create a new macro.
 3. Give it a descriptive name (e.g., "Quick Chat", "Turbo Fire", "Screenshot").
 4. Set up the trigger (the button combo that activates the macro).
 5. Add actions (what happens when the macro fires).
@@ -66,7 +66,7 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 2. Choose the action type from the dropdown.
 3. Configure the action (select which button, which key, how long to delay, etc.).
 4. Add more actions as needed. The sequence executes top to bottom.
-5. Use the up/down arrows to reorder actions, or click the delete button to remove one.
+5. Click the delete button to remove an action.
 
 > **Example -- Quick melee combo:**
 > 1. Button Press: Y

@@ -102,7 +102,7 @@ public class NavControllerItemViewModel : ObservableObject
 {
     public NavControllerItemViewModel(int padIndex);
     public int PadIndex { get; }
-    public string Tag { get; }                   // "Pad1".."Pad8"
+    public string Tag { get; }                   // "Pad1".."Pad16"
     public int SlotNumber { get; set; }          // 1-based global number
     public string InstanceLabel { get; set; }    // Per-type instance number
     public string IconKey { get; set; }          // "XboxControllerIcon"/"DS4ControllerIcon"/"VJoyControllerIcon"
@@ -200,7 +200,7 @@ public class SlotSummary : ObservableObject
 
 **File:** `PadViewModel.cs`
 
-The most complex VM. Represents a single virtual controller slot (one of 8 pads).
+The most complex VM. Represents a single virtual controller slot (one of 16 pads).
 
 ```csharp
 public partial class PadViewModel : ViewModelBase
@@ -213,7 +213,7 @@ public partial class PadViewModel : ViewModelBase
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `PadIndex` | `int` | Zero-based pad slot index (0-7). |
+| `PadIndex` | `int` | Zero-based pad slot index (0-15). |
 | `SlotNumber` | `int` (computed) | One-based slot number. |
 | `SlotLabel` | `string` | Display label (e.g., `"Virtual Controller 1"`). |
 | `TypeInstanceLabel` | `string` | Per-type instance number label. |

@@ -729,6 +729,7 @@ public enum MacroTriggerMode
 ```csharp
 public enum MacroRepeatMode
 {
+    Once,         // Execute once
     FixedCount,   // Execute N times then stop
     UntilRelease  // Keep repeating until trigger is released (WhileHeld only)
 }
@@ -783,6 +784,7 @@ private static void ApplyAxisAction(ref Gamepad gp, MacroAction action)
 ```csharp
 public enum MacroAxisTarget
 {
+    None,
     LeftStickX, LeftStickY,
     RightStickX, RightStickY,
     LeftTrigger, RightTrigger
@@ -1041,7 +1043,7 @@ public struct Gamepad
 ```csharp
 public struct VJoyRawState
 {
-    public short[] Axes;     // Signed short range, up to 16 axes
+    public short[] Axes;     // Signed short range, up to 8 axes (clamped by Create())
     public uint[] Buttons;   // 4 x 32-bit words = 128 buttons max
     public int[] Povs;       // Up to 4, -1=centered, 0-35900=direction
 
