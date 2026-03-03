@@ -37,7 +37,7 @@ public partial class MainViewModel : ViewModelBase
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `Pads` | `ObservableCollection<PadViewModel>` | Virtual controller pad VMs (up to `InputManager.MaxPads = 8`). |
+| `Pads` | `ObservableCollection<PadViewModel>` | Virtual controller pad VMs (up to `InputManager.MaxPads = 16`). |
 | `NavControllerItems` | `ObservableCollection<NavControllerItemViewModel>` | Sidebar navigation items for created controller slots. |
 | `Dashboard` | `DashboardViewModel` | Dashboard overview VM. |
 | `Devices` | `DevicesViewModel` | Devices list VM. |

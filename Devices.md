@@ -2,7 +2,7 @@
 
 The Devices page shows every physical input device PadForge has detected. From here you can see device details, view raw input state in real time, and assign devices to virtual controller slots.
 
-![Devices](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/devices.jpg)
+![Devices](images/devices.png)
 
 ---
 

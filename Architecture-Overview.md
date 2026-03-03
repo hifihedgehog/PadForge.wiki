@@ -354,15 +354,11 @@ Embedded resources (extracted at install time or runtime):
 
 ## Slot System
 
-PadForge supports up to **16 virtual controller slots** (`MaxPads = 16`), with per-type limits:
+PadForge supports up to **16 virtual controller slots** (`MaxPads = 16`). All three output types share this global limit (`MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = 16`). There is no per-type cap.
 
-| Type | Max Slots | Reason |
-|---|---|---|
-| Xbox 360 | 4 | XInput API limit (slots 0-3) |
-| DualShock 4 | 4 | ViGEm DS4 limit |
-| vJoy | 16 | vJoy device ID range (1-16) |
+The "Add Controller" button disappears when all 16 slots are in use.
 
-There is no global cap -- the "Add Controller" button only disappears when ALL type limits are simultaneously met.
+> **API visibility note:** The XInput API can only address 4 controllers (slots 0-3). Xbox 360 virtual controllers beyond the first 4 still function but may not be visible to XInput-only games. Games using DirectInput, SDL, or raw HID can see all 16. DualShock 4 and vJoy controllers are not affected by the XInput limit.
 
 Per-slot state arrays in `SettingsManager`:
 

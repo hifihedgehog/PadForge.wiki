@@ -2,7 +2,7 @@
 
 Macros let you trigger sequences of actions with button combinations. Press a combo on your controller, and PadForge can output button presses, key presses, delays, and axis values automatically. Macros are configured per virtual controller slot on the **Macros** tab.
 
-![Macros](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/macros.jpg)
+![Macros](images/pad-macros.png)
 
 ---
 

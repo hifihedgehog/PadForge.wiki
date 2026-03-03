@@ -2,7 +2,7 @@
 
 The Triggers tab lets you control how your trigger input is processed. You can set a dead zone floor, a maximum range ceiling, and an anti-dead zone for each trigger independently.
 
-![Trigger Dead Zones](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/triggers.jpg)
+![Trigger Dead Zones](images/pad-triggers.png)
 
 ---
 

@@ -92,7 +92,7 @@ Devices can be dragged from the Devices page card list to a sidebar controller c
 A `Popup` with buttons for Xbox 360, DualShock 4, and vJoy. Per-type buttons disabled at capacity:
 - Opacity 0.35 and "(max N)" tooltip when limit reached.
 - `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`.
-- Per-type limits: `MaxXbox360Slots = 4`, `MaxDS4Slots = 4`, `MaxVJoySlots = 16`.
+- All types share the global limit: `MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = 16`.
 
 ### Status Bar
 

@@ -2,7 +2,7 @@
 
 The Force Feedback tab controls how rumble and vibration from games gets sent to your physical controllers. You can adjust overall strength, per-motor balance, and test that everything is working.
 
-![Force Feedback](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/force-feedback.jpg)
+![Force Feedback](images/pad-forcefeedback.png)
 
 ---
 

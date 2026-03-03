@@ -51,7 +51,7 @@ public sealed class DsuMotionServer : IDisposable
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| `MaxSlots` | `4` | DSU protocol slot limit (slots 4-7 skip DSU broadcast) |
+| `MaxSlots` | `4` | DSU protocol slot limit (slots 4-15 skip DSU broadcast) |
 | `ProtocolVersion` | `1001` | cemuhook protocol version |
 | `HeaderSize` | `16` | Packet header size in bytes |
 | `MsgTypeVersion` | `0x100000` | Server -> client version response |
@@ -288,7 +288,7 @@ Exceptions during receive are caught silently (`SocketException` when `!_running
 
 ## Slot Limits
 
-The DSU protocol supports a maximum of 4 slots. PadForge supports up to 8 virtual controller slots, but only slots 0-3 participate in DSU broadcasts. Slots 4-7 skip DSU entirely.
+The DSU protocol supports a maximum of 4 slots. PadForge supports up to 16 virtual controller slots, but only slots 0-3 participate in DSU broadcasts. Slots 4-15 skip DSU entirely.
 
 ---
 

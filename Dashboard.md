@@ -2,7 +2,7 @@
 
 The Dashboard is the first thing you see when PadForge launches. It gives you an at-a-glance overview of everything that matters: is the engine running, which virtual controllers are active, what devices are connected, and whether your drivers are installed.
 
-![Dashboard](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/dashboard.jpg)
+![Dashboard](images/dashboard.png)
 
 ---
 

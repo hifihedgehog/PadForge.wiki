@@ -2,7 +2,9 @@
 
 When you open a virtual controller's configuration page, the first tab shows an interactive controller model. This visualization gives you real-time visual feedback of every button press, stick movement, and trigger pull as they happen.
 
-![Controller Visualization](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/controller.jpg)
+![Controller 3D View](images/pad-controller-3d.png)
+
+![Controller 2D View](images/pad-controller-2d.png)
 
 ---
 

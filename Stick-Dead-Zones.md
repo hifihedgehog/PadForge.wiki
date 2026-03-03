@@ -2,7 +2,7 @@
 
 The Sticks tab lets you fine-tune how your thumbstick input is processed before it reaches games. You can adjust dead zones, anti-dead zones, and response curves for each stick independently.
 
-![Stick Dead Zones](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/sticks.jpg)
+![Stick Dead Zones](images/pad-sticks.png)
 
 ---
 

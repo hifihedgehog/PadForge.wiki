@@ -29,19 +29,13 @@ If the required driver is not installed, the type icon will be dimmed on the Das
 
 ---
 
-## Type Limits
+## Slot Limits
 
-PadForge supports up to 16 controller slots total, but each type has its own maximum:
+PadForge supports up to **16** virtual controller slots total. You can use any combination of Xbox 360, DualShock 4, and vJoy types up to that global limit -- there is no per-type cap.
 
-| Type | Maximum Slots |
-|------|---------------|
-| Xbox 360 | 4 |
-| DualShock 4 | 4 |
-| vJoy | 16 |
+The **Add Controller** card disappears when all 16 slots are in use. When adding a controller, a type will be unavailable only if its required driver is not installed.
 
-The **Add Controller** card disappears when all type limits have been reached. When adding a controller, types that are at capacity will be unavailable.
-
-> **Example:** You could have 4 Xbox 360 controllers, 4 DualShock 4 controllers, and 8 vJoy controllers all at the same time, for a total of 16 slots.
+> **Note on visibility:** The XInput API (used by most modern PC games) can only see 4 controllers at a time. If you create more than 4 Xbox 360 virtual controllers, they all exist and function, but games using XInput will only detect the first 4. Games using other APIs (such as DirectInput, SDL, or raw HID) may see more. DualShock 4 and vJoy controllers are not subject to the XInput 4-slot limit.
 
 ---
 

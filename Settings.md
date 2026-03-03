@@ -2,7 +2,7 @@
 
 The Settings page lets you configure PadForge's appearance, input engine behavior, window options, driver management, and settings file. Access it from the sidebar.
 
-![Settings](https://raw.githubusercontent.com/hifihedgehog/PadForge/main/screenshots/settings.jpg)
+![Settings](images/settings.png)
 
 ---
 
