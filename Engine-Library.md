@@ -554,3 +554,66 @@ public static class RumbleLogger
 ```
 
 Diagnostic logger for force feedback debugging. Disabled by default. Set `Enabled = true` in `InputService.Start()` to activate. Thread-safe. Writes timestamped messages to a log file using `Stopwatch` for high-resolution timing.
+
+---
+
+## InputHookManager
+
+**File:** `PadForge.Engine/Common/InputHookManager.cs`
+
+Manages `WH_KEYBOARD_LL` and `WH_MOUSE_LL` low-level Windows hooks for suppressing mapped inputs from keyboards and mice. Only suppresses inputs that are in the active suppression sets -- non-mapped keys/buttons pass through normally.
+
+```csharp
+public class InputHookManager : IDisposable
+{
+    void Start();
+    void Stop();
+    void SetSuppressedKeys(HashSet<int> vkCodes);
+    void SetSuppressedMouseButtons(HashSet<int> buttons);
+    bool HasAnySuppression { get; }
+}
+```
+
+### Threading
+
+Hooks require a thread with a message pump. `InputHookManager` creates a dedicated background thread running a `GetMessage` loop. Hooks are installed on this thread via `SetWindowsHookExW`.
+
+- `Start()` creates the thread and waits (via `ManualResetEventSlim`) until hooks are installed before returning.
+- `Stop()` posts `WM_QUIT` to the hook thread to exit the message loop, then joins the thread.
+
+### Suppression Sets
+
+Suppression sets use volatile reference swap for thread safety -- the hook callbacks read the current set reference without locking, and updates replace the entire `HashSet` atomically.
+
+```csharp
+void SetSuppressedKeys(HashSet<int> vkCodes)       // Virtual key codes to suppress
+void SetSuppressedMouseButtons(HashSet<int> buttons) // 0=Left, 1=Right, 2=Middle, 3=XButton1, 4=XButton2
+```
+
+### Hook Callbacks
+
+- **Keyboard**: Intercepts `WM_KEYDOWN`, `WM_KEYUP`, `WM_SYSKEYDOWN`, `WM_SYSKEYUP`. Reads `KBDLLHOOKSTRUCT.vkCode` and checks against the suppression set. Returns `(IntPtr)1` to suppress, or `CallNextHookEx` to pass through.
+- **Mouse**: Intercepts button messages (`WM_LBUTTONDOWN/UP`, `WM_RBUTTONDOWN/UP`, `WM_MBUTTONDOWN/UP`, `WM_XBUTTONDOWN/UP`). Converts the message to a button ID via `MouseMessageToButtonId()` and checks against the suppression set. Mouse movement and wheel events always pass through.
+
+### Button ID Mapping
+
+| Mouse Message | Button ID |
+|---------------|-----------|
+| `WM_LBUTTONDOWN/UP` | 0 (Left) |
+| `WM_RBUTTONDOWN/UP` | 1 (Right) |
+| `WM_MBUTTONDOWN/UP` | 2 (Middle) |
+| `WM_XBUTTONDOWN/UP` (XBUTTON1) | 3 |
+| `WM_XBUTTONDOWN/UP` (XBUTTON2) | 4 |
+| Other (move, wheel) | -1 (pass through) |
+
+### P/Invoke
+
+| Function | DLL | Purpose |
+|----------|-----|---------|
+| `SetWindowsHookExW` | user32.dll | Install low-level hook |
+| `UnhookWindowsHookEx` | user32.dll | Remove hook |
+| `CallNextHookEx` | user32.dll | Pass input to next hook |
+| `GetModuleHandleW` | kernel32.dll | Get module handle for hook registration |
+| `GetMessageW` | user32.dll | Message pump loop |
+| `PostThreadMessageW` | user32.dll | Post WM_QUIT to hook thread |
+| `GetCurrentThreadId` | kernel32.dll | Get hook thread ID |

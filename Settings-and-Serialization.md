@@ -200,6 +200,8 @@ Represents a single physical input device. Contains both serializable (persisted
 | `IsEnabled` | `bool` | `<IsEnabled>` | Whether this device is enabled for mapping (default: true). |
 | `IsHidden` | `bool` | `<IsHidden>` | Whether this device is hidden from the UI. Device remains in SettingsManager but is filtered from the device list. |
 | `DisplayName` | `string` | `<DisplayName>` | User-assigned display name. Overrides `InstanceName` in the UI when set. |
+| `HidHideEnabled` | `bool` | `<HidHideEnabled>` | Hide this device from games via HidHide driver (default: false). |
+| `ConsumeInputEnabled` | `bool` | `<ConsumeInputEnabled>` | Suppress mapped inputs via low-level hooks (default: false). Only meaningful for keyboards and mice. |
 
 ### Runtime-Only Properties (`[XmlIgnore]`)
 
@@ -578,6 +580,7 @@ public class AppSettingsData
 | `EnableDsuMotionServer` | `bool` | `false` | Enable the DSU/Cemuhook motion server |
 | `DsuMotionServerPort` | `int` | `26760` | DSU server listening port |
 | `Use2DControllerView` | `bool` | `false` | Use 2D controller visualization instead of 3D |
+| `EnableInputHiding` | `bool` | `true` | Master switch for all input hiding (HidHide + hooks). When false, no hiding occurs regardless of per-device toggles. |
 | `VJoyConfigs` | `VJoySlotConfigData[]` | `null` | Per-slot vJoy configuration (preset, axis/button/POV counts) |
 
 ### VJoySlotConfigData

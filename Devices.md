@@ -56,6 +56,44 @@ When a keyboard device is selected, the raw input display shows a **visual keybo
 
 ---
 
+## Input Hiding
+
+When a physical device is assigned to a virtual controller slot, games may see both the physical and virtual controller — causing double input. PadForge provides two mechanisms to prevent this, configurable per device from the detail panel.
+
+### Hide from Games (HidHide)
+
+Uses the HidHide driver to completely hide the physical device from all non-whitelisted applications. PadForge automatically whitelists itself so it can still read the device.
+
+- **Best for**: Gamepads, joysticks, wheels, flight sticks
+- **Requires**: HidHide driver installed (toggle is grayed out otherwise with a tooltip explaining why)
+- **Scope**: Entire device is hidden from games — all inputs are invisible, not just mapped ones
+
+### Consume Mapped Inputs (Hooks)
+
+Uses low-level Windows input hooks (`WH_KEYBOARD_LL` / `WH_MOUSE_LL`) to intercept and suppress only the specific keys or mouse buttons that are actively mapped. Unmapped inputs pass through to other applications normally.
+
+- **Best for**: Keyboards and mice (only shown for these device types)
+- **Requires**: Nothing — no driver needed
+- **Scope**: Only mapped keys/buttons are suppressed; everything else works normally
+
+### Auto-Enable Defaults
+
+When you assign a device to a slot, PadForge automatically enables the appropriate hiding mechanism:
+
+| Device Type | "Hide from games" | "Consume mapped inputs" |
+|-------------|-------------------|------------------------|
+| Gamepad / Joystick / Wheel / Flight Stick | Auto-ON (if HidHide installed) | N/A (not shown) |
+| Keyboard | OFF | Auto-ON |
+| Mouse | OFF | Auto-ON |
+
+When a device is removed from all slots, both toggles are automatically cleared.
+
+### Master Switch
+
+A global **"Hide devices from games"** toggle in [[Settings]] (under Input Engine) acts as a master switch. When OFF, no hiding or input suppression occurs regardless of per-device toggles. When turned back ON, all per-device settings resume.
+
+---
+
 ## Assigning Devices to Slots
 
 There are two ways to assign a physical device to a virtual controller slot:
@@ -100,4 +138,5 @@ PadForge uses SDL3 to enumerate and read all connected input devices. Devices ar
 - [[Controller Slots]] -- Create slots before assigning devices
 - [[Button and Axis Mappings]] -- Map the device's inputs after assigning it
 - [[Dashboard]] -- See connected device counts at a glance
+- [[Driver Management]] -- HidHide driver installation for device hiding
 - [[Troubleshooting]] -- Help if devices are not detected

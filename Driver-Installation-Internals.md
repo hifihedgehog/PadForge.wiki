@@ -324,6 +324,63 @@ While DriverInstaller handles the initial driver install/uninstall, runtime devi
 
 ---
 
+## HidHide Runtime API (HidHideController)
+
+**File:** `PadForge.App/Common/HidHideController.cs`
+**Namespace:** `PadForge.Common`
+
+While `DriverInstaller` handles HidHide install/uninstall, runtime device management (blacklisting, whitelisting, cloaking) is handled by `HidHideController`. This static class communicates directly with the HidHide control device (`\\.\HidHide`) via P/Invoke IOCTLs.
+
+### IOCTL Codes
+
+| IOCTL | Code | Direction | Purpose |
+|-------|------|-----------|---------|
+| `GET_WHITELIST` | `0x80016000` | Read | Get whitelisted application paths |
+| `SET_WHITELIST` | `0x80016004` | Write | Replace whitelisted application paths |
+| `GET_BLACKLIST` | `0x80016008` | Read | Get blacklisted device instance IDs |
+| `SET_BLACKLIST` | `0x8001600C` | Write | Replace blacklisted device instance IDs |
+| `GET_ACTIVE` | `0x80016010` | Read | Get cloaking active state (1 byte) |
+| `SET_ACTIVE` | `0x80016014` | Write | Enable/disable cloaking (1 byte) |
+
+### Buffer Format
+
+GET/SET list operations use the **Multi-SZ** format: null-separated UTF-16 strings with a double-null terminator. SET operations **replace** the entire list (not append).
+
+### Public API
+
+```csharp
+static bool IsAvailable()                      // Can open \\.\HidHide
+static List<string> GetBlacklist()              // Device instance IDs
+static void SetBlacklist(List<string> ids)      // Replace entire blacklist
+static void AddToBlacklist(string instanceId)   // Add if not present
+static void RemoveFromBlacklist(string id)      // Remove if present
+static List<string> GetWhitelist()              // DOS device paths
+static void SetWhitelist(List<string> paths)    // Replace entire whitelist
+static void EnsureWhitelisted(string appPath)   // Add PadForge if not present
+static bool GetActive()                         // Cloaking enabled?
+static void SetActive(bool active)              // Enable/disable cloaking
+static void RemoveManagedDevices()              // Remove only PadForge's entries
+static string DevicePathToInstanceId(string p)  // \\?\HID#... -> HID\VID_...\...
+```
+
+### Managed Device Tracking
+
+`_managedDeviceIds` (internal `HashSet<string>`) tracks which device instance IDs PadForge has added to the blacklist. `RemoveManagedDevices()` removes only these entries, leaving entries added by other tools (e.g., the HidHide Configuration Client) untouched.
+
+### DOS Device Path Conversion
+
+The whitelist requires paths in DOS device format (`\Device\HarddiskVolumeN\path\to\app.exe`), not regular paths (`C:\path\to\app.exe`). `ToDosDevicePath()` uses `QueryDosDeviceW` to convert drive letters to volume device names.
+
+### Device Instance ID Conversion
+
+`DevicePathToInstanceId()` converts SDL/Windows device paths (`\\?\HID#VID_054C&PID_0CE6#...{guid}`) to PnP device instance IDs (`HID\VID_054C&PID_0CE6\...`) for the blacklist:
+
+1. Strip `\\?\` prefix
+2. Remove trailing GUID suffix (`{...}`)
+3. Replace `#` with `\`
+
+---
+
 ## Elevation Strategy
 
 PadForge auto-elevates when vJoy is installed (handled in `App.xaml.cs`). This means:

@@ -36,6 +36,10 @@ When enabled, PadForge continues reading your controllers and sending output to 
 
 Disable this only if you want PadForge to pause processing when you are not looking at it.
 
+### Hide Devices from Games
+
+Master switch for all input hiding. When enabled (the default), PadForge's per-device "Hide from games" (HidHide) and "Consume mapped inputs" (hooks) toggles are active. When disabled, all hiding and input suppression stops immediately, regardless of per-device settings. See [[Devices]] for details on per-device input hiding.
+
 ### Polling Interval
 
 Controls how often PadForge reads input from your devices, in milliseconds. The default is **1ms** (approximately 1000 Hz).

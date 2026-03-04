@@ -31,6 +31,7 @@ PadForge.App/
   Common/
     ControllerIcons.cs                # SVG path data for controller type icons (Xbox, DS4, vJoy)
     DriverInstaller.cs                # InstallVJoy(), UninstallVJoy() — SetupAPI-based driver management
+    HidHideController.cs              # HidHide IOCTL API: blacklist/whitelist/cloaking via \\.\HidHide
     SettingsManager.cs                # XML serialization, slot management, PadSetting defaults, profile CRUD
     StartupHelper.cs                  # Run-at-startup registry helper (HKCU\...\Run)
     VirtualKey.cs                     # Windows VK code → display name lookup table
@@ -159,6 +160,7 @@ PadForge.Engine/
     InputTypes.cs               # Enums: DeviceObjectTypeFlags, ObjectAspect, MapType, ObjectGuid, InputDeviceType
     VirtualControllerTypes.cs   # VirtualControllerType enum, IVirtualController interface
     RumbleLogger.cs             # Diagnostic logger for rumble/FFB debugging (disabled by default)
+    InputHookManager.cs         # WH_KEYBOARD_LL / WH_MOUSE_LL hooks for mapped input suppression
 
   Data/
     PadSetting.cs               # Per-device mapping configuration: button/axis descriptors, dead zones, vJoy mappings
@@ -226,7 +228,7 @@ App.OnStartup()
 
 ## Threading Model
 
-PadForge uses four distinct threads:
+PadForge uses up to five distinct threads:
 
 ### 1. Engine Thread (InputManager, ~1000Hz)
 
@@ -276,6 +278,18 @@ Per-device state is tracked via `RAWINPUT.header.hDevice` using concurrent dicti
 
 `DsuMotionServer` uses `UdpClient.ReceiveAsync()` on a background task to receive subscription packets from DSU clients (e.g., Cemu, Dolphin). Motion data is broadcast by the engine thread in the polling loop after Step 2.
 
+### 5. Input Hook Thread (InputHookManager, on demand)
+
+```csharp
+_hookThread = new Thread(() => HookThreadProc(ready))
+{
+    Name = "InputHookManager",
+    IsBackground = true
+};
+```
+
+Created only when devices have "Consume mapped inputs" enabled. Installs `WH_KEYBOARD_LL` and `WH_MOUSE_LL` low-level hooks and runs a `GetMessageW` message pump. Suppression sets (which VKeys/mouse buttons to consume) are updated via volatile reference swap from the UI thread. The thread is stopped and hooks are removed when the engine stops or hiding is disabled.
+
 ### Thread Safety Summary
 
 | Shared State | Written By | Read By | Sync Mechanism |
@@ -290,6 +304,7 @@ Per-device state is tracked via `RAWINPUT.header.hDevice` using concurrent dicti
 | `SlotControllerTypes[]` | UI timer | Engine (Step 5) | Volatile read |
 | `MotionSnapshots[]` | Engine (polling loop) | DSU broadcast | Same thread |
 | `RawInputListener` key/mouse state | Raw Input thread | Engine (Step 2) | ConcurrentDictionary |
+| `InputHookManager` suppression sets | UI thread | Hook thread callbacks | Volatile reference swap |
 
 ---
 

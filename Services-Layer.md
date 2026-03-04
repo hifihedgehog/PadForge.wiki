@@ -64,6 +64,7 @@ The central bridge between the background InputManager engine and WPF ViewModels
 | `_dsuServer` | `DsuMotionServer` | DSU/Cemuhook motion server (nullable) |
 | `_disposed` | `bool` | Disposal guard |
 | `_preservedVJoyNodes` | `bool` | Whether Stop() preserved vJoy nodes for restart |
+| `_hookManager` | `InputHookManager` | Low-level keyboard/mouse input hook manager (nullable) |
 | `_recordingMacro` | `MacroItem` | Active macro trigger recording target |
 | `_recordingPadIndex` | `int` | Pad slot for active macro recording |
 | `_recordedButtons` | `ushort` | Accumulated Xbox button bitmask during recording |
@@ -109,7 +110,8 @@ Creates and starts the InputManager and UI timer. Full startup sequence:
 9. Captures default profile snapshot via `SnapshotCurrentProfile()`
 10. Calls `_inputManager.Start()` to begin the background polling thread
 11. Starts DSU server if enabled
-12. Creates and starts the 30Hz `DispatcherTimer`
+12. Calls `ApplyDeviceHiding()` to apply HidHide blacklist and low-level hooks
+13. Creates and starts the 30Hz `DispatcherTimer`
 
 #### Stop
 
@@ -122,8 +124,9 @@ Shuts down everything in reverse order:
 1. Stops UI timer
 2. Unsubscribes from settings/dashboard property changes
 3. Disposes foreground monitor
-4. Stops DSU server
-5. Stops and disposes InputManager (passes `preserveVJoyNodes`)
+4. Calls `RemoveDeviceHiding()` to clean up HidHide blacklist and hooks
+5. Stops DSU server
+6. Stops and disposes InputManager (passes `preserveVJoyNodes`)
 6. Resets all dashboard/status ViewModel properties
 7. Marks all device rows offline
 8. If `!preserveVJoyNodes`, removes vJoy device nodes (with 3-second timeout)
@@ -261,7 +264,7 @@ Marshals to UI thread, sets `_mainVm.StatusText`.
 private void OnSettingsPropertyChanged(object sender, PropertyChangedEventArgs e)
 ```
 
-Propagates `PollingRateMs` changes to `_inputManager.PollingIntervalMs`.
+Propagates `PollingRateMs` changes to `_inputManager.PollingIntervalMs`. Also handles `EnableInputHiding` -- calls `ApplyDeviceHiding()` when enabled, `RemoveDeviceHiding()` when disabled.
 
 ```csharp
 private void OnDashboardPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -370,6 +373,35 @@ public void RefreshProfileTopology()
 ```
 
 Utility methods for profile management.
+
+### Device Hiding Lifecycle
+
+```csharp
+public void ApplyDeviceHiding()
+```
+
+Called on engine start and whenever device hiding state changes. Manages two independent hiding mechanisms:
+
+1. **HidHide** (driver-level): For devices with `HidHideEnabled = true`, calls `HidHideController.RemoveManagedDevices()` to clear PadForge's previous blacklist entries, then adds current devices to the blacklist via `AddToBlacklist()`. Also calls `EnsureWhitelisted()` with PadForge's own exe path and `SetActive(true)` to enable cloaking.
+
+2. **Low-level hooks** (application-level): For devices with `ConsumeInputEnabled = true`, calls `CollectSuppressedInputs()` to parse mapping descriptors into VKey and mouse button suppression sets, then starts or updates the `InputHookManager`.
+
+Both mechanisms respect the global `EnableInputHiding` master switch from Settings.
+
+```csharp
+public void RemoveDeviceHiding()
+```
+
+Called on engine stop. Removes all PadForge-managed entries from the HidHide blacklist (leaving entries from other tools untouched), stops and disposes the `InputHookManager`.
+
+```csharp
+private (HashSet<int> vkeys, HashSet<int> mouseButtons) CollectSuppressedInputs()
+```
+
+Iterates all UserDevices with `ConsumeInputEnabled = true` that are assigned to a slot. For each device, calls `PadSetting.GetAllMappingDescriptors()` to get active mapping strings, then parses descriptors:
+
+- **Keyboard**: `"Button {vkCode}"` -> adds `vkCode` to the VKey suppression set
+- **Mouse**: `"Button 0"` -> Left (0), `"Button 1"` -> Right (1), `"Button 2"` -> Middle (2), etc.
 
 ### Slot Reordering
 
@@ -728,6 +760,7 @@ Handles device management operations triggered by the UI: assigning devices to s
 | Event | Type | Description |
 |-------|------|-------------|
 | `DeviceAssignmentChanged` | `EventHandler` | Raised after device assignment changes |
+| `DeviceHidingStateChanged` | `EventHandler` | Raised when any device's hiding toggles change |
 | `NavigateToSlotRequested` | `EventHandler<int>` | Raised to navigate to a newly assigned slot |
 
 ### Constructor
@@ -743,7 +776,7 @@ public void WireEvents()
 public void UnwireEvents()
 ```
 
-Subscribes/unsubscribes to DevicesViewModel events: `AssignToSlotRequested`, `ToggleSlotRequested`, `HideDeviceRequested`, `RemoveDeviceRequested`.
+Subscribes/unsubscribes to DevicesViewModel events: `AssignToSlotRequested`, `ToggleSlotRequested`, `HideDeviceRequested`, `RemoveDeviceRequested`, `DeviceHidingChanged`.
 
 ### Assign to Slot
 
@@ -798,6 +831,28 @@ public void UnassignDevice(Guid instanceGuid)
 ```
 
 Calls `SettingsManager.UnassignDevice()`, clears the device row's assigned slots, marks dirty, raises `DeviceAssignmentChanged`.
+
+### Device Hiding
+
+```csharp
+private void OnDeviceHidingChanged(object sender, Guid instanceGuid)
+```
+
+Called when a device's `HidHideEnabled` or `ConsumeInputEnabled` toggle changes on the Devices page. Writes the toggle state from the `DeviceRowViewModel` back to the `UserDevice`, marks settings dirty, and raises `DeviceHidingStateChanged`.
+
+```csharp
+private void AutoEnableHidingDefaults(UserDevice ud, DeviceRowViewModel row)
+```
+
+Called when a device is newly assigned to a slot. Sets smart defaults based on device type:
+
+| Device Type | HidHideEnabled | ConsumeInputEnabled |
+|-------------|----------------|---------------------|
+| Gamepad     | `true` (if HidHide installed) | N/A |
+| Keyboard    | unchanged | `true` |
+| Mouse       | unchanged | `true` |
+
+When a device is removed from all slots (via `OnToggleSlot`), both flags are cleared.
 
 ### Virtual Controller Slot Management
 

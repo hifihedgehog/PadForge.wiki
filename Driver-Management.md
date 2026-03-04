@@ -99,6 +99,18 @@ You need HidHide if games are detecting both your physical controller and the Pa
 - Character movement is erratic
 - The game shows two controllers in its input settings
 
+### Built-In Device Management
+
+PadForge manages HidHide directly — you do **not** need the external HidHide Configuration Client. When you assign a device to a slot, PadForge can:
+
+- **Blacklist** the physical device (hide it from games)
+- **Whitelist** PadForge itself (so it can still read the device)
+- **Enable/disable cloaking** automatically when the engine starts and stops
+
+All of this is controlled from the per-device **"Hide from games"** toggle on the [[Devices]] page. A global master switch in [[Settings]] (under Input Engine) can enable or disable all hiding at once.
+
+When the engine stops, PadForge automatically removes its blacklist entries — your devices reappear to games immediately without needing to uninstall HidHide.
+
 ### Installing
 
 1. Go to **Settings**.
