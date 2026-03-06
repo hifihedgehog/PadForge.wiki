@@ -99,6 +99,16 @@ If you change the DirectInput configuration (add more buttons, remove a stick, e
 
 ---
 
+## Calibration-Aware Preview
+
+The **Value** column shows the live calibrated value of each mapping, accounting for dead zone, center offset, and max range settings. This helps verify mappings work correctly with your chosen configuration before entering a game.
+
+## Display Consistency
+
+When you record a mapping and toggle the **Inv (Invert)** checkbox, the inversion flag is synchronized atomically with the mapping descriptor, ensuring the display shows the correct state immediately.
+
+---
+
 ## Mapping Categories
 
 Mappings are organized into categories for easy navigation:

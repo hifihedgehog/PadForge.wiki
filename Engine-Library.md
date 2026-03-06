@@ -291,6 +291,24 @@ Priority order chosen at haptic open time based on `SDL_GetHapticFeatures`:
 
 ---
 
+## WebControllerDevice
+
+**File:** `PadForge.Engine/Common/WebControllerDevice.cs`
+
+Virtual input device representing a browser-connected gamepad. Implements `ISdlInputDevice` so it integrates with the standard input pipeline.
+
+| Property | Value |
+|----------|-------|
+| VID / PID | `0xBEEF` / `0xCA7E` |
+| Axes | 6 (LX, LY, LT, RX, RY, RT — 0-65535 range) |
+| Buttons | 11 (standard Xbox layout: A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) |
+| POV Hats | 1 |
+| HasRumble | true (via browser Vibration API) |
+
+State is written by the WebSocket thread and read by the polling thread via volatile reference swaps.
+
+---
+
 ## DeviceObjectItem
 
 **File:** `PadForge.Engine/Common/DeviceObjectItem.cs`
@@ -617,3 +635,31 @@ void SetSuppressedMouseButtons(HashSet<int> buttons) // 0=Left, 1=Right, 2=Middl
 | `GetMessageW` | user32.dll | Message pump loop |
 | `PostThreadMessageW` | user32.dll | Post WM_QUIT to hook thread |
 | `GetCurrentThreadId` | kernel32.dll | Get hook thread ID |
+
+---
+
+### Stick Calibration Fields (PadSetting)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `LeftThumbCenterOffsetX` | `string` | Left stick X center offset (-100 to 100%). Default "0". |
+| `LeftThumbCenterOffsetY` | `string` | Left stick Y center offset. Default "0". |
+| `RightThumbCenterOffsetX` | `string` | Right stick X center offset. Default "0". |
+| `RightThumbCenterOffsetY` | `string` | Right stick Y center offset. Default "0". |
+| `LeftThumbMaxRangeX` | `string` | Left stick X max range (1-100%). Default "100". |
+| `LeftThumbMaxRangeY` | `string` | Left stick Y max range. Default "100". |
+| `RightThumbMaxRangeX` | `string` | Right stick X max range. Default "100". |
+| `RightThumbMaxRangeY` | `string` | Right stick Y max range. Default "100". |
+
+Center offset is applied in Step 3 before dead zone processing. Max range scales the output range.
+
+---
+
+### Input Hiding Fields (UserDevice)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `HidHideEnabled` | `bool` | Whether this device is hidden from games via HidHide |
+| `ConsumeInputEnabled` | `bool` | Whether mapped keyboard/mouse inputs are suppressed via hooks |
+| `ForceRawJoystickMode` | `bool` | Bypass SDL3 gamepad remapping, read raw joystick indices |
+| `HidHideInstanceIds` | `List<string>` | Cached HID instance IDs for blacklisting (persisted for offline devices) |

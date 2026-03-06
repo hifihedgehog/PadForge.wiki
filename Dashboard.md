@@ -54,6 +54,19 @@ For full details, see [[DSU Motion Server]].
 
 ---
 
+## Web Controller
+
+The **Web Controller** section lets you enable a browser-based controller interface accessible from any device on your network.
+
+- **Enable web controller** -- Check this box to start the web server.
+- **Port** -- The HTTP/WebSocket port the server listens on (default: 8080).
+- **Status indicator** -- A green or red dot with status text shows whether the server is currently running.
+- **Connected clients** -- Shows how many devices are currently connected via the web interface.
+
+For full details, see [[Web Controller]].
+
+---
+
 ## Drivers
 
 The **Drivers** section shows the installation status of the three optional drivers PadForge can use:

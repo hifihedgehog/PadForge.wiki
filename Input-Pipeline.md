@@ -423,6 +423,10 @@ private void ApplyForceFeedback(UserDevice ud)
 private Vibration _combinedVibration;  // Scratch buffer to avoid allocation
 ```
 
+### Consumed Input State Merging
+
+When `InputHookManager` suppresses keyboard or mouse inputs via low-level hooks (`WH_KEYBOARD_LL` / `WH_MOUSE_LL`), the suppressed keys/buttons are captured within the hook callback before blocking. On the next polling cycle, `SdlKeyboardWrapper.GetCurrentState()` and `SdlMouseWrapper.GetCurrentState()` merge the suppressed input state into their results, ensuring that consumed inputs still appear in the `CustomInputState` sent to the mapping pipeline.
+
 ### Parse Helpers
 
 ```csharp
@@ -448,8 +452,10 @@ private void UpdateOutputStates()
 2. For each UserSetting:
    a. Find online device by `us.InstanceGuid`
    b. Get `PadSetting` via `us.GetPadSetting()`
-   c. `us.OutputState = MapInputToGamepad(ud.InputState, ps)`
-   d. For custom vJoy slots: `us.VJoyRawOutputState = MapInputToVJoyRaw(ud.InputState, ps, cfg)`
+   c. Apply center offset correction to stick axes (before dead zone): `ApplyCenterOffset(value, offsetPercent)` shifts the axis by the percentage offset stored in `PadSetting.LeftThumbCenterOffsetX/Y` etc.
+   d. Apply max range scaling: `ApplyMaxRange(value, maxRangePercent)` scales the output so full physical deflection maps to the configured ceiling
+   e. `us.OutputState = MapInputToGamepad(ud.InputState, ps)`
+   f. For custom vJoy slots: `us.VJoyRawOutputState = MapInputToVJoyRaw(ud.InputState, ps, cfg)`
 
 ### Mapping Descriptor Format
 
@@ -837,8 +843,10 @@ For each slot:
 - Detect type change (`vc.Type != SlotControllerTypes[padIndex]`) -- destroy old VC
 - Slot deleted/disabled -- destroy immediately (no grace period)
 - Slot active (`IsSlotActive`) -- reset inactive counter, flag for creation
-- No devices mapped -- destroy immediately
+- No devices mapped -- destroy immediately (vJoy presentation rule: only active when associated and connected)
 - Device mapped but offline -- increment inactive counter, destroy after `SlotDestroyGraceCycles`
+
+> **vJoy Presentation Rule (v2.0.0-RC2):** vJoy controllers now follow the same lifecycle as ViGEm — they only appear in joy.cpl when a physical device is mapped to the slot AND that device is connected. This matches ViGEm behavior where virtual controllers only exist when actively serving input.
 
 **Pass 1b: Sync vJoy registry descriptor count**
 

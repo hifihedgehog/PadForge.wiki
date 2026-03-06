@@ -19,7 +19,9 @@ The 3D view uses HelixToolkit to render a detailed controller model that matches
 | **Rotate** | Right-click and drag | Single-finger drag |
 | **Zoom** | Scroll wheel | Pinch with two fingers |
 | **Pan** | -- | Two-finger drag |
-| **Reset View** | Click the "Reset View" button | Click the "Reset View" button |
+| **Reset View** | Click "Reset View" button | Click "Reset View" button |
+
+Touch input is handled at the UserControl level to prevent the HelixToolkit CameraController from intercepting gestures. Stylus system gesture recognition is disabled to avoid input delay.
 
 ### Live Highlighting
 

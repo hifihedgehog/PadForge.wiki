@@ -169,6 +169,7 @@ PadForge.Engine/
     VirtualControllerTypes.cs   # VirtualControllerType enum, IVirtualController interface
     RumbleLogger.cs             # Diagnostic logger for rumble/FFB debugging (disabled by default)
     InputHookManager.cs         # WH_KEYBOARD_LL / WH_MOUSE_LL hooks for mapped input suppression
+    WebControllerDevice.cs      # Virtual input device from browser clients (implements ISdlInputDevice)
 
   Data/
     PadSetting.cs               # Per-device mapping configuration: button/axis descriptors, dead zones, vJoy mappings

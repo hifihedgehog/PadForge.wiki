@@ -153,6 +153,48 @@ This page covers common problems and their solutions. If your issue is not liste
 | High CPU | Increase polling interval |
 | Steam conflict | Disable Steam Input or close Steam |
 | Wrong button mapping | Enable "Force raw joystick mode" on Devices page |
+| Web controller disconnected | Check network and firewall |
+| Stick drift after calibration | Use center offset calibration |
+
+---
+
+## Force Raw Joystick Mode
+
+**Symptoms:** Buttons map to wrong outputs. Some buttons trigger two inputs. Shoulder buttons, triggers, or stick clicks produce no input.
+
+**Cause:** SDL3's built-in gamepad mapping doesn't match your device's HID report layout (common with DualShock 3 + DsHidMini, or certain third-party controllers).
+
+**Solution:**
+1. Go to the **Devices** page
+2. Select the problematic device
+3. In the **Input Mode** section, enable **Force raw joystick mode**
+4. Go to the **Mappings** tab and manually record each button
+5. Auto-mapping is not available in raw mode, but raw button indices will be correct
+
+---
+
+## Web Controller Not Connecting
+
+**Symptoms:** The browser shows "Disconnected" or cannot reach the web controller URL.
+
+**Solutions:**
+- Ensure PadForge's web controller is enabled on the Dashboard
+- Check that both devices are on the same local network (Wi-Fi)
+- Verify the port (default 8080) is not blocked by Windows Firewall
+- Try a different port in Settings if 8080 is in use
+- Use landscape orientation — the controller requires it
+
+---
+
+## Stick Drift After Calibration
+
+**Symptoms:** The stick drifts even after setting dead zones.
+
+**Solution:** Use center offset calibration:
+1. Go to the **Sticks** tab
+2. Leave the stick at rest (do not touch it)
+3. Click **Calibrate Center**
+4. PadForge measures the actual rest position and applies an offset so the dead zone is centered correctly
 
 ---
 

@@ -478,3 +478,23 @@ Uses a message-only window (`HWND_MESSAGE`) for DirectInput Exclusive cooperativ
 ## VID/PID Filtering
 
 vJoy devices use VID=0x1234, PID=0xBEAD. These are filtered in SDL Step 1 (`_filteredVigemInstanceIds` / vJoy VID/PID check) to prevent SDL from opening PadForge's own output devices as input devices, which would create a feedback loop.
+
+---
+
+## Runtime Fixes (v2.0.0-RC2)
+
+### Stale Config Leak
+
+When a vJoy slot's type was swapped from vJoy to Xbox during `EnsureTypeGroupOrder` bubble sort (UI thread), the polling thread could catch a transient state where the slot type appeared non-vJoy. This caused `totalVJoyNeeded` undercount, leading to registry descriptor deletion for still-active devices. **Fix:** Count uses `SlotControllerTypes[i] == VJoy && SlotCreated[i]` (intended count), not lifecycle state.
+
+### DLL Namespace Cache
+
+vJoyInterface.dll maintains an internal device handle cache (`StatNS_global`). When a device node is removed and recreated, this cache becomes stale. **Fix:** Modified vJoyInterface.dll to clear the namespace cache on PnP QUERYREMOVE notifications, ensuring fresh handle acquisition after device node recreation.
+
+### Config Swap During Reorder
+
+When `EnsureTypeGroupOrder` reorders vJoy slots via bubble sort, vJoy configs (axis/button/POV counts) must be swapped alongside the slot types. Previously, the config could be mismatched after a reorder. **Fix:** Config is swapped atomically with the type change in `VJoyConfigs[]`.
+
+### Generation-Based Re-Acquire
+
+A `_generation` counter increments on every device node restart. `ReAcquireIfNeeded()` is called by Step 5 after `EnsureDevicesAvailable` to force existing controllers to re-claim their device IDs before `FindFreeDeviceId` runs for new controllers. `SubmitGamepadState` also detects stale handles as a fallback.

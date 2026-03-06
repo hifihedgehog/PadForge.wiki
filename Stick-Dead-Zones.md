@@ -26,36 +26,36 @@ Each thumbstick has independent Dead Zone and Anti-Dead Zone settings for the X 
 
 ## Center Offset Calibration
 
-Some controllers have natural center drift — the stick rests slightly off-center even when you are not touching it. Instead of setting a larger dead zone to compensate, you can calibrate the center offset so the dead zone is centered on the actual rest position of your hardware.
+Some controllers have natural center drift — the stick rests slightly off-center even when not being touched. Instead of using a larger dead zone, you can calibrate the center offset so the dead zone is centered on the actual rest position.
 
 ### How to Calibrate
 
 1. Leave the thumbstick untouched (resting position).
-2. Click the **Calibrate Center** button next to the stick.
-3. PadForge samples the raw hardware values for approximately 0.5 seconds (15 frames) and calculates the average offset.
+2. Click the **Calibrate Center** button in the stick section.
+3. PadForge samples the raw hardware values for approximately 0.5 seconds and calculates the average offset.
 4. The center offset is applied automatically to both X and Y axes.
 
-After calibration, the dead zone circle in the live preview will be centered on the actual rest position of your stick, and the dot will sit at true center when the stick is at rest.
+After calibration, the dead zone circle in the live preview centers on the actual rest position, and the dot sits at true center when the stick is at rest.
 
-### Center Offset Values
+### Manual Adjustment
 
-Each axis shows its current center offset value. These can also be adjusted manually if needed. A value of 0 means no offset (theoretical center matches hardware center).
+Each stick shows separate center offset values for X and Y. These can be adjusted manually via slider or text input. Range: -100 to 100%.
 
 ---
 
 ## Max Range
 
-Each axis has a **Max Range** setting (0-100%) that controls how far you need to push the stick to reach full output.
+Each stick has a **Max Range** setting per axis (X and Y independently) that controls how far you need to push the stick to reach full output.
 
-If your controller's stick cannot physically reach the corners (common with some gamepads), the output will never hit 100% even at full deflection. Reducing the max range ensures you can reach full output within your stick's actual physical travel.
+If your controller's stick cannot physically reach the corners (common with some gamepads), the output will never hit 100% at full deflection. Reducing the max range ensures you can reach full output within your stick's actual physical travel.
 
 | Max Range | Effect |
 |-----------|--------|
 | 100% | Default — full physical range required for full output |
 | 80% | Full output reached at 80% physical deflection |
-| 50% | Full output reached at half deflection (very sensitive) |
+| 50% | Full output reached at half deflection |
 
-Max range is applied per-axis (X and Y independently), after center offset and before dead zone processing.
+Max range is applied per-axis after center offset and before dead zone processing.
 
 ---
 

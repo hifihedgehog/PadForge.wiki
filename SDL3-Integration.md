@@ -352,6 +352,16 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 | `IsGameController` | `bool` | `GameController != IntPtr.Zero` |
 | `IsAttached` | `bool` | `SDL_JoystickConnected(Joystick)` |
 
+### Force Raw Mode
+
+**Property:** `ForceRawMode` (per-device setting in `UserDevice`)
+
+For devices where SDL3's gamecontrollerdb mapping produces incorrect button mapping, enable ForceRawMode to bypass the Gamepad API and read raw joystick indices.
+
+When set, `Open()` uses `SDL_OpenJoystick()` instead of `SDL_OpenGamepad()` regardless of `SDL_IsGamepad()`. The device will not have auto-mapping; buttons and axes must be manually recorded via the Mappings tab.
+
+**Files:** `SdlDeviceWrapper.cs` (open logic), `InputManager.Step2.UpdateInputStates.cs` (read logic), `DeviceService.cs` (settings sync)
+
 ### Open Flow
 
 ```csharp

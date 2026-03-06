@@ -166,6 +166,15 @@ public partial class DashboardViewModel : ViewModelBase
 | `DsuMotionServerPort` | `int` | UDP port (clamped 1024-65535, default 26760). |
 | `DsuServerStatus` | `string` | Server status for UI display. |
 
+### Web Controller
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `EnableWebController` | `bool` | Whether the web controller server is enabled |
+| `WebControllerPort` | `int` | HTTP/WebSocket port (1024-65535, default 8080) |
+| `WebControllerStatus` | `string` | Current server status text |
+| `WebControllerClientCount` | `int` | Connected browser clients |
+
 ### Methods
 
 ```csharp
@@ -545,6 +554,12 @@ public class DeviceRowViewModel : ObservableObject
 }
 ```
 
+### Input Mode
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `ForceRawJoystickMode` | `bool` | Bypass SDL3 gamepad remapping and read raw joystick indices |
+
 ---
 
 ## SettingsViewModel
@@ -884,6 +899,25 @@ public class StickConfigItem : ObservableObject
     public int AxisYIndex { get; }
 }
 ```
+
+### Center Offset Calibration
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `CenterOffsetX` | `int` | X-axis center offset (-100 to 100%). Corrects stick drift before dead zone. |
+| `CenterOffsetY` | `int` | Y-axis center offset (-100 to 100%). |
+| `IsCalibrating` | `bool` | Whether calibration is in progress |
+| `HardwareRawX` | `short` | Unprocessed hardware value for calibration |
+| `HardwareRawY` | `short` | Unprocessed hardware value for calibration |
+
+`StartCalibration()` samples `HardwareRawX`/`HardwareRawY` over ~0.5s (15 frames) and sets offset to negate the average drift.
+
+### Max Range
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `MaxRangeX` | `int` | X-axis max range (1-100%). Full physical deflection maps to this ceiling. |
+| `MaxRangeY` | `int` | Y-axis max range (1-100%). |
 
 ---
 

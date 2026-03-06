@@ -105,6 +105,20 @@ If there are unsaved changes, an **"Unsaved changes"** warning appears below the
 
 ---
 
+## Web Controller
+
+### Enable Web Controller
+
+When enabled, PadForge runs an embedded web server that lets any touchscreen device (tablet, phone, etc.) act as a virtual controller via a browser.
+
+### Web Controller Port
+
+The HTTP/WebSocket port the web controller server listens on. The default is **8080**. Change this if port 8080 is already in use (valid range: 1024--65535).
+
+For full details, see [[Web Controller]].
+
+---
+
 ## Diagnostics
 
 The bottom of the Settings page shows version information useful for troubleshooting:

@@ -203,6 +203,15 @@ Represents a single physical input device. Contains both serializable (persisted
 | `HidHideEnabled` | `bool` | `<HidHideEnabled>` | Hide this device from games via HidHide driver (default: false). |
 | `ConsumeInputEnabled` | `bool` | `<ConsumeInputEnabled>` | Suppress mapped inputs via low-level hooks (default: false). Only meaningful for keyboards and mice. |
 
+### Input Hiding
+
+| XML Element | Type | Default | Description |
+|-------------|------|---------|-------------|
+| `HidHideEnabled` | `bool` | `false` | Hide device from games via HidHide |
+| `ConsumeInputEnabled` | `bool` | `false` | Suppress mapped keyboard/mouse inputs via hooks |
+| `ForceRawJoystickMode` | `bool` | `false` | Bypass SDL3 gamepad remapping |
+| `HidHideInstanceIds` | `string[]` | empty | Cached HID instance IDs for offline blacklisting |
+
 ### Runtime-Only Properties (`[XmlIgnore]`)
 
 | Property | Type | Description |
@@ -434,6 +443,19 @@ The "Neg" variants enable mapping separate physical inputs to opposite direction
 | `LeftThumbLinear` | `"0"` | Left stick linear response curve (0-100). 0 = default curve, 100 = fully linear. |
 | `RightThumbLinear` | `"0"` | Right stick linear response curve (0-100). |
 
+### Stick Calibration
+
+| XML Element | Type | Default | Description |
+|-------------|------|---------|-------------|
+| `LeftThumbCenterOffsetX` | `string` | `"0"` | Left stick X center offset (-100 to 100%) |
+| `LeftThumbCenterOffsetY` | `string` | `"0"` | Left stick Y center offset |
+| `RightThumbCenterOffsetX` | `string` | `"0"` | Right stick X center offset |
+| `RightThumbCenterOffsetY` | `string` | `"0"` | Right stick Y center offset |
+| `LeftThumbMaxRangeX` | `string` | `"100"` | Left stick X max range (1-100%) |
+| `LeftThumbMaxRangeY` | `string` | `"100"` | Left stick Y max range |
+| `RightThumbMaxRangeX` | `string` | `"100"` | Right stick X max range |
+| `RightThumbMaxRangeY` | `string` | `"100"` | Right stick Y max range |
+
 ### Force Feedback Properties
 
 | Property | Default | Description |
@@ -582,6 +604,13 @@ public class AppSettingsData
 | `Use2DControllerView` | `bool` | `false` | Use 2D controller visualization instead of 3D |
 | `EnableInputHiding` | `bool` | `true` | Master switch for all input hiding (HidHide + hooks). When false, no hiding occurs regardless of per-device toggles. |
 | `VJoyConfigs` | `VJoySlotConfigData[]` | `null` | Per-slot vJoy configuration (preset, axis/button/POV counts) |
+
+### Web Controller Settings
+
+| XML Element | Type | Default | Description |
+|-------------|------|---------|-------------|
+| `EnableWebController` | `bool` | `true` | Start web controller server |
+| `WebControllerPort` | `int` | `8080` | HTTP/WebSocket listen port |
 
 ### VJoySlotConfigData
 

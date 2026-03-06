@@ -178,6 +178,12 @@ A hidden `TabControl` header via custom `ControlTemplate` provides the actual co
 | 4 | Triggers | Dynamic `ItemsControl` of `TriggerConfigItem` with `RangeSlider` for dead zone/max range |
 | 5 | Force Feedback | Motor strength sliders, swap toggle, gain control, test buttons |
 
+### Stick Calibration
+
+The Sticks tab includes per-axis calibration controls:
+- **Center Offset** sliders for X and Y with **Calibrate Center** button
+- **Max Range** sliders for X and Y
+
 ### Controller Tab (View Switching)
 
 Hosts one of three views depending on output type and user settings:
@@ -256,6 +262,13 @@ Shown when a device is selected (`HasSelectedDevice`). Contains:
 
 Device cards support drag start via `PreviewMouseLeftButtonDown` + `PreviewMouseMove`. Dropping on a sidebar controller card assigns the device to that slot.
 
+### Input Hiding
+
+The device detail panel includes per-device input hiding controls:
+- **Hide from games (HidHide)** toggle — hides the physical device using the HidHide driver
+- **Consume mapped inputs** toggle — suppresses keyboard/mouse inputs via low-level hooks
+- **Input Mode** section (gamepad devices only) — **Force raw joystick mode** toggle
+
 ---
 
 ## SettingsPage
@@ -278,6 +291,12 @@ Application settings organized in vertical card sections using `CardBorder` styl
 | Diagnostics | `E9D9` | App version, .NET runtime, SDL version |
 
 Driver sections use `BoolToColorConverter` for status dots and `BoolToVisibilityConverter` (with `Invert` parameter) to toggle Install/Uninstall button visibility.
+
+### Web Controller
+
+The Settings page includes web controller configuration:
+- **Enable web controller** checkbox bound to `EnableWebController`
+- **Port** text field bound to `WebControllerPort`
 
 ---
 

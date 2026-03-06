@@ -283,6 +283,19 @@ Same pattern as Xbox360. Uses `#pragma warning disable CS0618` because `Feedback
 
 This is the most complex implementation. It manages driver-level device nodes, HID report descriptors, registry entries, and force feedback routing in addition to standard gamepad output.
 
+### Presentation Lifecycle
+
+vJoy virtual controllers follow the same presentation lifecycle as ViGEm (Xbox 360/DS4): they only appear in joy.cpl when BOTH conditions are true:
+
+1. A physical device is mapped to the slot
+2. That device is connected and online
+
+When no device is mapped or the mapped device is disconnected, the vJoy controller is not active and not visible to games. This matches ViGEm behavior where virtual controllers only exist when a device is feeding input to them.
+
+### Virtual Controller Ordering
+
+Virtual controllers are created in ascending slot order to ensure ViGEm assigns sequential indices matching PadForge slot numbers. An initializing indicator is shown in the Dashboard while a controller is being created or reconfigured (e.g., vJoy descriptor change triggering a node restart).
+
 ### Static Fields
 
 | Field | Type | Description |
