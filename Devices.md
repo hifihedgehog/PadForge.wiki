@@ -188,9 +188,9 @@ The **Max Range** setting (0-100%) for each axis controls the maximum physical t
 
 ## Related Pages
 
-- [[Controller Slots]] -- Create slots before assigning devices
-- [[Button and Axis Mappings]] -- Map the device's inputs after assigning it
-- [[Dashboard]] -- See connected device counts at a glance
-- [[Driver Management]] -- HidHide driver installation for device hiding
-- [[Troubleshooting]] -- Help if devices are not detected
-- [[Web Controller]] -- Use any touchscreen device as a virtual controller via the browser
+- [[Controller Slots]] — Create slots before assigning devices
+- [[Button and Axis Mappings]] — Map the device's inputs after assigning it
+- [[Dashboard]] — See connected device counts at a glance
+- [[Driver Management]] — HidHide driver installation for device hiding
+- [[Troubleshooting]] — Help if devices are not detected
+- [[Web Controller]] — Use any touchscreen device as a virtual controller via the browser

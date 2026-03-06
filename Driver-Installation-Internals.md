@@ -168,11 +168,11 @@ public static class PF_SetupApi
 ```
 
 Device creation sequence:
-1. `SetupDiCreateDeviceInfoList` -- Create device info set for HIDClass GUID (`{745a17a0-74d3-11d0-b6fe-00a0c90f57da}`).
-2. `SetupDiCreateDeviceInfoW("HIDClass", ...)` -- **Critical**: `DeviceName` parameter must be the class name `"HIDClass"`, NOT the hardware ID. Backslashes in `DeviceName` cause `ERROR_INVALID_DEVINST_NAME` (0xE0000205).
-3. `SetupDiSetDeviceRegistryPropertyW(SPDRP_HARDWAREID, ...)` -- Set hardware ID: `root\VID_1234&PID_BEAD&REV_0222` (Unicode double-null terminated).
-4. `SetupDiCallClassInstaller(DIF_REGISTERDEVICE)` -- Register device.
-5. `UpdateDriverForPlugAndPlayDevicesW` -- Install driver on the new device node.
+1. `SetupDiCreateDeviceInfoList` — Create device info set for HIDClass GUID (`{745a17a0-74d3-11d0-b6fe-00a0c90f57da}`).
+2. `SetupDiCreateDeviceInfoW("HIDClass", ...)` — **Critical**: `DeviceName` parameter must be the class name `"HIDClass"`, NOT the hardware ID. Backslashes in `DeviceName` cause `ERROR_INVALID_DEVINST_NAME` (0xE0000205).
+3. `SetupDiSetDeviceRegistryPropertyW(SPDRP_HARDWAREID, ...)` — Set hardware ID: `root\VID_1234&PID_BEAD&REV_0222` (Unicode double-null terminated).
+4. `SetupDiCallClassInstaller(DIF_REGISTERDEVICE)` — Register device.
+5. `UpdateDriverForPlugAndPlayDevicesW` — Install driver on the new device node.
 
 This creates a `ROOT\HIDCLASS\0000` device node. PnP matches the OEM `.inf` and loads `vjoy.sys`.
 
@@ -316,11 +316,11 @@ This architecture is enforced by `VJoyVirtualController.EnsureDevicesAvailable()
 
 While DriverInstaller handles the initial driver install/uninstall, runtime device management is handled by `VJoyVirtualController`:
 
-1. **`EnsureDevicesAvailable()`** -- Ensures exactly 1 device node exists. Writes N HID report descriptors to registry. If descriptor count changes, restarts node so driver re-reads descriptors.
-2. **`CreateVJoyDevice()`** -- Creates device node via SetupAPI if none exists.
-3. **`DeleteVJoyDevice()`** -- Removes device node via `pnputil /remove-device`.
-4. **`WriteDeviceDescriptors()`** -- Writes `HidReportDescriptor` (REG_BINARY) and `HidReportDescriptorSize` (REG_DWORD) to `HKLM\..\vjoy\Parameters\Device{NN}`. Only writes when descriptors differ from existing (avoids disturbing live devices).
-5. **`CountExistingDevices()`** -- Uses `pnputil /enum-devices /class HIDClass` (not `GetVJDStatus` which returns stale data).
+1. **`EnsureDevicesAvailable()`** — Ensures exactly 1 device node exists. Writes N HID report descriptors to registry. If descriptor count changes, restarts node so driver re-reads descriptors.
+2. **`CreateVJoyDevice()`** — Creates device node via SetupAPI if none exists.
+3. **`DeleteVJoyDevice()`** — Removes device node via `pnputil /remove-device`.
+4. **`WriteDeviceDescriptors()`** — Writes `HidReportDescriptor` (REG_BINARY) and `HidReportDescriptorSize` (REG_DWORD) to `HKLM\..\vjoy\Parameters\Device{NN}`. Only writes when descriptors differ from existing (avoids disturbing live devices).
+5. **`CountExistingDevices()`** — Uses `pnputil /enum-devices /class HIDClass` (not `GetVJDStatus` which returns stale data).
 
 ---
 

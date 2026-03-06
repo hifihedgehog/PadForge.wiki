@@ -285,9 +285,9 @@ public enum HapticEffectStrategy
 ```
 
 Priority order chosen at haptic open time based on `SDL_GetHapticFeatures`:
-1. **LeftRight** -- Best match for dual-motor rumble (low + high frequency).
-2. **Sine** -- Periodic effect. Period varies by which motor is stronger.
-3. **Constant** -- Fallback. Level from dominant motor.
+1. **LeftRight** — Best match for dual-motor rumble (low + high frequency).
+2. **Sine** — Periodic effect. Period varies by which motor is stronger.
+3. **Constant** — Fallback. Level from dominant motor.
 
 ---
 
@@ -579,7 +579,7 @@ Diagnostic logger for force feedback debugging. Disabled by default. Set `Enable
 
 **File:** `PadForge.Engine/Common/InputHookManager.cs`
 
-Manages `WH_KEYBOARD_LL` and `WH_MOUSE_LL` low-level Windows hooks for suppressing mapped inputs from keyboards and mice. Only suppresses inputs that are in the active suppression sets -- non-mapped keys/buttons pass through normally.
+Manages `WH_KEYBOARD_LL` and `WH_MOUSE_LL` low-level Windows hooks for suppressing mapped inputs from keyboards and mice. Only suppresses inputs that are in the active suppression sets — non-mapped keys/buttons pass through normally.
 
 ```csharp
 public class InputHookManager : IDisposable
@@ -601,7 +601,7 @@ Hooks require a thread with a message pump. `InputHookManager` creates a dedicat
 
 ### Suppression Sets
 
-Suppression sets use volatile reference swap for thread safety -- the hook callbacks read the current set reference without locking, and updates replace the entire `HashSet` atomically.
+Suppression sets use volatile reference swap for thread safety — the hook callbacks read the current set reference without locking, and updates replace the entire `HashSet` atomically.
 
 ```csharp
 void SetSuppressedKeys(HashSet<int> vkCodes)       // Virtual key codes to suppress

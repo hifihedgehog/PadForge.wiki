@@ -200,9 +200,9 @@ This page covers common problems and their solutions. If your issue is not liste
 
 ## Related Pages
 
-- [[Settings]] -- Configure engine and drivers
-- [[Driver Management]] -- Install required drivers
-- [[Dashboard]] -- Check engine and driver status
-- [[Devices]] -- Verify device detection
-- [[Force Feedback]] -- Configure rumble
-- [[DSU Motion Server]] -- Configure motion data
+- [[Settings]] — Configure engine and drivers
+- [[Driver Management]] — Install required drivers
+- [[Dashboard]] — Check engine and driver status
+- [[Devices]] — Verify device detection
+- [[Force Feedback]] — Configure rumble
+- [[DSU Motion Server]] — Configure motion data

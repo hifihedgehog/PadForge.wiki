@@ -95,7 +95,7 @@ PadForge automatically translates the motion sensor data from SDL3's coordinate 
 
 ## Related Pages
 
-- [[Dashboard]] -- Enable and configure the DSU server
-- [[Devices]] -- Check which controllers have motion sensors
-- [[Settings]] -- General application settings
-- [[Troubleshooting]] -- More help with common issues
+- [[Dashboard]] — Enable and configure the DSU server
+- [[Devices]] — Check which controllers have motion sensors
+- [[Settings]] — General application settings
+- [[Troubleshooting]] — More help with common issues

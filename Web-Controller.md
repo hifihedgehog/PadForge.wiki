@@ -95,7 +95,7 @@ When games send force feedback to your virtual controller, the web controller fo
 
 ## Related Pages
 
-- [[Dashboard]] -- Enable and configure the web controller server
-- [[Devices]] -- See your web controller and assign it to a slot
-- [[Controller Slots]] -- Create a virtual controller to use with the web controller
-- [[3D and 2D Visualization]] -- The same PNG assets power both the web controller and the desktop 2D view
+- [[Dashboard]] — Enable and configure the web controller server
+- [[Devices]] — See your web controller and assign it to a slot
+- [[Controller Slots]] — Create a virtual controller to use with the web controller
+- [[3D and 2D Visualization]] — The same PNG assets power both the web controller and the desktop 2D view

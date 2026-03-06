@@ -19,7 +19,7 @@ All files are in `PadForge.App/Common/Input/`.
 
 ---
 
-## InputManager.cs -- Main Class
+## InputManager.cs — Main Class
 
 **Namespace:** `PadForge.Common.Input`
 
@@ -102,10 +102,10 @@ SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_VIDEO | SDL_INIT_HAPTIC
 ```
 
 Key hints:
-- `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS = "1"` -- receive input without focus
-- `SDL_HINT_JOYSTICK_XINPUT = "1"` -- enable Xbox controller enumeration
-- `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2 = "1"` -- enable Switch 2 Pro Controller driver
-- **NEVER** set `SDL_HINT_JOYSTICK_RAWINPUT` -- conflicts with XInput enumeration
+- `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS = "1"` — receive input without focus
+- `SDL_HINT_JOYSTICK_XINPUT = "1"` — enable Xbox controller enumeration
+- `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2 = "1"` — enable Switch 2 Pro Controller driver
+- **NEVER** set `SDL_HINT_JOYSTICK_RAWINPUT` — conflicts with XInput enumeration
 
 ```csharp
 private void ShutdownSdl()
@@ -280,8 +280,8 @@ For each SDL instance ID:
 1. Skip if in `_filteredVigemInstanceIds` (known ViGEm device)
 2. Skip if in `_openedSdlInstanceIds` (already open)
 3. `new SdlDeviceWrapper().Open(instanceId)`
-4. Call `IsViGEmVirtualDevice()` -- if true, add to filter set and dispose
-5. `FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)` -- finds existing or creates new
+4. Call `IsViGEmVirtualDevice()` — if true, add to filter set and dispose
+5. `FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)` — finds existing or creates new
 6. `ud.LoadFromSdlDevice(wrapper)` and mark `ud.IsOnline = true`
 7. Track in `_openedSdlInstanceIds`
 
@@ -329,10 +329,10 @@ private bool IsViGEmVirtualDevice(SdlDeviceWrapper wrapper)
 Detection heuristics (checked in order):
 
 1. **Device path contains "vigem" or "virtual"** (case-insensitive)
-2. **VID=0, PID=0 + recognized as game controller + active ViGEm count > 0** -- ViGEm devices may report zero VID/PID
-3. **VID=0x1234, PID=0xBEAD** -- vJoy virtual joystick output device
-4. **VID=0x045E, PID=0x028E (Xbox 360)** -- filtered when `_activeXbox360Count > 0` or `_expectedXbox360Count > 0`
-5. **VID=0x054C, PID=0x05C4 (DS4 v1)** -- filtered when `_activeDs4Count > 0` or `_expectedDs4Count > 0`
+2. **VID=0, PID=0 + recognized as game controller + active ViGEm count > 0** — ViGEm devices may report zero VID/PID
+3. **VID=0x1234, PID=0xBEAD** — vJoy virtual joystick output device
+4. **VID=0x045E, PID=0x028E (Xbox 360)** — filtered when `_activeXbox360Count > 0` or `_expectedXbox360Count > 0`
+5. **VID=0x054C, PID=0x05C4 (DS4 v1)** — filtered when `_activeDs4Count > 0` or `_expectedDs4Count > 0`
 
 ### UserDevice Lookup Helpers
 
@@ -402,7 +402,7 @@ private void UpdateInputStates()
 1. Snapshot online devices into `_deviceSnapshotBuffer` under `SyncRoot` lock
 2. For each online device:
    a. Save `ud.OldInputState = ud.InputState` (for change detection)
-   b. Call `ud.Device.GetCurrentState()` -- returns `CustomInputState` or null
+   b. Call `ud.Device.GetCurrentState()` — returns `CustomInputState` or null
    c. Atomic reference swap: `ud.InputState = newState`
    d. Compute buffered updates: `CustomInputHelper.GetUpdates(oldState, newState)`
    e. Call `ApplyForceFeedback(ud)`
@@ -416,7 +416,7 @@ private void ApplyForceFeedback(UserDevice ud)
 1. Skips devices without rumble or haptic support
 2. Finds ALL pad slots this device is mapped to (multi-slot assignment) using `FindByInstanceGuid`
 3. Combines vibration across all mapped slots: **MAX** of each motor
-4. Respects `TestRumbleTargetGuid` -- if set, only applies to the targeted device
+4. Respects `TestRumbleTargetGuid` — if set, only applies to the targeted device
 5. Calls `ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, padSetting, combinedVibration)`
 
 ```csharp
@@ -469,8 +469,8 @@ PadSetting string fields (e.g., `ButtonA`, `LeftThumbAxisX`) contain mapping des
 
 | Prefix | Meaning |
 |---|---|
-| `I` | Inverted -- axis values are flipped |
-| `H` | Half-axis -- only the upper half (32768-65535) is used |
+| `I` | Inverted — axis values are flipped |
+| `H` | Half-axis — only the upper half (32768-65535) is used |
 | `IH` | Inverted half-axis |
 
 **MapType values:**
@@ -519,7 +519,7 @@ private static bool MapToButtonPressedSingle(CustomInputState state, string desc
 ```
 
 - **Button source**: returns `state.Buttons[index]`
-- **Axis source**: threshold at 75% -- `value > 49151` (or `value < 16384` if inverted)
+- **Axis source**: threshold at 75% — `value > 49151` (or `value < 16384` if inverted)
 - **Slider source**: same threshold logic as axis
 - **POV source**: `IsPovDirectionActive(state.Povs[index], direction)`
 
@@ -617,7 +617,7 @@ Returns unsigned 0-65535:
 - Axis: `state.Axis[index]`
 - Slider: `state.Sliders[index]`
 - Button: `65535` (pressed) or `0` (released)
-- POV: `PovDirectionToAxisValue(pov, direction)` -- Up/Left active = 0, Down/Right active = 65535, inactive = 32767
+- POV: `PovDirectionToAxisValue(pov, direction)` — Up/Left active = 0, Down/Right active = 65535, inactive = 32767
 
 ### vJoy Custom Mapping
 
@@ -628,7 +628,7 @@ private static VJoyRawState MapInputToVJoyRaw(CustomInputState state, PadSetting
 
 Uses dictionary-based vJoy mappings (`ps.GetVJoyMapping("VJoyAxis0")`, `ps.GetVJoyMapping("VJoyBtn0")`, etc.) instead of fixed gamepad field names. Supports arbitrary axis/button/POV counts.
 
-Axis layout follows `VJoySlotConfig.ComputeAxisLayout` -- interleaved groups of (X, Y, Trigger):
+Axis layout follows `VJoySlotConfig.ComputeAxisLayout` — interleaved groups of (X, Y, Trigger):
 
 ```
 For sticks=2, triggers=2:
@@ -675,7 +675,7 @@ private static void MergeGamepad(ref Gamepad dest, ref Gamepad src)
 
 | Field | Merge Rule |
 |---|---|
-| `Buttons` | OR (`dest.Buttons \|= src.Buttons`) -- any device can activate any button |
+| `Buttons` | OR (`dest.Buttons \|= src.Buttons`) — any device can activate any button |
 | `LeftTrigger` | MAX (`if (src > dest) dest = src`) |
 | `RightTrigger` | MAX |
 | `ThumbLX` | Largest absolute magnitude wins |
@@ -762,10 +762,10 @@ private static void ExecuteMacroActions(ref Gamepad gp, MacroItem macro)
 ```
 
 State machine per macro:
-- `macro.CurrentActionIndex` -- current position in action sequence
-- `macro.ActionStartTime` -- `DateTime.UtcNow` at start of current action
-- `macro.RemainingRepeats` -- countdown for FixedCount mode
-- `macro.IsExecuting` -- overall execution flag
+- `macro.CurrentActionIndex` — current position in action sequence
+- `macro.ActionStartTime` — `DateTime.UtcNow` at start of current action
+- `macro.RemainingRepeats` — countdown for FixedCount mode
+- `macro.IsExecuting` — overall execution flag
 
 When an action's elapsed time exceeds its `DurationMs`, `AdvanceAction(macro)` increments the index and resets the timer. When the sequence completes, the repeat logic either restarts (after `RepeatDelayMs`) or stops.
 
@@ -840,11 +840,11 @@ Three-pass architecture:
 **Pass 1: Handle type changes, destruction, and activity tracking**
 
 For each slot:
-- Detect type change (`vc.Type != SlotControllerTypes[padIndex]`) -- destroy old VC
-- Slot deleted/disabled -- destroy immediately (no grace period)
-- Slot active (`IsSlotActive`) -- reset inactive counter, flag for creation
-- No devices mapped -- destroy immediately (vJoy presentation rule: only active when associated and connected)
-- Device mapped but offline -- increment inactive counter, destroy after `SlotDestroyGraceCycles`
+- Detect type change (`vc.Type != SlotControllerTypes[padIndex]`) — destroy old VC
+- Slot deleted/disabled — destroy immediately (no grace period)
+- Slot active (`IsSlotActive`) — reset inactive counter, flag for creation
+- No devices mapped — destroy immediately (vJoy presentation rule: only active when associated and connected)
+- Device mapped but offline — increment inactive counter, destroy after `SlotDestroyGraceCycles`
 
 > **vJoy Presentation Rule (v2.0.0-RC2):** vJoy controllers now follow the same lifecycle as ViGEm — they only appear in joy.cpl when a physical device is mapped to the slot AND that device is connected. This matches ViGEm behavior where virtual controllers only exist when actively serving input.
 
@@ -909,7 +909,7 @@ private void DestroyVirtualController(int padIndex)
 1. For Xbox 360: snapshot XInput slot mask
 2. `vc.Disconnect()`
 3. For Xbox 360: wait up to 50ms for slot to disappear
-4. `vc.Dispose()` -- releases native ViGEm target handle
+4. `vc.Dispose()` — releases native ViGEm target handle
 5. Decrement active counters in `finally` block (must run even if Disconnect throws)
 
 ### Slot Activity Check

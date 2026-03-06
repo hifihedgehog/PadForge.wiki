@@ -96,7 +96,7 @@ This produces a single `PadForge.exe` (~85 MB) that:
 
 ```xml
 <TargetFramework>net8.0-windows</TargetFramework>
-<!-- No NuGet dependencies — pure P/Invoke and data types -->
+<!-- No NuGet dependencies -- pure P/Invoke and data types -->
 ```
 
 ### Version Management

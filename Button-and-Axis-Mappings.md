@@ -15,7 +15,7 @@ The mapping grid shows one row per virtual output. Each row has:
 | **Output** | The virtual controller output (e.g., "A", "Left Stick X", "Right Trigger", "D-Pad Up") |
 | **Source** | The physical input currently assigned (e.g., "Button 0", "Axis 1", "POV 0 Up"), or blank if unmapped |
 | **Value** | The current live value of this mapping (useful for verifying inputs) |
-| **Record** | Click to start recording -- then press a button or move an axis on your physical controller |
+| **Record** | Click to start recording — then press a button or move an axis on your physical controller |
 | **Options** | "Inv" (Invert) and "Half" (Half-axis) checkboxes for axis mappings |
 | **Clear** | Remove the mapping from this row |
 
@@ -29,9 +29,9 @@ The mapping grid shows one row per virtual output. Each row has:
 4. PadForge auto-detects the input and fills in the source. Recording stops automatically.
 
 PadForge detects:
-- **Buttons** -- Any button press
-- **Axes** -- Stick and trigger movements
-- **POV / D-Pad** -- Directional pad inputs in all directions
+- **Buttons** — Any button press
+- **Axes** — Stick and trigger movements
+- **POV / D-Pad** — Directional pad inputs in all directions
 
 ---
 
@@ -39,8 +39,8 @@ PadForge detects:
 
 Two modifier checkboxes appear in the Options column on axis mapping rows:
 
-- **Inv (Invert)** -- Flips the axis direction. Useful when a physical axis reports values in the opposite direction from what the game expects.
-- **Half (Half-axis)** -- Treats the axis as a half-range (0 to max) instead of full-range (-max to +max). Useful for mapping a trigger (which is half-axis) to a full stick axis, or vice versa.
+- **Inv (Invert)** — Flips the axis direction. Useful when a physical axis reports values in the opposite direction from what the game expects.
+- **Half (Half-axis)** — Treats the axis as a half-range (0 to max) instead of full-range (-max to +max). Useful for mapping a trigger (which is half-axis) to a full stick axis, or vice versa.
 
 ---
 
@@ -88,10 +88,10 @@ These are useful when you have multiple controllers of the same type and want to
 
 When a slot is set to DirectInput with the **Custom** preset, the mapping grid dynamically adjusts to match your configured layout:
 
-- **Sticks** -- Rows for each stick's X and Y axes, based on ThumbstickCount (0-4 sticks, each using 2 of the 8 available axes)
-- **Triggers** -- Rows for each trigger axis, based on TriggerCount (0-4 triggers, each using 1 of the 8 available axes)
-- **Buttons** -- Rows for each button, based on ButtonCount (0-128 buttons)
-- **POVs** -- Rows for each POV hat's four directions (Up, Right, Down, Left), based on PovCount (0-4 POVs)
+- **Sticks** — Rows for each stick's X and Y axes, based on ThumbstickCount (0-4 sticks, each using 2 of the 8 available axes)
+- **Triggers** — Rows for each trigger axis, based on TriggerCount (0-4 triggers, each using 1 of the 8 available axes)
+- **Buttons** — Rows for each button, based on ButtonCount (0-128 buttons)
+- **POVs** — Rows for each POV hat's four directions (Up, Right, Down, Left), based on PovCount (0-4 POVs)
 
 Sticks and triggers share a pool of 8 axes total. For example, 2 sticks (4 axes) + 2 triggers (2 axes) = 6 axes used of 8 available.
 
@@ -113,16 +113,16 @@ When you record a mapping and toggle the **Inv (Invert)** checkbox, the inversio
 
 Mappings are organized into categories for easy navigation:
 
-- **Buttons** -- Face buttons, shoulder buttons, stick clicks, and system buttons
-- **Axes** -- Thumbstick X/Y axes
-- **Triggers** -- Left and right trigger axes
-- **D-Pad** -- Directional pad (Up, Down, Left, Right)
+- **Buttons** — Face buttons, shoulder buttons, stick clicks, and system buttons
+- **Axes** — Thumbstick X/Y axes
+- **Triggers** — Left and right trigger axes
+- **D-Pad** — Directional pad (Up, Down, Left, Right)
 
 ---
 
 ## Related Pages
 
-- [[3D and 2D Visualization]] -- Click-to-map from the controller model
-- [[Stick Dead Zones]] -- Adjust response after mapping stick axes
-- [[Trigger Dead Zones]] -- Adjust range after mapping triggers
-- [[Devices]] -- Assign physical devices to slots before mapping
+- [[3D and 2D Visualization]] — Click-to-map from the controller model
+- [[Stick Dead Zones]] — Adjust response after mapping stick axes
+- [[Trigger Dead Zones]] — Adjust range after mapping triggers
+- [[Devices]] — Assign physical devices to slots before mapping

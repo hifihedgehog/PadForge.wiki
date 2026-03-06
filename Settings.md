@@ -32,7 +32,7 @@ When enabled, the input engine starts automatically when PadForge opens. When di
 
 ### Continue Polling When Window Loses Focus
 
-When enabled, PadForge continues reading your controllers and sending output to virtual controllers even when the PadForge window is not in the foreground. **This should usually be enabled** -- otherwise your virtual controllers would stop working the moment you switch to a game.
+When enabled, PadForge continues reading your controllers and sending output to virtual controllers even when the PadForge window is not in the foreground. **This should usually be enabled** — otherwise your virtual controllers would stop working the moment you switch to a game.
 
 Disable this only if you want PadForge to pause processing when you are not looking at it.
 
@@ -78,9 +78,9 @@ When enabled, PadForge launches automatically when you log into Windows. Combine
 
 The Settings page includes driver management cards for **HidHide**, **ViGEmBus**, and **vJoy**. Each card shows:
 
-- **Status indicator** -- Green dot for installed, red dot for not installed
-- **Version** -- The installed driver version (if applicable)
-- **Install / Uninstall buttons** -- One-click install or removal
+- **Status indicator** — Green dot for installed, red dot for not installed
+- **Version** — The installed driver version (if applicable)
+- **Install / Uninstall buttons** — One-click install or removal
 
 For detailed information about each driver, see [[Driver Management]].
 
@@ -133,7 +133,7 @@ The bottom of the Settings page shows version information useful for troubleshoo
 
 ## Related Pages
 
-- [[Dashboard]] -- Engine status and quick overview
-- [[Driver Management]] -- Detailed driver install/uninstall information
-- [[Profiles]] -- Per-application settings management
-- [[Troubleshooting]] -- Common problems and solutions
+- [[Dashboard]] — Engine status and quick overview
+- [[Driver Management]] — Detailed driver install/uninstall information
+- [[Profiles]] — Per-application settings management
+- [[Troubleshooting]] — Common problems and solutions

@@ -55,7 +55,7 @@ The report always has a **fixed 97-byte** layout regardless of how many axes/but
 = 97 bytes total
 ```
 
-Disabled axes/POVs/buttons are emitted as constant padding so byte offsets always match. This is critical for vJoyInterface.dll compatibility -- it expects fields at fixed offsets.
+Disabled axes/POVs/buttons are emitted as constant padding so byte offsets always match. This is critical for vJoyInterface.dll compatibility — it expects fields at fixed offsets.
 
 ### Axis Usages
 
@@ -81,8 +81,8 @@ Disabled axes/POVs/buttons are emitted as constant padding so byte offsets alway
 | 15 | 0xBB | Throttle |
 
 Each axis is 32-bit:
-- **Active axis:** `USAGE(id) + INPUT(Data, Var, Abs)` -- 0x81, 0x02
-- **Inactive axis:** `INPUT(Cnst, Ary, Abs)` -- 0x81, 0x01 (constant padding)
+- **Active axis:** `USAGE(id) + INPUT(Data, Var, Abs)` — 0x81, 0x02
+- **Inactive axis:** `INPUT(Cnst, Ary, Abs)` — 0x81, 0x01 (constant padding)
 
 Logical range: 0 to 32767 (0x7FFF).
 
@@ -176,8 +176,8 @@ Range: 0-35900 (hundredths of degrees). Discrete POV only supports 4 directions 
 **Path:** `HKLM\SYSTEM\CurrentControlSet\services\vjoy\Parameters\DeviceNN` (NN = 01, 02, ..., 16)
 
 Each DeviceNN subkey contains:
-- `HidReportDescriptor` (REG_BINARY) -- the complete HID report descriptor byte array
-- `HidReportDescriptorSize` (REG_DWORD) -- length of the descriptor in bytes
+- `HidReportDescriptor` (REG_BINARY) — the complete HID report descriptor byte array
+- `HidReportDescriptorSize` (REG_DWORD) — length of the descriptor in bytes
 
 **Spelling note:** The registry value names are `HidReportDescriptor` and `HidReportDescriptorSize`. The compiled vjoy.sys uses these exact names (the vJoy source code header has misspellings, but the binary reads the correct names).
 
@@ -251,7 +251,7 @@ FFB report IDs use the formula: `baseId + 0x10 * reportId` (where `reportId` is 
 | 0x03 | PID Pool Report | RAM pool size, simultaneous effects max, flags |
 | 0x04 | PID State Report | Effect playing/idle/paused bits |
 
-**Note:** Feature reports reuse base IDs 0x01-0x04 from output reports. This is valid because HID distinguishes report types (Input/Output/Feature) separately -- the same report ID can exist in different report type namespaces.
+**Note:** Feature reports reuse base IDs 0x01-0x04 from output reports. This is valid because HID distinguishes report types (Input/Output/Feature) separately — the same report ID can exist in different report type namespaces.
 
 ### Effect Types Supported
 
@@ -313,7 +313,7 @@ With COL02 enabled, DirectInput games can discover the device as FFB-capable. Th
 Discovered from forum research and testing:
 
 - **EffectBlockIndex** is often hardcoded to 1 by games. Track the most recent `PT_EFFREP` to know which effect `PT_EFOPREP` refers to.
-- **FFB communication is one-way** -- there are no status reports sent back to games. The PID State Report feature report exists in the descriptor but vjoy.sys does not actively populate it.
+- **FFB communication is one-way** — there are no status reports sent back to games. The PID State Report feature report exists in the descriptor but vjoy.sys does not actively populate it.
 - The callback runs on a **thread pool thread** and must return quickly.
 
 ---
@@ -407,9 +407,9 @@ Parses `pnputil /enum-devices /class HIDClass` output. Each block contains "Inst
 private static void RestartDeviceNode()
 ```
 
-1. `pnputil /disable-device "{instanceId}"` -- disables the node.
-2. `Thread.Sleep(200)` -- brief pause for driver cleanup.
-3. `pnputil /enable-device "{instanceId}"` -- re-enables with fresh descriptors.
+1. `pnputil /disable-device "{instanceId}"` — disables the node.
+2. `Thread.Sleep(200)` — brief pause for driver cleanup.
+3. `pnputil /enable-device "{instanceId}"` — re-enables with fresh descriptors.
 4. Increments `_generation` so all connected controllers re-acquire.
 
 ### DisableDeviceNode
@@ -431,7 +431,7 @@ When a device node is restarted, all `AcquireVJD` handles become stale. The gene
 3. `ReAcquireIfNeeded()` is called by Step 5 after `EnsureDevicesAvailable`:
    - If `_connectedGeneration != _generation`, relinquishes and re-acquires the device.
    - Must run BEFORE `FindFreeDeviceId()` so existing controllers re-claim their IDs first.
-4. `SubmitGamepadState()` also checks generation as a fallback -- if stale, re-acquires transparently before submitting.
+4. `SubmitGamepadState()` also checks generation as a fallback — if stale, re-acquires transparently before submitting.
 
 ---
 

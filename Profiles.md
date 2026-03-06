@@ -62,9 +62,9 @@ When PadForge switches profiles, all of these settings change at once.
 
 Each profile in the list shows a topology summary with badges indicating how many controllers of each type are configured:
 
-- **Xbox badge** with count (e.g., "2") -- Number of Xbox 360 slots
-- **DS4 badge** with count -- Number of DualShock 4 slots
-- **vJoy badge** with count -- Number of vJoy slots
+- **Xbox badge** with count (e.g., "2") — Number of Xbox 360 slots
+- **DS4 badge** with count — Number of DualShock 4 slots
+- **vJoy badge** with count — Number of vJoy slots
 
 This gives you a quick visual overview of what each profile contains without having to open it.
 
@@ -93,6 +93,6 @@ This gives you a quick visual overview of what each profile contains without hav
 
 ## Related Pages
 
-- [[Dashboard]] -- See which profile is currently active
-- [[Controller Slots]] -- Profile switching updates all slot configurations
-- [[Settings]] -- Enable auto-profile switching globally
+- [[Dashboard]] — See which profile is currently active
+- [[Controller Slots]] — Profile switching updates all slot configurations
+- [[Settings]] — Enable auto-profile switching globally

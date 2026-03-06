@@ -33,7 +33,7 @@ You need ViGEmBus if you want to use **Xbox 360** or **DualShock 4** output type
 1. Go to **Settings**.
 2. Find the **ViGEmBus Driver** card.
 3. Click **Install**.
-4. A UAC (User Account Control) prompt may appear -- click **Yes** to allow the installation.
+4. A UAC (User Account Control) prompt may appear — click **Yes** to allow the installation.
 5. The status indicator turns green and shows "Installed" when complete.
 
 ### Uninstalling
@@ -149,7 +149,7 @@ The [[Dashboard]] also shows a summary of all three driver statuses in the **Dri
 
 ## Related Pages
 
-- [[Settings]] -- Access driver management from the Settings page
-- [[Dashboard]] -- Quick driver status overview
-- [[Controller Slots]] -- Driver requirements per controller type
-- [[Troubleshooting]] -- More help with driver issues
+- [[Settings]] — Access driver management from the Settings page
+- [[Dashboard]] — Quick driver status overview
+- [[Controller Slots]] — Driver requirements per controller type
+- [[Troubleshooting]] — More help with driver issues

@@ -188,9 +188,9 @@ The Sticks tab includes per-axis calibration controls:
 
 Hosts one of three views depending on output type and user settings:
 
-1. **ControllerModelView** (3D, HelixToolkit) -- for Xbox 360/DS4 when `Use2DControllerView` is false.
-2. **ControllerModel2DView** (2D overlays) -- for Xbox 360/DS4 when `Use2DControllerView` is true.
-3. **ControllerSchematicView** (procedural) -- for custom vJoy (non-gamepad preset), always.
+1. **ControllerModelView** (3D, HelixToolkit) — for Xbox 360/DS4 when `Use2DControllerView` is false.
+2. **ControllerModel2DView** (2D overlays) — for Xbox 360/DS4 when `Use2DControllerView` is true.
+3. **ControllerSchematicView** (procedural) — for custom vJoy (non-gamepad preset), always.
 
 `ApplyViewMode()` in PadPage.xaml.cs controls which view is visible:
 - Custom vJoy: Schematic always, 2D/3D toggle hidden.

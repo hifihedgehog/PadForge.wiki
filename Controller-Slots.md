@@ -8,8 +8,8 @@ PadForge lets you create multiple virtual controllers that games see as real har
 
 There are two ways to add a new virtual controller:
 
-1. **Dashboard** -- Click the **Add Controller** card at the bottom of the virtual controllers section.
-2. **Sidebar** -- Click the **+** button in the sidebar's controller list.
+1. **Dashboard** — Click the **Add Controller** card at the bottom of the virtual controllers section.
+2. **Sidebar** — Click the **+** button in the sidebar's controller list.
 
 When you add a controller, PadForge creates a new slot with default settings. The slot appears on the Dashboard as a card and in the sidebar for quick navigation.
 
@@ -43,9 +43,9 @@ The **Add Controller** card disappears when all 16 slots are in use. When adding
 
 Each slot has a **power button** (the circle icon on the left of the card). Click it to toggle the slot on or off.
 
-- **Enabled (green)** -- The virtual controller is active and will appear in games when the engine is running.
-- **Disabled (red)** -- The virtual controller is turned off. It will not appear in games, but its configuration is preserved.
-- **Yellow** -- The slot is enabled but something is preventing it from working: no devices are assigned, the required driver is missing, or the engine is stopped.
+- **Enabled (green)** — The virtual controller is active and will appear in games when the engine is running.
+- **Disabled (red)** — The virtual controller is turned off. It will not appear in games, but its configuration is preserved.
+- **Yellow** — The slot is enabled but something is preventing it from working: no devices are assigned, the required driver is missing, or the engine is stopped.
 
 ---
 
@@ -65,12 +65,12 @@ You can reorder controller slots by dragging them on the Dashboard or in the sid
 
 Click a controller card on the Dashboard or click the controller entry in the sidebar to open that slot's configuration page. From there, you can configure:
 
-- [[3D and 2D Visualization]] -- Interactive controller model
-- [[Button and Axis Mappings]] -- Map physical inputs to virtual outputs
-- [[Stick Dead Zones]] -- Thumbstick dead zone and response curves
-- [[Trigger Dead Zones]] -- Trigger range and dead zone
-- [[Force Feedback]] -- Rumble passthrough and strength
-- [[Macros]] -- Button combo triggers and action sequences
+- [[3D and 2D Visualization]] — Interactive controller model
+- [[Button and Axis Mappings]] — Map physical inputs to virtual outputs
+- [[Stick Dead Zones]] — Thumbstick dead zone and response curves
+- [[Trigger Dead Zones]] — Trigger range and dead zone
+- [[Force Feedback]] — Rumble passthrough and strength
+- [[Macros]] — Button combo triggers and action sequences
 
 ---
 

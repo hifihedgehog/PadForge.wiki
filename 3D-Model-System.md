@@ -469,7 +469,7 @@ private void UpdateTrigger(
 private static DiffuseMaterial GradientHighlight(Material default, Material highlight, float factor)
 ```
 
-ARGB linear interpolation between default and highlight material colors. Creates a new `DiffuseMaterial` per call (no caching -- called at render rate only when values change).
+ARGB linear interpolation between default and highlight material colors. Creates a new `DiffuseMaterial` per call (no caching — called at render rate only when values change).
 
 ### Model Rotation and Panning
 
@@ -580,5 +580,5 @@ Builds a highlight overlay from the stick ring's actual mesh triangles:
 - **Dirty flag batching**: Multiple ViewModel property changes (15 button states + 4 axes + 2 triggers per frame) are coalesced into a single render-frame update. This prevents redundant material swaps.
 - **Change detection on triggers**: `UpdateTrigger()` skips rotation update if angle delta < 0.01 degrees.
 - **No material caching in GradientHighlight**: Creates a new `DiffuseMaterial` per call. Acceptable because stick/trigger gradient updates only happen when values actually change (dirty flag), and WPF3D material objects are lightweight.
-- **Embedded resources loaded once**: `ControllerModelBase` loads all OBJ meshes in the constructor. Models are cached by `EnsureModel()` -- only disposed and recreated when switching between Xbox 360 and DS4.
+- **Embedded resources loaded once**: `ControllerModelBase` loads all OBJ meshes in the constructor. Models are cached by `EnsureModel()` — only disposed and recreated when switching between Xbox 360 and DS4.
 - **Preview events for rotation**: Using tunneling events prevents double-processing by HelixToolkit and PadForge.

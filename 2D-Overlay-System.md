@@ -227,12 +227,12 @@ private void BuildCanvas(string modelName)
 
 Clears the canvas and rebuilds from layout data. Creates four layers at different Z-indices:
 
-**Layer 0 -- Base Image:**
+**Layer 0 — Base Image:**
 ```csharp
 _baseImage = CreateImage(basePath, 0, 0, baseW, baseH);
 ```
 
-**Layer 1 -- Overlay Images:**
+**Layer 1 — Overlay Images:**
 For each `OverlayElement` in the layout:
 
 | ElementType | Initial State | Transform/Clip |
@@ -242,18 +242,18 @@ For each `OverlayElement` in the layout:
 | `Button` | Collapsed | None (toggled by `SetOverlayVisible()`) |
 | `StickClick` | Collapsed | None (used as source for quadrant highlights) |
 
-All overlay images have `IsHitTestVisible = false` -- clicks go through to hit-test rectangles.
+All overlay images have `IsHitTestVisible = false` — clicks go through to hit-test rectangles.
 
-**Layer 10 -- Hit-Test Rectangles:**
+**Layer 10 — Hit-Test Rectangles:**
 Transparent `Rectangle` elements with `Cursor = Hand` and `Tag = TargetName`. Event handlers:
 - `MouseLeftButtonDown` -> `HitArea_Click`
 - `MouseEnter` -> `HitArea_MouseEnter`
 - `MouseLeave` -> `HitArea_MouseLeave`
 - `MouseMove` -> `StickHitArea_MouseMove` (stick rings only)
 
-`StickClick` elements have **no** hit rect -- they're handled by the StickRing's center-click detection.
+`StickClick` elements have **no** hit rect — they're handled by the StickRing's center-click detection.
 
-**Layer 5 -- Stick Quadrant Highlights:**
+**Layer 5 — Stick Quadrant Highlights:**
 Created from StickClick overlay images at 40% opacity. Initially collapsed. Used for hover and flash quadrant visualization.
 
 ### Image Loading
@@ -334,7 +334,7 @@ During hover, clip is opened to full image (`Rect(0, 0, w, h)`).
 `StickHitArea_MouseMove` tracks mouse position and creates a `CombinedGeometry` clip on the stick highlight image:
 
 1. Full ellipse (ring boundary)
-2. **Minus** center ellipse (30% radius -- this is the stick button area)
+2. **Minus** center ellipse (30% radius — this is the stick button area)
 3. **Intersected with** half-rectangle based on dominant axis direction
 
 This produces a quadrant wedge that follows the mouse:
@@ -669,13 +669,13 @@ pip install svgpathtools lxml opencv-python numpy
 
 ### Process
 
-1. **Parse SVG elements** -- Reads labeled elements from Xbox 360 and DS4 SVG theme files using lxml. Computes cumulative SVG transforms (translate, scale, matrix) to get pixel-space bounding boxes.
+1. **Parse SVG elements** — Reads labeled elements from Xbox 360 and DS4 SVG theme files using lxml. Computes cumulative SVG transforms (translate, scale, matrix) to get pixel-space bounding boxes.
 
-2. **Center overlays** -- For each element, loads the corresponding PNG overlay image and centers it on the SVG bounding box center.
+2. **Center overlays** — For each element, loads the corresponding PNG overlay image and centers it on the SVG bounding box center.
 
-3. **Alpha-channel refinement** -- Uses OpenCV template matching (`cv2.matchTemplate` with `TM_CCOEFF_NORMED`) against a full composite overlay image to refine positions within a 40-pixel search radius. Only accepts matches with confidence > 0.3.
+3. **Alpha-channel refinement** — Uses OpenCV template matching (`cv2.matchTemplate` with `TM_CCOEFF_NORMED`) against a full composite overlay image to refine positions within a 40-pixel search radius. Only accepts matches with confidence > 0.3.
 
-4. **Generate C#** -- Outputs the `ControllerOverlayLayout.cs` file with layout constants, overlay element arrays, and stick travel values.
+4. **Generate C#** — Outputs the `ControllerOverlayLayout.cs` file with layout constants, overlay element arrays, and stick travel values.
 
 ### Key Functions
 

@@ -48,10 +48,10 @@ The 2D view can be useful on systems where 3D rendering performance is limited, 
 
 When a slot is set to DirectInput output with the **Custom** preset, the visualization switches to a schematic view instead of a standard controller model. This schematic is dynamically generated based on your DirectInput configuration:
 
-- **Thumbsticks** -- Shown as circular stick widgets, one for each stick defined by the ThumbstickCount setting (up to 4 sticks)
-- **Triggers** -- Shown as vertical bar indicators, one for each trigger defined by the TriggerCount setting (up to 4 triggers; sticks and triggers share a pool of 8 axes)
-- **Buttons** -- Displayed as a grid of circles that light up when active, sized to match the ButtonCount setting (up to 128 buttons)
-- **POV hats** -- Shown as directional compass indicators, one for each POV defined by the PovCount setting (up to 4 POVs)
+- **Thumbsticks** — Shown as circular stick widgets, one for each stick defined by the ThumbstickCount setting (up to 4 sticks)
+- **Triggers** — Shown as vertical bar indicators, one for each trigger defined by the TriggerCount setting (up to 4 triggers; sticks and triggers share a pool of 8 axes)
+- **Buttons** — Displayed as a grid of circles that light up when active, sized to match the ButtonCount setting (up to 128 buttons)
+- **POV hats** — Shown as directional compass indicators, one for each POV defined by the PovCount setting (up to 4 POVs)
 
 If you use an Xbox 360 or DualShock 4 DirectInput preset instead of Custom, the visualization shows a standard controller model matching that layout.
 
@@ -59,6 +59,6 @@ If you use an Xbox 360 or DualShock 4 DirectInput preset instead of Custom, the 
 
 ## Related Pages
 
-- [[Button and Axis Mappings]] -- Map inputs using the grid instead of click-to-map
-- [[Controller Slots]] -- Change the controller type shown in the visualization
-- [[Stick Dead Zones]] -- See a circular preview of stick dead zones
+- [[Button and Axis Mappings]] — Map inputs using the grid instead of click-to-map
+- [[Controller Slots]] — Change the controller type shown in the visualization
+- [[Stick Dead Zones]] — See a circular preview of stick dead zones

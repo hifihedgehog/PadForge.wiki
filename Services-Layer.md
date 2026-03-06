@@ -101,8 +101,8 @@ public void Start()
 
 Creates and starts the InputManager and UI timer. Full startup sequence:
 
-1. `InputManager.CleanupStaleVigemDevices()` -- removes leftover ViGEm USB device nodes
-2. `VJoyVirtualController.RemoveAllDeviceNodes()` -- removes leftover vJoy nodes (skipped if `_preservedVJoyNodes` is true)
+1. `InputManager.CleanupStaleVigemDevices()` — removes leftover ViGEm USB device nodes
+2. `VJoyVirtualController.RemoveAllDeviceNodes()` — removes leftover vJoy nodes (skipped if `_preservedVJoyNodes` is true)
 3. Creates `InputManager` with configured polling interval
 4. Copies controller types and vJoy configs to engine arrays
 5. Calls `PreInitializeVigemCounts()` so the device filter catches ViGEm VCs on first UpdateDevices cycle
@@ -133,7 +133,7 @@ Shuts down everything in reverse order:
 7. Marks all device rows offline
 8. If `!preserveVJoyNodes`, removes vJoy device nodes (with 3-second timeout)
 
-The `preserveVJoyNodes` parameter is used during engine restart (Stop+Start) to avoid unnecessary device node teardown/recreation -- the vJoy DLL's internal handles remain valid and `EnsureDevicesAvailable` re-enables the node.
+The `preserveVJoyNodes` parameter is used during engine restart (Stop+Start) to avoid unnecessary device node teardown/recreation — the vJoy DLL's internal handles remain valid and `EnsureDevicesAvailable` re-enables the node.
 
 ### UI Timer Tick
 
@@ -143,14 +143,14 @@ private void UiTimer_Tick(object sender, EventArgs e)
 
 Called ~30 times per second on the UI thread. Performs all of the following in sequence:
 
-1. **Update Pad ViewModels** -- reads `CombinedOutputStates[i]` and `VibrationStates[i]` from engine, calls `padVm.UpdateFromEngineState()`. For custom vJoy slots, also pushes `CombinedVJoyRawStates[i]`. Updates per-device state for stick/trigger tab previews.
-2. **UpdateDashboard()** -- pushes engine statistics to DashboardViewModel
-3. **UpdateDevicesRawState()** -- only if `IsDevicesPageVisible`; updates axis/button/POV/gyro/accel display
-4. **UpdateMappingLiveValues()** -- only if `IsPadPageVisible`; updates live value text on mapping rows
-5. **UpdateMacroTriggerRecording()** -- accumulates buttons during macro trigger recording
-6. **SyncViewModelToPadSettings()** -- pushes ViewModel slider values to PadSetting objects at 30Hz
-7. **SyncMacroSnapshots()** -- pushes macro lists to engine's `MacroSnapshots[]` array
-8. **CheckForegroundWindow()** -- auto-profile switching (via foreground monitor)
+1. **Update Pad ViewModels** — reads `CombinedOutputStates[i]` and `VibrationStates[i]` from engine, calls `padVm.UpdateFromEngineState()`. For custom vJoy slots, also pushes `CombinedVJoyRawStates[i]`. Updates per-device state for stick/trigger tab previews.
+2. **UpdateDashboard()** — pushes engine statistics to DashboardViewModel
+3. **UpdateDevicesRawState()** — only if `IsDevicesPageVisible`; updates axis/button/POV/gyro/accel display
+4. **UpdateMappingLiveValues()** — only if `IsPadPageVisible`; updates live value text on mapping rows
+5. **UpdateMacroTriggerRecording()** — accumulates buttons during macro trigger recording
+6. **SyncViewModelToPadSettings()** — pushes ViewModel slider values to PadSetting objects at 30Hz
+7. **SyncMacroSnapshots()** — pushes macro lists to engine's `MacroSnapshots[]` array
+8. **CheckForegroundWindow()** — auto-profile switching (via foreground monitor)
 
 ### Dashboard Updates
 
@@ -240,7 +240,7 @@ Returns the PadSetting for the currently selected device, after syncing ViewMode
 private void SyncMacroSnapshots()
 ```
 
-Called at 30Hz. For each pad, copies the `MacroItem` list to `_inputManager.MacroSnapshots[i]` as an array snapshot. MacroItem objects are shared references -- runtime state is read/written by the engine thread directly.
+Called at 30Hz. For each pad, copies the `MacroItem` list to `_inputManager.MacroSnapshots[i]` as an array snapshot. MacroItem objects are shared references — runtime state is read/written by the engine thread directly.
 
 ### Engine Event Handlers
 
@@ -254,7 +254,7 @@ Marshals to UI thread via `Dispatcher.BeginInvoke`. Calls `SyncDevicesList()` an
 private void OnFrequencyUpdated(object sender, EventArgs e)
 ```
 
-No-op -- frequency is read on the next UI timer tick.
+No-op — frequency is read on the next UI timer tick.
 
 ```csharp
 private void OnErrorOccurred(object sender, InputExceptionEventArgs e)
@@ -266,13 +266,13 @@ Marshals to UI thread, sets `_mainVm.StatusText`.
 private void OnSettingsPropertyChanged(object sender, PropertyChangedEventArgs e)
 ```
 
-Propagates `PollingRateMs` changes to `_inputManager.PollingIntervalMs`. Also handles `EnableInputHiding` -- calls `ApplyDeviceHiding()` when enabled, `RemoveDeviceHiding()` when disabled.
+Propagates `PollingRateMs` changes to `_inputManager.PollingIntervalMs`. Also handles `EnableInputHiding` — calls `ApplyDeviceHiding()` when enabled, `RemoveDeviceHiding()` when disabled.
 
 ```csharp
 private void OnDashboardPropertyChanged(object sender, PropertyChangedEventArgs e)
 ```
 
-Handles `EnableDsuMotionServer` and `DsuMotionServerPort` changes -- starts/stops/restarts the DSU server.
+Handles `EnableDsuMotionServer` and `DsuMotionServerPort` changes — starts/stops/restarts the DSU server.
 
 ### DSU Server Lifecycle
 
@@ -504,7 +504,7 @@ public void LoadFromFile(string filePath)
 Deserializes `SettingsFileData` from the XML file, then:
 
 1. **Populate devices**: Locks `UserDevices.SyncRoot`, clears and repopulates from `data.Devices`
-2. **Populate user settings**: Locks `UserSettings.SyncRoot`, clears and repopulates. For each UserSetting, finds the matching PadSetting by checksum and **clones it** (not shared reference -- each device gets its own independent PadSetting instance)
+2. **Populate user settings**: Locks `UserSettings.SyncRoot`, clears and repopulates. For each UserSetting, finds the matching PadSetting by checksum and **clones it** (not shared reference — each device gets its own independent PadSetting instance)
 3. **Purge orphans**: Removes UserSettings with `MapTo == -1` (left by older versions)
 4. **Load app settings**: `LoadAppSettings(data.AppSettings)`
 5. **Load pad settings**: `LoadPadSettings(data.Settings, data.PadSettings)`
@@ -522,7 +522,7 @@ Pushes application-level settings to SettingsViewModel: `AutoStartEngine`, `Mini
 **Critical load order**: `SlotCreated` arrays MUST be loaded BEFORE `OutputType` because setting `OutputType` fires `PropertyChanged` which triggers `RefreshNavControllerItems()` which reads `SlotCreated[]`. Loading out of order causes a double-rebuild crash.
 
 After slot created/enabled arrays, loads:
-- Per-slot virtual controller types (only for created slots -- uncreated slots keep Xbox360 default)
+- Per-slot virtual controller types (only for created slots — uncreated slots keep Xbox360 default)
 - Per-slot vJoy configurations (preset first, then Custom overrides)
 - DSU motion server settings
 - `Use2DControllerView`
@@ -533,7 +533,7 @@ After slot created/enabled arrays, loads:
 private void LoadPadSettings(UserSetting[] settings, PadSetting[] padSettings)
 ```
 
-Pushes per-pad settings to PadViewModels. Only loads the **first device encountered per slot** -- the user switches devices via the dropdown. Loads dead zones (independent X/Y), anti-dead zones, linear response, trigger settings, force feedback settings, then mapping descriptors.
+Pushes per-pad settings to PadViewModels. Only loads the **first device encountered per slot** — the user switches devices via the dropdown. Loads dead zones (independent X/Y), anti-dead zones, linear response, trigger settings, force feedback settings, then mapping descriptors.
 
 #### LoadMacros
 
@@ -560,13 +560,13 @@ public void SaveToFile(string filePath)
 
 Full save sequence:
 
-1. `UpdatePadSettingsFromViewModels()` -- pushes all ViewModel values to PadSetting objects
+1. `UpdatePadSettingsFromViewModels()` — pushes all ViewModel values to PadSetting objects
 2. `FlushVJoyMappings()` + `UpdateChecksum()` on all PadSettings, sync checksums to UserSettings
-3. `UpdateActiveProfileSnapshot()` -- persists edits made while a profile was active
+3. `UpdateActiveProfileSnapshot()` — persists edits made while a profile was active
 4. Collect devices under lock
 5. Collect user settings and **deduplicated** pad settings (by checksum)
-6. `BuildAppSettings()` -- builds `AppSettingsData` from SettingsViewModel
-7. `BuildMacroData()` -- collects macros from all pad ViewModels
+6. `BuildAppSettings()` — builds `AppSettingsData` from SettingsViewModel
+7. `BuildMacroData()` — collects macros from all pad ViewModels
 8. Collect profiles
 9. Serialize via `XmlSerializer` to file
 
@@ -824,7 +824,7 @@ Sets `IsHidden = true` on both the `UserDevice` and the `DeviceRowViewModel`. Th
 private void OnRemoveDevice(object sender, Guid instanceGuid)
 ```
 
-Calls `SettingsManager.RemoveDevice()` which deletes the device record, any UserSettings pointing to it, and associated PadSettings. The virtual controller slot itself is NOT deleted -- it remains as an empty slot.
+Calls `SettingsManager.RemoveDevice()` which deletes the device record, any UserSettings pointing to it, and associated PadSettings. The virtual controller slot itself is NOT deleted — it remains as an empty slot.
 
 ### Unassign Device
 
@@ -1169,7 +1169,7 @@ Builds the 84-byte payload pad data packet:
 | +10 | 1 | Battery status (0x05 = charged) |
 | +11 | 1 | Connected flag (1=connected) |
 | +12..15 | 4 | Packet counter (uint32) |
-| +16..17 | 2 | Button bitmasks (zeroed -- motion-only) |
+| +16..17 | 2 | Button bitmasks (zeroed — motion-only) |
 | +18..19 | 2 | Home/touch buttons (zeroed) |
 | +20..23 | 4 | Stick axes (128 = centered) |
 | +24..35 | 12 | Analog D-pad + buttons (zeroed) |

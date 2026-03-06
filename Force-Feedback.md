@@ -22,8 +22,8 @@ The **Overall Gain** slider (0-100%) controls the master vibration strength. At 
 
 Most controllers have two vibration motors:
 
-- **Left Motor (Low-frequency)** -- The heavy, rumbly motor. Typically used for large impacts, explosions, and engine vibrations.
-- **Right Motor (High-frequency)** -- The lighter, buzzy motor. Typically used for gunfire, subtle feedback, and UI haptics.
+- **Left Motor (Low-frequency)** — The heavy, rumbly motor. Typically used for large impacts, explosions, and engine vibrations.
+- **Right Motor (High-frequency)** — The lighter, buzzy motor. Typically used for gunfire, subtle feedback, and UI haptics.
 
 Each motor has its own strength slider (0-100%) so you can independently control the balance between them.
 
@@ -57,7 +57,7 @@ Some controllers do not have traditional rumble motors but do support SDL haptic
 - **Sine wave effects** are used as a secondary fallback
 - **Constant force effects** are used as a last resort
 
-This happens automatically -- you do not need to configure anything. If your device supports neither rumble nor haptic effects, the Force Feedback tab will indicate that vibration is not available for that device.
+This happens automatically — you do not need to configure anything. If your device supports neither rumble nor haptic effects, the Force Feedback tab will indicate that vibration is not available for that device.
 
 ---
 
@@ -87,6 +87,6 @@ The underlying vJoy driver includes full PID (Physical Interface Device) descrip
 
 ## Related Pages
 
-- [[Button and Axis Mappings]] -- Map your controller's inputs
-- [[Trigger Dead Zones]] -- Pair trigger adjustments with rumble tuning
-- [[Troubleshooting]] -- More help with rumble issues
+- [[Button and Axis Mappings]] — Map your controller's inputs
+- [[Trigger Dead Zones]] — Pair trigger adjustments with rumble tuning
+- [[Troubleshooting]] — More help with rumble issues

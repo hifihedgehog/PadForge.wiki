@@ -16,8 +16,8 @@ Triggers are single-axis inputs that typically range from fully released (0%) to
 
 Each trigger has a **range slider** with two handles:
 
-- **Floor (left handle)** -- Sets the dead zone floor. Any physical trigger value below this is treated as 0%. This eliminates accidental light touches or trigger drift.
-- **Ceiling (right handle)** -- Sets the maximum range. The physical trigger only needs to reach this point to register as 100% output. Useful if your trigger has difficulty reaching full press, or if you want a hair trigger that maxes out sooner.
+- **Floor (left handle)** — Sets the dead zone floor. Any physical trigger value below this is treated as 0%. This eliminates accidental light touches or trigger drift.
+- **Ceiling (right handle)** — Sets the maximum range. The physical trigger only needs to reach this point to register as 100% output. Useful if your trigger has difficulty reaching full press, or if you want a hair trigger that maxes out sooner.
 
 The output is linearly rescaled between the floor and ceiling, so you always get the full 0-100% output range within your chosen physical range.
 
@@ -39,10 +39,10 @@ A real-time value bar shows the current trigger output after dead zone, range, a
 
 When a slot is set to DirectInput with the **Custom** preset, the Triggers tab dynamically shows controls for each trigger based on the **TriggerCount** setting:
 
-- **0 triggers** -- The Triggers tab is empty.
-- **1 trigger** -- Shows dead zone controls for Trigger 1 only.
-- **2 triggers** -- Shows controls for Trigger 1 and Trigger 2 (same as Xbox 360 / DS4 presets).
-- **3-4 triggers** -- Shows controls for each additional trigger (each trigger uses 1 of the 8 available axes shared with sticks).
+- **0 triggers** — The Triggers tab is empty.
+- **1 trigger** — Shows dead zone controls for Trigger 1 only.
+- **2 triggers** — Shows controls for Trigger 1 and Trigger 2 (same as Xbox 360 / DS4 presets).
+- **3-4 triggers** — Shows controls for each additional trigger (each trigger uses 1 of the 8 available axes shared with sticks).
 
 Each trigger gets its own independent range slider, anti-dead zone, and live value bar.
 
@@ -61,6 +61,6 @@ Each trigger gets its own independent range slider, anti-dead zone, and live val
 
 ## Related Pages
 
-- [[Button and Axis Mappings]] -- Map physical triggers to virtual outputs
-- [[Stick Dead Zones]] -- Similar settings for thumbsticks
-- [[Force Feedback]] -- Adjust rumble response alongside triggers
+- [[Button and Axis Mappings]] — Map physical triggers to virtual outputs
+- [[Stick Dead Zones]] — Similar settings for thumbsticks
+- [[Force Feedback]] — Adjust rumble response alongside triggers

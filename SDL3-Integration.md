@@ -3,14 +3,14 @@
 PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput controllers. This page documents the SDL3 P/Invoke layer, device enumeration flow, state reading, sensor support, haptic force feedback, and the custom SDL3 fork for Switch 2 Pro Controller support.
 
 **Source files:**
-- `PadForge.Engine/Common/SDL3Minimal.cs` -- SDL3 P/Invoke declarations
-- `PadForge.Engine/Common/SdlDeviceWrapper.cs` -- joystick/gamepad device wrapper
-- `PadForge.Engine/Common/SdlKeyboardWrapper.cs` -- keyboard device wrapper
-- `PadForge.Engine/Common/SdlMouseWrapper.cs` -- mouse device wrapper
-- `PadForge.Engine/Common/RawInputListener.cs` -- Windows Raw Input for keyboard/mouse
-- `PadForge.Engine/Common/ISdlInputDevice.cs` -- common device interface
-- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs` -- device enumeration
-- `PadForge.App/Common/Input/InputManager.Step2.UpdateInputStates.cs` -- state reading + force feedback
+- `PadForge.Engine/Common/SDL3Minimal.cs` — SDL3 P/Invoke declarations
+- `PadForge.Engine/Common/SdlDeviceWrapper.cs` — joystick/gamepad device wrapper
+- `PadForge.Engine/Common/SdlKeyboardWrapper.cs` — keyboard device wrapper
+- `PadForge.Engine/Common/SdlMouseWrapper.cs` — mouse device wrapper
+- `PadForge.Engine/Common/RawInputListener.cs` — Windows Raw Input for keyboard/mouse
+- `PadForge.Engine/Common/ISdlInputDevice.cs` — common device interface
+- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs` — device enumeration
+- `PadForge.App/Common/Input/InputManager.Step2.UpdateInputStates.cs` — state reading + force feedback
 
 ---
 
@@ -19,7 +19,7 @@ PadForge uses SDL3 as its sole input backend for all controller types, including
 **File:** `PadForge.Engine/Common/SDL3Minimal.cs`
 **Namespace:** `SDL3`
 
-All SDL3 functions are declared as `[DllImport("SDL3")]` P/Invoke bindings in the static class `SDL3.SDL`. Only the functions actually used by PadForge are declared -- this is not a complete SDL3 binding. The shipped `SDL3.dll` binary lives at `PadForge.App/Resources/SDL3/x64/SDL3.dll` and is a custom fork build (see [SDL3 Fork](#sdl3-fork-switch-2-pro-controller-support) below).
+All SDL3 functions are declared as `[DllImport("SDL3")]` P/Invoke bindings in the static class `SDL3.SDL`. Only the functions actually used by PadForge are declared — this is not a complete SDL3 binding. The shipped `SDL3.dll` binary lives at `PadForge.App/Resources/SDL3/x64/SDL3.dll` and is a custom fork build (see [SDL3 Fork](#sdl3-fork-switch-2-pro-controller-support) below).
 
 ### Key SDL3 vs SDL2 API Changes
 
@@ -203,10 +203,10 @@ SDL3 is initialized with these subsystem flags:
 SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC | SDL_INIT_VIDEO)
 ```
 
-- `SDL_INIT_JOYSTICK` -- core joystick enumeration and polling
-- `SDL_INIT_GAMEPAD` -- gamepad mapping database (gamecontrollerdb)
-- `SDL_INIT_HAPTIC` -- haptic force feedback for devices without simple rumble
-- `SDL_INIT_VIDEO` -- required for keyboard/mouse state functions
+- `SDL_INIT_JOYSTICK` — core joystick enumeration and polling
+- `SDL_INIT_GAMEPAD` — gamepad mapping database (gamecontrollerdb)
+- `SDL_INIT_HAPTIC` — haptic force feedback for devices without simple rumble
+- `SDL_INIT_VIDEO` — required for keyboard/mouse state functions
 
 ### Critical SDL Hints
 
@@ -217,7 +217,7 @@ SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC | SDL_INIT_VIDEO
 | `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2` | `"1"` | Enables HIDAPI driver for Nintendo Switch 2 Pro Controller (custom fork) |
 | `SDL_HINT_JOYSTICK_RAWINPUT` | **NOT SET** | **Must not be set.** Setting RAWINPUT conflicts with XInput enumeration and prevents Xbox controllers from appearing (discovered via Cemu comparison) |
 
-The RAWINPUT hint is a critical "do not touch" -- SDL3's raw input backend for joysticks interferes with its XInput backend, causing Xbox controllers to disappear from enumeration entirely.
+The RAWINPUT hint is a critical "do not touch" — SDL3's raw input backend for joysticks interferes with its XInput backend, causing Xbox controllers to disappear from enumeration entirely.
 
 ---
 
@@ -521,7 +521,7 @@ This mapping is verified working with both DualSense and Switch 2 Pro Controller
 public static Guid BuildProductGuid(ushort vid, ushort pid)
 ```
 
-16-byte GUID: `VID(2 LE) + PID(2 LE) + zeros(12)`. Does NOT include the "PIDVID" ASCII signature that DirectInput uses -- since PadForge uses SDL (not raw DirectInput), XInput devices are detected via SDL hints and VID/PID checks instead.
+16-byte GUID: `VID(2 LE) + PID(2 LE) + zeros(12)`. Does NOT include the "PIDVID" ASCII signature that DirectInput uses — since PadForge uses SDL (not raw DirectInput), XInput devices are detected via SDL hints and VID/PID checks instead.
 
 ### Instance GUID
 
@@ -532,9 +532,9 @@ public static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid,
 
 Deterministic GUID from MD5 hash. Priority:
 
-1. **VID+PID+Serial** (`serial:{VID}:{PID}:{serial}`) -- best for Bluetooth devices; serial (BT MAC address) is stable across reboots
-2. **Device path** -- stable for wired/USB devices
-3. **VID+PID+SDL instance ID** (`sdl:{VID}:{PID}:{instanceId}`) -- session-specific last resort
+1. **VID+PID+Serial** (`serial:{VID}:{PID}:{serial}`) — best for Bluetooth devices; serial (BT MAC address) is stable across reboots
+2. **Device path** — stable for wired/USB devices
+3. **VID+PID+SDL instance ID** (`sdl:{VID}:{PID}:{instanceId}`) — session-specific last resort
 
 ### Device Objects Enumeration
 

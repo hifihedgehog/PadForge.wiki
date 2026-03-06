@@ -3,11 +3,11 @@
 Developer reference for PadForge's settings persistence layer: XML file format, data models, SettingsManager, and the serialization pipeline.
 
 **Source files:**
-- `PadForge.App/Services/SettingsService.cs` -- XML load/save, serialization DTOs
-- `PadForge.App/Common/SettingsManager.cs` -- static thread-safe collections and slot management
-- `PadForge.Engine/Data/PadSetting.cs` -- mapping configuration model (all properties)
-- `PadForge.Engine/Data/UserDevice.cs` -- physical device record
-- `PadForge.Engine/Data/UserSetting.cs` -- device-to-slot linkage
+- `PadForge.App/Services/SettingsService.cs` — XML load/save, serialization DTOs
+- `PadForge.App/Common/SettingsManager.cs` — static thread-safe collections and slot management
+- `PadForge.Engine/Data/PadSetting.cs` — mapping configuration model (all properties)
+- `PadForge.Engine/Data/UserDevice.cs` — physical device record
+- `PadForge.Engine/Data/UserSetting.cs` — device-to-slot linkage
 
 ---
 
@@ -34,8 +34,8 @@ The settings file is an XML document with `SettingsFileData` as the root element
 
 Search order (in `SettingsService.FindSettingsFile()`):
 
-1. `PadForge.xml` -- preferred for new installs
-2. `Settings.xml` -- generic fallback for legacy installations
+1. `PadForge.xml` — preferred for new installs
+2. `Settings.xml` — generic fallback for legacy installations
 3. If neither exists, creates `PadForge.xml` in the application directory
 
 ### SettingsFileData (Root DTO)
@@ -183,7 +183,7 @@ Represents a single physical input device. Contains both serializable (persisted
 |---|---|---|---|
 | `CapAxeCount` | `int` | `<CapAxeCount>` | Number of axes on the device. |
 | `CapButtonCount` | `int` | `<CapButtonCount>` | Number of buttons (gamepad-mapped count for gamepad devices, which is always 11). |
-| `RawButtonCount` | `int` | `<RawButtonCount>` | Total raw joystick buttons before gamepad remapping. For gamepad devices, this is higher than `CapButtonCount` -- it exposes extra native buttons like DualSense touchpad click or mic button. For non-gamepad devices, equals `CapButtonCount`. |
+| `RawButtonCount` | `int` | `<RawButtonCount>` | Total raw joystick buttons before gamepad remapping. For gamepad devices, this is higher than `CapButtonCount` — it exposes extra native buttons like DualSense touchpad click or mic button. For non-gamepad devices, equals `CapButtonCount`. |
 | `CapPovCount` | `int` | `<CapPovCount>` | Number of POV hat switches. |
 | `CapType` | `int` | `<CapType>` | Device type constant from `InputDeviceType` (0=Unknown, 1=Mouse, 2=Keyboard, 4=Gamepad, 5=Joystick). |
 | `CapSubType` | `int` | `<CapSubType>` | Device subtype (not available from SDL, always 0). |
@@ -484,9 +484,9 @@ The "Neg" variants enable mapping separate physical inputs to opposite direction
 ### vJoy Custom Mapping Properties
 
 Custom vJoy configurations support arbitrary axis/button/POV counts. Mappings are stored using a dictionary internally (`_vjoyMappingDict`) with keys like:
-- `VJoyAxis0`, `VJoyAxis0Neg` -- axis mappings (positive and negative directions)
-- `VJoyBtn0`, `VJoyBtn5` -- button mappings
-- `VJoyPov0Up`, `VJoyPov0Down`, `VJoyPov0Left`, `VJoyPov0Right` -- POV directions
+- `VJoyAxis0`, `VJoyAxis0Neg` — axis mappings (positive and negative directions)
+- `VJoyBtn0`, `VJoyBtn5` — button mappings
+- `VJoyPov0Up`, `VJoyPov0Down`, `VJoyPov0Left`, `VJoyPov0Right` — POV directions
 
 The dictionary is serialized to XML as an array of key-value entries:
 
@@ -855,7 +855,7 @@ public class SettingsCollection
 |---|---|
 | `FindSettingByInstanceGuid(Guid)` | Find first UserSetting for a device. Thread-safe. |
 | `FindSettingByInstanceGuidAndSlot(Guid, int)` | Find UserSetting for a specific device+slot pair. Required for multi-slot devices. Thread-safe. |
-| `AssignDeviceToSlot(Guid, int)` | Creates or returns existing UserSetting. Supports multi-slot: creates a new entry for each additional slot. Does NOT create PadSetting -- caller must do that. Thread-safe. |
+| `AssignDeviceToSlot(Guid, int)` | Creates or returns existing UserSetting. Supports multi-slot: creates a new entry for each additional slot. Does NOT create PadSetting — caller must do that. Thread-safe. |
 | `UnassignDevice(Guid)` | Removes ALL UserSettings for a device (all slot assignments). Thread-safe. |
 | `ToggleDeviceSlotAssignment(Guid, int)` | If assigned to the slot, removes. If not, creates. Returns `(bool Assigned, UserSetting)`. Thread-safe. |
 | `GetAssignedSlots(Guid)` | Returns sorted list of all slot indices a device is assigned to. Thread-safe. |
@@ -913,40 +913,40 @@ Default dead zones are set to 0, force feedback to 100%, no motor swap.
 
 `SettingsService.SaveToFile(string filePath)` performs the following steps:
 
-1. **Flush ViewModel state** -- `UpdatePadSettingsFromViewModels()` writes all ViewModel slider values (dead zones, anti-dead zones, force feedback, linear response, mapping descriptors) back to `PadSetting` objects. For vJoy mappings, uses `SetVJoyMapping()` instead of reflection.
+1. **Flush ViewModel state** — `UpdatePadSettingsFromViewModels()` writes all ViewModel slider values (dead zones, anti-dead zones, force feedback, linear response, mapping descriptors) back to `PadSetting` objects. For vJoy mappings, uses `SetVJoyMapping()` instead of reflection.
 
-2. **Flush vJoy dictionaries** -- For each UserSetting's PadSetting, calls `FlushVJoyMappings()` to convert the in-memory dictionary to the serializable `VJoyMappingEntries[]` array.
+2. **Flush vJoy dictionaries** — For each UserSetting's PadSetting, calls `FlushVJoyMappings()` to convert the in-memory dictionary to the serializable `VJoyMappingEntries[]` array.
 
-3. **Recompute checksums** -- `UpdateChecksum()` on each PadSetting, then syncs `us.PadSettingChecksum = ps.PadSettingChecksum`.
+3. **Recompute checksums** — `UpdateChecksum()` on each PadSetting, then syncs `us.PadSettingChecksum = ps.PadSettingChecksum`.
 
-4. **Update active profile** -- `UpdateActiveProfileSnapshot()` writes current runtime state (entries, PadSettings, slot topology, DSU settings) back to the active named profile.
+4. **Update active profile** — `UpdateActiveProfileSnapshot()` writes current runtime state (entries, PadSettings, slot topology, DSU settings) back to the active named profile.
 
-5. **Collect data** -- Under `SyncRoot` locks:
+5. **Collect data** — Under `SyncRoot` locks:
    - `Devices` = snapshot of `UserDevices.Items`
    - `Settings` = snapshot of `UserSettings.Items`
    - `PadSettings` = **deduplicated by checksum** (only unique PadSettings are serialized; multiple UserSettings may reference the same checksum)
 
-6. **Build DTOs** -- `BuildAppSettings()` from SettingsViewModel, `BuildMacroData()` from all PadViewModels.
+6. **Build DTOs** — `BuildAppSettings()` from SettingsViewModel, `BuildMacroData()` from all PadViewModels.
 
-7. **Serialize** -- `XmlSerializer.Serialize()` writes `SettingsFileData` to disk.
+7. **Serialize** — `XmlSerializer.Serialize()` writes `SettingsFileData` to disk.
 
 ### Load Pipeline
 
 `SettingsService.LoadFromFile(string filePath)`:
 
-1. **Deserialize** -- `XmlSerializer.Deserialize()` reads `SettingsFileData`.
+1. **Deserialize** — `XmlSerializer.Deserialize()` reads `SettingsFileData`.
 
-2. **Populate devices** -- Locks `UserDevices.SyncRoot`, clears and adds all devices.
+2. **Populate devices** — Locks `UserDevices.SyncRoot`, clears and adds all devices.
 
-3. **Populate settings with PadSetting cloning** -- For each UserSetting, finds the matching PadSetting by checksum and **clones it** (`new PadSetting()` + `CopyFrom(template)`). This is critical: without cloning, devices that share a checksum would share the same `PadSetting` object, so modifying one device's dead zone would silently corrupt the other's.
+3. **Populate settings with PadSetting cloning** — For each UserSetting, finds the matching PadSetting by checksum and **clones it** (`new PadSetting()` + `CopyFrom(template)`). This is critical: without cloning, devices that share a checksum would share the same `PadSetting` object, so modifying one device's dead zone would silently corrupt the other's.
 
-4. **Purge orphans** -- `RemoveAll(us => us.MapTo < 0)` removes stale UserSettings from older versions.
+4. **Purge orphans** — `RemoveAll(us => us.MapTo < 0)` removes stale UserSettings from older versions.
 
 5. **Load sub-sections in order**:
-   - `LoadAppSettings()` -- **Critical order: `SlotCreated` before `OutputType`**. Setting `OutputType` fires `PropertyChanged` which triggers `RefreshNavControllerItems()` which reads `SlotCreated[]`. Loading out of order causes a double-rebuild crash.
-   - `LoadPadSettings()` -- First device per slot only; loads dead zones, force feedback, mapping descriptors to PadViewModel.
-   - `LoadMacros()` -- Clears all pad macros, reconstructs from serialized data.
-   - `LoadProfiles()` -- Always includes built-in "Default" profile at top, then adds serialized profiles.
+   - `LoadAppSettings()` — **Critical order: `SlotCreated` before `OutputType`**. Setting `OutputType` fires `PropertyChanged` which triggers `RefreshNavControllerItems()` which reads `SlotCreated[]`. Loading out of order causes a double-rebuild crash.
+   - `LoadPadSettings()` — First device per slot only; loads dead zones, force feedback, mapping descriptors to PadViewModel.
+   - `LoadMacros()` — Clears all pad macros, reconstructs from serialized data.
+   - `LoadProfiles()` — Always includes built-in "Default" profile at top, then adds serialized profiles.
 
 ### Autosave
 

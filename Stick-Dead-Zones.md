@@ -8,7 +8,7 @@ The Sticks tab lets you fine-tune how your thumbstick input is processed before 
 
 ## Overview
 
-Every physical thumbstick has some amount of natural drift -- small movements that happen even when you are not touching the stick. Dead zones filter out this unwanted input. PadForge gives you per-axis control over three parameters for each stick:
+Every physical thumbstick has some amount of natural drift — small movements that happen even when you are not touching the stick. Dead zones filter out this unwanted input. PadForge gives you per-axis control over three parameters for each stick:
 
 | Parameter | Range | What It Does |
 |-----------|-------|--------------|
@@ -77,7 +77,7 @@ Each slider can be adjusted from 0% to 100%. You can:
 - **Drag the slider** for quick adjustment
 - **Type a value** directly into the number field next to the slider for precise control
 
-Changes take effect immediately -- there is no apply button.
+Changes take effect immediately — there is no apply button.
 
 ---
 
@@ -96,10 +96,10 @@ Changes take effect immediately -- there is no apply button.
 
 When a slot is set to DirectInput with the **Custom** preset, the Sticks tab dynamically shows dead zone controls for each thumbstick based on the **ThumbstickCount** setting:
 
-- **0 sticks** -- The Sticks tab is empty.
-- **1 stick** -- Shows dead zone controls for Stick 1 only.
-- **2 sticks** -- Shows controls for Stick 1 and Stick 2 (same as Xbox 360 / DS4 presets).
-- **3-4 sticks** -- Shows controls for each additional stick (each stick uses 2 of the 8 available axes shared with triggers).
+- **0 sticks** — The Sticks tab is empty.
+- **1 stick** — Shows dead zone controls for Stick 1 only.
+- **2 sticks** — Shows controls for Stick 1 and Stick 2 (same as Xbox 360 / DS4 presets).
+- **3-4 sticks** — Shows controls for each additional stick (each stick uses 2 of the 8 available axes shared with triggers).
 
 Each stick gets its own independent dead zone, anti-dead zone, and linear settings along with its own circular preview.
 
@@ -107,7 +107,7 @@ Each stick gets its own independent dead zone, anti-dead zone, and linear settin
 
 ## Related Pages
 
-- [[Button and Axis Mappings]] -- Map physical stick axes to virtual outputs
-- [[Trigger Dead Zones]] -- Similar settings for triggers
-- [[3D and 2D Visualization]] -- See stick movement on the controller model
-- [[Web Controller]] -- Use any touchscreen device as a virtual controller via the browser
+- [[Button and Axis Mappings]] — Map physical stick axes to virtual outputs
+- [[Trigger Dead Zones]] — Similar settings for triggers
+- [[3D and 2D Visualization]] — See stick movement on the controller model
+- [[Web Controller]] — Use any touchscreen device as a virtual controller via the browser

@@ -3,7 +3,7 @@
 Developer reference for all three `IVirtualController` implementations.
 
 **Source files:**
-- `PadForge.Engine/Common/VirtualControllerTypes.cs` -- interface + enum
+- `PadForge.Engine/Common/VirtualControllerTypes.cs` — interface + enum
 - `PadForge.App/Common/Input/Xbox360VirtualController.cs`
 - `PadForge.App/Common/Input/DS4VirtualController.cs`
 - `PadForge.App/Common/Input/VJoyVirtualController.cs`
@@ -225,7 +225,7 @@ Maps the `Gamepad` struct to DS4 report format. Key differences from Xbox 360:
 |---|---|
 | `Gamepad.GUIDE` | `DualShock4SpecialButton.Ps` |
 
-**Digital trigger buttons** (DS4-specific -- pressed when analog trigger > 0):
+**Digital trigger buttons** (DS4-specific — pressed when analog trigger > 0):
 
 ```csharp
 _controller.SetButtonState(DualShock4Button.TriggerLeft, gp.LeftTrigger > 0);
@@ -279,7 +279,7 @@ Same pattern as Xbox360. Uses `#pragma warning disable CS0618` because `Feedback
 
 **Namespace:** `PadForge.Common.Input`
 **Visibility:** `internal sealed`
-**No NuGet dependency** -- uses direct P/Invoke to `vJoyInterface.dll`.
+**No NuGet dependency** — uses direct P/Invoke to `vJoyInterface.dll`.
 
 This is the most complex implementation. It manages driver-level device nodes, HID report descriptors, registry entries, and force feedback routing in addition to standard gamepad output.
 
@@ -358,7 +358,7 @@ Preloads `vJoyInterface.dll` into the process. Strategy:
 4. Try `C:\Program Files\vJoy\x64\vJoyInterface.dll` (legacy installs).
 5. Only sets `_dllLoaded = true` on success. Retries on next call if not found.
 
-**IMPORTANT:** Do NOT use `NativeLibrary.SetDllImportResolver` -- it hijacks the entire assembly's DLL resolution.
+**IMPORTANT:** Do NOT use `NativeLibrary.SetDllImportResolver` — it hijacks the entire assembly's DLL resolution.
 
 ### ResetState()
 
@@ -375,7 +375,7 @@ public void Connect()
 ```
 
 1. Calls `EnsureDllLoaded()`.
-2. Checks `GetVJDStatus(_deviceId)` -- must be `VJD_STAT_FREE`.
+2. Checks `GetVJDStatus(_deviceId)` — must be `VJD_STAT_FREE`.
 3. Calls `AcquireVJD(_deviceId)`.
 4. Calls `ResetVJD(_deviceId)`.
 5. Sets `_connected = true`, captures `_connectedGeneration = _generation`.
@@ -407,7 +407,7 @@ Called by Step 5 after `EnsureDevicesAvailable` to ensure existing controllers r
 public void SubmitGamepadState(Gamepad gp)
 ```
 
-Uses a single `UpdateVJD(rID, ref JoystickPositionV2)` call per frame (1 kernel IOCTL). **NEVER use individual `SetAxis`/`SetBtn`/`SetDiscPov` calls** -- each is a separate kernel IOCTL (~1-2ms), causing 1000Hz to drop to 11Hz with 2 controllers.
+Uses a single `UpdateVJD(rID, ref JoystickPositionV2)` call per frame (1 kernel IOCTL). **NEVER use individual `SetAxis`/`SetBtn`/`SetDiscPov` calls** — each is a separate kernel IOCTL (~1-2ms), causing 1000Hz to drop to 11Hz with 2 controllers.
 
 **Generation check:** If `_connectedGeneration != _generation`, transparently re-acquires the device handle before submitting.
 
@@ -499,7 +499,7 @@ Registers this device for FFB routing:
 3. Keeps a strong reference to the delegate in `_ffbCallbackDelegate` to prevent GC.
 4. Catches `DllNotFoundException` gracefully.
 
-The global callback is shared across all vJoy devices -- it routes by device ID.
+The global callback is shared across all vJoy devices — it routes by device ID.
 
 ### FFB Architecture
 
@@ -576,7 +576,7 @@ Returns true if the vJoy driver is installed and enabled. Catches `DllNotFoundEx
 public static uint FindFreeDeviceId()
 ```
 
-Scans device IDs 1-16, returns the first with `VJD_STAT_FREE` status. Returns 0 if none available. Fast, non-blocking -- safe for the engine thread.
+Scans device IDs 1-16, returns the first with `VJD_STAT_FREE` status. Returns 0 if none available. Fast, non-blocking — safe for the engine thread.
 
 #### IsServiceStuck() -> bool
 
@@ -584,7 +584,7 @@ Scans device IDs 1-16, returns the first with `VJD_STAT_FREE` status. Returns 0 
 public static bool IsServiceStuck()
 ```
 
-Checks if the vjoy service is in STOP_PENDING state via `sc.exe query vjoy`. This zombie state occurs when a previous uninstall removed the service before device nodes -- only a full restart clears it.
+Checks if the vjoy service is in STOP_PENDING state via `sc.exe query vjoy`. This zombie state occurs when a previous uninstall removed the service before device nodes — only a full restart clears it.
 
 #### CountExistingDevices() -> int
 
@@ -620,7 +620,7 @@ Flow:
 1. First call: `EnsureDriverInStore()` and `EnsureFfbRegistryKeys()`.
 2. Fast path: if count and configs match cached state, skip expensive operations.
 3. Writes registry descriptors via `WriteDeviceDescriptors()`.
-4. If `requiredCount == 0`: disables the device node (not remove -- avoids stale DLL handles).
+4. If `requiredCount == 0`: disables the device node (not remove — avoids stale DLL handles).
 5. If no device node exists: creates one via `CreateVJoyDevices(1)`, waits up to 5s for PnP binding.
 6. If excess nodes exist: removes extras, keeps one.
 7. If descriptors changed: restarts node (disable/enable via pnputil), waits up to 5s.
@@ -636,7 +636,7 @@ internal static bool CreateVJoyDevices(int count = 1)
 
 Creates device nodes using SetupAPI in an elevated PowerShell script. Steps:
 1. `SetupDiCreateDeviceInfoList(HIDClass GUID)`
-2. `SetupDiCreateDeviceInfoW("HIDClass", DICD_GENERATE_ID)` -- **Critical:** DeviceName must be `"HIDClass"` (class name), NOT the hardware ID.
+2. `SetupDiCreateDeviceInfoW("HIDClass", DICD_GENERATE_ID)` — **Critical:** DeviceName must be `"HIDClass"` (class name), NOT the hardware ID.
 3. `SetupDiSetDeviceRegistryPropertyW(SPDRP_HARDWAREID, "root\VID_1234&PID_BEAD&REV_0222")`
 4. `SetupDiCallClassInstaller(DIF_REGISTERDEVICE)`
 5. `UpdateDriverForPlugAndPlayDevicesW` with flag 0 (no INSTALLFLAG_FORCE).

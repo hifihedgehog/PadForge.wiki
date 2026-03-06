@@ -30,7 +30,7 @@ PadForge.App/
 
   Common/
     ControllerIcons.cs                # SVG path data for controller type icons (Xbox, DS4, vJoy)
-    DriverInstaller.cs                # InstallVJoy(), UninstallVJoy() — SetupAPI-based driver management
+    DriverInstaller.cs                # InstallVJoy(), UninstallVJoy() -- SetupAPI-based driver management
     HidHideController.cs              # HidHide IOCTL API: blacklist/whitelist/cloaking via \\.\HidHide
     SettingsManager.cs                # XML serialization, slot management, PadSetting defaults, profile CRUD
     StartupHelper.cs                  # Run-at-startup registry helper (HKCU\...\Run)
@@ -197,7 +197,7 @@ tools/
 
 ### SDL3-Only Input
 
-All physical controller input (including Xbox/XInput controllers) flows through SDL3. There is no separate XInput code path for reading controller state. The native XInput P/Invoke in Step 5 (`xinput1_4.dll`) is used exclusively for detecting which XInput slot a newly created ViGEm virtual controller occupies -- it never reads input.
+All physical controller input (including Xbox/XInput controllers) flows through SDL3. There is no separate XInput code path for reading controller state. The native XInput P/Invoke in Step 5 (`xinput1_4.dll`) is used exclusively for detecting which XInput slot a newly created ViGEm virtual controller occupies — it never reads input.
 
 Key SDL3 configuration:
 
@@ -252,8 +252,8 @@ _pollingThread = new Thread(PollingLoop)
 
 Runs the 6-step pipeline (see [Input Pipeline](Input-Pipeline)). Uses a hybrid sleep/spin-wait loop:
 
-- **>1.5ms remaining**: `Thread.Sleep(1)` -- real sleep, near-zero CPU
-- **<=1.5ms remaining**: `Thread.SpinWait(1)` -- precise busy-wait via CPU PAUSE instructions
+- **>1.5ms remaining**: `Thread.Sleep(1)` — real sleep, near-zero CPU
+- **<=1.5ms remaining**: `Thread.SpinWait(1)` — precise busy-wait via CPU PAUSE instructions
 
 `timeBeginPeriod(1)` is set for the lifetime of the polling loop to support multimedia timer resolution across SDL, ViGEm, and the UI dispatcher.
 
@@ -339,7 +339,7 @@ Created when the web controller server is enabled on the Dashboard. Runs an `Htt
 | **CommunityToolkit.Mvvm** | 8.2.2 | MVVM infrastructure: ObservableObject, RelayCommand, source generators |
 | **Nefarius.ViGEm.Client** | 1.21.256 | ViGEmBus client for creating virtual Xbox 360 and DS4 controllers |
 
-SDL3 is loaded via direct P/Invoke (`[DllImport("SDL3")]`) from `SDL3Minimal.cs` -- there is no SDL3 NuGet package. The `SDL3.dll` binary is a custom fork (with Switch 2 Pro Controller support) placed in `Resources/SDL3/x64/`.
+SDL3 is loaded via direct P/Invoke (`[DllImport("SDL3")]`) from `SDL3Minimal.cs` — there is no SDL3 NuGet package. The `SDL3.dll` binary is a custom fork (with Switch 2 Pro Controller support) placed in `Resources/SDL3/x64/`.
 
 vJoy is loaded via direct P/Invoke (`[DllImport("vJoyInterface.dll")]`) with `NativeLibrary.TryLoad` fallback from `C:\Program Files\vJoy\`.
 
@@ -365,14 +365,14 @@ Key publish properties (from `PadForge.App.csproj`):
 
 Output location: `PadForge.App/bin/Release/net8.0-windows/win-x64/publish/PadForge.exe`
 
-The `SDL3.dll` and `libusb-1.0.dll` are copied to the output directory via `<Content>` items with `CopyToOutputDirectory=PreserveNewest`. They are **not** embedded in the single-file exe -- they must be adjacent to `PadForge.exe` at runtime.
+The `SDL3.dll` and `libusb-1.0.dll` are copied to the output directory via `<Content>` items with `CopyToOutputDirectory=PreserveNewest`. They are **not** embedded in the single-file exe — they must be adjacent to `PadForge.exe` at runtime.
 
 Embedded resources (extracted at install time or runtime):
-- `ViGEmBus_1.22.0_x64_x86_arm64.exe` -- ViGEmBus installer
-- `HidHide_1.5.230_x64.exe` -- HidHide installer
-- `vJoyDriver.zip` -- vJoy driver files (vjoy.sys, vjoy.inf, vjoy.cat, hidkmdf.sys, vJoyInterface.dll)
-- `3DModels/**/*.obj` -- 3D controller mesh assets
-- `2DModels/**/*.png` -- 2D controller sprite assets (included as `<Resource>`, not `<EmbeddedResource>`)
+- `ViGEmBus_1.22.0_x64_x86_arm64.exe` — ViGEmBus installer
+- `HidHide_1.5.230_x64.exe` — HidHide installer
+- `vJoyDriver.zip` — vJoy driver files (vjoy.sys, vjoy.inf, vjoy.cat, hidkmdf.sys, vJoyInterface.dll)
+- `3DModels/**/*.obj` — 3D controller mesh assets
+- `2DModels/**/*.png` — 2D controller sprite assets (included as `<Resource>`, not `<EmbeddedResource>`)
 
 ---
 

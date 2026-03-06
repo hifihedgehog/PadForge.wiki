@@ -68,7 +68,7 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 4. Add more actions as needed. The sequence executes top to bottom.
 5. Click the delete button to remove an action.
 
-> **Example -- Quick melee combo:**
+> **Example — Quick melee combo:**
 > 1. Button Press: Y
 > 2. Delay: 50ms
 > 3. Button Release: Y
@@ -122,6 +122,6 @@ For Xbox 360 and DualShock 4 output types (or DirectInput with gamepad presets),
 
 ## Related Pages
 
-- [[Button and Axis Mappings]] -- Set up the base mappings before adding macros
-- [[Controller Slots]] -- Each slot has its own independent macros
-- [[Profiles]] -- Macros are saved per-profile, so different games can have different macros
+- [[Button and Axis Mappings]] — Set up the base mappings before adding macros
+- [[Controller Slots]] — Each slot has its own independent macros
+- [[Profiles]] — Macros are saved per-profile, so different games can have different macros
