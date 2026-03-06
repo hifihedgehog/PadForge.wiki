@@ -25,6 +25,19 @@ Click a device card to select it. The selected card is highlighted with an accen
 
 ---
 
+## Device Detail Pane
+
+When a device is selected, the top of the right panel shows identifying information for the device:
+
+| Field | Description |
+|-------|-------------|
+| **GUID** | The device instance GUID. Uses a ticker marquee animation to scroll the text if it overflows the available width. |
+| **Instance Path** | The HidHide device instance path. Only shown when available (devices that support HidHide). Also uses ticker marquee scrolling for long paths. |
+
+Both fields use a marquee-style scrolling animation so the full value is always readable even when the panel is narrow.
+
+---
+
 ## Raw Input State
 
 When a device is selected, the right panel shows its real-time input state. This is the unprocessed data coming directly from the hardware, before any mappings or dead zones are applied.
@@ -94,6 +107,26 @@ A global **"Hide devices from games"** toggle in [[Settings]] (under Input Engin
 
 ---
 
+## Force Raw Joystick Mode
+
+Some gamepads have incorrect SDL3 gamepad remapping — buttons map to wrong outputs, some inputs are swallowed, and rumble may not work. This typically happens when SDL3's built-in controller database has a wrong mapping for a device's HID report layout (for example, DualShock 3 with DsHidMini).
+
+When **Force Raw Joystick Mode** is enabled for a device, PadForge bypasses SDL3's gamepad remapping layer and reads the raw joystick axis and button indices directly — the same raw values you see in Windows Game Controllers (joy.cpl). This means auto-mapping is not available (you must record each mapping manually), but all inputs will be read correctly.
+
+### When to Use
+
+- Buttons map to wrong outputs or some buttons produce no input
+- A device works correctly in joy.cpl but not in PadForge
+- SDL3 recognizes your device as a "gamepad" but the mapping is wrong
+
+### How to Enable
+
+The **Input Mode** section appears in the device detail panel for gamepad-type devices. Toggle **Force raw joystick mode** to bypass SDL3's gamepad remapping. This setting is saved per-device.
+
+> **Note:** The Input Mode section is only shown for devices that SDL3 recognizes as gamepads. Devices already operating in raw joystick mode (flight sticks, wheels, etc.) do not show this toggle since they are already reading raw indices.
+
+---
+
 ## Assigning Devices to Slots
 
 There are two ways to assign a physical device to a virtual controller slot:
@@ -124,6 +157,26 @@ PadForge uses SDL3 to enumerate and read all connected input devices. Devices ar
 
 ---
 
+## Stick Calibration
+
+Some controllers have natural center drift — the stick rests slightly off-center even when not being touched. PadForge provides per-stick calibration to compensate:
+
+### Center Offset
+
+The center offset setting adjusts the stick's resting position so that the dead zone is centered on the actual hardware center rather than the theoretical center. To calibrate:
+
+1. Go to the **Sticks** tab on a controller's configuration page
+2. Click **Calibrate Center** while the stick is at rest (not touching it)
+3. PadForge samples the hardware values for ~0.5 seconds and calculates the offset
+
+The center offset is applied before dead zone processing, so your dead zone circle stays centered on the actual rest position.
+
+### Max Range
+
+The **Max Range** setting (0-100%) for each axis controls the maximum physical travel that maps to full output. If your stick cannot physically reach the corners (common with some controllers), reducing max range ensures you can still reach 100% output without having to push the stick beyond its physical limit.
+
+---
+
 ## Tips
 
 - **Check raw input first** if a mapping is not working as expected. The raw state view shows exactly what PadForge is receiving from the device.
@@ -140,3 +193,4 @@ PadForge uses SDL3 to enumerate and read all connected input devices. Devices ar
 - [[Dashboard]] -- See connected device counts at a glance
 - [[Driver Management]] -- HidHide driver installation for device hiding
 - [[Troubleshooting]] -- Help if devices are not detected
+- [[Web Controller]] -- Use any touchscreen device as a virtual controller via the browser

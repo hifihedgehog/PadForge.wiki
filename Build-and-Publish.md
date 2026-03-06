@@ -18,6 +18,7 @@ PadForge.sln
 │   ├── Views/                XAML pages and code-behind
 │   ├── ViewModels/           MVVM ViewModels
 │   ├── Services/             InputService, SettingsService, DeviceService, etc.
+│   ├── WebAssets/             HTML/CSS/JS for browser virtual controller
 │   ├── Models3D/             3D model classes + OBJ meshes (3DModels/)
 │   ├── Models2D/             2D overlay layout classes
 │   ├── 2DModels/             PNG overlay images (DS4/, XBOX360/)

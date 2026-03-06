@@ -1,6 +1,6 @@
 # Services Layer
 
-This page documents the six service classes that bridge the **PadForge.Engine** background processing with the **WPF UI layer**. All services live in `PadForge.App/Services/` and operate primarily on the WPF dispatcher thread unless otherwise noted.
+This page documents the seven service classes that bridge the **PadForge.Engine** background processing with the **WPF UI layer**. All services live in `PadForge.App/Services/` and operate primarily on the WPF dispatcher thread unless otherwise noted.
 
 ---
 
@@ -13,6 +13,7 @@ This page documents the six service classes that bridge the **PadForge.Engine** 
 - [RecorderService](#recorderservice)
 - [DsuMotionServer](#dsumotionserver)
 - [ForegroundMonitorService](#foregroundmonitorservice)
+- [WebControllerServer](#webcontrollerserver)
 
 ---
 
@@ -31,9 +32,10 @@ This page documents the six service classes that bridge the **PadForge.Engine** 
                           |
                     DsuMotionServer
                     ForegroundMonitorService
+                    WebControllerServer
 ```
 
-**Thread model**: InputManager runs on a dedicated background thread at ~1000Hz. All six services run their primary logic on the WPF dispatcher thread. Engine events (`DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`) are marshalled to the UI thread via `Dispatcher.BeginInvoke`. The DSU motion server has its own receive thread but is called for broadcast from the engine's polling thread.
+**Thread model**: InputManager runs on a dedicated background thread at ~1000Hz. All seven services run their primary logic on the WPF dispatcher thread. Engine events (`DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`) are marshalled to the UI thread via `Dispatcher.BeginInvoke`. The DSU motion server has its own receive thread but is called for broadcast from the engine's polling thread. The WebControllerServer has its own accept thread and per-client WebSocket tasks.
 
 ---
 
@@ -1274,3 +1276,50 @@ private static bool MatchesExecutables(string foregroundPath, string executables
 ```
 
 Splits the profile's `ExecutableNames` string on `|` (pipe separator) and does a case-insensitive full-path match against the foreground process path. Each entry is a full executable path (e.g., `C:\Games\game.exe|D:\Other\game2.exe`).
+
+---
+
+## WebControllerServer
+
+**File:** `PadForge.App/Services/WebControllerServer.cs`
+
+Embedded HTTP + WebSocket server that serves a gamepad UI to web browsers. Each connected browser client becomes a `WebControllerDevice` in the input pipeline.
+
+### Architecture
+
+- **HTTP server**: `System.Net.HttpListener` on configurable port (default 8080)
+- **Static assets**: HTML/CSS/JS served from embedded resources (`PadForge.App/WebAssets/`)
+- **Image serving**: Controller PNG overlays from `2DModels/` cached in a `Dictionary<string, byte[]>` loaded via `Application.GetResourceStream` on the UI thread
+- **Layout API**: `/api/layout?type=xbox360|ds4` returns JSON position/size data from `ControllerOverlayLayout.cs`
+- **WebSocket**: Per-client session for real-time input (button/axis/POV state) and rumble feedback
+
+### Lifecycle
+
+```csharp
+public bool Start(int port = 8080)
+public void Stop()
+```
+
+`Start()` initializes the image cache (must run `LoadImageCache()` on UI thread via `Dispatcher.Invoke()`), creates the `HttpListener`, and spawns the accept thread. `Stop()` sets `_running = false`, closes the listener, and cleans up client sessions.
+
+### Events
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `StatusChanged` | `string` | Server status text for Dashboard display |
+| `DeviceConnected` | `WebControllerDevice` | New browser client connected |
+| `DeviceDisconnected` | `WebControllerDevice` | Browser client disconnected |
+
+### Client Sessions
+
+Each WebSocket connection creates a `ClientSession` with:
+- A persistent pad ID (survives reconnects within the same browser tab)
+- A `WebControllerDevice` implementing `ISdlInputDevice`
+- Async receive loop for input messages (JSON: button presses, axis values, POV directions)
+- Rumble forwarding via the Vibration API
+
+### Thread Model
+
+- **Accept thread**: Dedicated background thread running `HttpListener.GetContext()` loop
+- **WebSocket tasks**: Per-client async tasks for WebSocket I/O
+- **Image cache loading**: Must run on UI thread (WPF pack URI resource access)

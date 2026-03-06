@@ -127,6 +127,19 @@ This page covers common problems and their solutions. If your issue is not liste
 
 ---
 
+## Buttons Map to Wrong Outputs
+
+**Symptoms:** Buttons do not match their expected positions. Some buttons trigger two inputs or produce no input at all. D-pad and face buttons may work but shoulder buttons, triggers, or stick clicks do not.
+
+**Solutions:**
+
+1. **Enable Force Raw Joystick Mode.** On the [[Devices]] page, select the problematic device and enable **Force raw joystick mode** in the Input Mode section. This bypasses SDL3's gamepad remapping and reads the raw joystick indices directly.
+2. **Record mappings manually.** With force raw mode enabled, auto-mapping is not available. Use the **Record** buttons on the [[Button and Axis Mappings]] tab to map each button individually.
+3. **Check in joy.cpl.** Press Win+R, type `joy.cpl`, and verify your controller's buttons work correctly there. If they do, force raw mode should fix the issue in PadForge.
+4. **Known affected devices:** DualShock 3 (with DsHidMini in SDF mode), certain third-party controllers with non-standard HID report layouts.
+
+---
+
 ## Quick Reference
 
 | Problem | First Thing to Try |
@@ -139,6 +152,7 @@ This page covers common problems and their solutions. If your issue is not liste
 | Settings lost | Click Save on Settings page |
 | High CPU | Increase polling interval |
 | Steam conflict | Disable Steam Input or close Steam |
+| Wrong button mapping | Enable "Force raw joystick mode" on Devices page |
 
 ---
 

@@ -24,6 +24,41 @@ Each thumbstick has independent Dead Zone and Anti-Dead Zone settings for the X 
 
 ---
 
+## Center Offset Calibration
+
+Some controllers have natural center drift — the stick rests slightly off-center even when you are not touching it. Instead of setting a larger dead zone to compensate, you can calibrate the center offset so the dead zone is centered on the actual rest position of your hardware.
+
+### How to Calibrate
+
+1. Leave the thumbstick untouched (resting position).
+2. Click the **Calibrate Center** button next to the stick.
+3. PadForge samples the raw hardware values for approximately 0.5 seconds (15 frames) and calculates the average offset.
+4. The center offset is applied automatically to both X and Y axes.
+
+After calibration, the dead zone circle in the live preview will be centered on the actual rest position of your stick, and the dot will sit at true center when the stick is at rest.
+
+### Center Offset Values
+
+Each axis shows its current center offset value. These can also be adjusted manually if needed. A value of 0 means no offset (theoretical center matches hardware center).
+
+---
+
+## Max Range
+
+Each axis has a **Max Range** setting (0-100%) that controls how far you need to push the stick to reach full output.
+
+If your controller's stick cannot physically reach the corners (common with some gamepads), the output will never hit 100% even at full deflection. Reducing the max range ensures you can reach full output within your stick's actual physical travel.
+
+| Max Range | Effect |
+|-----------|--------|
+| 100% | Default — full physical range required for full output |
+| 80% | Full output reached at 80% physical deflection |
+| 50% | Full output reached at half deflection (very sensitive) |
+
+Max range is applied per-axis (X and Y independently), after center offset and before dead zone processing.
+
+---
+
 ## Live Circular Preview
 
 Next to the sliders, a circular preview shows:
@@ -75,3 +110,4 @@ Each stick gets its own independent dead zone, anti-dead zone, and linear settin
 - [[Button and Axis Mappings]] -- Map physical stick axes to virtual outputs
 - [[Trigger Dead Zones]] -- Similar settings for triggers
 - [[3D and 2D Visualization]] -- See stick movement on the controller model
+- [[Web Controller]] -- Use any touchscreen device as a virtual controller via the browser

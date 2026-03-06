@@ -14,11 +14,12 @@ The 3D view uses HelixToolkit to render a detailed controller model that matches
 
 ### Navigation
 
-| Action | Control |
-|--------|---------|
-| **Rotate** | Right-click and drag |
-| **Zoom** | Scroll wheel |
-| **Reset View** | Click the "Reset View" button in the upper-right corner |
+| Action | Mouse | Touch |
+|--------|-------|-------|
+| **Rotate** | Right-click and drag | Single-finger drag |
+| **Zoom** | Scroll wheel | Pinch with two fingers |
+| **Pan** | -- | Two-finger drag |
+| **Reset View** | Click the "Reset View" button | Click the "Reset View" button |
 
 ### Live Highlighting
 

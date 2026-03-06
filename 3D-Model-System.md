@@ -331,8 +331,9 @@ WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~
 ```xml
 <helix:HelixViewport3D
     IsRotationEnabled="False" IsPanEnabled="False"
-    IsMoveEnabled="False" IsZoomEnabled="True"
-    ShowViewCube="False" Background="Transparent">
+    IsMoveEnabled="False" IsZoomEnabled="False"
+    ShowViewCube="False" Background="Transparent"
+    IsManipulationEnabled="False">
     <helix:SunLight />
     <helix:DirectionalHeadLight Brightness="0.35" />
     <ModelVisual3D x:Name="ModelVisual3D" />
@@ -342,7 +343,7 @@ WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~
 </helix:HelixViewport3D>
 ```
 
-Built-in HelixToolkit camera rotation/pan/move is **disabled**. Only zoom (scroll wheel) is enabled. Model rotation is implemented via Preview events to intercept before HelixToolkit's built-in handlers.
+**All** built-in HelixToolkit camera controls are disabled, including zoom. All interaction (rotation, zoom, pan) is handled by custom event handlers to avoid conflicts between HelixToolkit's CameraController and PadForge's click-to-map and touch gesture handling.
 
 ### Events
 

@@ -59,6 +59,7 @@ PadForge.App/
     DsuMotionServer.cs                # UDP server on port 26760 implementing DSU/Cemuhook motion protocol
     ForegroundMonitorService.cs       # Polls GetForegroundWindow at 30Hz for per-app profile switching
     RecorderService.cs                # Input mapping recorder (records physical input → assigns descriptors)
+    WebControllerServer.cs              # Embedded HTTP+WebSocket server for browser-based virtual controllers
 
   ViewModels/
     ViewModelBase.cs                  # Base class with INotifyPropertyChanged (CommunityToolkit.Mvvm)
@@ -131,6 +132,13 @@ PadForge.App/
     HidHide_1.5.230_x64.exe           # Embedded HidHide installer
     vJoyDriver.zip                     # Embedded vJoy driver files (vjoy.sys, vjoy.inf, etc.)
     vJoySetup_v2.2.2.0_Win10_Win11.exe # Optional standalone vJoy installer
+
+  WebAssets/
+    index.html                        # Landing page with Xbox 360 and DS4 layout cards
+    controller.html                   # Controller UI shell (dynamic overlay layout)
+    css/controller.css                # Responsive dark theme with touch-optimized zones
+    js/controller_client.js           # WebSocket client, touch handling, layout renderer
+    js/nipplejs.min.js                # Virtual joystick library for analog sticks
 
   Themes/
     Generic.xaml                      # Custom control default styles (RangeSlider)
@@ -290,6 +298,18 @@ _hookThread = new Thread(() => HookThreadProc(ready))
 
 Created only when devices have "Consume mapped inputs" enabled. Installs `WH_KEYBOARD_LL` and `WH_MOUSE_LL` low-level hooks and runs a `GetMessageW` message pump. Suppression sets (which VKeys/mouse buttons to consume) are updated via volatile reference swap from the UI thread. The thread is stopped and hooks are removed when the engine stops or hiding is disabled.
 
+### 6. Web Controller Server Thread
+
+```csharp
+_acceptThread = new Thread(AcceptLoop)
+{
+    Name = "WebControllerServer",
+    IsBackground = true
+};
+```
+
+Created when the web controller server is enabled on the Dashboard. Runs an `HttpListener` accept loop. WebSocket connections spawn async tasks for per-client I/O. Each connected browser client creates a `WebControllerDevice` (implements `ISdlInputDevice`) that appears in the Step 1 device enumeration pipeline. The server also handles HTTP requests for static assets (HTML/CSS/JS/PNG) and a `/api/layout` JSON endpoint.
+
 ### Thread Safety Summary
 
 | Shared State | Written By | Read By | Sync Mechanism |
@@ -305,6 +325,7 @@ Created only when devices have "Consume mapped inputs" enabled. Installs `WH_KEY
 | `MotionSnapshots[]` | Engine (polling loop) | DSU broadcast | Same thread |
 | `RawInputListener` key/mouse state | Raw Input thread | Engine (Step 2) | ConcurrentDictionary |
 | `InputHookManager` suppression sets | UI thread | Hook thread callbacks | Volatile reference swap |
+| `WebControllerDevice.InputState` | WebSocket receive task | Engine (Step 2) | Atomic reference swap |
 
 ---
 

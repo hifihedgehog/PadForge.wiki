@@ -24,6 +24,7 @@ Everything you need to get started and master PadForge.
 | [[Profiles]] | Per-application automatic profile switching |
 | [[Devices]] | Physical device list and raw input state viewer |
 | [[DSU Motion Server]] | Gyro and accelerometer broadcasting for emulators |
+| [[Web Controller]] | Use any touchscreen device as a virtual controller via the browser |
 | [[Settings]] | Appearance, input engine, and window options |
 | [[Driver Management]] | Installing and uninstalling ViGEmBus, HidHide, and vJoy |
 | [[Troubleshooting]] | Common problems and solutions |
