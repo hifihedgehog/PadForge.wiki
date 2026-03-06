@@ -371,7 +371,9 @@ Fired when the user clicks a mappable 3D element. The string argument is the Pad
 | `_hoverStickRing` | `Model3DGroup` | Currently hovered stick ring |
 | `_hoverQuadrant` | `string` | Current hover quadrant axis string |
 | `_hoverQuadrantVisual` | `ModelVisual3D` | Quadrant wedge overlay for hover |
-| `_isRightDragging` | `bool` | Right-mouse drag active flag |
+| `_isLeftDragging` | `bool` | Left-mouse drag active flag (rotation) |
+| `_leftDragStart` | `Point` | Left-button down position (for drag threshold detection) |
+| `_isRightDragging` | `bool` | Right-mouse drag active flag (panning) |
 | `_rightDragLast` | `Point` | Last mouse position during drag |
 | `_modelYaw` | `double` | Accumulated yaw rotation (degrees, around Z axis) |
 | `_modelPitch` | `double` | Accumulated pitch rotation (degrees, around X axis, clamped -60..60) |
@@ -469,16 +471,19 @@ private static DiffuseMaterial GradientHighlight(Material default, Material high
 
 ARGB linear interpolation between default and highlight material colors. Creates a new `DiffuseMaterial` per call (no caching -- called at render rate only when values change).
 
-### Model Rotation
+### Model Rotation and Panning
 
-Turntable-style rotation implemented via Preview events (fires before HelixToolkit's built-in camera controls):
+Turntable-style rotation (left-click drag) and camera panning (right-click drag) implemented via Preview events (fires before HelixToolkit's built-in camera controls):
 
 | Event | Handler | Action |
 |-------|---------|--------|
-| `PreviewMouseRightButtonDown` | `Viewport_MouseRightButtonDown` | Captures mouse, stores starting position |
-| `PreviewMouseMove` | `Viewport_PreviewMouseMove` | Updates `_modelYaw` and `_modelPitch` via persistent `AxisAngleRotation3D` objects |
+| `PreviewMouseLeftButtonDown` | `Viewport_PreviewMouseLeftButtonDown` | Records start position, captures mouse for rotation drag |
+| `PreviewMouseLeftButtonUp` | `Viewport_PreviewMouseLeftButtonUp` | If drag < 5px threshold → hit-test for click-to-record; otherwise end drag |
+| `PreviewMouseRightButtonDown` | `Viewport_MouseRightButtonDown` | Captures mouse, stores starting position for panning |
 | `PreviewMouseRightButtonUp` | `Viewport_MouseRightButtonUp` | Releases capture |
-| `PreviewTouchDown` | `Viewport_PreviewTouchDown` | Captures first touch, same rotation |
+| `PreviewMouseMove` | `Viewport_PreviewMouseMove` | Left-drag: rotation; right-drag: camera panning; no button: hover highlighting |
+| `PreviewMouseWheel` | `Viewport_PreviewMouseWheel` | Zooms camera along look direction |
+| `PreviewTouchDown` | `Viewport_PreviewTouchDown` | Captures first touch for rotation |
 | `PreviewTouchMove` | `Viewport_PreviewTouchMove` | Touch-based rotation |
 | `PreviewTouchUp` | `Viewport_PreviewTouchUp` | Releases touch |
 

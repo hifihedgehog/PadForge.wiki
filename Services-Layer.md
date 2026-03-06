@@ -1310,13 +1310,61 @@ public void Stop()
 | `DeviceConnected` | `WebControllerDevice` | New browser client connected |
 | `DeviceDisconnected` | `WebControllerDevice` | Browser client disconnected |
 
+### HTTP Routes
+
+| Route | Method | Description |
+|-------|--------|-------------|
+| `/index.html` | GET | Landing page with Xbox 360 / DualShock 4 layout selection |
+| `/controller.html` | GET | Full-screen controller UI with touch zones and overlays |
+| `/api/layout?type=` | GET | JSON layout descriptor (positions, sizes, input codes) from `ControllerOverlayLayout.cs` |
+| `/img/{filename}` | GET | 2D controller PNG overlay images from the in-memory image cache |
+| `/ws` | WebSocket | Full-duplex input and rumble communication |
+
+### WebSocket Protocol
+
+**Client → Server (input):**
+```json
+{ "type": "input", "axes": [lx, ly, lt, rx, ry, rt], "buttons": [0,1,...], "pov": value }
+```
+
+**Server → Client (rumble):**
+```json
+{ "type": "rumble", "left": 0-65535, "right": 0-65535 }
+```
+
 ### Client Sessions
 
 Each WebSocket connection creates a `ClientSession` with:
-- A persistent pad ID (survives reconnects within the same browser tab)
+- A persistent pad ID (survives reconnects within the same browser tab via `localStorage`)
 - A `WebControllerDevice` implementing `ISdlInputDevice`
 - Async receive loop for input messages (JSON: button presses, axis values, POV directions)
-- Rumble forwarding via the Vibration API
+- Rumble forwarding via the browser Vibration API
+
+Maximum concurrent clients: `MaxClients = 10`.
+
+### WebControllerDevice
+
+**File:** `PadForge.Engine/Common/WebControllerDevice.cs`
+
+Each connected browser client is represented as a `WebControllerDevice` implementing `ISdlInputDevice`, making it appear in the input pipeline alongside physical controllers. State is written by the WebSocket receive thread and read by the polling thread via volatile reference swaps for thread-safety.
+
+| Property | Value |
+|----------|-------|
+| VID / PID | `0xBEEF` / `0xCA7E` |
+| Axes | 6 (LX, LY, LT, RX, RY, RT) |
+| Buttons | 11 (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) |
+| POV Hats | 1 |
+| Rumble | Yes (via browser Vibration API) |
+
+### Frontend Assets
+
+| File | Purpose |
+|------|---------|
+| `WebAssets/index.html` | Landing page with layout cards |
+| `WebAssets/controller.html` | Controller shell with touch layer |
+| `WebAssets/css/controller.css` | Dark theme, responsive scaling, overlay animations |
+| `WebAssets/js/controller_client.js` | Layout loading, touch handling, dual nipplejs sticks, WebSocket |
+| `WebAssets/js/nipplejs.min.js` | Virtual joystick library for analog sticks |
 
 ### Thread Model
 

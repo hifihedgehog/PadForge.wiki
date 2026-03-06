@@ -97,9 +97,7 @@ Disable this option if you want the trigger buttons to pass through to the game 
 
 ### How Input Consumption Works
 
-When "Consume trigger buttons" is enabled, the trigger button combination is removed from the virtual controller output so games do not see it. For keyboard and mouse inputs, this uses low-level Windows hooks (`WH_KEYBOARD_LL` / `WH_MOUSE_LL`) that intercept the input before it reaches other applications.
-
-The hook captures the suppressed key/button state before blocking it, then merges it back into PadForge's own input pipeline. This ensures PadForge can still read the trigger input while games see nothing.
+When "Consume trigger buttons" is enabled, the trigger button combination is removed from the virtual controller output so games do not see it. For keyboard and mouse triggers, the mapped keys or buttons are intercepted before they reach other applications, so PadForge can still read the trigger while games see nothing.
 
 If "Consume trigger buttons" is unchecked, the trigger buttons pass through to the game alongside the macro actions.
 

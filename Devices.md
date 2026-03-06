@@ -83,7 +83,7 @@ Uses the HidHide driver to completely hide the physical device from all non-whit
 
 ### Consume Mapped Inputs (Hooks)
 
-Uses low-level Windows input hooks (`WH_KEYBOARD_LL` / `WH_MOUSE_LL`) to intercept and suppress only the specific keys or mouse buttons that are actively mapped. Unmapped inputs pass through to other applications normally.
+Intercepts and suppresses only the specific keys or mouse buttons that are actively mapped. Unmapped inputs pass through to other applications normally.
 
 - **Best for**: Keyboards and mice (only shown for these device types)
 - **Requires**: Nothing — no driver needed
