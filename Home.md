@@ -43,7 +43,7 @@ Deep technical documentation for contributors and developers who want to underst
 | [[Virtual Controllers]] | Xbox 360, DualShock 4, and DirectInput (vJoy) output implementations |
 | [[vJoy Deep Dive]] | HID descriptors, FFB, device node management, and registry |
 | [[Settings and Serialization]] | PadForge.xml format, PadSetting, UserDevice, UserSetting |
-| [[Services Layer]] | InputService, SettingsService, DeviceService, RecorderService |
+| [[Services Layer]] | InputService, SettingsService, DeviceService, RecorderService, WebControllerServer, DsuMotionServer, ForegroundMonitorService |
 | [[ViewModels]] | MVVM data binding, observable properties, and commands |
 | [[XAML Views]] | WPF pages, controls, templates, and converters |
 | [[3D Model System]] | HelixToolkit integration, OBJ loading, and animation |
