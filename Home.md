@@ -27,6 +27,7 @@ Everything you need to get started and master PadForge.
 | [[Web Controller]] | Use any touchscreen device as a virtual controller via the browser |
 | [[Settings]] | Appearance, input engine, and window options |
 | [[Driver Management]] | Installing and uninstalling ViGEmBus, HidHide, and vJoy |
+| [[Input Precision]] | Flight-sim-grade polling, axis fidelity, and dead zone math |
 | [[Troubleshooting]] | Common problems and solutions |
 
 ---
