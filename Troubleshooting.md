@@ -140,6 +140,19 @@ This page covers common problems and their solutions. If your issue is not liste
 
 ---
 
+## Mouse or Keyboard Input Issues
+
+**Symptoms:** Mouse buttons don't register on the Devices page. Mouse movement is too subtle to see. Mouse axes can't be recorded via the Record button.
+
+**Solutions:**
+
+1. **Mouse buttons not registering:** This was fixed in a recent update. Make sure you are running the latest version of PadForge.
+2. **Mouse movement barely visible:** Mouse axes show relative deltas (movement since last poll), not absolute positions. Fast mouse movements will show larger axis values. The movement is amplified internally so it registers clearly.
+3. **Recording mouse axes:** When recording a mapping for a mouse axis, simply move the mouse in the desired direction. PadForge detects mouse axes instantly — no need to hold the movement like with a joystick.
+4. **Input consumption safety:** PadForge does **not** automatically consume mouse or keyboard inputs when you assign them to a slot. You must manually enable "Consume mapped inputs" or "Hide from games" if you want input hiding, and PadForge will warn you about the risks before enabling.
+
+---
+
 ## Quick Reference
 
 | Problem | First Thing to Try |
@@ -155,6 +168,8 @@ This page covers common problems and their solutions. If your issue is not liste
 | Wrong button mapping | Enable "Force raw joystick mode" on Devices page |
 | Web controller disconnected | Check network and firewall |
 | Stick drift after calibration | Use center offset calibration |
+| Mouse buttons not registering | Update to latest PadForge version |
+| Mouse axes won't record | Move mouse — detection is instant, no hold needed |
 
 ---
 

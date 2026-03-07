@@ -96,10 +96,21 @@ When you assign a device to a slot, PadForge automatically enables the appropria
 | Device Type | "Hide from games" | "Consume mapped inputs" |
 |-------------|-------------------|------------------------|
 | Gamepad / Joystick / Wheel / Flight Stick | Auto-ON (if HidHide installed) | N/A (not shown) |
-| Keyboard | OFF | Auto-ON |
-| Mouse | OFF | Auto-ON |
+| Keyboard | OFF | OFF |
+| Mouse | OFF | OFF |
+
+Keyboards and mice do **not** auto-enable any hiding, because accidentally consuming critical inputs (mouse clicks, movement, or essential keys) can lock you out of controlling your computer.
 
 When a device is removed from all slots, both toggles are automatically cleared.
+
+### Safety Warnings
+
+When you manually enable **Hide from games (HidHide)** or **Consume mapped inputs** on a keyboard or mouse device, PadForge shows a confirmation warning:
+
+- **HidHide on a keyboard or mouse**: Warns that the entire device will be hidden from all applications, which means you will lose the ability to type or use your mouse outside of PadForge. This is especially dangerous on merged device entries (e.g., "All Mice (Merged)") because it affects every connected mouse or keyboard at once.
+- **Consume mapped inputs on a keyboard or mouse**: Warns that any mapped critical inputs (such as left/right click, mouse movement, or commonly used keys) may become unavailable to the rest of Windows while PadForge is running.
+
+You can cancel the warning to revert the toggle.
 
 ### Master Switch
 

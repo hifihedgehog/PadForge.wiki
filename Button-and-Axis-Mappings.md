@@ -33,6 +33,8 @@ PadForge detects:
 - **Axes** — Stick and trigger movements
 - **POV / D-Pad** — Directional pad inputs in all directions
 
+**Mouse axes:** Mouse movement axes (X and Y) are detected instantly without requiring a sustained hold, since mouse movement is instantaneous by nature. Just move the mouse in the desired direction when recording.
+
 ---
 
 ## Modifiers
