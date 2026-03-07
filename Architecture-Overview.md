@@ -32,6 +32,7 @@ PadForge.App/
     ControllerIcons.cs                # SVG path data for controller type icons (Xbox, DS4, vJoy)
     DriverInstaller.cs                # InstallVJoy(), UninstallVJoy() -- SetupAPI-based driver management
     HidHideController.cs              # HidHide IOCTL API: blacklist/whitelist/cloaking via \\.\HidHide
+    MarqueeBehavior.cs                # WPF attached behavior for scrolling/marquee text animation
     SettingsManager.cs                # XML serialization, slot management, PadSetting defaults, profile CRUD
     StartupHelper.cs                  # Run-at-startup registry helper (HKCU\...\Run)
     VirtualKey.cs                     # Windows VK code → display name lookup table

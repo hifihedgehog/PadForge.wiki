@@ -751,7 +751,8 @@ public enum MacroActionType
     KeyPress,      // SendInput VK down, hold for DurationMs, then up
     KeyRelease,    // SendInput VK up immediately
     Delay,         // Wait for DurationMs
-    AxisSet        // Set axis to a specific value
+    AxisSet,       // Set axis to a specific value
+    SystemVolume   // Map axis value to Windows system volume (0-100%)
 }
 ```
 

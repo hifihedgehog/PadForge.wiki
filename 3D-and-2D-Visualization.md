@@ -17,8 +17,8 @@ The 3D view uses HelixToolkit to render a detailed controller model that matches
 | Action | Mouse | Touch |
 |--------|-------|-------|
 | **Rotate** | Left-click and drag | Single-finger drag |
-| **Zoom** | Scroll wheel | Pinch with two fingers |
-| **Pan** | Right-click and drag | Two-finger drag |
+| **Zoom** | Scroll wheel | Two-finger pinch |
+| **Pan** | Right-click and drag | Two-finger drag (midpoint-based) |
 | **Reset View** | Click "Reset View" button | Click "Reset View" button |
 
 ### Live Highlighting

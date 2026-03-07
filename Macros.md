@@ -59,6 +59,7 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 | **Key Release** | Releases a keyboard key |
 | **Delay** | Waits a specified number of milliseconds before the next action |
 | **Axis Set** | Sets a virtual controller axis to a specific value |
+| **System Volume** | Maps a controller axis to the Windows system volume (0–100%) |
 
 ### Building an Action Sequence
 
