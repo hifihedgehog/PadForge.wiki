@@ -65,6 +65,7 @@ Each profile in the list shows a topology summary with badges indicating how man
 - **Xbox badge** with count (e.g., "2") — Number of Xbox 360 slots
 - **DS4 badge** with count — Number of DualShock 4 slots
 - **vJoy badge** with count — Number of vJoy slots
+- **MIDI badge** with count — Number of MIDI slots
 
 This gives you a quick visual overview of what each profile contains without having to open it.
 

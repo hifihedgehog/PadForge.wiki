@@ -27,10 +27,11 @@ This page covers common problems and their solutions. If your issue is not liste
 
 1. **Install ViGEmBus.** Xbox 360 and DualShock 4 output types require the ViGEmBus driver. Go to [[Settings]] and click Install next to ViGEmBus.
 2. **Install vJoy.** The vJoy output type requires the vJoy driver. Install it from the [[Settings]] page.
-3. **Make sure the slot is enabled.** The power icon on the Dashboard slot card should be green, not red.
-4. **Make sure the engine is running.** The engine status on the Dashboard should show "Running" with a green power icon.
-5. **Restart the game.** Some games only scan for controllers at startup.
-6. **Check the game's input settings.** Some games need you to manually select or enable the controller in their settings menu.
+3. **Install Windows MIDI Services.** The MIDI output type requires Windows MIDI Services. Install it from the [[Settings]] page.
+4. **Make sure the slot is enabled.** The power icon on the Dashboard slot card should be green, not red.
+5. **Make sure the engine is running.** The engine status on the Dashboard should show "Running" with a green power icon.
+6. **Restart the game.** Some games only scan for controllers at startup.
+7. **Check the game's input settings.** Some games need you to manually select or enable the controller in their settings menu.
 
 ---
 
@@ -158,7 +159,7 @@ This page covers common problems and their solutions. If your issue is not liste
 | Problem | First Thing to Try |
 |---------|-------------------|
 | No devices | Check USB connection and cable |
-| No virtual controller | Install ViGEmBus or vJoy |
+| No virtual controller | Install ViGEmBus, vJoy, or Windows MIDI Services |
 | Double input | Install HidHide |
 | No rumble | Check Force Feedback tab, gain > 0 |
 | No motion in emulator | Enable DSU server, check port |
@@ -169,6 +170,7 @@ This page covers common problems and their solutions. If your issue is not liste
 | Web controller disconnected | Check network and firewall |
 | Stick drift after calibration | Use center offset calibration |
 | Mouse buttons not registering | Update to latest PadForge version |
+| No MIDI output | Install Windows MIDI Services, check port selection |
 | Mouse axes won't record | Move mouse — detection is instant, no hold needed |
 
 ---
@@ -198,6 +200,21 @@ This page covers common problems and their solutions. If your issue is not liste
 - Verify the port (default 8080) is not blocked by Windows Firewall
 - Try a different port in Settings if 8080 is in use
 - Use landscape orientation — the controller requires it
+
+---
+
+## No MIDI Output
+
+**Symptoms:** A MIDI virtual controller slot is active, but no MIDI messages are being received by your DAW, synthesizer, or other MIDI application.
+
+**Solutions:**
+
+1. **Install Windows MIDI Services.** MIDI output requires Windows MIDI Services to be installed. Go to [[Settings]] and click Install next to Windows MIDI Services.
+2. **Check the MIDI port selection.** On the MIDI slot's configuration bar, open the port dropdown and verify a valid MIDI port is selected. If the list is empty, you may need to install a virtual MIDI loopback driver (such as loopMIDI) or connect a hardware MIDI device.
+3. **Refresh the port list.** Click the port dropdown to refresh it — new ports are detected each time the dropdown opens.
+4. **Check the receiving application.** Make sure your DAW or MIDI application is listening on the same port that PadForge is sending to.
+5. **Make sure the engine is running.** The engine must be running and the slot must be enabled (green power icon) for MIDI messages to be sent.
+6. **Check channel and velocity.** Verify the MIDI channel (1--16) matches what your receiving application expects.
 
 ---
 

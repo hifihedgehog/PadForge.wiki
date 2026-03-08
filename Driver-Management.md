@@ -8,13 +8,14 @@ PadForge can install and uninstall the optional drivers it uses directly from th
 
 ## Overview
 
-Three optional drivers extend PadForge's capabilities:
+Three optional drivers and one optional service extend PadForge's capabilities:
 
-| Driver | What It Does | Required For |
-|--------|-------------|--------------|
+| Driver / Service | What It Does | Required For |
+|-----------------|-------------|--------------|
 | **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers | Xbox 360 and DS4 output types |
 | **vJoy** | Creates virtual joysticks with fully customizable HID descriptors and force feedback | vJoy output type |
 | **HidHide** | Hides physical controllers from games so they only see the virtual ones | Preventing double input |
+| **Windows MIDI Services** | Provides MIDI output infrastructure for virtual MIDI controllers | MIDI output type |
 
 ---
 
@@ -129,9 +130,38 @@ When the engine stops, PadForge automatically removes its blacklist entries — 
 
 ---
 
+## Windows MIDI Services
+
+### What Is Windows MIDI Services?
+
+Windows MIDI Services is a modern MIDI infrastructure from Microsoft that provides MIDI output capabilities on Windows. PadForge uses it to send MIDI messages from MIDI virtual controller slots.
+
+### When Do You Need It?
+
+You need Windows MIDI Services if you want to use the **MIDI** output type. This is ideal for:
+
+- Controlling DAWs, synthesizers, or other music software with a gamepad
+- Live performance and VJing
+- Mapping controller axes and buttons to MIDI CC and Note messages
+- Any application that accepts MIDI input
+
+### Installing
+
+1. Go to **Settings**.
+2. Find the **Windows MIDI Services** card.
+3. Click **Install**.
+4. PadForge downloads the installer from GitHub (approximately 210 MB) and runs it automatically.
+5. The status shows "Installed" when complete.
+
+### Uninstalling
+
+Windows MIDI Services can be uninstalled from Windows Settings > Apps, or from Add/Remove Programs.
+
+---
+
 ## Driver Status on Dashboard
 
-The [[Dashboard]] also shows a summary of all three driver statuses in the **Drivers** section. This gives you a quick way to check which drivers are installed without navigating to Settings.
+The [[Dashboard]] also shows a summary of all driver and service statuses in the **Drivers** section. This gives you a quick way to check which are installed without navigating to Settings.
 
 ---
 
@@ -143,6 +173,7 @@ The [[Dashboard]] also shows a summary of all three driver statuses in the **Dri
 | Driver shows installed but does not work | Try uninstalling and reinstalling. A system restart may help. |
 | Xbox 360 / DS4 types are grayed out | ViGEmBus is not installed. Install it from Settings. |
 | vJoy type is grayed out | vJoy driver is not installed. Install it from Settings. |
+| MIDI type is grayed out | Windows MIDI Services is not installed. Install it from Settings. |
 | Games still see double input after HidHide | Restart the game after installing HidHide. Some games cache device lists at startup. |
 
 ---

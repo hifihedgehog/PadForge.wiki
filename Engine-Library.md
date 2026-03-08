@@ -1,6 +1,6 @@
 # Engine Library
 
-The `PadForge.Engine` assembly is a shared class library containing data types, interfaces, and enums used by both the Engine (input pipeline) and App (UI/ViewModel) assemblies. It has no UI dependencies and targets `net8.0-windows`.
+The `PadForge.Engine` assembly is a shared class library containing data types, interfaces, and enums used by both the Engine (input pipeline) and App (UI/ViewModel) assemblies. It has no UI dependencies and targets `net10.0-windows10.0.26100.0`.
 
 **Project file:** `PadForge.Engine/PadForge.Engine.csproj`
 **Namespace:** `PadForge.Engine`

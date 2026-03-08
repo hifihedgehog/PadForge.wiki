@@ -17,21 +17,22 @@ When you add a controller, PadForge creates a new slot with default settings. Th
 
 ## Choosing a Controller Type
 
-Each slot can output as one of three virtual controller types. You can switch types at any time by clicking the type icons on the Dashboard slot card.
+Each slot can output as one of four virtual controller types. You can switch types at any time by clicking the type icons on the Dashboard slot card.
 
 | Type | Driver Required | Description |
 |------|----------------|-------------|
 | **Xbox 360** | ViGEmBus | Standard Xbox 360 gamepad. Works with most modern PC games natively. 2 sticks, 2 triggers, 1 D-Pad, 11 buttons. |
 | **DualShock 4** | ViGEmBus | Sony DualShock 4 controller. Used by games that expect PlayStation input or need touchpad/gyro features. 2 sticks, 2 triggers, 1 D-Pad, 14 buttons. |
 | **DirectInput** | vJoy | Fully customizable virtual joystick or gamepad with up to 8 axes (sticks and triggers combined, where each stick uses 2 axes and each trigger uses 1), 128 buttons, and 4 POV hats. Supports DirectInput force feedback. Ideal for flight sims, racing wheels, and custom setups. |
+| **MIDI** | Windows MIDI Services | Virtual MIDI output. Maps stick and trigger axes to MIDI CC (Control Change) messages and buttons to MIDI Note On/Off messages. Ideal for music production, live performance, VJing, and any application that accepts MIDI input. |
 
-If the required driver is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Install drivers from [[Settings]] or see [[Driver Management]].
+If the required driver or service is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Install drivers from [[Settings]] or see [[Driver Management]].
 
 ---
 
 ## Slot Limits
 
-PadForge supports up to **16** virtual controller slots total. You can use any combination of Xbox 360, DualShock 4, and DirectInput types up to that limit.
+PadForge supports up to **16** virtual controller slots total. You can use any combination of Xbox 360, DualShock 4, DirectInput, and MIDI types up to that limit.
 
 The **Add Controller** card disappears when all 16 slots are in use. When adding a controller, a type will be dimmed and unavailable if its required driver is not installed or if that type has reached its capacity.
 

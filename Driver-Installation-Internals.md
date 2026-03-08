@@ -1,6 +1,6 @@
 # Driver Installation Internals
 
-PadForge manages installation, detection, and uninstallation of three drivers: ViGEmBus (virtual Xbox 360/DS4 controllers), HidHide (device hiding), and vJoy (virtual joystick). All installation logic lives in a single static class with embedded installer resources.
+PadForge manages installation, detection, and uninstallation of three drivers and one service: ViGEmBus (virtual Xbox 360/DS4 controllers), HidHide (device hiding), vJoy (virtual joystick), and Windows MIDI Services (virtual MIDI output). All installation logic lives in a single static class with embedded installer resources.
 
 **File:** `PadForge.App/Common/DriverInstaller.cs`
 **Namespace:** `PadForge.Common`

@@ -8,12 +8,12 @@ Technical reference for building, publishing, and releasing PadForge.
 
 ```
 PadForge.sln
-├── PadForge.Engine/          Class library (net8.0-windows)
+├── PadForge.Engine/          Class library (net10.0-windows10.0.26100.0)
 │   ├── Common/               SDL3 P/Invoke, input types, device wrappers
 │   ├── Data/                 PadSetting, UserDevice, UserSetting
 │   └── Properties/           AssemblyInfo.cs
 │
-├── PadForge.App/             WPF Application (net8.0-windows)
+├── PadForge.App/             WPF Application (net10.0-windows10.0.26100.0)
 │   ├── Common/               SettingsManager, DriverInstaller, InputManager pipeline
 │   ├── Views/                XAML pages and code-behind
 │   ├── ViewModels/           MVVM ViewModels
@@ -37,7 +37,7 @@ PadForge.sln
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
-| .NET SDK | 8.0+ | `net8.0-windows` target framework |
+| .NET SDK | 10.0+ | `net10.0-windows10.0.26100.0` target framework |
 | Windows | 10/11 x64 | WPF + Windows-specific P/Invoke |
 | Visual Studio (optional) | 2022+ | Not required; `dotnet` CLI suffices |
 
@@ -51,7 +51,7 @@ dotnet publish -c Release
 
 **Output path:**
 ```
-PadForge.App/bin/Release/net8.0-windows/win-x64/publish/PadForge.exe
+PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge.exe
 ```
 
 > **Critical:** Always use `dotnet publish`, never `dotnet build`. The project is configured for single-file self-contained publish. `dotnet build` produces a non-functional multi-file output that won't run correctly as a portable deployment.
@@ -69,7 +69,7 @@ The csproj sets these publish properties:
 ```
 
 This produces a single `PadForge.exe` (~85 MB) that:
-- Bundles the .NET 8 runtime (no install required on target)
+- Bundles the .NET 10 runtime (no install required on target)
 - Compresses all managed assemblies into the single file
 - Extracts native libraries to a temp directory at runtime
 - Includes all embedded resources (driver installers, 3D models)
@@ -80,7 +80,7 @@ This produces a single `PadForge.exe` (~85 MB) that:
 
 ```xml
 <OutputType>WinExe</OutputType>
-<TargetFramework>net8.0-windows</TargetFramework>
+<TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
 <UseWPF>true</UseWPF>
 <UseWindowsForms>true</UseWindowsForms>  <!-- For NotifyIcon system tray -->
 <GenerateAssemblyInfo>false</GenerateAssemblyInfo>  <!-- Manual AssemblyInfo.cs -->
@@ -95,7 +95,7 @@ This produces a single `PadForge.exe` (~85 MB) that:
 ### PadForge.Engine.csproj
 
 ```xml
-<TargetFramework>net8.0-windows</TargetFramework>
+<TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
 <!-- No NuGet dependencies -- pure P/Invoke and data types -->
 ```
 
@@ -181,7 +181,7 @@ PadForge is a portable application — no installer required.
 
 Copy the publish output to any folder:
 ```bash
-cp PadForge.App/bin/Release/net8.0-windows/win-x64/publish/PadForge.exe C:\PadForge\PadForge.exe
+cp PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge.exe C:\PadForge\PadForge.exe
 ```
 
 The following files must be alongside PadForge.exe:
@@ -213,7 +213,7 @@ dotnet publish -c Release
 ### 3. Deploy and Test
 
 ```bash
-cp PadForge.App/bin/Release/net8.0-windows/win-x64/publish/PadForge.exe C:\PadForge\PadForge.exe
+cp PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge.exe C:\PadForge\PadForge.exe
 ```
 
 Run `C:\PadForge\PadForge.exe` and verify functionality.
@@ -229,7 +229,7 @@ git push
 ### 5. Create Binary Zip
 
 ```bash
-cd PadForge.App/bin/Release/net8.0-windows/win-x64/publish
+cd PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish
 zip -r PadForge-vX.Y.Z-win-x64.zip .
 ```
 

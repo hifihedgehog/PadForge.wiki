@@ -1,12 +1,13 @@
 # Virtual Controllers
 
-Developer reference for all three `IVirtualController` implementations.
+Developer reference for all four `IVirtualController` implementations.
 
 **Source files:**
 - `PadForge.Engine/Common/VirtualControllerTypes.cs` — interface + enum
 - `PadForge.App/Common/Input/Xbox360VirtualController.cs`
 - `PadForge.App/Common/Input/DS4VirtualController.cs`
 - `PadForge.App/Common/Input/VJoyVirtualController.cs`
+- `PadForge.App/Common/Input/MidiVirtualController.cs`
 
 ---
 
@@ -19,13 +20,15 @@ namespace PadForge.Engine
     {
         Xbox360 = 0,
         DualShock4 = 1,
-        VJoy = 2
+        VJoy = 2,
+        Midi = 3
     }
 
     public interface IVirtualController : IDisposable
     {
         VirtualControllerType Type { get; }
         bool IsConnected { get; }
+        int FeedbackPadIndex { get; set; }
         void Connect();
         void Disconnect();
         void SubmitGamepadState(Gamepad gp);
@@ -34,7 +37,7 @@ namespace PadForge.Engine
 }
 ```
 
-The `Gamepad` struct uses the XInput layout (signed short axes, byte triggers, ushort button bitmask). All three implementations receive the same `Gamepad` and translate it to their output format.
+The `Gamepad` struct uses the XInput layout (signed short axes, byte triggers, ushort button bitmask). `FeedbackPadIndex` tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates` element after a slot reorder via `SwapSlotData`. Xbox 360, DS4, and vJoy implementations receive the same `Gamepad` and translate it to their output format. The MIDI implementation uses `MidiRawState` instead.
 
 ---
 
@@ -753,3 +756,169 @@ internal struct JoystickPositionV2
 ```
 
 Matches `public.h` `_JOYSTICK_POSITION_V2` struct. Total size: 108 bytes.
+
+---
+
+## MidiVirtualController
+
+**Namespace:** `PadForge.Common.Input`
+**Visibility:** `internal sealed`
+**SDK dependency:** `Microsoft.Windows.Devices.Midi2` (Windows MIDI Services)
+
+Creates a system-wide virtual MIDI endpoint via Windows MIDI Services. The device appears in DAWs, synths, and any MIDI-aware application. Falls back gracefully on systems without Windows MIDI Services installed.
+
+### Static Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `_isAvailable` | `bool?` | Cached availability check result |
+| `_availLock` | `object` | Lock protecting availability check |
+| `_initializer` | `MidiDesktopAppSdkInitializer` | SDK initializer instance (kept alive for SDK lifetime) |
+
+### Instance Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `_session` | `MidiSession` | Windows MIDI Services session |
+| `_connection` | `MidiEndpointConnection` | Endpoint connection for sending messages |
+| `_virtualDevice` | `MidiVirtualDevice` | The virtual MIDI device created via `MidiVirtualDeviceManager` |
+| `_connected` | `bool` | Whether this controller is connected |
+| `_disposed` | `bool` | Dispose guard |
+| `_padIndex` | `int` | Slot index (readonly) |
+| `_channel` | `int` | MIDI channel 0-15 (readonly) |
+| `_instanceNum` | `int` | 1-based MIDI-type instance number (readonly) |
+| `_lastCcValues` | `byte[]` | Last sent CC values (change detection) |
+| `_lastNotes` | `bool[]` | Last sent note states (change detection) |
+
+### Configurable Properties
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `CcNumbers` | `int[]` | `{1, 2, 3, 4, 5, 6}` | MIDI CC numbers for each CC slot |
+| `NoteNumbers` | `int[]` | `{60, 61, ..., 70}` | MIDI note numbers for each note slot |
+| `Velocity` | `byte` | `127` | Note-on velocity for button presses |
+
+### Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `Type` | `VirtualControllerType` | Always `VirtualControllerType.Midi` |
+| `IsConnected` | `bool` | Read from `_connected` |
+| `FeedbackPadIndex` | `int` | Slot index for feedback routing (unused — MIDI has no rumble) |
+
+### Constructor
+
+```csharp
+public MidiVirtualController(int padIndex, int channel, int instanceNum)
+```
+
+Stores pad index, clamps channel to 0-15, and stores the 1-based instance number.
+
+### Connect()
+
+```csharp
+public void Connect()
+```
+
+1. Creates a `MidiDeclaredEndpointInfo` with name `"PadForge MIDI {instanceNum}"` and product instance ID `"PADFORGE_MIDI_{instanceNum}"`.
+2. Configures as MIDI 1.0 protocol only (`SupportsMidi10Protocol = true`, `SupportsMidi20Protocol = false`).
+3. Adds a single `MidiFunctionBlock` (bidirectional, Group 0, represents MIDI 1.0 connection).
+4. Creates virtual device via `MidiVirtualDeviceManager.CreateVirtualDevice(config)`.
+5. Creates a `MidiSession` and `MidiEndpointConnection` to the virtual device's endpoint.
+6. Opens the connection. Sets `_connected = true`.
+7. Initializes change detection arrays sized to match `CcNumbers` and `NoteNumbers` lengths. CC values initialize to 64 (center for axes).
+
+### Disconnect()
+
+```csharp
+public void Disconnect()
+```
+
+1. Sends Note Off for any held notes (iterates `_lastNotes`, sends Note Off where true).
+2. Disconnects the endpoint connection via `_session.DisconnectEndpointConnection()`.
+3. Disposes the session. Sets `_connected = false`.
+
+### SubmitGamepadState(Gamepad gp)
+
+```csharp
+public void SubmitGamepadState(Gamepad gp)
+```
+
+Legacy path — not used for dynamic MIDI. Kept as a no-op for `IVirtualController` interface compliance.
+
+### SubmitMidiRawState(MidiRawState state)
+
+```csharp
+public void SubmitMidiRawState(MidiRawState state)
+```
+
+Sends MIDI messages from a `MidiRawState` with arbitrary CC and note counts. Only sends messages when values change (change detection per CC and per note).
+
+**CC messages:** For each CC slot where `state.CcValues[i] != _lastCcValues[i]`, sends a MIDI 1.0 Control Change message via `MidiMessageBuilder.BuildMidi1ChannelVoiceMessage()` on the configured channel and group 0.
+
+**Note messages:** For each note slot where `state.Notes[i] != _lastNotes[i]`, sends Note On (with configured velocity) or Note Off as appropriate.
+
+### MidiRawState
+
+```csharp
+// In PadForge.Engine/Common/GamepadTypes.cs
+public struct MidiRawState
+{
+    public byte[] CcValues;   // CC values 0-127 per CC slot
+    public bool[] Notes;      // Note on/off per note slot
+
+    public static MidiRawState Create(int ccCount, int noteCount);
+}
+```
+
+Dynamic-sized state struct. `Create()` allocates arrays of the specified sizes with CC values initialized to 64 (center).
+
+### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
+
+No-op — MIDI has no rumble/force feedback.
+
+### Dispose()
+
+Guarded by `_disposed`. Calls `Disconnect()`.
+
+### MIDI Message Helpers
+
+All messages are built as MIDI 1.0 UMP (Universal MIDI Packet) via `MidiMessageBuilder.BuildMidi1ChannelVoiceMessage()` and sent via `_connection.SendSingleMessagePacket()`.
+
+| Helper | MIDI Status | Description |
+|---|---|---|
+| `SendCC(int ccNumber, byte value)` | `ControlChange` | Sends CC on configured channel, group 0 |
+| `SendNoteOn(int note, byte velocity)` | `NoteOn` | Sends Note On on configured channel |
+| `SendNoteOff(int note)` | `NoteOff` | Sends Note Off (velocity 0) on configured channel |
+
+### Static Availability Check
+
+#### IsAvailable() -> bool
+
+```csharp
+public static bool IsAvailable()
+```
+
+Returns true if Windows MIDI Services is available on this system. Thread-safe with double-checked locking on `_availLock`. Caches result after first check.
+
+1. Creates `MidiDesktopAppSdkInitializer`.
+2. Calls `InitializeSdkRuntime()`. Returns false if this fails.
+3. Calls `EnsureServiceAvailable()`. Returns false if this fails.
+4. On success, keeps `_initializer` alive and caches `true`.
+5. On any exception, caches `false`.
+
+#### ResetAvailability()
+
+```csharp
+public static void ResetAvailability()
+```
+
+Resets the cached availability check so the next call to `IsAvailable()` re-evaluates. Call after installing Windows MIDI Services. Disposes the existing initializer if present.
+
+#### Shutdown()
+
+```csharp
+public static void Shutdown()
+```
+
+Disposes the SDK initializer. Call on application exit.

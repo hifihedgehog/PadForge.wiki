@@ -815,8 +815,9 @@ lock (SettingsManager.UserDevices.SyncRoot)
 | `MaxXbox360Slots` | `MaxPads` (16) | Maximum Xbox 360 virtual controllers |
 | `MaxDS4Slots` | `MaxPads` (16) | Maximum DualShock 4 virtual controllers |
 | `MaxVJoySlots` | 16 | Maximum vJoy virtual controllers |
+| `MaxMidiSlots` | `MaxPads` (16) | Maximum MIDI virtual controllers |
 
-All three types share the same global limit of 16. The "Add Controller" button disappears when all 16 slots are in use.
+All four types share the same global limit of 16. The "Add Controller" button disappears when all 16 slots are in use.
 
 ### DeviceCollection and SettingsCollection
 

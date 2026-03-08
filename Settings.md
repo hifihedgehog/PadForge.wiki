@@ -76,7 +76,7 @@ When enabled, PadForge launches automatically when you log into Windows. Combine
 
 ## Driver Management
 
-The Settings page includes driver management cards for **HidHide**, **ViGEmBus**, and **vJoy**. Each card shows:
+The Settings page includes driver management cards for **HidHide**, **ViGEmBus**, **vJoy**, and **Windows MIDI Services**. Each card shows:
 
 - **Status indicator** — Green dot for installed, red dot for not installed
 - **Version** — The installed driver version (if applicable)
@@ -116,6 +116,20 @@ When enabled, PadForge runs an embedded web server that lets any touchscreen dev
 The HTTP/WebSocket port the web controller server listens on. The default is **8080**. Change this if port 8080 is already in use (valid range: 1024--65535).
 
 For full details, see [[Web Controller]].
+
+---
+
+## MIDI Configuration
+
+When a virtual controller slot is set to the **MIDI** output type, its configuration bar on the slot page provides the following settings:
+
+| Setting | Description |
+|---------|-------------|
+| **MIDI Port** | Select which MIDI output port to send messages to. The dropdown refreshes the list of available ports each time it is opened. |
+| **Channel** | The MIDI channel to use (1--16). |
+| **Velocity** | The velocity value for Note On messages (0--127). Higher values mean louder/stronger notes. |
+
+These settings are configured per slot, so different MIDI virtual controllers can target different ports, channels, and velocities.
 
 ---
 

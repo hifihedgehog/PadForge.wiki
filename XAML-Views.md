@@ -89,10 +89,10 @@ Devices can be dragged from the Devices page card list to a sidebar controller c
 
 ### Add Controller Popup
 
-A `Popup` with buttons for Xbox 360, DualShock 4, and vJoy. Per-type buttons disabled at capacity:
+A `Popup` with buttons for Xbox 360, DualShock 4, vJoy, and MIDI. Per-type buttons disabled at capacity:
 - Opacity 0.35 and "(max N)" tooltip when limit reached.
 - `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`.
-- All types share the global limit: `MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = 16`.
+- All types share the global limit: `MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = MaxMidiSlots = 16`.
 
 ### Status Bar
 
@@ -186,7 +186,7 @@ The Sticks tab includes per-axis calibration controls:
 
 ### Controller Tab (View Switching)
 
-Hosts one of three views depending on output type and user settings:
+Hosts one of four views depending on output type and user settings:
 
 1. **ControllerModelView** (3D, HelixToolkit) — for Xbox 360/DS4 when `Use2DControllerView` is false.
 2. **ControllerModel2DView** (2D overlays) — for Xbox 360/DS4 when `Use2DControllerView` is true.

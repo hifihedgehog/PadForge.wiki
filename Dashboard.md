@@ -27,7 +27,7 @@ Below the engine card, you will see a card for each virtual controller slot you 
 |---------|-------------|
 | **Power icon** | Green = active and connected, yellow = enabled but awaiting a device or missing a driver, red = disabled |
 | **Slot number** | The global controller number (e.g., 1, 2, 3) |
-| **Type icons** | Xbox, PlayStation, and DirectInput icons — the currently selected type is fully opaque, the others are dimmed. Click an icon to change the controller type. |
+| **Type icons** | Xbox, PlayStation, DirectInput, and MIDI icons — the currently selected type is fully opaque, the others are dimmed. Click an icon to change the controller type. |
 | **Per-type instance** | Shows which instance of that type this is (e.g., "1" for the first Xbox 360 controller) |
 | **Device name** | The name of the primary physical device mapped to this slot, or "No device" if none is assigned |
 | **Status** | "Active", "Idle", "No mapping", or "Disabled" |
@@ -69,15 +69,16 @@ For full details, see [[Web Controller]].
 
 ## Drivers
 
-The **Drivers** section shows the installation status of the three optional drivers PadForge can use:
+The **Drivers** section shows the installation status of the optional drivers and services PadForge can use:
 
-| Driver | Purpose | Status |
-|--------|---------|--------|
+| Driver / Service | Purpose | Status |
+|-----------------|---------|--------|
 | **HidHide** | Hides physical controllers from games to prevent double input | Installed / Not Installed |
 | **ViGEmBus** | Required for Xbox 360 and DualShock 4 virtual controller output | Installed / Not Installed |
 | **vJoy** | Required for custom DirectInput joystick/gamepad output with configurable axes, buttons, and POVs | Installed / Not Installed |
+| **Windows MIDI Services** | Required for MIDI virtual controller output | Installed / Not Installed |
 
-If a driver is not installed, the corresponding controller types on the slot cards will be dimmed and unavailable. You can install drivers from the [[Settings]] page or the [[Driver Management]] section.
+If a driver or service is not installed, the corresponding controller types on the slot cards will be dimmed and unavailable. You can install drivers from the [[Settings]] page or the [[Driver Management]] section.
 
 ---
 

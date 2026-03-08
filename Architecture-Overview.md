@@ -6,12 +6,12 @@ This page describes the high-level architecture of the PadForge codebase: soluti
 
 ## Solution Structure
 
-PadForge is a two-project .NET 8 solution:
+PadForge is a two-project .NET 10 solution:
 
 | Project | Target | Role |
 |---|---|---|
-| **PadForge.App** | `net8.0-windows` (WPF, WinExe) | Main application: UI, input pipeline, virtual controllers, services |
-| **PadForge.Engine** | `net8.0-windows` (Class Library) | Shared data types, SDL3 P/Invoke, device wrappers, input state structures |
+| **PadForge.App** | `net10.0-windows10.0.26100.0` (WPF, WinExe) | Main application: UI, input pipeline, virtual controllers, services |
+| **PadForge.Engine** | `net10.0-windows10.0.26100.0` (Class Library) | Shared data types, SDL3 P/Invoke, device wrappers, input state structures |
 
 `PadForge.App` references `PadForge.Engine`. The Engine assembly contains no WPF dependencies and is designed to be reusable.
 
@@ -364,7 +364,7 @@ Key publish properties (from `PadForge.App.csproj`):
 <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
 ```
 
-Output location: `PadForge.App/bin/Release/net8.0-windows/win-x64/publish/PadForge.exe`
+Output location: `PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge.exe`
 
 The `SDL3.dll` and `libusb-1.0.dll` are copied to the output directory via `<Content>` items with `CopyToOutputDirectory=PreserveNewest`. They are **not** embedded in the single-file exe — they must be adjacent to `PadForge.exe` at runtime.
 
@@ -392,7 +392,7 @@ Embedded resources (extracted at install time or runtime):
 
 ## Slot System
 
-PadForge supports up to **16 virtual controller slots** (`MaxPads = 16`). All three output types share this global limit (`MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = 16`). There is no per-type cap.
+PadForge supports up to **16 virtual controller slots** (`MaxPads = 16`). All four output types share this global limit (`MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = MaxMidiSlots = 16`). There is no per-type cap.
 
 The "Add Controller" button disappears when all 16 slots are in use.
 

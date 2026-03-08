@@ -3,7 +3,7 @@
 ## Requirements
 
 - **Windows 10 or 11** (x64)
-- **.NET 8 Desktop Runtime** (included in the single-file publish)
+- **.NET 10 Desktop Runtime** (included in the single-file publish)
 
 ## Download
 
@@ -23,6 +23,7 @@ PadForge can install all of these for you from the Settings page:
 | [ViGEmBus](https://github.com/nefarius/ViGEmBus) | Virtual Xbox 360 and DualShock 4 controllers | Xbox 360 and DS4 output |
 | [vJoy](https://github.com/BrunnerInnovation/vJoy) | Virtual joystick with custom HID descriptors and FFB | vJoy output |
 | [HidHide](https://github.com/nefarius/HidHide) | Hide physical controllers from games | Preventing double input |
+| [Windows MIDI Services](https://github.com/microsoft/MIDI) | MIDI output infrastructure | MIDI output |
 
 ## First Launch
 

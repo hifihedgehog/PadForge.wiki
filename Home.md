@@ -14,7 +14,7 @@ Everything you need to get started and master PadForge.
 |------|-------------|
 | [[Installation]] | Download, requirements, and first launch |
 | [[Dashboard]] | The main overview screen |
-| [[Controller Slots]] | Adding and configuring virtual controllers |
+| [[Controller Slots]] | Adding and configuring virtual controllers (Xbox 360, DS4, DirectInput, MIDI) |
 | [[3D and 2D Visualization]] | Interactive controller model and schematic |
 | [[Button and Axis Mappings]] | Mapping physical inputs to virtual outputs |
 | [[Stick Dead Zones]] | Thumbstick dead zone, anti-dead zone, and response curves |
@@ -25,8 +25,8 @@ Everything you need to get started and master PadForge.
 | [[Devices]] | Physical device list and raw input state viewer |
 | [[DSU Motion Server]] | Gyro and accelerometer broadcasting for emulators |
 | [[Web Controller]] | Use any touchscreen device as a virtual controller via the browser |
-| [[Settings]] | Appearance, input engine, and window options |
-| [[Driver Management]] | Installing and uninstalling ViGEmBus, HidHide, and vJoy |
+| [[Settings]] | Appearance, input engine, window options, and MIDI configuration |
+| [[Driver Management]] | Installing and uninstalling ViGEmBus, HidHide, vJoy, and Windows MIDI Services |
 | [[Input Precision]] | Flight-sim-grade polling, axis fidelity, and dead zone math |
 | [[Troubleshooting]] | Common problems and solutions |
 
@@ -41,7 +41,7 @@ Deep technical documentation for contributors and developers who want to underst
 | [[Architecture Overview]] | Solution structure, project layout, and design philosophy |
 | [[Input Pipeline]] | The 6-step polling loop from physical input to virtual output |
 | [[SDL3 Integration]] | SDL3 device enumeration, gamepad API, sensors, and haptics |
-| [[Virtual Controllers]] | Xbox 360, DualShock 4, and DirectInput (vJoy) output implementations |
+| [[Virtual Controllers]] | Xbox 360, DualShock 4, DirectInput (vJoy), and MIDI output implementations |
 | [[vJoy Deep Dive]] | HID descriptors, FFB, device node management, and registry |
 | [[Settings and Serialization]] | PadForge.xml format, PadSetting, UserDevice, UserSetting |
 | [[Services Layer]] | InputService, SettingsService, DeviceService, RecorderService, WebControllerServer, DsuMotionServer, ForegroundMonitorService |
@@ -56,4 +56,4 @@ Deep technical documentation for contributors and developers who want to underst
 
 ---
 
-Built with SDL3, ViGEmBus, vJoy, HelixToolkit, .NET 8 WPF, and Fluent Design.
+Built with SDL3, ViGEmBus, vJoy, HelixToolkit, .NET 10 WPF, and Fluent Design.
