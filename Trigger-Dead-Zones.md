@@ -29,6 +29,17 @@ The **Anti-Dead Zone** slider (0-100%) adds an initial offset to the output when
 
 ---
 
+## Setting Values
+
+All sliders support **0.1% precision** (one decimal place). Each setting has two input fields:
+
+- **Percentage field** — type a value like 12.5 for 12.5%
+- **Digit field** — type a raw axis unit value (0–65535) for hardware-level precision
+
+Changes take effect immediately.
+
+---
+
 ## Live Value Bar
 
 A real-time value bar shows the current trigger output after dead zone, range, and anti-dead zone processing. Watch the bar as you press and release the trigger to see exactly how your settings affect the output.

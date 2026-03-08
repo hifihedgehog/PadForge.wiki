@@ -105,7 +105,7 @@ public class NavControllerItemViewModel : ObservableObject
     public string Tag { get; }                   // "Pad1".."Pad16"
     public int SlotNumber { get; set; }          // 1-based global number
     public string InstanceLabel { get; set; }    // Per-type instance number
-    public string IconKey { get; set; }          // "XboxControllerIcon"/"DS4ControllerIcon"/"VJoyControllerIcon"
+    public string IconKey { get; set; }          // "XboxControllerIcon"/"DS4ControllerIcon"/"VJoyControllerIcon"/"MidiControllerIcon"
     public bool IsEnabled { get; set; }
     public int ConnectedDeviceCount { get; set; }
 }
@@ -232,13 +232,19 @@ public partial class PadViewModel : ViewModelBase
 | Property | Type | Description |
 |----------|------|-------------|
 | `OutputType` | `VirtualControllerType` | Virtual controller output type. Setting triggers `ResetDeadZoneSettings()`, `RebuildMappings()`, `RebuildStickConfigs()`, `RebuildTriggerConfigs()`, `SyncMacroButtonStyle()`. |
-| `OutputTypeIndex` | `int` | Int binding for ComboBox (0=Xbox, 1=DS4, 2=VJoy). |
+| `OutputTypeIndex` | `int` | Int binding for ComboBox (0=Xbox, 1=DS4, 2=VJoy, 3=Midi). |
 
 ### vJoy Configuration
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `VJoyConfig` | `VJoySlotConfig` | Per-slot vJoy configuration. Subscribes to `PropertyChanged` for dynamic rebuilds. |
+
+### MIDI Configuration
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `MidiConfig` | `MidiSlotConfig` | Per-slot MIDI configuration. Always present; meaningful when `OutputType == Midi`. Subscribes to `PropertyChanged` to push updates to the engine. |
 
 ### Multi-Device Selection
 
@@ -674,6 +680,7 @@ public class ProfileListItem : ObservableObject
     public int XboxCount { get; set; }
     public int DS4Count { get; set; }
     public int VJoyCount { get; set; }
+    public int MidiCount { get; set; }
 }
 ```
 
@@ -1010,5 +1017,42 @@ public class VJoySlotConfigData
     [XmlAttribute] public int TriggerCount { get; set; }
     [XmlAttribute] public int PovCount { get; set; }
     [XmlAttribute] public int ButtonCount { get; set; }
+}
+```
+
+---
+
+## MidiSlotConfig
+
+**File:** `MidiSlotConfig.cs`
+
+Per-slot MIDI configuration. Drives CC number/note number range generation and velocity for `MidiVirtualController`.
+
+```csharp
+public class MidiSlotConfig : ObservableObject
+{
+    public int Channel { get; set; }          // 1-16 (clamped)
+    public int CcCount { get; set; }          // 0-127 (clamped)
+    public int StartCc { get; set; }          // 0-127 (clamped, with interdependent clamping: StartCc + CcCount <= 128)
+    public int NoteCount { get; set; }        // 0-127 (clamped)
+    public int StartNote { get; set; }        // 0-127 (clamped, with interdependent clamping: StartNote + NoteCount <= 128)
+    public int Velocity { get; set; }         // 0-127 (clamped)
+}
+```
+
+Setters implement **interdependent clamping**: changing `CcCount` auto-clamps `StartCc` so the range stays within 0-127, and vice versa. Same for `NoteCount`/`StartNote`.
+
+### MidiSlotConfigData (serialization DTO)
+
+```csharp
+public class MidiSlotConfigData
+{
+    [XmlAttribute] public int SlotIndex { get; set; }
+    [XmlAttribute] public int Channel { get; set; } = 1;
+    [XmlAttribute] public int CcCount { get; set; } = 6;
+    [XmlAttribute] public int StartCc { get; set; } = 1;
+    [XmlAttribute] public int NoteCount { get; set; } = 11;
+    [XmlAttribute] public int StartNote { get; set; } = 60;
+    [XmlAttribute] public int Velocity { get; set; } = 127;
 }
 ```

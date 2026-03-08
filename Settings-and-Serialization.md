@@ -580,6 +580,10 @@ public class AppSettingsData
     [XmlArray("VJoyConfigs")]
     [XmlArrayItem("Config")]
     public VJoySlotConfigData[] VJoyConfigs { get; set; }
+
+    [XmlArray("MidiConfigs")]
+    [XmlArrayItem("Config")]
+    public MidiSlotConfigData[] MidiConfigs { get; set; }
 }
 ```
 
@@ -596,7 +600,7 @@ public class AppSettingsData
 | `ThemeIndex` | `int` | `0` | UI theme selection index |
 | `EnableAutoProfileSwitching` | `bool` | `false` | Enable foreground-based automatic profile switching |
 | `ActiveProfileId` | `string` | `null` | ID of the currently active named profile (null = default) |
-| `SlotControllerTypes` | `int[]` | `null` | Per-slot `VirtualControllerType` enum values (0=Xbox360, 1=DualShock4, 2=VJoy) |
+| `SlotControllerTypes` | `int[]` | `null` | Per-slot `VirtualControllerType` enum values (0=Xbox360, 1=DualShock4, 2=VJoy, 3=Midi) |
 | `SlotCreated` | `bool[]` | `null` | Which virtual controller slots are explicitly created |
 | `SlotEnabled` | `bool[]` | `null` | Which slots are enabled for output |
 | `EnableDsuMotionServer` | `bool` | `false` | Enable the DSU/Cemuhook motion server |
@@ -604,6 +608,7 @@ public class AppSettingsData
 | `Use2DControllerView` | `bool` | `false` | Use 2D controller visualization instead of 3D |
 | `EnableInputHiding` | `bool` | `true` | Master switch for all input hiding (HidHide + hooks). When false, no hiding occurs regardless of per-device toggles. |
 | `VJoyConfigs` | `VJoySlotConfigData[]` | `null` | Per-slot vJoy configuration (preset, axis/button/POV counts) |
+| `MidiConfigs` | `MidiSlotConfigData[]` | `null` | Per-slot MIDI configuration (channel, CC/note ranges, velocity) |
 
 ### Web Controller Settings
 
@@ -625,6 +630,35 @@ public class VJoySlotConfigData
     [XmlElement] public int ButtonCount { get; set; }
 }
 ```
+
+### MidiSlotConfigData
+
+**File:** `PadForge.App/ViewModels/MidiSlotConfig.cs`
+
+Serializable DTO for per-slot MIDI configuration. Stored in `<MidiConfigs>` array.
+
+```csharp
+public class MidiSlotConfigData
+{
+    [XmlAttribute] public int SlotIndex { get; set; }
+    [XmlAttribute] public int Channel { get; set; } = 1;
+    [XmlAttribute] public int CcCount { get; set; } = 6;
+    [XmlAttribute] public int StartCc { get; set; } = 1;
+    [XmlAttribute] public int NoteCount { get; set; } = 11;
+    [XmlAttribute] public int StartNote { get; set; } = 60;
+    [XmlAttribute] public int Velocity { get; set; } = 127;
+}
+```
+
+| Property | Default | Description |
+|---|---|---|
+| `SlotIndex` | — | Zero-based pad slot index |
+| `Channel` | `1` | MIDI channel (1-16, displayed as 1-based) |
+| `CcCount` | `6` | Number of CC messages to send (maps to axes) |
+| `StartCc` | `1` | First CC number in the sequential range |
+| `NoteCount` | `11` | Number of notes to send (maps to buttons) |
+| `StartNote` | `60` | First MIDI note number (Middle C) |
+| `Velocity` | `127` | Note-on velocity (0-127) |
 
 ---
 
@@ -1006,6 +1040,10 @@ Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 ### VJoyConfigs Default
 
 `null` on old files uses the Xbox360 preset defaults for all slots.
+
+### MidiConfigs Default
+
+`null` on old files uses the default MIDI configuration for all slots (channel 1, 6 CCs starting at CC 1, 11 notes starting at note 60, velocity 127).
 
 ### Anti-Dead Zone Migration
 

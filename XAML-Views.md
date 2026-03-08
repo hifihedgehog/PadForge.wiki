@@ -24,7 +24,7 @@ Two-row `Grid`:
         <RowDefinition Height="Auto"/> <!-- Status bar -->
     </Grid.RowDefinitions>
 
-    <ui:NavigationView x:Name="NavView" PaneDisplayMode="Left" PaneTitle="PadForge" OpenPaneLength="200"
+    <ui:NavigationView x:Name="NavView" PaneDisplayMode="Left" PaneTitle="PadForge" OpenPaneLength="207"
                        IsBackButtonVisible="Collapsed" IsSettingsVisible="True">
         <Grid>
             <views:DashboardPage x:Name="DashboardPageView" Visibility="Visible"/>
@@ -218,6 +218,16 @@ Visible when `OutputType == VJoy`. Contains:
 - `VJoyPresetCombo_SelectionChanged` updates `VJoyConfig.Preset` and calls `SyncVJoyCustomFields()`.
 - `_syncingVJoyConfig` guard prevents recursive updates during programmatic sync.
 
+### MIDI Config Bar
+
+Visible when `OutputType == Midi`. Contains:
+- Channel ComboBox (1-16).
+- CC Count and Start CC spinners (interdependent clamping to 0-127 range).
+- Note Count and Start Note spinners (interdependent clamping to 0-127 range).
+- Velocity spinner (0-127).
+
+All fields bind to `PadViewModel.MidiConfig` (`MidiSlotConfig`) properties.
+
 ### Multi-Device Selector
 
 ComboBox bound to `MappedDevices` with `SelectedMappedDevice`. Visible when multiple physical devices are assigned to one slot.
@@ -310,7 +320,7 @@ Per-app profile management.
 
 - **Auto-switch toggle**: `CheckBox` bound to `EnableAutoProfileSwitching`.
 - **Active profile info**: `TextBlock` showing current profile name.
-- **Profile ListBox**: Each item shows profile name, executable list (trimmed), and topology badges (Xbox/DS4/vJoy counts with mini SVG icons). Badges use `DataTrigger` on count = 0 to collapse empty types. "No slots" fallback badge shown when all counts are zero.
+- **Profile ListBox**: Each item shows profile name, executable list (trimmed), and topology badges (Xbox/DS4/vJoy/MIDI counts with mini SVG icons). Badges use `DataTrigger` on count = 0 to collapse empty types. "No slots" fallback badge shown when all counts are zero.
 - **Action buttons**: New, Save As, Edit, Load, Delete.
 
 ### Profile ListBox Item Template
@@ -322,6 +332,7 @@ Each profile item contains:
    - Xbox badge: Xbox SVG icon + count, collapsed when `XboxCount == 0`.
    - DS4 badge: PlayStation SVG icon + count, collapsed when `DS4Count == 0`.
    - vJoy badge: Joystick SVG icon + count, collapsed when `VJoyCount == 0`.
+   - MIDI badge: Music note SVG icon + count, collapsed when `MidiCount == 0`.
    - "No slots" fallback when `TopologyLabel == "No slots"`.
 
 ---
@@ -408,6 +419,7 @@ Contains:
 | `XboxControllerIcon` | svgrepo.com (32x32) | Xbox logo icon |
 | `DS4ControllerIcon` | svgrepo.com (32x32) | PlayStation logo icon |
 | `VJoyControllerIcon` | svgrepo.com (24x24) | Joystick icon |
+| `MidiControllerIcon` | svgrepo.com | MIDI / music note icon |
 | `GenericControllerIcon` | svgrepo.com (512x512, scaled) | Generic gamepad with D-pad and face buttons |
 
 All icons use `DynamicResource SystemControlForegroundBaseHighBrush` as fill for automatic theme adaptation.

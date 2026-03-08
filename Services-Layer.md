@@ -1300,7 +1300,15 @@ public bool Start(int port = 8080)
 public void Stop()
 ```
 
-`Start()` initializes the image cache (must run `LoadImageCache()` on UI thread via `Dispatcher.Invoke()`), creates the `HttpListener`, and spawns the accept thread. `Stop()` sets `_running = false`, closes the listener, and cleans up client sessions.
+`Start()` initializes the image cache (must run `LoadImageCache()` on UI thread via `Dispatcher.Invoke()`), calls `EnsureFirewallRule()`, creates the `HttpListener`, and spawns the accept thread. `Stop()` sets `_running = false`, closes the listener, and cleans up client sessions.
+
+### Firewall Rule
+
+```csharp
+private static void EnsureFirewallRule(int port)
+```
+
+Creates a Windows Firewall inbound rule to allow browser connections. Runs `netsh advfirewall firewall add rule` with rule name `"PadForge Web Controller"`, direction `in`, action `allow`, protocol `TCP`, and the configured port. Only creates the rule if it does not already exist (checked via `netsh advfirewall firewall show rule name=`). Called automatically during `Start()`.
 
 ### Events
 

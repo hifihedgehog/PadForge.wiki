@@ -37,7 +37,7 @@ namespace PadForge.Engine
 }
 ```
 
-The `Gamepad` struct uses the XInput layout (signed short axes, byte triggers, ushort button bitmask). `FeedbackPadIndex` tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates` element after a slot reorder via `SwapSlotData`. Xbox 360, DS4, and vJoy implementations receive the same `Gamepad` and translate it to their output format. The MIDI implementation uses `MidiRawState` instead.
+The `Gamepad` struct uses the XInput layout (signed short axes, ushort triggers (0–65535), ushort button bitmask). `FeedbackPadIndex` tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates` element after a slot reorder via `SwapSlotData`. Xbox 360, DS4, and vJoy implementations receive the same `Gamepad` and translate it to their output format. The MIDI implementation uses `MidiRawState` instead.
 
 ---
 
@@ -130,12 +130,12 @@ Maps the `Gamepad` struct to Xbox 360 report format and submits:
 | `ThumbRX` | `RightThumbX` |
 | `ThumbRY` | `RightThumbY` |
 
-**Triggers** (byte, direct passthrough):
+**Triggers** (ushort 0–65535 → byte 0–255 via `>> 8`):
 
-| Gamepad Field | Xbox360Slider |
-|---|---|
-| `LeftTrigger` | `LeftTrigger` |
-| `RightTrigger` | `RightTrigger` |
+| Gamepad Field | Xbox360Slider | Conversion |
+|---|---|---|
+| `LeftTrigger` | `LeftTrigger` | `(byte)(gp.LeftTrigger >> 8)` |
+| `RightTrigger` | `RightTrigger` | `(byte)(gp.RightTrigger >> 8)` |
 
 Finishes with `_controller.SubmitReport()`.
 
@@ -259,12 +259,12 @@ DS4 axes use byte 0-255 with center at 128. Y-axes are inverted (0=up in DS4 vs 
 | `ThumbRX` | `RightThumbX` | `ShortToByte` |
 | `ThumbRY` | `RightThumbY` | `ShortToByteInvertY` |
 
-**Triggers** (byte direct passthrough):
+**Triggers** (ushort 0–65535 → byte 0–255 via `>> 8`):
 
-| Gamepad Field | DualShock4Slider |
-|---|---|
-| `LeftTrigger` | `LeftTrigger` |
-| `RightTrigger` | `RightTrigger` |
+| Gamepad Field | DualShock4Slider | Conversion |
+|---|---|---|
+| `LeftTrigger` | `LeftTrigger` | `(byte)(gp.LeftTrigger >> 8)` |
+| `RightTrigger` | `RightTrigger` | `(byte)(gp.RightTrigger >> 8)` |
 
 Finishes with `_controller.SubmitReport()`.
 
@@ -421,8 +421,8 @@ int lx = (gp.ThumbLX + 32768) / 2;
 int ly = 32767 - (gp.ThumbLY + 32768) / 2;   // Y inverted (HID Y-down=max)
 int rx = (gp.ThumbRX + 32768) / 2;
 int ry = 32767 - (gp.ThumbRY + 32768) / 2;   // Y inverted
-int lt = gp.LeftTrigger * 32767 / 255;
-int rt = gp.RightTrigger * 32767 / 255;
+int lt = gp.LeftTrigger * 32767 / 65535;
+int rt = gp.RightTrigger * 32767 / 65535;
 ```
 
 **Y-axis inversion:** HID convention is Y-down=max value. Formula: `32767 - (value + 32768) / 2`.
@@ -797,6 +797,14 @@ Creates a system-wide virtual MIDI endpoint via Windows MIDI Services. The devic
 | `CcNumbers` | `int[]` | `{1, 2, 3, 4, 5, 6}` | MIDI CC numbers for each CC slot |
 | `NoteNumbers` | `int[]` | `{60, 61, ..., 70}` | MIDI note numbers for each note slot |
 | `Velocity` | `byte` | `127` | Note-on velocity for button presses |
+
+### Auto-Mapping
+
+When a recognized gamepad is assigned to a MIDI slot, PadForge auto-maps:
+- **6 axes** → CC slots 0–5 (LX, LY, LT, RX, RY, RT mapped to `MidiCC0`–`MidiCC5`)
+- **11 buttons** → Note slots 0–10 (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide mapped to `MidiNote0`–`MidiNote10`)
+
+This uses the same gamepad detection as Xbox 360/DS4 auto-mapping (`CapType == InputDeviceType.Gamepad`). Non-gamepad devices get no auto-mapping.
 
 ### Properties
 

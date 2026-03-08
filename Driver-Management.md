@@ -128,6 +128,8 @@ When the engine stops, PadForge automatically removes its blacklist entries — 
 3. Approve the UAC prompt.
 4. Physical controllers will become visible to games again.
 
+> **Note:** The Uninstall button is disabled when any device has "Hide from games" enabled on the [[Devices]] page. Disable hiding on all devices first.
+
 ---
 
 ## Windows MIDI Services
@@ -155,7 +157,13 @@ You need Windows MIDI Services if you want to use the **MIDI** output type. This
 
 ### Uninstalling
 
-Windows MIDI Services can be uninstalled from Windows Settings > Apps, or from Add/Remove Programs.
+1. Go to **Settings**.
+2. Find the **Windows MIDI Services** card.
+3. Click **Uninstall**.
+4. The uninstall runs silently in the background.
+5. The status changes to "Not Installed" when complete.
+
+> **Note:** The Uninstall button is disabled when any virtual controller slot is set to the MIDI output type. Remove or change all MIDI slots first.
 
 ---
 

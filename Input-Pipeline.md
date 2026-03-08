@@ -1096,6 +1096,7 @@ public interface IVirtualController : IDisposable
 {
     VirtualControllerType Type { get; }
     bool IsConnected { get; }
+    int FeedbackPadIndex { get; set; }
     void Connect();
     void Disconnect();
     void SubmitGamepadState(Gamepad gp);
@@ -1110,6 +1111,7 @@ public enum VirtualControllerType
 {
     Xbox360 = 0,
     DualShock4 = 1,
-    VJoy = 2
+    VJoy = 2,
+    Midi = 3
 }
 ```

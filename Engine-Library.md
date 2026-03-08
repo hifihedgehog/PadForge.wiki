@@ -1,6 +1,6 @@
 # Engine Library
 
-The `PadForge.Engine` assembly is a shared class library containing data types, interfaces, and enums used by both the Engine (input pipeline) and App (UI/ViewModel) assemblies. It has no UI dependencies and targets `net10.0-windows10.0.26100.0`.
+The `PadForge.Engine` assembly is a shared class library containing data types, interfaces, and enums used by both the Engine (input pipeline) and App (UI/ViewModel) assemblies. It has no UI dependencies and targets `net10.0-windows`.
 
 **Project file:** `PadForge.Engine/PadForge.Engine.csproj`
 **Namespace:** `PadForge.Engine`
@@ -121,6 +121,26 @@ Resets axes to 0, buttons to 0, POVs to -1 (centered).
 
 ---
 
+## MidiRawState
+
+**File:** `PadForge.Engine/Common/GamepadTypes.cs`
+
+Dynamic-sized MIDI output state for `MidiVirtualController`. Bypasses the fixed `Gamepad` struct to support arbitrary CC and note counts.
+
+```csharp
+public struct MidiRawState
+{
+    public byte[] CcValues;   // CC values 0-127 per CC slot
+    public bool[] Notes;      // Note on/off per note slot
+
+    public static MidiRawState Create(int ccCount, int noteCount);
+}
+```
+
+`Create()` allocates arrays of the specified sizes with CC values initialized to 64 (center for axes).
+
+---
+
 ## VirtualControllerType
 
 **File:** `PadForge.Engine/Common/VirtualControllerTypes.cs`
@@ -130,7 +150,8 @@ public enum VirtualControllerType
 {
     Xbox360 = 0,
     DualShock4 = 1,
-    VJoy = 2
+    VJoy = 2,
+    Midi = 3
 }
 ```
 
@@ -145,6 +166,7 @@ public interface IVirtualController : IDisposable
 {
     VirtualControllerType Type { get; }
     bool IsConnected { get; }
+    int FeedbackPadIndex { get; set; }
     void Connect();
     void Disconnect();
     void SubmitGamepadState(Gamepad gp);
@@ -152,10 +174,13 @@ public interface IVirtualController : IDisposable
 }
 ```
 
-Abstraction over ViGEm/vJoy virtual controller operations. Concrete implementations live in the App assembly:
+`FeedbackPadIndex` tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates` element after a slot reorder via `SwapSlotData`.
+
+Abstraction over virtual controller operations. Concrete implementations live in the App assembly:
 - `Xbox360VirtualController` (ViGEm)
 - `DS4VirtualController` (ViGEm)
 - `VJoyVirtualController` (direct P/Invoke to `vJoyInterface.dll`)
+- `MidiVirtualController` (Windows MIDI Services SDK)
 
 ---
 

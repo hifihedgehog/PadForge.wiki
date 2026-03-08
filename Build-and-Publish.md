@@ -8,7 +8,7 @@ Technical reference for building, publishing, and releasing PadForge.
 
 ```
 PadForge.sln
-├── PadForge.Engine/          Class library (net10.0-windows10.0.26100.0)
+├── PadForge.Engine/          Class library (net10.0-windows)
 │   ├── Common/               SDL3 P/Invoke, input types, device wrappers
 │   ├── Data/                 PadSetting, UserDevice, UserSetting
 │   └── Properties/           AssemblyInfo.cs
@@ -95,7 +95,7 @@ This produces a single `PadForge.exe` (~85 MB) that:
 ### PadForge.Engine.csproj
 
 ```xml
-<TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+<TargetFramework>net10.0-windows</TargetFramework>
 <!-- No NuGet dependencies -- pure P/Invoke and data types -->
 ```
 

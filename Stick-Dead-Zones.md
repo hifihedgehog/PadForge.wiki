@@ -59,11 +59,11 @@ Max range is applied per-axis after center offset and before dead zone processin
 
 ---
 
-## Live Circular Preview
+## Live Preview
 
-Next to the sliders, a circular preview shows:
+Next to the sliders, a preview shows:
 
-- **The dead zone region** as a shaded circle in the center. Any stick position within this circle is treated as zero.
+- **The dead zone region** as a shaded shape in the center. When X and Y dead zones are equal, this is a circle. When they differ, it becomes a rectangle reflecting the independent per-axis thresholds. Any stick position within this region is treated as zero.
 - **The output position** as a dot that moves in real time, showing the processed result after dead zone and response curve are applied.
 
 This preview makes it easy to see exactly how your settings affect the stick's behavior. Push your stick around and watch the dot to find the right balance between drift elimination and responsiveness.
@@ -72,10 +72,11 @@ This preview makes it easy to see exactly how your settings affect the stick's b
 
 ## Setting Values
 
-Each slider can be adjusted from 0% to 100%. You can:
+Each slider can be adjusted from 0% to 100% with **0.1% precision** (one decimal place). You can:
 
 - **Drag the slider** for quick adjustment
-- **Type a value** directly into the number field next to the slider for precise control
+- **Type a percentage** directly into the number field next to the slider
+- **Type a digit value** into the second number field for hardware-level precision — values in raw axis units (0–32768) for exact dead zone boundaries
 
 Changes take effect immediately — there is no apply button.
 

@@ -11,7 +11,7 @@ PadForge is a two-project .NET 10 solution:
 | Project | Target | Role |
 |---|---|---|
 | **PadForge.App** | `net10.0-windows10.0.26100.0` (WPF, WinExe) | Main application: UI, input pipeline, virtual controllers, services |
-| **PadForge.Engine** | `net10.0-windows10.0.26100.0` (Class Library) | Shared data types, SDL3 P/Invoke, device wrappers, input state structures |
+| **PadForge.Engine** | `net10.0-windows` (Class Library) | Shared data types, SDL3 P/Invoke, device wrappers, input state structures |
 
 `PadForge.App` references `PadForge.Engine`. The Engine assembly contains no WPF dependencies and is designed to be reusable.
 
@@ -49,6 +49,7 @@ PadForge.App/
       Xbox360VirtualController.cs     # IVirtualController for ViGEm Xbox 360
       DS4VirtualController.cs         # IVirtualController for ViGEm DualShock 4
       VJoyVirtualController.cs        # IVirtualController for vJoy (direct P/Invoke)
+      MidiVirtualController.cs        # IVirtualController for Windows MIDI Services
       InputEventArgs.cs               # Event args for input state change notifications
       InputException.cs               # Custom exception for input pipeline errors
       InputExceptionEventArgs.cs      # Event args wrapping InputException
@@ -417,4 +418,5 @@ public MacroItem[][] MacroSnapshots;             // Macro definitions
 public VirtualControllerType[] SlotControllerTypes;  // Configured type
 internal VJoyVirtualController.VJoyDeviceConfig[] SlotVJoyConfigs;  // vJoy HID config
 internal bool[] SlotVJoyIsCustom;                // Custom vs gamepad preset
+internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 ```

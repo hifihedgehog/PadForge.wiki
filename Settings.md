@@ -103,6 +103,10 @@ The settings file path is displayed at the top of this section. PadForge stores 
 
 If there are unsaved changes, an **"Unsaved changes"** warning appears below the buttons.
 
+### Auto-Save
+
+Most settings are saved automatically when you change them. When you switch themes, toggle checkboxes, or change the polling interval, PadForge saves within about a quarter second. The **Save** button is there for manual saves or to confirm your changes are written to disk.
+
 ---
 
 ## Web Controller

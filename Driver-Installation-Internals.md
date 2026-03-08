@@ -248,6 +248,42 @@ Runs `pnputil /enum-drivers` and parses the output to find OEM `.inf` files belo
 
 ---
 
+## Windows MIDI Services
+
+Unlike the other drivers, Windows MIDI Services is NOT embedded — the installer is ~210 MB and must be downloaded from GitHub at install time.
+
+### InstallMidiServicesAsync()
+
+```csharp
+public static async Task InstallMidiServicesAsync()
+```
+
+1. Creates temp directory `%TEMP%\PadForge_MidiServices\`.
+2. Queries the GitHub API (`https://api.github.com/repos/microsoft/MIDI/releases`) for the latest release. Note: `/releases/latest` returns 404 because `microsoft/MIDI` only publishes pre-releases — uses the full `/releases` endpoint and parses the first entry.
+3. Finds the SDK Runtime x64 installer asset (pattern: `Windows.MIDI.Services.SDK.Runtime.and.Tools.*-x64.exe`).
+4. Downloads the installer (~210 MB) with a 10-minute timeout.
+5. Runs the WiX Burn bootstrapper with `/install /quiet /norestart`. Since PadForge is already elevated, runs directly (no `runas`) to avoid `Win32Exception` on some systems. Waits up to 5 minutes.
+6. Calls `MidiVirtualController.ResetAvailability()` so the cached availability check re-evaluates.
+7. Cleans up temp directory.
+
+### FindMidiServicesDownloadUrl()
+
+```csharp
+private static async Task<string> FindMidiServicesDownloadUrl(HttpClient http)
+```
+
+Parses the GitHub releases JSON to find the `browser_download_url` for the SDK Runtime x64 `.exe` asset. Uses simple string search (no JSON library dependency). Throws `InvalidOperationException` if no matching asset is found.
+
+### IsMidiServicesInstalled()
+
+```csharp
+public static bool IsMidiServicesInstalled()
+```
+
+Delegates to `MidiVirtualController.IsAvailable()`, which initializes the Windows MIDI Services SDK and checks if the service is running. Result is cached after first check.
+
+---
+
 ## Shared Helpers
 
 ### ExtractEmbeddedResource()
@@ -402,5 +438,6 @@ PadForge auto-elevates when vJoy is installed (handled in `App.xaml.cs`). This m
 | vJoy install log | `%TEMP%\PadForge_vjoy_install.log` |
 | vJoy uninstall script | `%TEMP%\PadForge_vjoy_uninstall.cmd` |
 | vJoy uninstall log | `%TEMP%\PadForge_vjoy_uninstall.log` |
+| MIDI Services | `%TEMP%\PadForge_MidiServices\` |
 
 All temp directories are cleaned up after each operation.

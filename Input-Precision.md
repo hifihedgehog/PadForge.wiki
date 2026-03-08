@@ -66,7 +66,7 @@ signed = (short)(unsigned - 32768)
 | Resolution | 65536 positions |
 | Conversion | Lossless linear shift (inverse of Stage 2) |
 
-Triggers use `byte` (0–255) for XInput compatibility. This is a protocol constraint of the Xbox 360 controller format, not a PadForge limitation.
+Triggers use `ushort` (0–65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the dead zone pipeline and output to vJoy (scaled to 15-bit 0–32767). Xbox 360 and DualShock 4 virtual controllers downscale to `byte` (0–255) at the final ViGEm output stage — this is a protocol constraint of those controller formats, not a PadForge limitation.
 
 ### Stage 4: Dead Zone Processing (64-bit floating point)
 
@@ -182,7 +182,7 @@ Xbox 360 and DualShock 4 virtual controllers receive their state via a single `S
 |---------|-------------------|
 | Polling rate | 1000 Hz, sub-ms jitter |
 | Axis resolution (sticks) | 65536 positions input, 32768 positions vJoy output |
-| Axis resolution (triggers) | 256 positions (XInput protocol constraint) |
+| Axis resolution (triggers) | 65536 positions input, 32768 positions vJoy output, 256 positions Xbox 360/DS4 output |
 | Dead zone at defaults | Bit-perfect passthrough, zero processing |
 | Dead zone precision | Double-precision (64-bit) floating point |
 | Response curve | Configurable linear curve with double-precision math |
