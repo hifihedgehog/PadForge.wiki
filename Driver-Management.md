@@ -2,7 +2,7 @@
 
 PadForge can install and uninstall the optional drivers it uses directly from the Settings page. No need to download separate installers or visit external websites.
 
-![Driver Management](images/settings.png)
+![Driver management cards](images/settings-drivers.png)
 
 ---
 

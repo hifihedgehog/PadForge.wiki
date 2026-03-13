@@ -13,6 +13,8 @@ There are two ways to add a new virtual controller:
 
 When you add a controller, PadForge creates a new slot with default settings. The slot appears on the Dashboard as a card and in the sidebar for quick navigation.
 
+![The Add Controller popup](images/add-controller-popup.png)
+
 ---
 
 ## Choosing a Controller Type
@@ -26,6 +28,12 @@ Each slot can output as one of five virtual controller types. You can switch typ
 | **DirectInput** | vJoy | Fully customizable virtual joystick or gamepad with up to 8 axes (sticks and triggers combined, where each stick uses 2 axes and each trigger uses 1), 128 buttons, and 4 POV hats. Supports DirectInput force feedback. Ideal for flight sims, racing wheels, and custom setups. |
 | **MIDI** | Windows MIDI Services | Virtual MIDI output. Maps stick and trigger axes to MIDI CC (Control Change) messages and buttons to MIDI Note On/Off messages. Ideal for music production, live performance, VJing, and any application that accepts MIDI input. |
 | **Keyboard+Mouse** | None (always available) | Outputs keyboard key presses and mouse movements instead of gamepad input. Map controller buttons to keyboard keys and sticks/triggers to mouse movement or scroll. No additional driver installation required. |
+
+![MIDI controller configuration](images/pad-midi-configbar.png)
+
+![vJoy controller configuration](images/pad-vjoy-configbar.png)
+
+![vJoy schematic view](images/pad-vjoy-schematic.png)
 
 If the required driver or service is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Keyboard+Mouse is always available. Install other drivers from [[Settings]] or see [[Driver Management]].
 

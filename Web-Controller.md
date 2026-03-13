@@ -4,6 +4,8 @@ PadForge includes a built-in web server that lets you use any device with a web 
 
 ---
 
+![Web controller landing page](images/web-landing.png)
+
 ## Getting Started
 
 1. On the **Dashboard**, enable the **Web Controller** server and note the URL (e.g., `http://192.168.1.100:8080`).
@@ -40,6 +42,8 @@ Full DualShock 4 controller with:
 - Left and right triggers
 
 Both layouts produce the same input — the layout choice is purely visual. You can switch layouts at any time by going back to the landing page.
+
+![Web controller in use](images/web-controller.png)
 
 ---
 

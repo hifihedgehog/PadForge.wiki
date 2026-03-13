@@ -67,6 +67,8 @@ When a slot is set to the **Keyboard+Mouse** type, the Controller tab shows a ke
 
 This preview gives you a visual representation of which keys and mouse buttons are currently mapped and active, making it easy to verify your Keyboard+Mouse configuration at a glance.
 
+![Keyboard and mouse preview](images/pad-kbm-preview.png)
+
 ---
 
 ## Related Pages

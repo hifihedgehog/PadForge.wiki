@@ -91,6 +91,10 @@ When HidHide is installed, a **Whitelisted Applications** section appears below 
 
 This is useful when you need specific programs (such as controller configuration utilities or other remapping tools) to see your physical devices alongside PadForge.
 
+![Driver management cards](images/settings-drivers.png)
+
+![HidHide whitelist configuration](images/settings-hidhide.png)
+
 For detailed information about each driver, see [[Driver Management]].
 
 ---
