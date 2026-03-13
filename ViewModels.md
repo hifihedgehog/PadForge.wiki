@@ -616,13 +616,40 @@ public partial class SettingsViewModel : ViewModelBase
 | `InstallVJoyCommand` | `RelayCommand` | CanExecute: `!IsVJoyInstalled`. |
 | `UninstallVJoyCommand` | `RelayCommand` | CanExecute: `IsVJoyInstalled && !HasAnyVJoySlots()`. |
 
+**MIDI Services:**
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `IsMidiServicesInstalled` | `bool` | Installed flag. |
+| `MidiServicesStatusText` | `string` (computed) | `"Installed"` / `"Not Installed"`. |
+| `IsMidiOsSupported` | `bool` (static) | True if OS build >= 26100 (Win11 24H2). |
+| `InstallMidiServicesCommand` | `RelayCommand` | CanExecute: `!IsMidiServicesInstalled && IsMidiOsSupported`. |
+| `UninstallMidiServicesCommand` | `RelayCommand` | CanExecute: `IsMidiServicesInstalled && !HasAnyMidiSlots()`. |
+
+**HidHide Whitelist:**
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `HidHideWhitelistPaths` | `ObservableCollection<string>` | Application paths whitelisted in HidHide (user-visible paths, not DOS device paths). |
+| `SelectedWhitelistPath` | `string` | Currently selected path in the whitelist ListBox. |
+| `AddWhitelistPathCommand` | `RelayCommand` | Opens file dialog. CanExecute: `IsHidHideInstalled`. |
+| `RemoveWhitelistPathCommand` | `RelayCommand` | Removes selected path. CanExecute: `SelectedWhitelistPath != null`. |
+
 **Uninstall guards:**
 
 ```csharp
-internal Func<bool> HasAnyViGEmSlots { get; set; }  // set by MainWindow
-internal Func<bool> HasAnyVJoySlots { get; set; }   // set by MainWindow
+internal Func<bool> HasAnyViGEmSlots { get; set; }      // set by MainWindow
+internal Func<bool> HasAnyVJoySlots { get; set; }       // set by MainWindow
+internal Func<bool> HasAnyMidiSlots { get; set; }       // set by MainWindow
+internal Func<bool> HasAnyHidHideDevices { get; set; }  // set by MainWindow
 public void RefreshDriverGuards()
 ```
+
+Uninstall buttons are disabled when the corresponding feature is actively in use:
+- ViGEm: any created slot uses Xbox 360 or DS4
+- vJoy: any created slot uses vJoy
+- MIDI: any created slot uses MIDI
+- HidHide: any device has HidHide enabled
 
 ### Engine Settings
 
@@ -893,38 +920,85 @@ public class StickConfigItem : ObservableObject
     public StickConfigItem(int index, string title, int axisXIndex = -1, int axisYIndex = -1);
     public string Title { get; }
     public int Index { get; }
-    public int DeadZoneX { get; set; }        // clamped 0-100
-    public int DeadZoneY { get; set; }
-    public int AntiDeadZoneX { get; set; }
-    public int AntiDeadZoneY { get; set; }
-    public int Linear { get; set; }
+    public double DeadZoneX { get; set; }     // clamped 0-100, has DeadZoneXDigit (int, raw ±32768 units)
+    public double DeadZoneY { get; set; }
+    public double AntiDeadZoneX { get; set; }
+    public double AntiDeadZoneY { get; set; }
+    public double Linear { get; set; }
     public double LiveX { get; set; }         // 0.0-1.0 normalized
     public double LiveY { get; set; }
     public short RawX { get; set; }
     public short RawY { get; set; }
+    public string RawDisplay { get; }         // Computed: "X: -1234 (50.0%)  Y: 5678 (58.7%)"
     public int AxisXIndex { get; }            // VJoyRawState axis index (-1 for gamepad)
     public int AxisYIndex { get; }
 }
 ```
 
+### Dead Zone Shape
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `DeadZoneShape` | `DeadZoneShape` (enum) | Dead zone algorithm. Default `ScaledRadial`. Setting raises computed booleans below. |
+| `DeadZoneShapeIndex` | `int` | Int wrapper for ComboBox `SelectedIndex` binding. Maps display order (ScaledRadial, Radial, Axial, Hybrid, SlopedScaledAxial, SlopedAxial) to the enum. |
+| `IsAxialShape` | `bool` (computed) | True for `Axial`. |
+| `IsRadialShape` | `bool` (computed) | True for `Radial` or `ScaledRadial`. |
+| `IsSlopedShape` | `bool` (computed) | True for `SlopedAxial` or `SlopedScaledAxial`. |
+| `IsHybridShape` | `bool` (computed) | True for `Hybrid`. |
+| `HasSlopedWedges` | `bool` (computed) | True for `SlopedAxial`, `SlopedScaledAxial`, or `Hybrid`. Drives dead zone overlay wedge visualization. |
+
+### Sensitivity Curves
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `SensitivityCurveX` | `string` | X-axis sensitivity curve. Format: `"0,0;0.5,0.2;1,1"` (semicolon-separated input,output pairs). Default `"0,0;1,1"`. Setting raises `PresetNameX`. |
+| `SensitivityCurveY` | `string` | Y-axis sensitivity curve. Default `"0,0;1,1"`. Setting raises `PresetNameY`. |
+| `PresetNameX` | `string` (computed) | Matches `CurveLut.Presets` or `"Custom"`. |
+| `PresetNameY` | `string` (computed) | Matches `CurveLut.Presets` or `"Custom"`. |
+| `CurvePresetNames` | `string[]` (static) | `["Linear", "Smooth", "Aggressive", "Instant", "S-Curve", "Delay", "Custom"]`. |
+| `LiveInputX` | `double` | Live input value (normalized 0-1) for CurveEditor binding. |
+| `LiveInputY` | `double` | Live input value for Y-axis CurveEditor. |
+
 ### Center Offset Calibration
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `CenterOffsetX` | `int` | X-axis center offset (-100 to 100%). Corrects stick drift before dead zone. |
-| `CenterOffsetY` | `int` | Y-axis center offset (-100 to 100%). |
+| `CenterOffsetX` | `double` | X-axis center offset (-100 to 100%). Corrects stick drift before dead zone. Has `CenterOffsetXDigit` (int, raw ±32768 units). |
+| `CenterOffsetY` | `double` | Y-axis center offset (-100 to 100%). |
 | `IsCalibrating` | `bool` | Whether calibration is in progress |
 | `HardwareRawX` | `short` | Unprocessed hardware value for calibration |
 | `HardwareRawY` | `short` | Unprocessed hardware value for calibration |
 
-`StartCalibration()` samples `HardwareRawX`/`HardwareRawY` over ~0.5s (15 frames) and sets offset to negate the average drift.
+`StartCalibration()` samples `HardwareRawX`/`HardwareRawY` over ~0.5s (15 frames at 33ms) and sets offset to negate the average drift.
 
 ### Max Range
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `MaxRangeX` | `int` | X-axis max range (1-100%). Full physical deflection maps to this ceiling. |
-| `MaxRangeY` | `int` | Y-axis max range (1-100%). |
+| `MaxRangeX` | `double` | X-axis max range (1-100%). Full physical deflection maps to this ceiling. Has `MaxRangeXDigit` (int). |
+| `MaxRangeY` | `double` | Y-axis max range (1-100%). |
+
+### Reset Commands
+
+| Command | Resets To |
+|---------|----------|
+| `ResetAllCommand` | All properties to defaults (shape, offsets, DZ, ADZ, linear, curves, range) |
+| `ResetDeadZoneShapeCommand` | `DeadZoneShape = ScaledRadial` |
+| `ResetCenterOffsetXCommand` / `ResetCenterOffsetYCommand` | `CenterOffset = 0` |
+| `ResetDeadZoneXCommand` / `ResetDeadZoneYCommand` | `DeadZone = 0` |
+| `ResetAntiDeadZoneXCommand` / `ResetAntiDeadZoneYCommand` | `AntiDeadZone = 0` |
+| `ResetLinearCommand` | `Linear = 0` |
+| `ResetSensitivityXCommand` / `ResetSensitivityYCommand` | `SensitivityCurve = "0,0;1,1"` |
+| `ResetMaxRangeXCommand` / `ResetMaxRangeYCommand` | `MaxRange = 100` |
+
+### Static Methods
+
+```csharp
+internal static double ApplyCurve(double magnitude, string curveString)
+internal static PointCollection BuildTriggerCurvePoints(string curveString, double deadZone, double maxRange, int chartSize = 120, int sampleCount = 64)
+```
+
+`ApplyCurve` looks up or builds a spline LUT from the curve string and returns the mapped output. `BuildTriggerCurvePoints` generates a 0-1 curve with dead zone flattened, used for trigger chart rendering.
 
 ---
 
@@ -940,14 +1014,33 @@ public class TriggerConfigItem : ObservableObject
     public TriggerConfigItem(int index, string title, int axisIndex = -1);
     public string Title { get; }
     public int Index { get; }
-    public int DeadZone { get; set; }        // clamped 0-100
-    public int MaxRange { get; set; }        // clamped 1-100
-    public int AntiDeadZone { get; set; }    // clamped 0-100
+    public double DeadZone { get; set; }     // clamped 0-100, has DeadZoneDigit (int, raw 0-65535 units)
+    public double MaxRange { get; set; }     // clamped 1-100, has MaxRangeDigit
+    public double AntiDeadZone { get; set; } // clamped 0-100, has AntiDeadZoneDigit
     public double LiveValue { get; set; }    // 0.0-1.0 normalized
-    public byte RawValue { get; set; }
+    public ushort RawValue { get; set; }
+    public string RawDisplay { get; }        // Computed: "32768 (50.0%)"
     public int AxisIndex { get; }            // VJoyRawState axis index (-1 for gamepad)
 }
 ```
+
+### Sensitivity Curve
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `SensitivityCurve` | `string` | Sensitivity curve. Format: `"0,0;0.5,0.2;1,1"`. Default `"0,0;1,1"`. Setting raises `PresetName`. |
+| `PresetName` | `string` (computed) | Matches `CurveLut.Presets` or `"Custom"`. |
+| `CurvePresetNames` | `string[]` (static) | Same as StickConfigItem: `["Linear", "Smooth", "Aggressive", "Instant", "S-Curve", "Delay", "Custom"]`. |
+| `LiveInputForCurve` | `double` | Live input value (normalized 0-1) for CurveEditor binding. |
+
+### Reset Commands
+
+| Command | Resets To |
+|---------|----------|
+| `ResetAllCommand` | All properties (DZ, max range, ADZ, curve) |
+| `ResetRangeCommand` | `DeadZone = 0, MaxRange = 100` |
+| `ResetAntiDeadZoneCommand` | `AntiDeadZone = 0` |
+| `ResetSensitivityCommand` | `SensitivityCurve = "0,0;1,1"` |
 
 ---
 

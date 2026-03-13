@@ -82,6 +82,15 @@ The Settings page includes driver management cards for **HidHide**, **ViGEmBus**
 - **Version** — The installed driver version (if applicable)
 - **Install / Uninstall buttons** — One-click install or removal
 
+### HidHide Whitelisted Applications
+
+When HidHide is installed, a **Whitelisted Applications** section appears below the HidHide driver card. This list shows which programs are allowed to see hidden controllers even when HidHide cloaking is active. PadForge automatically adds itself to the whitelist.
+
+- **Add...** — Opens a file browser to select an .exe file to whitelist. The selected application will be able to see your physical controllers even when they are hidden from other programs.
+- **Remove** — Removes the currently selected entry from the whitelist. Be careful not to remove PadForge itself, as it needs whitelist access to read your controllers.
+
+This is useful when you need specific programs (such as controller configuration utilities or other remapping tools) to see your physical devices alongside PadForge.
+
 For detailed information about each driver, see [[Driver Management]].
 
 ---

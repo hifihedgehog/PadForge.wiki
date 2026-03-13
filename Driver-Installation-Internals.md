@@ -274,6 +274,14 @@ private static async Task<string> FindMidiServicesDownloadUrl(HttpClient http)
 
 Parses the GitHub releases JSON to find the `browser_download_url` for the SDK Runtime x64 `.exe` asset. Uses simple string search (no JSON library dependency). Throws `InvalidOperationException` if no matching asset is found.
 
+### UninstallMidiServices()
+
+```csharp
+public static void UninstallMidiServices()
+```
+
+Finds the MIDI Services uninstall string from the registry (`FindMidiServicesUninstallString()`), parses the quoted executable path and any existing arguments, appends `/quiet /norestart`, and launches the uninstaller. The uninstaller is launched **fire-and-forget** (waits up to 5 minutes) because the MIDI Services SDK DLLs are loaded in-process -- waiting for the uninstaller to finish would cause a native crash when the backing service is removed mid-session.
+
 ### IsMidiServicesInstalled()
 
 ```csharp
@@ -281,6 +289,21 @@ public static bool IsMidiServicesInstalled()
 ```
 
 Delegates to `MidiVirtualController.IsAvailable()`, which initializes the Windows MIDI Services SDK and checks if the service is running. Result is cached after first check.
+
+---
+
+## Uninstall Guards
+
+The Settings page UI disables uninstall buttons when the corresponding driver/service is actively in use. This prevents removing a driver while virtual controllers depend on it.
+
+| Driver | Guard Condition | Delegate |
+|--------|----------------|----------|
+| ViGEmBus | Any created slot uses Xbox 360 or DS4 | `HasAnyViGEmSlots` |
+| vJoy | Any created slot uses vJoy | `HasAnyVJoySlots` |
+| MIDI Services | Any created slot uses MIDI | `HasAnyMidiSlots` |
+| HidHide | Any device has HidHide hiding enabled | `HasAnyHidHideDevices` |
+
+Guards are implemented as `Func<bool>` delegates on `SettingsViewModel`, injected by `MainWindow.xaml.cs`. `RefreshDriverGuards()` re-evaluates all uninstall command `CanExecute` states after slot creation, deletion, or type changes.
 
 ---
 

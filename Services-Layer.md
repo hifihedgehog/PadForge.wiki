@@ -74,6 +74,8 @@ The central bridge between the background InputManager engine and WPF ViewModels
 | `_recordingDeviceGuid` | `Guid` | Locked device GUID during raw button recording |
 | `_recordedRawButtons` | `HashSet<int>` | Raw button indices detected |
 | `_previousSelectedDevice` | `Dictionary<int, Guid>` | Tracks previously selected device per pad slot |
+| `_managedWhitelistDosPaths` | `HashSet<string>` | Tracks HidHide whitelist entries managed by PadForge (case-insensitive) |
+| `_settingsService` | `SettingsService` | Settings service reference |
 
 ### Properties
 
@@ -266,7 +268,10 @@ Marshals to UI thread, sets `_mainVm.StatusText`.
 private void OnSettingsPropertyChanged(object sender, PropertyChangedEventArgs e)
 ```
 
-Propagates `PollingRateMs` changes to `_inputManager.PollingIntervalMs`. Also handles `EnableInputHiding` — calls `ApplyDeviceHiding()` when enabled, `RemoveDeviceHiding()` when disabled.
+Propagates runtime settings changes to the engine:
+
+- `PollingRateMs` — writes to `_inputManager.PollingIntervalMs` for runtime polling interval adjustment
+- `EnableInputHiding` — calls `ApplyDeviceHiding()` when enabled, `RemoveDeviceHiding()` when disabled
 
 ```csharp
 private void OnDashboardPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -390,11 +395,26 @@ Called on engine start and whenever device hiding state changes. Manages two ind
 
 Both mechanisms respect the global `EnableInputHiding` master switch from Settings.
 
+#### HidHide Whitelist Synchronization
+
+```csharp
+private void SyncWhitelist(HashSet<string> desiredWinPaths)
+```
+
+Ensures PadForge's own exe is whitelisted in HidHide (so PadForge can still see hidden devices). The `_managedWhitelistDosPaths` HashSet tracks which whitelist entries PadForge has added. On each call:
+
+1. Converts desired Windows paths to DOS device paths
+2. Removes PadForge-managed entries that are no longer desired
+3. Adds new desired entries that are not already in the whitelist
+4. Writes the updated whitelist to HidHide only if changes occurred
+
+This design ensures entries added by HidHide Client or other tools are left untouched -- PadForge only manages its own entries.
+
 ```csharp
 public void RemoveDeviceHiding()
 ```
 
-Called on engine stop. Removes all PadForge-managed entries from the HidHide blacklist (leaving entries from other tools untouched), stops and disposes the `InputHookManager`.
+Called on engine stop. Removes all PadForge-managed entries from the HidHide blacklist (leaving entries from other tools untouched), clears `_managedWhitelistDosPaths`, stops and disposes the `InputHookManager`.
 
 ```csharp
 private (HashSet<int> vkeys, HashSet<int> mouseButtons) CollectSuppressedInputs()
@@ -404,6 +424,20 @@ Iterates all UserDevices with `ConsumeInputEnabled = true` that are assigned to 
 
 - **Keyboard**: `"Button {vkCode}"` -> adds `vkCode` to the VKey suppression set
 - **Mouse**: `"Button 0"` -> Left (0), `"Button 1"` -> Right (1), `"Button 2"` -> Middle (2), etc.
+
+### Auto-Idle Engine
+
+During the UI timer tick, InputService counts whether any virtual controller slots are created and active. If no slots exist:
+
+```csharp
+_inputManager.IsIdle = !anyActive;
+```
+
+When `IsIdle` is true, the engine polling loop skips Steps 2-6 and runs at ~20 Hz to minimize CPU usage. Device enumeration continues at a reduced rate (every 5 seconds) so newly connected controllers still appear on the Devices page. The dashboard status displays "Idle" in this state.
+
+### Runtime Polling Interval
+
+`OnSettingsPropertyChanged` watches for `PollingRateMs` changes from the Settings ViewModel and writes directly to `_inputManager.PollingIntervalMs`. The polling loop recalculates `targetTicks` from this property each cycle, so the change takes effect immediately without an engine restart.
 
 ### Slot Reordering
 

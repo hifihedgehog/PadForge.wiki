@@ -10,7 +10,7 @@ When you open a virtual controller's configuration page, the first tab shows an 
 
 ## 3D Controller Model
 
-The 3D view uses HelixToolkit to render a detailed controller model that matches your selected virtual controller type (Xbox 360, DualShock 4, or DirectInput).
+The 3D view renders a detailed controller model that matches your selected virtual controller type (Xbox 360, DualShock 4, or DirectInput).
 
 ### Navigation
 
@@ -54,6 +54,18 @@ When a slot is set to DirectInput output with the **Custom** preset, the visuali
 - **POV hats** — Shown as directional compass indicators, one for each POV defined by the PovCount setting (up to 4 POVs)
 
 If you use an Xbox 360 or DualShock 4 DirectInput preset instead of Custom, the visualization shows a standard controller model matching that layout.
+
+---
+
+## Keyboard+Mouse Preview
+
+When a slot is set to the **Keyboard+Mouse** type, the Controller tab shows a keyboard and mouse visualization instead of the 3D/2D controller model.
+
+- **Keyboard layout** — A full QWERTY keyboard is displayed at the top of the preview area. Each key is drawn with its label and highlights in real time when it is active (either pressed physically or triggered by a mapping).
+- **Mouse graphic** — Below the keyboard, a mouse graphic shows the left and right buttons contouring around a scroll wheel in the center. Mouse buttons highlight when active.
+- **Click-to-map** — Click any key on the keyboard or any mouse button to start recording a mapping for that output, just like clicking a button on the 3D controller model. Press a button or move an axis on your physical controller to assign it.
+
+This preview gives you a visual representation of which keys and mouse buttons are currently mapped and active, making it easy to verify your Keyboard+Mouse configuration at a glance.
 
 ---
 

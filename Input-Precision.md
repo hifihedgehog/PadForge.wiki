@@ -13,11 +13,29 @@ PadForge polls all connected devices at **1000 Hz** (1 ms interval) using a dedi
 | Target rate | 1000 Hz (1 ms) |
 | Thread priority | `AboveNormal` |
 | Timer resolution | `timeBeginPeriod(1)` for OS-level 1 ms granularity |
-| Sleep strategy | Hybrid: `Thread.Sleep(1)` when >1.5 ms remaining, `Thread.SpinWait` for final sub-ms precision |
+| Sleep strategy | 3-tier: HR waitable timer > multimedia timer > Thread.Sleep(1), all followed by SpinWait |
+| Drift compensation | Wall-clock cumulative tracking with per-cycle adjustment |
 | Jitter | Sub-millisecond — spin-wait eliminates OS scheduler variance |
 | GC pressure | Zero allocations in the hot path — no garbage collection pauses during polling |
+| Idle mode | ~20 Hz when no slots created (CPU savings) |
 
-The hybrid sleep/spin-wait approach avoids both the CPU waste of pure spin-waiting and the ~15 ms granularity of unassisted `Thread.Sleep`. The result is a stable 1000 Hz loop with consistent sub-millisecond timing.
+### 3-Tier Sleep Strategy
+
+The polling loop selects the best available sleep mechanism at startup and falls through tiers if unavailable:
+
+**Tier 1: High-Resolution Waitable Timer** (`CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`). Available on Windows 10 1803+. Achieves tighter clustering around the target interval than Thread.Sleep because the kernel scheduler services the timer at sub-ms resolution. No busy-wait CPU cost during the kernel sleep portion.
+
+**Tier 2: Multimedia Timer** (`timeSetEvent` periodic callback signals a `ManualResetEvent`). The x360ce-style approach. The polling thread blocks with `WaitOne()` until the callback fires. Precision is ~1-2ms with `timeBeginPeriod(1)` -- less accurate than the HR timer but much better than Thread.Sleep(1) alone.
+
+**Tier 3: Thread.Sleep(1) + SpinWait**. Legacy fallback when both timers fail. `Thread.Sleep(1)` absorbs bulk wait when >1.5ms remains.
+
+All three tiers finish with `Thread.SpinWait(1)` in a tight loop for the final sub-ms portion, ensuring precise cycle boundaries.
+
+### Wall-Clock Drift Compensation
+
+Instead of tracking per-cycle overshoot, the loop maintains a cumulative `expectedTicks` counter incremented by `targetTicks` each iteration. The actual `wallClock.ElapsedTicks` is compared; if the loop is behind, the next cycle's sleep is shortened, and if ahead, it is lengthened. This converges the long-term average rate exactly to the target Hz.
+
+If drift exceeds 10x the target interval (e.g., after system sleep/resume or exiting idle mode), the wall clock resets to prevent a burst of short catch-up cycles.
 
 ---
 
@@ -180,7 +198,7 @@ Xbox 360 and DualShock 4 virtual controllers receive their state via a single `S
 
 | Concern | PadForge Behavior |
 |---------|-------------------|
-| Polling rate | 1000 Hz, sub-ms jitter |
+| Polling rate | 1000 Hz, sub-ms jitter (HR waitable timer preferred) |
 | Axis resolution (sticks) | 65536 positions input, 32768 positions vJoy output |
 | Axis resolution (triggers) | 65536 positions input, 32768 positions vJoy output, 256 positions Xbox 360/DS4 output |
 | Dead zone at defaults | Bit-perfect passthrough, zero processing |
@@ -189,6 +207,7 @@ Xbox 360 and DualShock 4 virtual controllers receive their state via a single `S
 | POV hat | 8-way continuous (hundredths of degrees) |
 | Output latency | Single kernel call per frame per controller |
 | GC pauses | None — zero allocations in polling loop |
+| Drift compensation | Wall-clock cumulative tracking, exact long-term Hz |
 | Thread priority | AboveNormal with OS timer resolution set to 1 ms |
 
 For maximum fidelity, leave dead zone, anti-dead zone, and linear settings at their defaults (all zero). This provides a completely transparent passthrough from your physical controller to the virtual device with no mathematical processing applied to the axis values.

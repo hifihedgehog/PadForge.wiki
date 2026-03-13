@@ -74,6 +74,14 @@ This produces a single `PadForge.exe` (~85 MB) that:
 - Extracts native libraries to a temp directory at runtime
 - Includes all embedded resources (driver installers, 3D models)
 
+### Debug Symbols
+
+```xml
+<DebugType>embedded</DebugType>
+```
+
+Debug symbols are embedded directly in the assemblies. No separate `.pdb` files are produced in the publish output. This simplifies deployment (single file only) while preserving stack trace information for crash diagnostics.
+
 ## Project Configuration Details
 
 ### PadForge.App.csproj
@@ -187,8 +195,11 @@ cp PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge
 The following files must be alongside PadForge.exe:
 - `SDL3.dll` — SDL3 native library
 - `libusb-1.0.dll` — WinUSB access for Switch 2 Pro Controller
+- `gamecontrollerdb_padforge.txt` — SDL3 gamepad mapping database (optional, enhances device recognition)
 
 These are automatically placed by `dotnet publish`.
+
+The Keyboard+Mouse virtual controller type requires no additional files to deploy -- it uses only built-in Windows APIs (`SendInput` for keyboard/mouse output).
 
 ### First Run
 

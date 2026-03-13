@@ -8,12 +8,12 @@ PadForge can install and uninstall the optional drivers it uses directly from th
 
 ## Overview
 
-Three optional drivers and one optional service extend PadForge's capabilities:
+Three optional drivers and one optional service extend PadForge's capabilities. The Keyboard+Mouse output type requires no driver and is always available.
 
 | Driver / Service | What It Does | Required For |
 |-----------------|-------------|--------------|
 | **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers | Xbox 360 and DS4 output types |
-| **vJoy** | Creates virtual joysticks with fully customizable HID descriptors and force feedback | vJoy output type |
+| **vJoy** | Creates virtual joysticks with fully customizable HID descriptors and force feedback | DirectInput output type |
 | **HidHide** | Hides physical controllers from games so they only see the virtual ones | Preventing double input |
 | **Windows MIDI Services** | Provides MIDI output infrastructure for virtual MIDI controllers | MIDI output type |
 
@@ -128,7 +128,7 @@ When the engine stops, PadForge automatically removes its blacklist entries — 
 3. Approve the UAC prompt.
 4. Physical controllers will become visible to games again.
 
-> **Note:** The Uninstall button is disabled when any device has "Hide from games" enabled on the [[Devices]] page. Disable hiding on all devices first.
+> **Note:** The Uninstall button is disabled when any device has "Hide from games" enabled on the [[Devices]] page. Disable hiding on all devices first, then the Uninstall button becomes available.
 
 ---
 
@@ -182,6 +182,7 @@ The [[Dashboard]] also shows a summary of all driver and service statuses in the
 | Xbox 360 / DS4 types are grayed out | ViGEmBus is not installed. Install it from Settings. |
 | vJoy type is grayed out | vJoy driver is not installed. Install it from Settings. |
 | MIDI type is grayed out | Windows MIDI Services is not installed. Install it from Settings. |
+| Keyboard+Mouse type is grayed out | This should not happen — Keyboard+Mouse requires no driver and is always available. Try restarting PadForge. |
 | Games still see double input after HidHide | Restart the game after installing HidHide. Some games cache device lists at startup. |
 
 ---

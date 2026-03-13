@@ -25,9 +25,9 @@ Below the engine card, you will see a card for each virtual controller slot you 
 
 | Element | Description |
 |---------|-------------|
-| **Power icon** | Green = active and connected, yellow = enabled but awaiting a device or missing a driver, red = disabled |
+| **Power icon** | Green = active and connected, yellow = idle (engine is running but no virtual controller slots are created) or enabled but awaiting a device or missing a driver, red = disabled |
 | **Slot number** | The global controller number (e.g., 1, 2, 3) |
-| **Type icons** | Xbox, PlayStation, DirectInput, and MIDI icons — the currently selected type is fully opaque, the others are dimmed. Click an icon to change the controller type. |
+| **Type icons** | Xbox, PlayStation, DirectInput, MIDI, and Keyboard+Mouse icons — the currently selected type is fully opaque, the others are dimmed. Click an icon to change the controller type. |
 | **Per-type instance** | Shows which instance of that type this is (e.g., "1" for the first Xbox 360 controller) |
 | **Device name** | The name of the primary physical device mapped to this slot, or "No device" if none is assigned |
 | **Status** | "Active", "Idle", "No mapping", or "Disabled" |

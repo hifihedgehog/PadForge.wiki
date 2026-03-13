@@ -59,7 +59,12 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 | **Key Release** | Releases a keyboard key |
 | **Delay** | Waits a specified number of milliseconds before the next action |
 | **Axis Set** | Sets a virtual controller axis to a specific value |
-| **System Volume** | Maps a controller axis to the Windows system volume (0–100%) |
+| **System Volume** | Maps a controller axis to the Windows system volume (0-100%) |
+| **App Volume** | Controls a specific application's volume in the Windows audio mixer. Enter the process name — an auto-suggest dropdown helps you find running applications — and map it to a controller axis. |
+| **Mouse Move** | Maps a controller axis to continuous mouse cursor movement. Configure sensitivity (pixels per frame) to control how fast the cursor moves at full deflection. |
+| **Mouse Button Press** | Presses a mouse button (Left, Right, Middle, X1, or X2). Has a configurable duration like button press actions. |
+| **Mouse Button Release** | Releases a mouse button (Left, Right, Middle, X1, or X2). |
+| **Mouse Scroll** | Maps a controller axis to continuous mouse scroll wheel movement. Configure sensitivity to control scroll speed. |
 
 ### Building an Action Sequence
 
@@ -109,6 +114,14 @@ If "Consume trigger buttons" is unchecked, the trigger buttons pass through to t
 When a slot is set to DirectInput with the **Custom** preset, macros support up to **128 buttons**. The trigger recording and button action lists dynamically expand to show all available buttons based on the ButtonCount setting.
 
 For Xbox 360 and DualShock 4 output types (or DirectInput with gamepad presets), macros use the standard gamepad button names (A, B, X, Y, LB, RB, etc.).
+
+---
+
+## Continuous Actions
+
+Some action types run continuously rather than as one-shot steps: **System Volume**, **App Volume**, **Mouse Move**, and **Mouse Scroll**. These actions update every frame based on the current value of their source axis.
+
+Continuous actions run in parallel — you can have multiple active simultaneously without blocking each other. For example, you could map the left stick to mouse movement and the right trigger to an application's volume at the same time.
 
 ---
 

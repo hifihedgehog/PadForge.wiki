@@ -172,6 +172,8 @@ This page covers common problems and their solutions. If your issue is not liste
 | Mouse buttons not registering | Update to latest PadForge version |
 | No MIDI output | Install Windows MIDI Services, check port selection |
 | Mouse axes won't record | Move mouse — detection is instant, no hold needed |
+| Sensitivity curve has no effect | Check correct axis (X vs Y), verify preset is not Linear |
+| Keyboard+Mouse not working | Check slot type, add mappings, check anti-cheat |
 
 ---
 
@@ -215,6 +217,33 @@ This page covers common problems and their solutions. If your issue is not liste
 4. **Check the receiving application.** Make sure your DAW or MIDI application is listening on the same port that PadForge is sending to.
 5. **Make sure the engine is running.** The engine must be running and the slot must be enabled (green power icon) for MIDI messages to be sent.
 6. **Check channel and velocity.** Verify the MIDI channel (1--16) matches what your receiving application expects.
+
+---
+
+## Sensitivity Curves Not Responding
+
+**Symptoms:** You have set a sensitivity curve but stick or trigger output does not seem affected.
+
+**Solutions:**
+
+1. **Check the correct axis.** For sticks, sensitivity curves are set independently for X and Y. Make sure you are editing the curve on the axis that corresponds to the direction you are testing (X for horizontal, Y for vertical).
+2. **Check the preset.** If the preset is set to "Linear," no modification is applied — the output matches input 1:1. Select a different preset (such as Smooth, Aggressive, or S-Curve) or add custom control points.
+3. **Try the reset button.** Click the reset button next to the sensitivity preset dropdown to restore the curve to Linear, then apply a new preset to verify the curve editor is working.
+4. **Check dead zone interaction.** The sensitivity curve only applies to input that passes the dead zone. If your dead zone is set very high, there may not be enough remaining range for the curve to have a noticeable effect.
+
+---
+
+## Keyboard+Mouse Not Working
+
+**Symptoms:** A Keyboard+Mouse slot is active but key presses or mouse movement do not appear in games or other applications.
+
+**Solutions:**
+
+1. **Ensure the slot type is set to Keyboard+Mouse.** Check the Dashboard card and verify the Keyboard+Mouse icon is selected (fully opaque).
+2. **Map keys and buttons.** Go to the Mappings tab and assign physical controller buttons to keyboard keys or mouse buttons. Without mappings, no output is produced.
+3. **Check mouse sensitivity.** Mouse movement from stick input is relative (not absolute). If movement seems too slow or too fast, adjust the sensitivity in the Sticks tab or in the macro action settings.
+4. **Anti-cheat software.** Some games with anti-cheat systems (such as EAC, BattlEye, or Vanguard) may block simulated keyboard and mouse input. This is a limitation of the anti-cheat, not PadForge.
+5. **Make sure the engine is running.** The engine must be running and the slot must be enabled (green power icon) for any output to be sent.
 
 ---
 

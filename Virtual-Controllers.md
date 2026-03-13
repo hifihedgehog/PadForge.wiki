@@ -1,6 +1,6 @@
 # Virtual Controllers
 
-Developer reference for all four `IVirtualController` implementations.
+Developer reference for all five `IVirtualController` implementations.
 
 **Source files:**
 - `PadForge.Engine/Common/VirtualControllerTypes.cs` — interface + enum
@@ -8,6 +8,7 @@ Developer reference for all four `IVirtualController` implementations.
 - `PadForge.App/Common/Input/DS4VirtualController.cs`
 - `PadForge.App/Common/Input/VJoyVirtualController.cs`
 - `PadForge.App/Common/Input/MidiVirtualController.cs`
+- `PadForge.App/Common/Input/KeyboardMouseVirtualController.cs`
 
 ---
 
@@ -21,7 +22,8 @@ namespace PadForge.Engine
         Xbox360 = 0,
         DualShock4 = 1,
         VJoy = 2,
-        Midi = 3
+        Midi = 3,
+        KeyboardMouse = 4
     }
 
     public interface IVirtualController : IDisposable
@@ -37,7 +39,7 @@ namespace PadForge.Engine
 }
 ```
 
-The `Gamepad` struct uses the XInput layout (signed short axes, ushort triggers (0–65535), ushort button bitmask). `FeedbackPadIndex` tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates` element after a slot reorder via `SwapSlotData`. Xbox 360, DS4, and vJoy implementations receive the same `Gamepad` and translate it to their output format. The MIDI implementation uses `MidiRawState` instead.
+The `Gamepad` struct uses the XInput layout (signed short axes, ushort triggers (0–65535), ushort button bitmask). `FeedbackPadIndex` tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates` element after a slot reorder via `SwapSlotData`. Xbox 360, DS4, and vJoy implementations receive the same `Gamepad` and translate it to their output format. The MIDI implementation uses `MidiRawState` instead, and the KeyboardMouse implementation uses `KbmRawState`.
 
 ---
 
@@ -138,6 +140,8 @@ Maps the `Gamepad` struct to Xbox 360 report format and submits:
 | `RightTrigger` | `RightTrigger` | `(byte)(gp.RightTrigger >> 8)` |
 
 Finishes with `_controller.SubmitReport()`.
+
+**Change detection:** `SubmitGamepadState` compares the incoming `Gamepad` struct against a cached `_lastState` via `Equals()`. If unchanged, `SubmitReport()` is skipped entirely to avoid unnecessary driver IOCTL calls at 1000 Hz.
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
@@ -267,6 +271,8 @@ DS4 axes use byte 0-255 with center at 128. Y-axes are inverted (0=up in DS4 vs 
 | `RightTrigger` | `RightTrigger` | `(byte)(gp.RightTrigger >> 8)` |
 
 Finishes with `_controller.SubmitReport()`.
+
+**Change detection:** Same as Xbox360 — `Gamepad` struct compared against `_lastState` via `Equals()`. `SubmitReport()` is skipped when unchanged.
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
@@ -930,3 +936,123 @@ public static void Shutdown()
 ```
 
 Disposes the SDK initializer. Call on application exit.
+
+---
+
+## KeyboardMouseVirtualController
+
+**Namespace:** `PadForge.Common.Input`
+**Visibility:** `internal sealed`
+**No driver required** — always available on all Windows systems.
+
+Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput` API. Maps physical controller inputs (sticks, triggers, buttons) to keyboard key presses, mouse movement, mouse button clicks, and mouse scroll.
+
+### Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `_connected` | `bool` | Connection state |
+| `_disposed` | `bool` | Dispose guard |
+| `_padIndex` | `int` | Slot index (readonly) |
+| `_prevKeys0..3` | `ulong` | Previous key states for change detection (4 × 64 bits = 256 VK codes) |
+| `_prevMouseButtons` | `byte` | Previous mouse button state for change detection |
+
+### Constants
+
+| Constant | Type | Value | Description |
+|---|---|---|---|
+| `MouseSensitivity` | `float` | `15.0` | Pixels per frame at full axis deflection |
+| `ScrollSensitivity` | `float` | `3.0` | Lines per frame at full axis deflection |
+
+### Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `Type` | `VirtualControllerType` | Always `VirtualControllerType.KeyboardMouse` |
+| `IsConnected` | `bool` | Read from `_connected` |
+
+### Constructor
+
+```csharp
+public KeyboardMouseVirtualController(int padIndex)
+```
+
+Stores the pad index. No external resources are acquired.
+
+### Connect() / Disconnect()
+
+`Connect()` resets all previous-state tracking fields to zero. `Disconnect()` calls `ReleaseAll()` which sends key-up and button-up for all currently held keys and mouse buttons, then resets tracking. These are lightweight operations -- no virtual device is created or destroyed.
+
+### SubmitGamepadState(Gamepad gp)
+
+No-op. KBM uses `SubmitKbmState()` instead.
+
+### SubmitKbmState(KbmRawState raw)
+
+```csharp
+public void SubmitKbmState(KbmRawState raw)
+```
+
+The primary output method. Processes three input categories:
+
+**Keyboard keys (change detection):**
+
+Compares each of the 4 ulong words (`raw.Keys0..3`) against the previous frame (`_prevKeys0..3`) via XOR. Only changed bits generate `SendInput` calls (key down or key up). This avoids redundant `SendInput` calls at 1000 Hz.
+
+```csharp
+ulong changed = current ^ previous;
+// For each set bit in changed: SendKeyboard(vk, pressed)
+```
+
+**Mouse buttons (change detection):**
+
+Compares `raw.MouseButtons` against `_prevMouseButtons`. Bit layout: 0=LMB, 1=RMB, 2=MMB, 3=XButton1, 4=XButton2. Only changed bits generate mouse button events.
+
+**Mouse movement:**
+
+`raw.MouseDeltaX` and `raw.MouseDeltaY` (signed short, range -32767 to +32767) are scaled by `MouseSensitivity / 32767.0` and sent as relative pixel movement via `MOUSEEVENTF_MOVE`. Y is inverted (positive raw = up, but screen Y increases downward).
+
+**Mouse scroll:**
+
+`raw.ScrollDelta` (signed short) is scaled by `ScrollSensitivity / 32767.0` and multiplied by 120 (`WHEEL_DELTA`) for `MOUSEEVENTF_WHEEL`.
+
+### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
+
+No-op — keyboard/mouse has no rumble feedback.
+
+### KbmRawState (from Engine)
+
+```csharp
+public struct KbmRawState
+{
+    public ulong Keys0, Keys1, Keys2, Keys3;   // 256 VK codes packed into 4 × 64-bit words
+    public short MouseDeltaX;                    // Mouse X delta (signed)
+    public short MouseDeltaY;                    // Mouse Y delta (signed)
+    public short ScrollDelta;                    // Scroll delta (positive = up)
+    public byte MouseButtons;                    // Bit 0=LMB, 1=RMB, 2=MMB, 3=X1, 4=X2
+    public short PreDzMouseDeltaX;               // Mouse X before deadzone (for UI preview)
+    public short PreDzMouseDeltaY;               // Mouse Y before deadzone (for UI preview)
+    public short PreDzScrollDelta;               // Scroll before deadzone (for UI preview)
+
+    public bool GetKey(byte vk);
+    public void SetKey(byte vk, bool pressed);
+    public bool GetMouseButton(int index);
+    public void SetMouseButton(int index, bool pressed);
+    public void Clear();
+    public static KbmRawState Combine(KbmRawState a, KbmRawState b);
+}
+```
+
+`Combine()` merges two KBM states: keys and mouse buttons are OR'd; mouse deltas and scroll take the largest absolute magnitude.
+
+### Win32 SendInput P/Invoke
+
+```csharp
+[DllImport("user32.dll")]
+private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
+[DllImport("user32.dll")]
+private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
+```
+
+The `INPUT` struct uses `LayoutKind.Sequential` with an inner `LayoutKind.Explicit` union (`InputUnion`) containing `MOUSEINPUT` and `KEYBDINPUT`. This lets the CLR handle platform-correct alignment (the union starts at offset 8 on x64 due to `IntPtr` alignment in `ULONG_PTR` fields).

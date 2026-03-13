@@ -44,6 +44,7 @@ public partial class InputManager : IDisposable
 | `_pollingThread` | `Thread` | Background thread running PollingLoop. Name=`PadForge.InputManager`, Priority=AboveNormal, IsBackground=true. |
 | `_running` | `volatile bool` | Loop control flag. |
 | `_sdlInitialized` | `bool` | Whether SDL_Init succeeded. |
+| `_idle` | `volatile bool` | When true, skips pipeline steps 2-6 and sleeps at ~20 Hz. |
 | `_disposed` | `bool` | Disposal guard. |
 | `_enumerationTimer` | `Stopwatch` | Tracks time since last device enumeration. |
 | `_frequencyTimer` | `Stopwatch` | Tracks time for frequency measurement. |
@@ -59,13 +60,17 @@ public partial class InputManager : IDisposable
 |---|---|---|---|---|
 | `CombinedOutputStates` | `Gamepad[MaxPads]` | Step 4 (engine) | Step 5, Step 6, UI | Combined gamepad state per slot. |
 | `CombinedVJoyRawStates` | `VJoyRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined raw vJoy state for custom presets. |
+| `CombinedMidiRawStates` | `MidiRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined MIDI raw state for MIDI slots. |
+| `CombinedKbmRawStates` | `KbmRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined KBM raw state for KeyboardMouse slots. |
 | `RetrievedOutputStates` | `Gamepad[MaxPads]` | Step 6 (engine) | UI timer | Copy of combined states for UI display. |
+| `RetrievedKbmRawStates` | `KbmRawState[MaxPads]` | Step 6 (engine) | UI timer | Copy of KBM raw states for UI preview. |
 | `VibrationStates` | `Vibration[MaxPads]` | ViGEm callback | Step 2 (engine) | Per-slot rumble from games. |
 | `MotionSnapshots` | `MotionSnapshot[MaxPads]` | Engine (polling loop) | DSU broadcast | Per-slot motion sensor data. |
 | `MacroSnapshots` | `MacroItem[][MaxPads]` | UI timer (30Hz) | Step 4b (engine) | Per-slot macro definitions. |
 | `TestRumbleTargetGuid` | `Guid[MaxPads]` | UI | Step 2 | When non-empty, restricts test rumble to a specific device GUID. |
 | `CurrentFrequency` | `double` | Engine | UI | Measured polling frequency in Hz. Updated ~once/second. |
 | `IsRunning` | `bool` | Engine | UI | Whether the polling loop is active. |
+| `IsIdle` | `bool` | UI (InputService) | Engine | When true, polling loop runs at ~20 Hz and skips Steps 2-6. |
 
 ### Events
 
@@ -178,24 +183,44 @@ Frequency measurement (~1/second)
 Hybrid sleep/spin-wait
 ```
 
-**Timing strategy:**
+**3-Tier Polling Sleep Strategy:**
+
+The polling loop uses a tiered sleep strategy, falling through to the next tier if the preferred timer is unavailable:
+
+| Tier | Mechanism | Availability | CPU Cost |
+|---|---|---|---|
+| **Tier 1** | High-Resolution Waitable Timer | Windows 10 1803+ | Near-zero (kernel sleep) |
+| **Tier 2** | Multimedia Timer + ManualResetEvent | All Windows | Near-zero (event wait) |
+| **Tier 3** | Thread.Sleep(1) + SpinWait | All Windows | ~1-3% of one core |
+
+**Tier 1: High-Resolution Waitable Timer** — `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (0x00000002). Sleeps at sub-ms granularity via the kernel scheduler without busy-waiting. The timer is set as a relative due time via `SetWaitableTimerEx`, then the thread blocks with `WaitForSingleObject`. Available on Windows 10 1803+.
+
+**Tier 2: Multimedia Timer Fallback** — `timeSetEvent` creates a periodic callback at the polling interval that signals a `ManualResetEvent`. The polling thread blocks with `WaitOne()` until the callback fires. This is the x360ce-style approach. Precision is ~1-2ms with `timeBeginPeriod(1)`.
+
+**Tier 3: Thread.Sleep(1) + SpinWait** — Legacy fallback when both timers fail. `Thread.Sleep(1)` absorbs bulk wait when >1.5ms remains; `Thread.SpinWait(1)` handles the final sub-ms.
+
+All three tiers finish with a spin-wait loop for the final sub-ms portion:
 
 ```csharp
-long targetTicks = Stopwatch.Frequency / 1000 * PollingIntervalMs;
-long sleepThresholdTicks = Stopwatch.Frequency * 3 / 2000; // 1.5ms in ticks
-
-while (remaining > 0)
-{
-    if (remaining > sleepThresholdTicks)
-        Thread.Sleep(1);       // Real sleep, near-zero CPU
-    else
-        Thread.SpinWait(1);    // Precise busy-wait (CPU PAUSE instruction)
-    remaining = targetTicks - cycleTimer.ElapsedTicks;
-}
+while (cycleTimer.ElapsedTicks < adjustedTarget)
+    Thread.SpinWait(1);
 ```
 
-At `PollingIntervalMs=1`: mostly spin-wait (~0.5-0.7ms spinning, ~1-3% of one core).
-At `PollingIntervalMs=2+`: `Thread.Sleep(1)` absorbs bulk of wait, CPU drops to near-zero.
+**Wall-clock drift compensation:**
+
+Instead of per-cycle overshoot tracking, the loop compares cumulative expected time against a wall clock `Stopwatch`:
+
+```csharp
+expectedTicks += targetTicks;
+long drift = wallClock.ElapsedTicks - expectedTicks;
+long adjustedTarget = targetTicks - drift;
+```
+
+If the loop falls behind, future cycles are shortened; if ahead, they are lengthened. This converges the long-term average rate exactly to the target Hz. If drift exceeds 10x the target interval (e.g., after system sleep/resume), the wall clock resets instead of sprinting to catch up.
+
+**Auto-idle mode:**
+
+When no virtual controller slots are created (`IsIdle` property), the polling loop skips the expensive pipeline steps (Steps 2-6) and sleeps at ~20 Hz (`Thread.Sleep(50)`). Device enumeration continues at a reduced rate (every 5 seconds instead of 2) so newly connected controllers still appear on the Devices page. Wall-clock drift state resets on wake to prevent burst cycles.
 
 ### Slot Swap
 
@@ -240,11 +265,41 @@ Iterates all slots and calls `DsuServer.BroadcastMotion()` for each.
 ### Win32 P/Invoke
 
 ```csharp
+// Timer resolution
 [DllImport("winmm.dll")]
 private static extern uint timeBeginPeriod(uint uPeriod);
 
 [DllImport("winmm.dll")]
 private static extern uint timeEndPeriod(uint uPeriod);
+
+// Multimedia timer (Tier 2 fallback)
+[DllImport("winmm.dll")]
+private static extern uint timeSetEvent(uint uDelay, uint uResolution,
+    TimerCallback lpTimeProc, IntPtr dwUser, uint fuEvent);
+
+[DllImport("winmm.dll")]
+private static extern uint timeKillEvent(uint uTimerID);
+
+// High-resolution waitable timer (Tier 1)
+[DllImport("kernel32.dll")]
+private static extern IntPtr CreateWaitableTimerExW(
+    IntPtr lpTimerAttributes, IntPtr lpTimerName, uint dwFlags, uint dwDesiredAccess);
+
+[DllImport("kernel32.dll")]
+private static extern bool SetWaitableTimerEx(
+    IntPtr hTimer, ref long lpDueTime, int lPeriod,
+    IntPtr pfnCompletionRoutine, IntPtr lpArgToCompletionRoutine,
+    IntPtr WakeContext, uint TolerableDelay);
+
+[DllImport("kernel32.dll")]
+private static extern uint WaitForSingleObject(IntPtr hHandle, uint dwMilliseconds);
+
+[DllImport("kernel32.dll")]
+private static extern bool CloseHandle(IntPtr hObject);
+
+// Power management
+[DllImport("kernel32.dll")]
+private static extern uint SetThreadExecutionState(uint esFlags);
 ```
 
 ---
@@ -806,7 +861,7 @@ Directly writes to the corresponding `Gamepad` or `VJoyRawState` field.
 
 **File:** `InputManager.Step5.VirtualDevices.cs`
 
-Submits combined gamepad states to virtual controllers (ViGEm Xbox 360, ViGEm DS4, vJoy). Manages virtual controller lifecycle: creation, destruction, type changes, activity tracking.
+Submits combined gamepad states to virtual controllers (ViGEm Xbox 360, ViGEm DS4, vJoy, MIDI, KeyboardMouse). Manages virtual controller lifecycle: creation, destruction, type changes, activity tracking.
 
 ### Fields
 
@@ -998,10 +1053,10 @@ CombinedOutputStates[slot]  /  CombinedVJoyRawStates[slot]
 (Modified in-place by macro actions)
     |
     v  [Step 5: UpdateVirtualDevices]
-IVirtualController.SubmitGamepadState()  /  VJoyVirtualController.SubmitRawState()
-    |                                                |
-    v                                                v
-ViGEm Xbox 360 / DS4                        vJoy (HID IOCTL)
+IVirtualController.SubmitGamepadState()  /  SubmitRawState()  /  SubmitKbmState()
+    |                                           |                    |
+    v                                           v                    v
+ViGEm Xbox 360 / DS4                   vJoy (HID IOCTL)     Win32 SendInput
     |
     v  [Step 6: RetrieveOutputStates]
 RetrievedOutputStates[slot]  ->  UI Display
@@ -1112,6 +1167,7 @@ public enum VirtualControllerType
     Xbox360 = 0,
     DualShock4 = 1,
     VJoy = 2,
-    Midi = 3
+    Midi = 3,
+    KeyboardMouse = 4
 }
 ```

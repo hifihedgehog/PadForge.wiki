@@ -443,15 +443,44 @@ The "Neg" variants enable mapping separate physical inputs to opposite direction
 | `LeftThumbLinear` | `"0"` | Left stick linear response curve (0-100). 0 = default curve, 100 = fully linear. |
 | `RightThumbLinear` | `"0"` | Right stick linear response curve (0-100). |
 
+### Dead Zone Shape
+
+| Property | Default | Description |
+|---|---|---|
+| `LeftThumbDeadZoneShape` | `"2"` | Left stick dead zone shape (DeadZoneShape enum, see below). Default 2 = ScaledRadial. |
+| `RightThumbDeadZoneShape` | `"2"` | Right stick dead zone shape. |
+
+**DeadZoneShape enum** (`PadForge.Engine/Data/DeadZoneShape.cs`):
+
+| Value | Name | Description |
+|---|---|---|
+| 0 | `Axial` | Independent per-axis deadzone (square/cross shape). Legacy behavior. |
+| 1 | `Radial` | Circular/elliptical magnitude check, no output rescaling. |
+| 2 | `ScaledRadial` | Circular/elliptical magnitude check with output rescaling (industry standard). Default. |
+| 3 | `SlopedAxial` | Axis-dependent thresholds: DZ grows on one axis as the other increases. |
+| 4 | `SlopedScaledAxial` | Sloped axis-dependent thresholds with output rescaling. |
+| 5 | `Hybrid` | Scaled Radial followed by Sloped Scaled Axial (best hybrid). |
+
+### Sensitivity Curve Properties
+
+| Property | Default | Description |
+|---|---|---|
+| `LeftThumbSensitivityCurveX` | `"0"` | Left stick X-axis sensitivity curve. Format: `"0,0;0.5,0.2;1,1"` (semicolon-separated input,output control point pairs). `"0"` or `"0,0;1,1"` = linear. |
+| `LeftThumbSensitivityCurveY` | `"0"` | Left stick Y-axis sensitivity curve. |
+| `RightThumbSensitivityCurveX` | `"0"` | Right stick X-axis sensitivity curve. |
+| `RightThumbSensitivityCurveY` | `"0"` | Right stick Y-axis sensitivity curve. |
+| `LeftTriggerSensitivityCurve` | `"0"` | Left trigger sensitivity curve (same format). |
+| `RightTriggerSensitivityCurve` | `"0"` | Right trigger sensitivity curve. |
+
 ### Stick Calibration
 
 | XML Element | Type | Default | Description |
 |-------------|------|---------|-------------|
-| `LeftThumbCenterOffsetX` | `string` | `"0"` | Left stick X center offset (-100 to 100%) |
+| `LeftThumbCenterOffsetX` | `string` | `"0"` | Left stick X center offset (-100 to 100%). Raw offset value subtracted before dead zone processing. |
 | `LeftThumbCenterOffsetY` | `string` | `"0"` | Left stick Y center offset |
 | `RightThumbCenterOffsetX` | `string` | `"0"` | Right stick X center offset |
 | `RightThumbCenterOffsetY` | `string` | `"0"` | Right stick Y center offset |
-| `LeftThumbMaxRangeX` | `string` | `"100"` | Left stick X max range (1-100%) |
+| `LeftThumbMaxRangeX` | `string` | `"100"` | Left stick X max range (1-100%). Full physical deflection maps to this output ceiling. |
 | `LeftThumbMaxRangeY` | `string` | `"100"` | Left stick Y max range |
 | `RightThumbMaxRangeX` | `string` | `"100"` | Right stick X max range |
 | `RightThumbMaxRangeY` | `string` | `"100"` | Right stick Y max range |
@@ -513,6 +542,29 @@ public class VJoyMappingEntry
 | `void FlushVJoyMappings()` | Flush dictionary to `VJoyMappingEntries` array (call before serialization). |
 | `void LoadVJoyMappings()` | Load array into dictionary (called implicitly by `EnsureVJoyDict()` on first access). |
 
+### KBM (Keyboard+Mouse) Mapping Properties
+
+Keyboard+Mouse configurations use a dictionary-based mapping system, identical in structure to vJoy mappings. Keys use the `"Kbm"` prefix:
+
+- `KbmKey{VK:X2}` — keyboard key by virtual key code hex (e.g., `KbmKey41` = VK_A)
+- `KbmMouseX`, `KbmMouseXNeg`, `KbmMouseY`, `KbmMouseYNeg` — mouse movement axes
+- `KbmMBtn0`..`KbmMBtn4` — mouse buttons (LMB, RMB, MMB, X1, X2)
+- `KbmScroll`, `KbmScrollNeg` — mouse scroll wheel
+
+```csharp
+[XmlArray("KbmMappings")]
+[XmlArrayItem("Map")]
+public VJoyMappingEntry[] KbmMappingEntries { get; set; }
+```
+
+**Dictionary methods** (same pattern as vJoy):
+
+| Method | Description |
+|---|---|
+| `string GetKbmMapping(string key)` | Get descriptor by key. Returns empty string if not found. |
+| `void SetKbmMapping(string key, string value)` | Set descriptor by key. Empty/null values remove the entry. |
+| `void FlushKbmMappings()` | Flush dictionary to `KbmMappingEntries` array (call before serialization). |
+
 ### Checksum Computation
 
 ```csharp
@@ -540,7 +592,7 @@ Shorthand that calls `ComputeChecksum()` and stores the result in `PadSettingChe
 
 ### CopyablePropertyNames
 
-The `CopyablePropertyNames` static array defines which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. It includes: buttons (11), d-pad (5), triggers (8), stick axes (8), dead zones (12), force feedback (9), axis inversion (4), and `AxisToButtonThreshold`. It excludes `PadSettingChecksum`, `GameFileName`, and `VJoyMappingEntries` (vJoy mappings are handled separately via the dictionary).
+The `CopyablePropertyNames` static array defines which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. It includes: buttons (11), d-pad (5), triggers (8), stick axes (8), dead zones (12), dead zone shapes (2), sensitivity curves (6), stick calibration (8: center offsets + max ranges), force feedback (9), axis inversion (4), and `AxisToButtonThreshold`. It excludes `PadSettingChecksum`, `GameFileName`, and `VJoyMappingEntries` (vJoy mappings are handled separately via the dictionary).
 
 ---
 
@@ -584,6 +636,10 @@ public class AppSettingsData
     [XmlArray("MidiConfigs")]
     [XmlArrayItem("Config")]
     public MidiSlotConfigData[] MidiConfigs { get; set; }
+
+    [XmlArray("HidHideWhitelistPaths")]
+    [XmlArrayItem("Path")]
+    public string[] HidHideWhitelistPaths { get; set; }
 }
 ```
 
@@ -609,6 +665,7 @@ public class AppSettingsData
 | `EnableInputHiding` | `bool` | `true` | Master switch for all input hiding (HidHide + hooks). When false, no hiding occurs regardless of per-device toggles. |
 | `VJoyConfigs` | `VJoySlotConfigData[]` | `null` | Per-slot vJoy configuration (preset, axis/button/POV counts) |
 | `MidiConfigs` | `MidiSlotConfigData[]` | `null` | Per-slot MIDI configuration (channel, CC/note ranges, velocity) |
+| `HidHideWhitelistPaths` | `string[]` | `null` | Application paths whitelisted in HidHide. Serialized with `[XmlArray][XmlArrayItem("Path")]`. Null when empty (no element written to XML). |
 
 ### Web Controller Settings
 

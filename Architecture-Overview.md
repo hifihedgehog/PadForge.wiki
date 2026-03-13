@@ -50,6 +50,7 @@ PadForge.App/
       DS4VirtualController.cs         # IVirtualController for ViGEm DualShock 4
       VJoyVirtualController.cs        # IVirtualController for vJoy (direct P/Invoke)
       MidiVirtualController.cs        # IVirtualController for Windows MIDI Services
+      KeyboardMouseVirtualController.cs # IVirtualController for Win32 SendInput (KB+Mouse)
       InputEventArgs.cs               # Event args for input state change notifications
       InputException.cs               # Custom exception for input pipeline errors
       InputExceptionEventArgs.cs      # Event args wrapping InputException
@@ -252,12 +253,14 @@ _pollingThread = new Thread(PollingLoop)
 };
 ```
 
-Runs the 6-step pipeline (see [Input Pipeline](Input-Pipeline)). Uses a hybrid sleep/spin-wait loop:
+Runs the 6-step pipeline (see [Input Pipeline](Input-Pipeline)). Uses a 3-tier sleep strategy:
 
-- **>1.5ms remaining**: `Thread.Sleep(1)` — real sleep, near-zero CPU
-- **<=1.5ms remaining**: `Thread.SpinWait(1)` — precise busy-wait via CPU PAUSE instructions
+1. **Tier 1: HR Waitable Timer** (`CreateWaitableTimerExW`, Windows 10 1803+) — sub-ms kernel sleep, near-zero CPU
+2. **Tier 2: Multimedia Timer** (`timeSetEvent` + `ManualResetEvent.WaitOne`) — x360ce-style fallback
+3. **Tier 3: Thread.Sleep(1)** — legacy fallback when both timers fail
+4. **Final spin-wait**: `Thread.SpinWait(1)` for precise sub-ms cycle boundary
 
-`timeBeginPeriod(1)` is set for the lifetime of the polling loop to support multimedia timer resolution across SDL, ViGEm, and the UI dispatcher.
+Wall-clock drift compensation ensures the long-term average matches the target Hz exactly. `timeBeginPeriod(1)` is set for the lifetime of the polling loop. Auto-idle mode (~20 Hz) activates when no virtual controller slots are created.
 
 Timing target is recalculated each cycle from the runtime-adjustable `PollingIntervalMs` property (default: 1ms).
 
@@ -411,7 +414,10 @@ Per-slot state arrays in `InputManager`:
 ```csharp
 public Gamepad[] CombinedOutputStates;          // Step 4 output
 public VJoyRawState[] CombinedVJoyRawStates;    // Step 4 output (custom vJoy)
+public MidiRawState[] CombinedMidiRawStates;    // Step 4 output (MIDI)
+public KbmRawState[] CombinedKbmRawStates;      // Step 4 output (KeyboardMouse)
 public Gamepad[] RetrievedOutputStates;          // Step 6 output (UI display)
+public KbmRawState[] RetrievedKbmRawStates;     // Step 6 output (KBM UI preview)
 public Vibration[] VibrationStates;              // ViGEm feedback
 public MotionSnapshot[] MotionSnapshots;         // DSU motion data
 public MacroItem[][] MacroSnapshots;             // Macro definitions

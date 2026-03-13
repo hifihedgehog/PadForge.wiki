@@ -29,6 +29,44 @@ The **Anti-Dead Zone** slider (0-100%) adds an initial offset to the output when
 
 ---
 
+## Sensitivity Curve
+
+Each trigger has its own **Sensitivity Curve** editor that reshapes how trigger deflection translates to output after dead zone and range processing. This lets you fine-tune the feel of each trigger independently.
+
+### Preset Dropdown
+
+Select a preset to apply a predefined curve shape:
+
+| Preset | Effect |
+|--------|--------|
+| **Linear** | No modification — output matches input 1:1. |
+| **Smooth** | Gentle curve adding precision at light press without sacrificing max output. |
+| **Aggressive** | Amplifies small inputs — reaches high output with less trigger travel. |
+| **Instant** | Near-digital response — even a light press produces high output. |
+| **S-Curve** | Precision at light press with a steep ramp near full press. |
+| **Delay** | Output stays low until the trigger is pressed further, then ramps up. |
+| **Custom** | Appears automatically when you manually edit control points. |
+
+### Interactive Curve Editor
+
+A curve chart appears to the right of the trigger settings. The chart shows how input maps to output:
+
+- **Double-click** to add a new control point.
+- **Drag** a control point to reshape the curve.
+- **Right-click** a control point to remove it.
+
+When you manually edit control points, the preset switches to "Custom." The chart also shows a live indicator tracking your trigger's current position on the curve in real time.
+
+A **reset button** next to the preset dropdown restores the curve to Linear.
+
+---
+
+## Reset Buttons
+
+Every setting row has a small **reset button** on the right side to restore that setting to its default value. A **Reset All** button at the top of each trigger section resets everything for that trigger at once (range, anti-dead zone, and sensitivity curve).
+
+---
+
 ## Setting Values
 
 All sliders support **0.1% precision** (one decimal place). Each setting has two input fields:

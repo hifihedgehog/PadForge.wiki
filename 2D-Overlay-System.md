@@ -655,6 +655,83 @@ double angle = dir switch
 
 ---
 
+## KBMPreviewView
+
+**File:** `PadForge.App/Views/KBMPreviewView.xaml`, `KBMPreviewView.xaml.cs`
+
+WPF `UserControl` for the Keyboard+Mouse virtual controller type. Displays a full QWERTY keyboard above a mouse graphic. ~487 lines of code-behind.
+
+### XAML Structure
+
+```xml
+<Grid>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>       <!-- Keyboard (majority) -->
+        <RowDefinition Height="Auto"/>    <!-- Mouse below -->
+    </Grid.RowDefinitions>
+
+    <Viewbox Grid.Row="0" Stretch="Uniform">
+        <Canvas x:Name="KeyboardCanvas" Width="556" Height="136" ClipToBounds="True"/>
+    </Viewbox>
+
+    <Viewbox Grid.Row="1" Stretch="Uniform" HorizontalAlignment="Center" MaxHeight="180">
+        <Canvas x:Name="MouseCanvas" Width="160" Height="195" ClipToBounds="True"/>
+    </Viewbox>
+</Grid>
+```
+
+### Keyboard Canvas
+
+`BuildKeyboardCanvas()` generates individual `Border` elements per key from `KeyboardKeyItem.BuildLayout()` (full ANSI QWERTY with numpad, 556x136 layout units). Each key has:
+- `CornerRadius(3)` rounded corners
+- `KeyNormalBrush` background (semi-transparent gray), `KeyPressedBrush` (accent blue) when pressed
+- `ToolTip` with the key label
+- `MouseLeftButtonDown` fires `ControllerElementRecordRequested` with target name `"KbmKey{VKeyIndex:X2}"`
+- Hover: border highlight via `HoverBrush`
+
+### Mouse Canvas
+
+`BuildMouseCanvas()` draws a contoured mouse graphic using WPF `Path` geometry:
+
+| Element | Target Name | Description |
+|---------|-------------|-------------|
+| Mouse body | — | Rounded `Path` outline (`MouseBodyBrush` fill) |
+| LMB | `KbmMBtn0` | Contoured `Path` curving around scroll wheel gap |
+| RMB | `KbmMBtn1` | Mirror of LMB |
+| MMB channel | — | Background fill between button paths |
+| Scroll wheel pill | `KbmMBtn2` | Rounded `Rectangle` for middle-click |
+| Scroll up arrow | `KbmScroll` | Triangular `Polygon` on wheel |
+| Scroll down arrow | `KbmScrollNeg` | Triangular `Polygon` on wheel |
+| Movement circle | `KbmMouseX/Y/Neg` | `Ellipse` with direction arrow, quadrant click detection |
+| Side buttons | `KbmMBtn3`, `KbmMBtn4` | Small `Rectangle` on left body edge (X1, X2) |
+
+**Movement circle interaction:**
+- `MouseMove` determines quadrant (right/left/down/up) and shows direction arrow with `HoverBrush`
+- `MouseLeftButtonDown` uses quadrant detection: `KbmMouseX` (right), `KbmMouseXNeg` (left), `KbmMouseY` (up), `KbmMouseYNeg` (down)
+- Movement dot tracks `KbmOutputSnapshot.MouseDeltaX/Y` within the circle
+
+### Per-Frame Rendering
+
+`CompositionTarget.Rendering` handler reads `KbmOutputSnapshot` from `PadViewModel`:
+- **Keyboard keys:** `kbm.GetKey(vKeyIndex)` -> accent/normal brush
+- **Mouse buttons:** `kbm.GetMouseButton(0/1/2)` -> accent fill on LMB/RMB/scroll wheel
+- **Movement dot:** `kbm.MouseDeltaX/Y` mapped to circle position, accent fill when non-zero
+- **Scroll arrows:** `kbm.ScrollDelta` -> accent fill on up/down arrow
+
+### Flash Animation
+
+400ms `DispatcherTimer`, same pattern as other views. Target elements get `FlashBrush` (orange) on tick, restored on stop.
+
+### Events
+
+```csharp
+public event EventHandler<string> ControllerElementRecordRequested;
+```
+
+Same click-to-record pattern as all controller visualization views. `Bind(vm)` / `Unbind()` lifecycle matches the 2D/3D/Schematic views.
+
+---
+
 ## overlay_positions.py
 
 **File:** `tools/overlay_positions.py`
@@ -718,11 +795,11 @@ Both the 2D overlay view and 3D model view:
 
 The key differences:
 
-| Aspect | 3D View | 2D View | Schematic View |
-|--------|---------|---------|----------------|
-| Technology | HelixToolkit.WPF | Canvas + BitmapImage | Canvas + WPF Shapes |
-| Rotation | Right-drag turntable | None | None |
-| Quadrant detection | 3D ray-cast + position | 2D mouse position | 2D mouse position |
-| Flash rate | 400ms | 400ms | 170ms |
-| Custom vJoy | Not used | Not used | Always used |
-| Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) |
+| Aspect | 3D View | 2D View | Schematic View | KBM View |
+|--------|---------|---------|----------------|----------|
+| Technology | HelixToolkit.WPF | Canvas + BitmapImage | Canvas + WPF Shapes | Canvas + WPF Shapes/Paths |
+| Rotation | Right-drag turntable | None | None | None |
+| Quadrant detection | 3D ray-cast + position | 2D mouse position | 2D mouse position | 2D mouse position |
+| Flash rate | 400ms | 400ms | 170ms | 400ms |
+| Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom vJoy | KeyboardMouse |
+| Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) |

@@ -171,18 +171,32 @@ A hidden `TabControl` header via custom `ControlTemplate` provides the actual co
 
 | Index | Tab Name | Description |
 |-------|----------|-------------|
-| 0 | Controller | 3D/2D/Schematic model visualization |
+| 0 | Controller | 3D/2D/Schematic/KBM model visualization |
 | 1 | Macros | Macro editor with trigger and action configuration |
 | 2 | Mappings | DataGrid of `MappingItem` rows with Record/Clear buttons |
-| 3 | Sticks | Dynamic `ItemsControl` of `StickConfigItem` with dead zone sliders and live preview |
-| 4 | Triggers | Dynamic `ItemsControl` of `TriggerConfigItem` with `RangeSlider` for dead zone/max range |
+| 3 | Sticks | Dynamic `ItemsControl` of `StickConfigItem` with dead zone shape, sensitivity curves, and live preview |
+| 4 | Triggers | Dynamic `ItemsControl` of `TriggerConfigItem` with sensitivity curve and `RangeSlider` for dead zone/max range |
 | 5 | Force Feedback | Motor strength sliders, swap toggle, gain control, test buttons |
 
-### Stick Calibration
+### Sticks Tab Details
 
-The Sticks tab includes per-axis calibration controls:
+Each stick section includes, in order:
+- **Dead Zone Shape** ComboBox (ScaledRadial, Radial, Axial, Hybrid, SlopedScaledAxial, SlopedAxial)
 - **Center Offset** sliders for X and Y with **Calibrate Center** button
-- **Max Range** sliders for X and Y
+- **Dead Zone X / Y** sliders (0-100%)
+- **Anti-Dead Zone X / Y** sliders (0-100%)
+- **Linear** slider (0-100%)
+- **Sensitivity X / Y** ComboBox (preset dropdown) + CurveEditorView per axis
+- **Max Range X / Y** sliders (1-100%)
+- Per-row **reset buttons** and a **Reset All** button at the top
+
+### Triggers Tab Details
+
+Each trigger section includes:
+- **Dead Zone / Max Range** via `RangeSlider` (combined visualization)
+- **Anti-Dead Zone** slider (0-100%)
+- **Sensitivity Curve** ComboBox (preset dropdown) + CurveEditorView
+- Per-row **reset buttons** and a **Reset All** button at the top
 
 ### Controller Tab (View Switching)
 
@@ -191,6 +205,7 @@ Hosts one of four views depending on output type and user settings:
 1. **ControllerModelView** (3D, HelixToolkit) — for Xbox 360/DS4 when `Use2DControllerView` is false.
 2. **ControllerModel2DView** (2D overlays) — for Xbox 360/DS4 when `Use2DControllerView` is true.
 3. **ControllerSchematicView** (procedural) — for custom vJoy (non-gamepad preset), always.
+4. **KBMPreviewView** — for Keyboard+Mouse output type, always (see below).
 
 `ApplyViewMode()` in PadPage.xaml.cs controls which view is visible:
 - Custom vJoy: Schematic always, 2D/3D toggle hidden.
@@ -294,7 +309,7 @@ Application settings organized in vertical card sections using `CardBorder` styl
 | Appearance | `E790` | Theme ComboBox (System Default / Light / Dark) |
 | Input Engine | `E9F5` | Auto-start toggle, polling on focus loss, polling interval NumberBox (1-16ms) |
 | Window | `E737` | Minimize to tray, start minimized, start at login checkboxes |
-| HidHide Driver | `ED1A` | Status dot, version text, Install/Uninstall buttons |
+| HidHide Driver | `ED1A` | Status dot, version text, Install/Uninstall buttons, whitelist ListBox with Add/Remove buttons |
 | ViGEmBus Driver | `E7FC` | Status dot, version text, Install/Uninstall buttons |
 | vJoy Driver | joystick SVG | Status dot, version text, Install/Uninstall buttons |
 | Settings File | `E8A5` | File path, Save/Reload/Reset/Open Folder buttons, unsaved indicator |

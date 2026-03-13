@@ -141,6 +141,51 @@ public struct MidiRawState
 
 ---
 
+## KbmRawState
+
+**File:** `PadForge.Engine/Common/GamepadTypes.cs`
+
+Raw keyboard + mouse output state for the `KeyboardMouseVirtualController`. Key states are packed into 4 x 64-bit words covering 256 Windows virtual key codes. Mouse axes are signed short range for delta movement per frame.
+
+```csharp
+public struct KbmRawState
+{
+    public ulong Keys0, Keys1, Keys2, Keys3;   // 256 VK codes (4 × 64-bit words)
+    public short MouseDeltaX;                    // Mouse X delta (signed)
+    public short MouseDeltaY;                    // Mouse Y delta (signed)
+    public short ScrollDelta;                    // Scroll delta (positive = up)
+    public byte MouseButtons;                    // Bit 0=LMB, 1=RMB, 2=MMB, 3=X1, 4=X2
+    public short PreDzMouseDeltaX;               // Mouse X before deadzone (UI preview)
+    public short PreDzMouseDeltaY;               // Mouse Y before deadzone (UI preview)
+    public short PreDzScrollDelta;               // Scroll before deadzone (UI preview)
+
+    public bool GetKey(byte vk);
+    public void SetKey(byte vk, bool pressed);
+    public bool GetMouseButton(int index);
+    public void SetMouseButton(int index, bool pressed);
+    public void Clear();
+    public static KbmRawState Combine(KbmRawState a, KbmRawState b);
+}
+```
+
+### Key Storage
+
+Keys use a 256-bit bitmask stored as `ulong[4]`. Each ulong holds 64 virtual key codes. Index calculation:
+- `word = vk / 64`
+- `bit = vk % 64`
+
+### Combine()
+
+Merges two KBM states for multi-device assignment:
+- Keys and mouse buttons: OR'd
+- Mouse deltas and scroll: largest absolute magnitude wins
+
+### Pre-Deadzone Fields
+
+`PreDzMouseDeltaX`, `PreDzMouseDeltaY`, and `PreDzScrollDelta` store mouse/scroll values before center offset and deadzone processing. Used by the UI layer to display raw stick and trigger previews for KBM slots.
+
+---
+
 ## VirtualControllerType
 
 **File:** `PadForge.Engine/Common/VirtualControllerTypes.cs`
@@ -151,7 +196,8 @@ public enum VirtualControllerType
     Xbox360 = 0,
     DualShock4 = 1,
     VJoy = 2,
-    Midi = 3
+    Midi = 3,
+    KeyboardMouse = 4
 }
 ```
 
@@ -181,6 +227,7 @@ Abstraction over virtual controller operations. Concrete implementations live in
 - `DS4VirtualController` (ViGEm)
 - `VJoyVirtualController` (direct P/Invoke to `vJoyInterface.dll`)
 - `MidiVirtualController` (Windows MIDI Services SDK)
+- `KeyboardMouseVirtualController` (Win32 SendInput)
 
 ---
 
