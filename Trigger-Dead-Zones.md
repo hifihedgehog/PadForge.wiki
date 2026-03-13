@@ -59,6 +59,8 @@ When you manually edit control points, the preset switches to "Custom." The char
 
 A **reset button** next to the preset dropdown restores the curve to Linear.
 
+![Trigger settings with sensitivity curve and range controls](images/pad-triggers.png)
+
 ---
 
 ## Reset Buttons

@@ -29,13 +29,27 @@ Each slot can output as one of five virtual controller types. You can switch typ
 | **MIDI** | Windows MIDI Services | Virtual MIDI output. Maps stick and trigger axes to MIDI CC (Control Change) messages and buttons to MIDI Note On/Off messages. Ideal for music production, live performance, VJing, and any application that accepts MIDI input. |
 | **Keyboard+Mouse** | None (always available) | Outputs keyboard key presses and mouse movements instead of gamepad input. Map controller buttons to keyboard keys and sticks/triggers to mouse movement or scroll. No additional driver installation required. |
 
-![MIDI controller configuration](images/pad-midi-configbar.png)
+If the required driver or service is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Keyboard+Mouse is always available. Install other drivers from [[Settings]] or see [[Driver Management]].
+
+### DirectInput (vJoy)
+
+The DirectInput type creates a fully customizable virtual joystick. The configuration bar lets you set the number of axes, buttons, and POV hats. A schematic view shows the current layout.
 
 ![vJoy controller configuration](images/pad-vjoy-configbar.png)
 
 ![vJoy schematic view](images/pad-vjoy-schematic.png)
 
-If the required driver or service is not installed, the type icon will be dimmed on the Dashboard card and you will not be able to select it. Keyboard+Mouse is always available. Install other drivers from [[Settings]] or see [[Driver Management]].
+### MIDI
+
+The MIDI type creates a virtual MIDI output device. The configuration bar lets you set the MIDI channel, CC count, note count, starting CC/note numbers, and velocity.
+
+![MIDI controller configuration](images/pad-midi-configbar.png)
+
+### Keyboard+Mouse
+
+The Keyboard+Mouse type shows an interactive keyboard and mouse preview that lights up keys and buttons in real time as you press them on your controller.
+
+![Keyboard and mouse controller preview](images/pad-kbm-preview.png)
 
 ---
 

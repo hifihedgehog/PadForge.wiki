@@ -43,6 +43,8 @@ The live preview updates in real time to show the shape of the dead zone region 
 
 A reset button next to the dropdown restores the default (Scaled Radial).
 
+![Stick settings showing dead zone shape dropdown and sensitivity curves](images/pad-sticks.png)
+
 ---
 
 ## Sensitivity Curves
