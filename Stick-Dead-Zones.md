@@ -116,6 +116,21 @@ Max range is applied per-axis after center offset and before dead zone processin
 
 ---
 
+## Per-Direction Max Range
+
+Each stick axis supports independent max range values for each direction of travel. Instead of one range slider per axis, there are separate controls for:
+
+- **Min Range X (Left)** — How far left you must push to reach full negative output
+- **Max Range X (Right)** — How far right you must push to reach full positive output
+- **Min Range Y (Down)** — How far down you must push to reach full negative output
+- **Max Range Y (Up)** — How far up you must push to reach full positive output
+
+All range from 1% to 100%, defaulting to 100%.
+
+**When to use:** If one side of your stick doesn't reach full deflection (common with worn controllers), reduce that direction's max range so full output is reached earlier. For example, if the stick only reaches 80% to the right, set "Max Range X (Right)" to 80%.
+
+---
+
 ## Live Preview
 
 Next to the sliders, a preview shows:

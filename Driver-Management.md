@@ -112,6 +112,10 @@ All of this is controlled from the per-device **"Hide from games"** toggle on th
 
 When the engine stops, PadForge automatically removes its blacklist entries — your devices reappear to games immediately without needing to uninstall HidHide.
 
+### Whitelist Management
+
+PadForge automatically manages the HidHide whitelist — it adds itself so it can still read hidden controllers, and removes the entry on exit. The Settings page also includes a dedicated **HidHide Whitelisted Applications** section where you can manually add or remove applications that should be able to see hidden devices. This is useful for other controller utilities or remapping tools that need to access your physical controllers alongside PadForge.
+
 ### Installing
 
 1. Go to **Settings**.

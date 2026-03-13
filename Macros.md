@@ -66,6 +66,14 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 | **Mouse Button Release** | Releases a mouse button (Left, Right, Middle, X1, or X2). |
 | **Mouse Scroll** | Maps a controller axis to continuous mouse scroll wheel movement. Configure sensitivity to control scroll speed. |
 
+### Volume Limit
+
+Both **System Volume** and **App Volume** actions support an optional **Volume Limit** slider (1--100%). This caps the maximum volume the macro can set, regardless of how far the source axis is pushed.
+
+**Example:** With a Volume Limit of 25% and the trigger fully pressed, volume reaches 25% — not 100%. This prevents accidentally blasting audio when using a trigger axis as a volume knob.
+
+The limit is shown in the macro action list as "(max N%)".
+
 ### Building an Action Sequence
 
 1. Click **Add Action** to add a step.

@@ -230,6 +230,9 @@ This page covers common problems and their solutions. If your issue is not liste
 2. **Check the preset.** If the preset is set to "Linear," no modification is applied — the output matches input 1:1. Select a different preset (such as Smooth, Aggressive, or S-Curve) or add custom control points.
 3. **Try the reset button.** Click the reset button next to the sensitivity preset dropdown to restore the curve to Linear, then apply a new preset to verify the curve editor is working.
 4. **Check dead zone interaction.** The sensitivity curve only applies to input that passes the dead zone. If your dead zone is set very high, there may not be enough remaining range for the curve to have a noticeable effect.
+5. **Check that you are editing the correct axis.** Sticks have independent curves for X (horizontal) and Y (vertical). Make sure you are adjusting the curve on the axis that matches the direction you are testing.
+6. **Check per-direction max range.** If individual axis directions have different max range values, the curve may behave differently in each direction. Review the per-direction max range settings on the Sticks tab.
+7. **Check dead zone shape.** Non-default dead zone shapes (such as Axial, Hybrid, or Sloped) may affect how the sensitivity curve interacts with dead zone processing. Try switching to the default (Scaled Radial) to isolate the issue.
 
 ---
 

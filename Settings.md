@@ -145,6 +145,10 @@ When a virtual controller slot is set to the **MIDI** output type, its configura
 | **MIDI Port** | Select which MIDI output port to send messages to. The dropdown refreshes the list of available ports each time it is opened. |
 | **Channel** | The MIDI channel to use (1--16). |
 | **Velocity** | The velocity value for Note On messages (0--127). Higher values mean louder/stronger notes. |
+| **CC Count** | Number of MIDI Control Change outputs (0--128). Determines how many axes are sent as CC messages. |
+| **Start CC** | Base CC number for axis outputs (0--127). Axis CC numbers count up from this value. |
+| **Note Count** | Number of MIDI note outputs (0--128). Determines how many buttons are sent as Note messages. |
+| **Start Note** | Base note number for button outputs (0--127, where 60 = Middle C). Button notes count up from this value. |
 
 These settings are configured per slot, so different MIDI virtual controllers can target different ports, channels, and velocities.
 

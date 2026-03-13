@@ -66,6 +66,7 @@ Each profile in the list shows a topology summary with badges indicating how man
 - **DS4 badge** with count — Number of DualShock 4 slots
 - **vJoy badge** with count — Number of vJoy slots
 - **MIDI badge** with count — Number of MIDI slots
+- **Keyboard+Mouse badge** with count — Number of Keyboard+Mouse slots
 
 This gives you a quick visual overview of what each profile contains without having to open it.
 
