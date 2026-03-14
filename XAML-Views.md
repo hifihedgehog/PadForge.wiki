@@ -186,7 +186,7 @@ Each stick section includes, in order:
 - **Dead Zone X / Y** sliders (0-100%)
 - **Anti-Dead Zone X / Y** sliders (0-100%)
 - **Linear** slider (0-100%)
-- **Sensitivity X / Y** ComboBox (preset dropdown) + CurveEditorView per axis
+- **Sensitivity X / Y** ComboBox (preset dropdown) + CurveEditor per axis
 - **Max Range X / Y** sliders (1-100%)
 - Per-row **reset buttons** and a **Reset All** button at the top
 
@@ -195,7 +195,7 @@ Each stick section includes, in order:
 Each trigger section includes:
 - **Dead Zone / Max Range** via `RangeSlider` (combined visualization)
 - **Anti-Dead Zone** slider (0-100%)
-- **Sensitivity Curve** ComboBox (preset dropdown) + CurveEditorView
+- **Sensitivity Curve** ComboBox (preset dropdown) + CurveEditor
 - Per-row **reset buttons** and a **Reset All** button at the top
 
 ### Controller Tab (View Switching)
@@ -206,6 +206,7 @@ Hosts one of four views depending on output type and user settings:
 2. **ControllerModel2DView** (2D overlays) — for Xbox 360/DS4 when `Use2DControllerView` is true.
 3. **ControllerSchematicView** (procedural) — for custom vJoy (non-gamepad preset), always.
 4. **KBMPreviewView** — for Keyboard+Mouse output type, always (see below).
+5. **MidiPreviewView** — for MIDI output type, always.
 
 `ApplyViewMode()` in PadPage.xaml.cs controls which view is visible:
 - Custom vJoy: Schematic always, 2D/3D toggle hidden.

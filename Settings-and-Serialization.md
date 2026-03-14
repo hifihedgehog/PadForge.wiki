@@ -484,6 +484,10 @@ The "Neg" variants enable mapping separate physical inputs to opposite direction
 | `LeftThumbMaxRangeY` | `string` | `"100"` | Left stick Y max range |
 | `RightThumbMaxRangeX` | `string` | `"100"` | Right stick X max range |
 | `RightThumbMaxRangeY` | `string` | `"100"` | Right stick Y max range |
+| `LeftThumbMaxRangeXNeg` | `string` | `"100"` | Left stick X negative direction max range (1-100%) |
+| `LeftThumbMaxRangeYNeg` | `string` | `"100"` | Left stick Y negative direction max range |
+| `RightThumbMaxRangeXNeg` | `string` | `"100"` | Right stick X negative direction max range |
+| `RightThumbMaxRangeYNeg` | `string` | `"100"` | Right stick Y negative direction max range |
 
 ### Force Feedback Properties
 
@@ -786,6 +790,7 @@ public class ActionData
 | `DurationMs` | `int` | How long to hold this action (default: 50ms) |
 | `AxisValue` | `int` (short range) | Axis value for axis actions |
 | `AxisTarget` | `string` | Which axis to target (e.g., `LeftThumbX`) |
+| `VolumeLimit` | `int` | Maximum volume percentage for SystemVolume/AppVolume actions (1-100, default 100) |
 
 ---
 

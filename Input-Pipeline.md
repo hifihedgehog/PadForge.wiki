@@ -601,20 +601,20 @@ When individual D-pad directions (`DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight`)
 ### Trigger Mapping
 
 ```csharp
-private static byte MapToTrigger(CustomInputState state, string descriptor)
-private static byte MapToTriggerSingle(CustomInputState state, string descriptor)
+private static ushort MapToTrigger(CustomInputState state, string descriptor)
+private static ushort MapToTriggerSingle(CustomInputState state, string descriptor)
 ```
 
-Converts unsigned 16-bit (0-65535) to trigger range (0-255). Multiple descriptors: highest value wins.
+Converts unsigned 16-bit (0-65535) to trigger range (0-65535). Multiple descriptors: highest value wins.
 
-- Full axis: `rawValue * 255 / 65535`
-- Half axis: `(rawValue - 32768) * 255 / 32767` (upper half only)
+- Full axis: `rawValue`
+- Half axis: `(rawValue - 32768) * 65535 / 32767` (upper half only)
 - Inverted: `65535 - rawValue` before conversion
 
 ### Trigger Dead Zone
 
 ```csharp
-private static byte ApplyTriggerDeadZone(byte value, int deadZone, int antiDeadZone, int maxRange)
+private static ushort ApplyTriggerDeadZone(ushort value, int deadZone, int antiDeadZone, int maxRange)
 ```
 
 1. Normalize to 0.0-1.0
@@ -807,7 +807,12 @@ public enum MacroActionType
     KeyRelease,    // SendInput VK up immediately
     Delay,         // Wait for DurationMs
     AxisSet,       // Set axis to a specific value
-    SystemVolume   // Map axis value to Windows system volume (0-100%)
+    SystemVolume,       // Map axis value to Windows system volume (0-100%)
+    AppVolume,          // Map axis value to per-app volume in Windows mixer
+    MouseMove,          // Map source axis to mouse cursor movement via SendInput
+    MouseButtonPress,   // Press a mouse button via SendInput
+    MouseButtonRelease, // Release a mouse button via SendInput
+    MouseScroll         // Map source axis to mouse scroll wheel via SendInput
 }
 ```
 
@@ -1042,7 +1047,7 @@ Physical Device (SDL3)
 CustomInputState (unsigned axes 0-65535, bool[] buttons, centidegree POVs)
     |
     v  [Step 3: MapInputToGamepad / MapInputToVJoyRaw]
-Gamepad struct (signed axes, XInput button bitmask, byte triggers)
+Gamepad struct (signed axes, XInput button bitmask, ushort triggers)
   -- or --
 VJoyRawState (signed short[] axes, uint[] button words, int[] POVs)
     |
@@ -1072,8 +1077,8 @@ RetrievedOutputStates[slot]  ->  UI Display
 public struct Gamepad
 {
     public ushort Buttons;
-    public byte LeftTrigger;      // 0-255
-    public byte RightTrigger;     // 0-255
+    public ushort LeftTrigger;     // 0-65535
+    public ushort RightTrigger;   // 0-65535
     public short ThumbLX;         // -32768 to 32767
     public short ThumbLY;
     public short ThumbRX;

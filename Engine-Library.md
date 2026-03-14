@@ -17,8 +17,8 @@ Minimal struct matching the XInput `XINPUT_GAMEPAD` layout. Used as the output o
 public struct Gamepad
 {
     public ushort Buttons;
-    public byte LeftTrigger;
-    public byte RightTrigger;
+    public ushort LeftTrigger;
+    public ushort RightTrigger;
     public short ThumbLX;
     public short ThumbLY;
     public short ThumbRX;
