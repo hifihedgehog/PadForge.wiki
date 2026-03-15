@@ -797,6 +797,11 @@ public class MacroItem : ObservableObject
 | `TriggerDeviceGuid` | `Guid` | Raw device trigger source. `Guid.Empty` = use bitmask. |
 | `TriggerRawButtons` | `int[]` | Raw button indices. |
 | `UsesRawTrigger` | `bool` (computed) | Uses raw device button trigger path. |
+| `TriggerAxisTargetList` | `string` | Comma-separated axis names for combo trigger (e.g., "LeftStickX,LeftTrigger"). |
+| `TriggerAxisThreshold` | `int` | Axis threshold percentage (1-100). Normalized axis must exceed this. |
+| `TriggerPovs` | `string[]` | POV trigger directions as `"povIndex:centidegrees"` strings. |
+| `UsesAxisTrigger` | `bool` (computed) | True when `TriggerAxisTargetList` is non-empty. |
+| `UsesPovTrigger` | `bool` (computed) | True when `TriggerPovs` has entries. |
 | `IsRecordingTrigger` | `bool` | Recording trigger combo. |
 | `RecordingLiveText` | `string` | Live display during recording. `[XmlIgnore]`. |
 | `ButtonStyle` | `MacroButtonStyle` | Display names style. `[XmlIgnore]`. |
@@ -864,6 +869,13 @@ public class MacroAction : ObservableObject
     public int DurationMs { get; set; }                 // Hold/delay duration
     public short AxisValue { get; set; }                // -32768..32767
     public MacroAxisTarget AxisTarget { get; set; }
+    public float MouseSensitivity { get; set; }         // Mouse/scroll sensitivity (default 10)
+    public MacroMouseButton MouseButton { get; set; }   // Left, Right, Middle, X1, X2
+    public bool IsMouseButtonType { get; }              // Visibility flag for mouse button UI
+    public MacroAxisSource AxisSource { get; set; }     // OutputController or InputDevice
+    public Guid SourceDeviceGuid { get; set; }          // Physical device GUID for InputDevice source
+    public int SourceDeviceAxisIndex { get; set; }      // Axis index on the source device
+    public double MouseAccumulator { get; set; }        // Internal sub-pixel precision accumulator
     public string DisplayText { get; }                  // Computed summary
 }
 ```
@@ -886,12 +898,15 @@ public class GamepadButtonOption : ObservableObject
 ### Enums
 
 ```csharp
-public enum MacroTriggerMode { OnPress, OnRelease, WhileHeld }
+public enum MacroTriggerMode { OnPress, OnRelease, WhileHeld, Always }
 public enum MacroTriggerSource { InputDevice, OutputController }
 public enum MacroRepeatMode { Once, FixedCount, UntilRelease }
-public enum MacroActionType { ButtonPress, ButtonRelease, KeyPress, KeyRelease, Delay, AxisSet }
+public enum MacroActionType { ButtonPress, ButtonRelease, KeyPress, KeyRelease, Delay, AxisSet,
+    SystemVolume, AppVolume, MouseMove, MouseButtonPress, MouseButtonRelease, MouseScroll }
 public enum MacroAxisTarget { None, LeftStickX, LeftStickY, RightStickX, RightStickY, LeftTrigger, RightTrigger }
 public enum MacroButtonStyle { Xbox360, DualShock4, Numbered }
+public enum MacroMouseButton { Left, Right, Middle, X1, X2 }
+public enum MacroAxisSource { OutputController, InputDevice }
 ```
 
 ### MacroButtonNames (static helper)

@@ -746,6 +746,13 @@ public class MacroData
     [XmlElement] public int RepeatDelayMs { get; set; } = 100;
     [XmlElement] public string TriggerCustomButtons { get; set; }
 
+    [XmlElement] public string TriggerAxisTargets { get; set; }
+    [XmlElement] public int TriggerAxisThreshold { get; set; } = 50;
+
+    [XmlArray("TriggerPovs")]
+    [XmlArrayItem("Pov")]
+    public string[] TriggerPovs { get; set; }
+
     [XmlArray("Actions")]
     [XmlArrayItem("Action")]
     public ActionData[] Actions { get; set; }
@@ -763,6 +770,9 @@ public class MacroData
 | `ConsumeTriggerButtons` | `bool` | Whether trigger buttons are consumed (removed from output) |
 | `RepeatMode` | `MacroRepeatMode` | `Once`, `Count`, or `WhileHeld` |
 | `TriggerCustomButtons` | `string` | Hex-encoded vJoy button words (e.g., "00000003,...") |
+| `TriggerAxisTargets` | `string` | Comma-separated axis names for combo trigger (e.g., "LeftStickX,LeftTrigger") |
+| `TriggerAxisThreshold` | `int` | Axis threshold percentage (1-100, default 50). Normalized axis value must exceed this to match. |
+| `TriggerPovs` | `string[]` | POV trigger directions as `"povIndex:centidegrees"` strings (e.g., "0:0" for POV 0 Up). Serialized via `XmlArray`. |
 
 ### ActionData
 
@@ -777,6 +787,11 @@ public class ActionData
     [XmlElement] public int DurationMs { get; set; }
     [XmlElement] public int AxisValue { get; set; }
     [XmlElement] public string AxisTarget { get; set; }
+    [XmlElement] public float MouseSensitivity { get; set; } = 10f;
+    [XmlElement] public MacroMouseButton MouseButton { get; set; }
+    [XmlElement] public MacroAxisSource AxisSource { get; set; }
+    [XmlElement] public string SourceDeviceGuid { get; set; }
+    [XmlElement] public int SourceDeviceAxisIndex { get; set; }
 }
 ```
 
@@ -791,6 +806,11 @@ public class ActionData
 | `AxisValue` | `int` (short range) | Axis value for axis actions |
 | `AxisTarget` | `string` | Which axis to target (e.g., `LeftThumbX`) |
 | `VolumeLimit` | `int` | Maximum volume percentage for SystemVolume/AppVolume actions (1-100, default 100) |
+| `MouseSensitivity` | `float` | Mouse movement/scroll sensitivity multiplier (default 10) |
+| `MouseButton` | `MacroMouseButton` | Which mouse button for MouseButtonPress/Release (`Left`, `Right`, `Middle`, `X1`, `X2`) |
+| `AxisSource` | `MacroAxisSource` | Where to read axis value from: `OutputController` (combined output) or `InputDevice` (physical device) |
+| `SourceDeviceGuid` | `string` | GUID of the physical device when `AxisSource == InputDevice` (N format, no hyphens) |
+| `SourceDeviceAxisIndex` | `int` | Axis index on the source device when `AxisSource == InputDevice` |
 
 ---
 

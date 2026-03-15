@@ -172,11 +172,22 @@ A hidden `TabControl` header via custom `ControlTemplate` provides the actual co
 | Index | Tab Name | Description |
 |-------|----------|-------------|
 | 0 | Controller | 3D/2D/Schematic/KBM model visualization |
-| 1 | Macros | Macro editor with trigger and action configuration |
+| 1 | Macros | Macro editor with trigger and action configuration (combo triggers, mouse actions) |
 | 2 | Mappings | DataGrid of `MappingItem` rows with Record/Clear buttons |
 | 3 | Sticks | Dynamic `ItemsControl` of `StickConfigItem` with dead zone shape, sensitivity curves, and live preview |
 | 4 | Triggers | Dynamic `ItemsControl` of `TriggerConfigItem` with sensitivity curve and `RangeSlider` for dead zone/max range |
 | 5 | Force Feedback | Motor strength sliders, swap toggle, gain control, test buttons |
+
+### Macros Tab Details
+
+The Macros tab trigger section uses a two-tier layout:
+
+1. **Fire mode dropdown**: Selects `MacroTriggerMode` (`OnPress`, `OnRelease`, `WhileHeld`, `Always`). When `Always` is selected, the Trigger Combination panel is hidden and a note explains the macro fires every frame.
+2. **Trigger Combination panel** (conditional, hidden in Always mode): Contains the Record button for button combos, plus:
+   - **Axis threshold slider**: Bound to `TriggerAxisThreshold` (1-100%). Visible when `UsesAxisTrigger` is true.
+   - **POV trigger indicators**: Shows recorded POV directions from `TriggerPovs`.
+
+The action list supports mouse action types (`MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`) with sensitivity and mouse button dropdowns.
 
 ### Sticks Tab Details
 
@@ -205,7 +216,7 @@ Hosts one of four views depending on output type and user settings:
 1. **ControllerModelView** (3D, HelixToolkit) — for Xbox 360/DS4 when `Use2DControllerView` is false.
 2. **ControllerModel2DView** (2D overlays) — for Xbox 360/DS4 when `Use2DControllerView` is true.
 3. **ControllerSchematicView** (procedural) — for custom vJoy (non-gamepad preset), always.
-4. **KBMPreviewView** — for Keyboard+Mouse output type, always (see below).
+4. **KBMPreviewView** — for Keyboard+Mouse output type, always (see below). `MappingLabel()` tooltip helper maps element names to human-readable labels. X1/X2 side button `Rectangle` elements are promoted to named fields for flash highlight support.
 5. **MidiPreviewView** — for MIDI output type, always.
 
 `ApplyViewMode()` in PadPage.xaml.cs controls which view is visible:
@@ -276,9 +287,15 @@ Lists all detected input devices with raw input state visualization.
 Shown when a device is selected (`HasSelectedDevice`). Contains:
 
 - **Axes**: `ItemsControl` of `ProgressBar` elements (0-100% range via `AxisToPercentConverter`). Each bar shows name, normalized bar, and raw value.
-- **Buttons**: `WrapPanel` of circles. Accent fill when pressed (`BoolToOpacityConverter`). For keyboard devices, displays `KeyboardKeys` on a positioned `Canvas` inside a `Viewbox` (QWERTY layout).
+- **Buttons**: `WrapPanel` of circles. Accent fill when pressed (`BoolToOpacityConverter`). Button total label removed from display. For keyboard devices, displays `KeyboardKeys` on a positioned `Canvas` inside a `Viewbox` (QWERTY layout). For mouse devices, uses `MousePreviewControl` for graphical preview.
 - **POV hats**: `ItemsControl` bound to `RawPovs`. Each POV displays as a compass with a `RotateTransform` arrow (`PovToAngleConverter` converts centidegrees to degrees).
 - **Gyroscope/Accelerometer**: Grid showing X/Y/Z values when `HasGyroData`/`HasAccelData` are true.
+
+### MousePreviewControl
+
+**Files:** `MousePreviewControl.xaml`, `MousePreviewControl.xaml.cs`
+
+Graphical mouse preview UserControl used on the Devices page for mouse-type input devices. Renders a stylized mouse outline with visual indicators for button presses, scroll wheel state, and movement delta.
 
 ### Slot Toggle Buttons
 

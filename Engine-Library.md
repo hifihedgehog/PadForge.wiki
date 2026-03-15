@@ -661,8 +661,24 @@ public class InputHookManager : IDisposable
     void SetSuppressedKeys(HashSet<int> vkCodes);
     void SetSuppressedMouseButtons(HashSet<int> buttons);
     bool HasAnySuppression { get; }
+    void MoveMouse(int dx, int dy);
+    void ScrollMouse(int clicks);
 }
 ```
+
+### Mouse Action Methods
+
+```csharp
+void MoveMouse(int dx, int dy)
+```
+
+Moves the mouse cursor by the given delta using `SendInput` with `MOUSEINPUT` (`MOUSEEVENTF_MOVE`). Called by macro mouse move actions.
+
+```csharp
+void ScrollMouse(int clicks)
+```
+
+Scrolls the mouse wheel by the given number of clicks using `SendInput` with `MOUSEINPUT` (`MOUSEEVENTF_WHEEL`). Positive = scroll up, negative = scroll down. Called by macro mouse scroll actions.
 
 ### Threading
 
@@ -707,6 +723,30 @@ void SetSuppressedMouseButtons(HashSet<int> buttons) // 0=Left, 1=Right, 2=Middl
 | `GetMessageW` | user32.dll | Message pump loop |
 | `PostThreadMessageW` | user32.dll | Post WM_QUIT to hook thread |
 | `GetCurrentThreadId` | kernel32.dll | Get hook thread ID |
+
+---
+
+## RawInputListener
+
+**File:** `PadForge.Engine/Common/RawInputListener.cs`
+
+Manages Windows Raw Input registration and message processing for keyboard and mouse devices. Runs on a dedicated message-pump thread.
+
+Key capabilities:
+- Enumerates keyboards and mice via `GetRawInputDeviceList`
+- Processes `WM_INPUT` messages for per-device input state
+- Mouse scroll wheel axis support: captures `WM_MOUSEWHEEL` data and exposes scroll delta as an axis value
+
+---
+
+## SdlMouseWrapper
+
+**File:** `PadForge.App/Common/Input/SdlMouseWrapper.cs`
+
+Wraps a physical mouse device for the input pipeline. Implements `ISdlInputDevice`.
+
+- Reads mouse state from `RawInputListener` per-device buffers
+- Scroll wheel intensity tracking: maintains scroll wheel delta as an axis value with decay, allowing scroll speed to be mapped like a proportional axis
 
 ---
 

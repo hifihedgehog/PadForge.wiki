@@ -244,6 +244,8 @@ private void SyncMacroSnapshots()
 
 Called at 30Hz. For each pad, copies the `MacroItem` list to `_inputManager.MacroSnapshots[i]` as an array snapshot. MacroItem objects are shared references — runtime state is read/written by the engine thread directly.
 
+The engine's `EvaluateMacros()` (Step 4b) evaluates combo triggers with axis+POV matching and executes mouse actions via `InputHookManager.MoveMouse()` and `InputHookManager.ScrollMouse()`.
+
 ### Engine Event Handlers
 
 ```csharp
@@ -334,6 +336,10 @@ Begins recording button presses for a macro trigger combo. Sets `macro.IsRecordi
 1. **InputDevice path**: Scans raw buttons from devices mapped to the slot. First device to press a button "locks in" via `_recordingDeviceGuid`. Stores raw button indices.
 2. **Custom vJoy path** (`ButtonStyle == Numbered`): Accumulates from `CombinedVJoyRawStates[padIndex].Buttons`.
 3. **Xbox bitmask path**: OR-accumulates from `CombinedOutputStates[padIndex].Buttons`.
+
+In addition to buttons, recording now captures:
+- **Axis deflection**: Axes exceeding a 50% threshold are added to `TriggerAxisTargetList` (comma-separated axis names).
+- **POV hat positions**: Active POV directions are stored in `TriggerPovs` as `"povIndex:centidegrees"` strings.
 
 ```csharp
 public void StopMacroTriggerRecording()
@@ -918,7 +924,7 @@ Sets `SettingsManager.SlotEnabled[slotIndex]`, marks dirty.
 **Namespace**: `PadForge.Services`
 **Implements**: `IDisposable`
 
-Handles input recording for mapping assignment. When the user clicks "Record" on a mapping row, captures a baseline state and polls at 30Hz for significant changes.
+Handles input recording for mapping assignment. When the user clicks "Record" on a mapping row, captures a baseline state and polls at 30Hz for significant changes. Also records axis deflection (>50% threshold) and POV hat positions as part of combo trigger recording for macros.
 
 ### Constants
 

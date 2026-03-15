@@ -154,6 +154,46 @@ This page covers common problems and their solutions. If your issue is not liste
 
 ---
 
+## My Macro Doesn't Fire
+
+**Symptoms:** You have created a macro with a trigger, but pressing the trigger does nothing.
+
+**Solutions:**
+
+1. **Check that all trigger components are active simultaneously.** If the trigger uses buttons, axes, and/or POV directions, every component must be pressed or deflected at the same time. A partial press will not activate the macro.
+2. **Check axis thresholds.** For axis triggers (stick or trigger), the physical input must pass the configured threshold percentage. If the threshold is set to 50%, the stick or trigger must be pushed past the halfway point before the macro activates.
+3. **Make sure the macro is enabled.** Each macro has an enable checkbox. If it is unchecked, the macro is saved but will not fire.
+4. **Make sure the engine is running.** The engine must be running and the slot must be enabled (green power icon) for macros to fire.
+5. **Check trigger source.** If the trigger source is set to "Input Device" but no physical device is assigned to the slot, the trigger has nothing to read from. Switch to "Output Controller" or assign a device.
+
+---
+
+## Mouse Actions from Macros Aren't Working
+
+**Symptoms:** A macro with Mouse Move, Mouse Button, or Mouse Scroll actions does not produce visible mouse movement or clicks.
+
+**Solutions:**
+
+1. **Check the axis source.** Mouse Move and Mouse Scroll actions read from a controller axis. Make sure the axis source matches where the input is coming from — "Output Controller" reads from the virtual controller's mapped output, while "Input Device" reads directly from the physical device. Pick the one that matches your setup.
+2. **Adjust the sensitivity slider.** If the mouse cursor moves but is too fast or too slow, change the sensitivity value in the macro action settings. Higher values mean faster movement per frame.
+3. **Verify the trigger is firing.** Mouse actions only run while the macro is active. Check that the trigger itself is working (see "My Macro Doesn't Fire" above).
+4. **Anti-cheat software.** Some games with anti-cheat systems may block simulated mouse input. This is a limitation of the anti-cheat, not PadForge.
+
+---
+
+## Always-Mode Macro Won't Stop
+
+**Symptoms:** A macro set to "Always" trigger mode runs continuously and you cannot stop it by releasing buttons.
+
+**Solutions:**
+
+1. **This is expected behavior.** Always-mode macros run continuously while the virtual controller slot is active. They do not require any trigger buttons — they fire every frame regardless of input.
+2. **Disable the macro.** Uncheck the enable checkbox on the macro to stop it from firing. The macro is preserved and can be re-enabled later.
+3. **Delete the macro.** If you no longer need it, click the delete button to remove it entirely.
+4. **Disable the slot.** Clicking the power icon on the Dashboard slot card to disable the slot will also stop all macros on that slot.
+
+---
+
 ## Quick Reference
 
 | Problem | First Thing to Try |
@@ -172,6 +212,9 @@ This page covers common problems and their solutions. If your issue is not liste
 | Mouse buttons not registering | Update to latest PadForge version |
 | No MIDI output | Install Windows MIDI Services, check port selection |
 | Mouse axes won't record | Move mouse — detection is instant, no hold needed |
+| Macro doesn't fire | Check all trigger components active simultaneously, check axis threshold |
+| Mouse macro not working | Verify axis source, adjust sensitivity slider |
+| Always-mode macro won't stop | Disable or delete the macro, or disable the slot |
 | Sensitivity curve has no effect | Check correct axis (X vs Y), verify preset is not Linear |
 | Keyboard+Mouse not working | Check slot type, add mappings, check anti-cheat |
 

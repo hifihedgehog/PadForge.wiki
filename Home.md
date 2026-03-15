@@ -20,7 +20,7 @@ Everything you need to get started and master PadForge.
 | [[Stick Dead Zones]] | Thumbstick dead zone shapes, anti-dead zone, sensitivity curves, and response settings |
 | [[Trigger Dead Zones]] | Trigger dead zone, range, and sensitivity curve configuration |
 | [[Force Feedback]] | Rumble passthrough, haptic fallback, and DirectInput FFB |
-| [[Macros]] | Button combo triggers, action sequences, mouse output, volume control, and custom DirectInput buttons |
+| [[Macros]] | Combo triggers (button+axis+POV), "Always" trigger mode, action sequences, mouse actions, volume control, and custom DirectInput buttons |
 | [[Profiles]] | Per-application automatic profile switching |
 | [[Devices]] | Physical device list and raw input state viewer |
 | [[DSU Motion Server]] | Gyro and accelerometer broadcasting for emulators |

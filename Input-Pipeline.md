@@ -768,11 +768,13 @@ For each slot, delegates to:
 
 ### Trigger Detection
 
-Three trigger source types:
+**Combo trigger evaluation** checks three component types — all active components must match simultaneously for the trigger to fire:
 
-1. **Xbox bitmask trigger** (`macro.TriggerButtons`): `(gp.Buttons & triggerButtons) == triggerButtons`
-2. **Raw device button trigger** (`macro.UsesRawTrigger`): checks `FindOnlineDeviceByInstanceGuid(macro.TriggerDeviceGuid).InputState.Buttons[rawIndices[i]]`
-3. **Custom button word trigger** (`macro.UsesCustomTrigger`): compares `raw.Buttons[w] & tw[w]` for vJoy uint words
+1. **Button flags**: Xbox bitmask (`(gp.Buttons & triggerButtons) == triggerButtons`), raw device buttons (`FindOnlineDeviceByInstanceGuid(macro.TriggerDeviceGuid).InputState.Buttons[rawIndices[i]]`), or custom vJoy button words (`raw.Buttons[w] & tw[w]`)
+2. **Axis thresholds** (`macro.TriggerAxisTargets`): Normalized axis value compared against `TriggerAxisThreshold` (1-100%). For example, a 50% threshold on LeftTrigger fires when the trigger is at least half-pressed. All specified axes must exceed the threshold.
+3. **POV directions** (`macro.TriggerPovs`): Stored as `"povIndex:centidegrees"` strings (e.g., `"0:0"` for POV 0 Up). Matched against current POV state from the combined output.
+
+**Always trigger mode**: When `TriggerMode == Always`, the trigger check is skipped entirely and the macro runs every frame. Useful for continuous axis-to-mouse or axis-to-axis mappings that should always be active.
 
 ### Trigger Modes
 
@@ -781,7 +783,8 @@ public enum MacroTriggerMode
 {
     OnPress,     // Fire once when trigger transitions from inactive to active
     OnRelease,   // Fire once when trigger transitions from active to inactive
-    WhileHeld    // Fire continuously while trigger is active
+    WhileHeld,   // Fire continuously while trigger is active
+    Always       // Skips trigger check entirely, runs every frame
 }
 ```
 
@@ -829,6 +832,14 @@ State machine per macro:
 - `macro.IsExecuting` — overall execution flag
 
 When an action's elapsed time exceeds its `DurationMs`, `AdvanceAction(macro)` increments the index and resets the timer. When the sequence completes, the repeat logic either restarts (after `RepeatDelayMs`) or stops.
+
+### Mouse Action Execution
+
+Mouse macro actions are executed via `InputHookManager` methods:
+
+- **MouseMove**: Uses `MouseAccumulator` (per-macro `double` field) for sub-pixel precision. Each frame, the source axis value (scaled by `MouseSensitivity`) is added to the accumulator. The integer part is extracted and passed to `InputHookManager.MoveMouse(int dx, int dy)`, while the fractional remainder stays in the accumulator for the next frame.
+- **MouseScroll**: Calls `InputHookManager.ScrollMouse(int clicks)` with the axis value scaled by sensitivity.
+- **MouseButtonPress/Release**: Calls `InputHookManager.SendMouseButton()`.
 
 ### ConsumeTriggerButtons
 
