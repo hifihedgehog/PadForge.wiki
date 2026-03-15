@@ -56,6 +56,6 @@ Deep technical documentation for contributors and developers who want to underst
 
 ---
 
-![About PadForge](images/about.png)
+![About PadForge](images/about.jpg)
 
 Built with SDL3, ViGEmBus, vJoy, HelixToolkit, .NET 10 WPF, and Fluent Design.

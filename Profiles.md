@@ -2,7 +2,7 @@
 
 Profiles let PadForge automatically switch your controller configuration when you switch between games or applications. Each profile stores a complete snapshot of all your virtual controller settings, including mappings, dead zones, force feedback, and macros.
 
-![Profiles](images/profiles.png)
+![Profiles](images/profiles.jpg)
 
 ---
 

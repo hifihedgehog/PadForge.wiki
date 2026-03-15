@@ -13,7 +13,7 @@ There are two ways to add a new virtual controller:
 
 When you add a controller, PadForge creates a new slot with default settings. The slot appears on the Dashboard as a card and in the sidebar for quick navigation.
 
-![The Add Controller popup](images/add-controller-popup.png)
+![The Add Controller popup](images/add-controller-popup.jpg)
 
 ---
 
@@ -35,21 +35,21 @@ If the required driver or service is not installed, the type icon will be dimmed
 
 The DirectInput type creates a fully customizable virtual joystick. The configuration bar lets you set the number of axes, buttons, and POV hats. A schematic view shows the current layout.
 
-![vJoy controller configuration](images/pad-vjoy-configbar.png)
+![vJoy controller configuration](images/pad-vjoy-configbar.jpg)
 
-![vJoy schematic view](images/pad-vjoy-schematic.png)
+![vJoy schematic view](images/pad-vjoy-schematic.jpg)
 
 ### MIDI
 
 The MIDI type creates a virtual MIDI output device. The configuration bar lets you set the MIDI channel, CC count, note count, starting CC/note numbers, and velocity.
 
-![MIDI controller configuration](images/pad-midi-configbar.png)
+![MIDI controller configuration](images/pad-midi-configbar.jpg)
 
 ### Keyboard+Mouse
 
 The Keyboard+Mouse type shows an interactive keyboard and mouse preview that lights up keys and buttons in real time as you press them on your controller.
 
-![Keyboard and mouse controller preview](images/pad-kbm-preview.png)
+![Keyboard and mouse controller preview](images/pad-kbm-preview.jpg)
 
 ---
 

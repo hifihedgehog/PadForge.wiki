@@ -2,9 +2,9 @@
 
 When you open a virtual controller's configuration page, the first tab shows an interactive controller model. This visualization gives you real-time visual feedback of every button press, stick movement, and trigger pull as they happen.
 
-![Controller 3D View](images/pad-controller-3d.png)
+![Controller 3D View](images/pad-controller-3d.jpg)
 
-![Controller 2D View](images/pad-controller-2d.png)
+![Controller 2D View](images/pad-controller-2d.jpg)
 
 ---
 
@@ -67,7 +67,7 @@ When a slot is set to the **Keyboard+Mouse** type, the Controller tab shows a ke
 
 This preview gives you a visual representation of which keys and mouse buttons are currently mapped and active, making it easy to verify your Keyboard+Mouse configuration at a glance.
 
-![Keyboard and mouse preview](images/pad-kbm-preview.png)
+![Keyboard and mouse preview](images/pad-kbm-preview.jpg)
 
 ---
 

@@ -4,7 +4,7 @@ PadForge includes a built-in web server that lets you use any device with a web 
 
 ---
 
-![Web controller landing page](images/web-landing.png)
+![Web controller landing page](images/web-landing.jpg)
 
 ## Getting Started
 
@@ -43,7 +43,7 @@ Full DualShock 4 controller with:
 
 Both layouts produce the same input — the layout choice is purely visual. You can switch layouts at any time by going back to the landing page.
 
-![Web controller in use](images/web-controller.png)
+![Web controller in use](images/web-controller.jpg)
 
 ---
 

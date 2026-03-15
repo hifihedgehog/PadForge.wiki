@@ -2,7 +2,7 @@
 
 The Sticks tab lets you fine-tune how your thumbstick input is processed before it reaches games. You can adjust dead zones, anti-dead zones, and response curves for each stick independently.
 
-![Stick Dead Zones](images/pad-sticks.png)
+![Stick Dead Zones](images/pad-sticks.jpg)
 
 ---
 
@@ -43,7 +43,7 @@ The live preview updates in real time to show the shape of the dead zone region 
 
 A reset button next to the dropdown restores the default (Scaled Radial).
 
-![Stick settings showing dead zone shape dropdown and sensitivity curves](images/pad-sticks.png)
+![Stick settings showing dead zone shape dropdown and sensitivity curves](images/pad-sticks.jpg)
 
 ---
 

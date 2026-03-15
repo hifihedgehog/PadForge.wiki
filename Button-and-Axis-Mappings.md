@@ -2,7 +2,7 @@
 
 The Mappings tab is where you tell PadForge which physical input on your controller should control which virtual output. Every button, axis, trigger, and D-Pad direction can be mapped individually.
 
-![Mappings](images/pad-mappings.png)
+![Mappings](images/pad-mappings.jpg)
 
 ---
 

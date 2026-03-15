@@ -2,7 +2,7 @@
 
 The Triggers tab lets you control how your trigger input is processed. You can set a dead zone floor, a maximum range ceiling, and an anti-dead zone for each trigger independently.
 
-![Trigger Dead Zones](images/pad-triggers.png)
+![Trigger Dead Zones](images/pad-triggers.jpg)
 
 ---
 
@@ -59,7 +59,7 @@ When you manually edit control points, the preset switches to "Custom." The char
 
 A **reset button** next to the preset dropdown restores the curve to Linear.
 
-![Trigger settings with sensitivity curve and range controls](images/pad-triggers.png)
+![Trigger settings with sensitivity curve and range controls](images/pad-triggers.jpg)
 
 ---
 
