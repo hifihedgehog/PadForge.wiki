@@ -32,7 +32,7 @@ The trigger is the combination of controller inputs you use to activate the macr
 
 1. Click **Record Trigger**.
 2. Press and hold the button(s) on your controller that you want as part of the trigger combo.
-3. You can also deflect a stick or pull a trigger past the threshold to add an **axis trigger** -- the axis name will appear in the trigger display.
+3. You can also deflect a stick or pull a trigger past the threshold to add an **axis trigger** — the axis name will appear in the trigger display.
 4. Press a **D-pad / POV hat direction** to add it as a POV trigger.
 5. Click **Stop** when all desired inputs are shown in the live display.
 6. The trigger combination is saved.
@@ -50,7 +50,7 @@ When a trigger includes an axis (stick or trigger), the axis must be deflected p
 | **On Press** | The moment the trigger combo is fully active |
 | **On Release** | When you let go of the trigger combo after activating it |
 | **While Held** | Continuously, for as long as the trigger combo is held |
-| **Always** | Continuously, whenever the virtual controller is active -- no trigger required |
+| **Always** | Continuously, whenever the virtual controller is active — no trigger required |
 
 **Always** mode hides the trigger recording controls since no trigger is needed. This is useful for macros that should run at all times, such as mapping a stick to mouse movement or keeping a volume control always active.
 
@@ -71,7 +71,7 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 | **Delay** | Waits a specified number of milliseconds before the next action |
 | **Axis Set** | Sets a virtual controller axis to a specific value |
 | **System Volume** | Maps a controller axis to the Windows system volume (0-100%) |
-| **App Volume** | Controls a specific application's volume in the Windows audio mixer. Enter the process name -- an auto-suggest dropdown helps you find running applications -- and map it to a controller axis. |
+| **App Volume** | Controls a specific application's volume in the Windows audio mixer. Enter the process name — an auto-suggest dropdown helps you find running applications — and map it to a controller axis. |
 | **Mouse Move** | Maps a controller axis to continuous mouse cursor movement. Configure sensitivity (pixels per frame) to control how fast the cursor moves at full stick deflection. |
 | **Mouse Button Press** | Presses a mouse button (Left, Right, Middle, X1 Back, or X2 Forward) |
 | **Mouse Button Release** | Releases a mouse button (Left, Right, Middle, X1 Back, or X2 Forward) |
@@ -81,7 +81,7 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 
 Both **System Volume** and **App Volume** actions support an optional **Volume Limit** slider (1--100%). This caps the maximum volume the macro can set, regardless of how far the source axis is pushed.
 
-**Example:** With a Volume Limit of 25% and the trigger fully pressed, volume reaches 25% -- not 100%. This prevents accidentally blasting audio when using a trigger axis as a volume knob.
+**Example:** With a Volume Limit of 25% and the trigger fully pressed, volume reaches 25% — not 100%. This prevents accidentally blasting audio when using a trigger axis as a volume knob.
 
 The limit is shown in the macro action list as "(max N%)".
 
@@ -104,7 +104,7 @@ Use **Input Device** when you want to read a raw stick or trigger value that may
 4. Add more actions as needed. The sequence executes top to bottom.
 5. Click the delete button to remove an action.
 
-> **Example -- Quick melee combo:**
+> **Example — Quick melee combo:**
 > 1. Button Press: Y
 > 2. Delay: 50ms
 > 3. Button Release: Y
@@ -113,7 +113,7 @@ Use **Input Device** when you want to read a raw stick or trigger value that may
 > 6. Delay: 50ms
 > 7. Button Release: B
 
-> **Example -- Stick-to-mouse aiming (Always mode):**
+> **Example — Stick-to-mouse aiming (Always mode):**
 > 1. Mouse Move: Right Stick X, sensitivity 15
 > 2. Mouse Move: Right Stick Y, sensitivity 15
 
@@ -147,7 +147,7 @@ If "Consume trigger buttons" is unchecked, the trigger inputs pass through to th
 
 Some action types run continuously rather than as one-shot steps: **System Volume**, **App Volume**, **Mouse Move**, and **Mouse Scroll**. These actions update every frame based on the current value of their source axis.
 
-Continuous actions run in parallel -- you can have multiple active simultaneously without blocking each other. For example, you could map the left stick to mouse movement and the right trigger to an application's volume at the same time.
+Continuous actions run in parallel — you can have multiple active simultaneously without blocking each other. For example, you could map the left stick to mouse movement and the right trigger to an application's volume at the same time.
 
 ---
 
@@ -166,12 +166,12 @@ For Xbox 360 and DualShock 4 output types (or DirectInput with gamepad presets),
 - **Use "Consume trigger buttons"** to avoid unintended game input from the trigger combo.
 - **Disable macros** you are not using by unchecking the enable checkbox on each macro. Disabled macros are preserved but do not fire.
 - **Use "Always" mode** for macros that should run continuously without any button press, such as stick-to-mouse mapping.
-- **Combine trigger types** for precise activation -- for example, require both a button press and a stick deflection before the macro fires.
+- **Combine trigger types** for precise activation — for example, require both a button press and a stick deflection before the macro fires.
 
 ---
 
 ## Related Pages
 
-- [[Button and Axis Mappings]] -- Set up the base mappings before adding macros
-- [[Controller Slots]] -- Each slot has its own independent macros
-- [[Profiles]] -- Macros are saved per-profile, so different games can have different macros
+- [[Button and Axis Mappings]] — Set up the base mappings before adding macros
+- [[Controller Slots]] — Each slot has its own independent macros
+- [[Profiles]] — Macros are saved per-profile, so different games can have different macros

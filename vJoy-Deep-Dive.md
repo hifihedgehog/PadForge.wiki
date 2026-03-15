@@ -501,4 +501,4 @@ A `_generation` counter increments on every device node restart. `ReAcquireIfNee
 
 ### "No Free Devices" Error
 
-When all 16 device IDs (1-16) are in use by existing `VJoyVirtualController` instances, `FindFreeDeviceId()` returns -1 and new controllers cannot be created. This occurs when the maximum vJoy slot count is reached. The error is logged but does not crash the application -- the slot remains in a "not connected" state until another vJoy slot is deleted.
+When all 16 device IDs (1-16) are in use by existing `VJoyVirtualController` instances, `FindFreeDeviceId()` returns -1 and new controllers cannot be created. This occurs when the maximum vJoy slot count is reached. The error is logged but does not crash the application — the slot remains in a "not connected" state until another vJoy slot is deleted.

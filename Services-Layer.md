@@ -414,7 +414,7 @@ Ensures PadForge's own exe is whitelisted in HidHide (so PadForge can still see 
 3. Adds new desired entries that are not already in the whitelist
 4. Writes the updated whitelist to HidHide only if changes occurred
 
-This design ensures entries added by HidHide Client or other tools are left untouched -- PadForge only manages its own entries.
+This design ensures entries added by HidHide Client or other tools are left untouched — PadForge only manages its own entries.
 
 ```csharp
 public void RemoveDeviceHiding()

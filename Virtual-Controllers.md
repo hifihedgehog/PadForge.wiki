@@ -981,7 +981,7 @@ Stores the pad index. No external resources are acquired.
 
 ### Connect() / Disconnect()
 
-`Connect()` resets all previous-state tracking fields to zero. `Disconnect()` calls `ReleaseAll()` which sends key-up and button-up for all currently held keys and mouse buttons, then resets tracking. These are lightweight operations -- no virtual device is created or destroyed.
+`Connect()` resets all previous-state tracking fields to zero. `Disconnect()` calls `ReleaseAll()` which sends key-up and button-up for all currently held keys and mouse buttons, then resets tracking. These are lightweight operations — no virtual device is created or destroyed.
 
 ### SubmitGamepadState(Gamepad gp)
 

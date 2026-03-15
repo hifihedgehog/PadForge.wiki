@@ -199,7 +199,7 @@ The following files must be alongside PadForge.exe:
 
 These are automatically placed by `dotnet publish`.
 
-The Keyboard+Mouse virtual controller type requires no additional files to deploy -- it uses only built-in Windows APIs (`SendInput` for keyboard/mouse output).
+The Keyboard+Mouse virtual controller type requires no additional files to deploy — it uses only built-in Windows APIs (`SendInput` for keyboard/mouse output).
 
 ### First Run
 

@@ -280,7 +280,7 @@ Parses the GitHub releases JSON to find the `browser_download_url` for the SDK R
 public static void UninstallMidiServices()
 ```
 
-Finds the MIDI Services uninstall string from the registry (`FindMidiServicesUninstallString()`), parses the quoted executable path and any existing arguments, appends `/quiet /norestart`, and launches the uninstaller. The uninstaller is launched **fire-and-forget** (waits up to 5 minutes) because the MIDI Services SDK DLLs are loaded in-process -- waiting for the uninstaller to finish would cause a native crash when the backing service is removed mid-session.
+Finds the MIDI Services uninstall string from the registry (`FindMidiServicesUninstallString()`), parses the quoted executable path and any existing arguments, appends `/quiet /norestart`, and launches the uninstaller. The uninstaller is launched **fire-and-forget** (waits up to 5 minutes) because the MIDI Services SDK DLLs are loaded in-process — waiting for the uninstaller to finish would cause a native crash when the backing service is removed mid-session.
 
 ### IsMidiServicesInstalled()
 
