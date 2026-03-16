@@ -25,7 +25,7 @@ Everything you need to get started and master PadForge.
 | [[Devices]] | Physical device list and raw input state viewer |
 | [[DSU Motion Server]] | Gyro and accelerometer broadcasting for emulators |
 | [[Web Controller]] | Use any touchscreen device as a virtual controller via the browser |
-| [[Settings]] | Appearance, input engine, window options, HidHide whitelist, and MIDI configuration |
+| [[Settings]] | Language selection, appearance, input engine, window options, HidHide whitelist, and MIDI configuration |
 | [[Driver Management]] | Installing and uninstalling ViGEmBus, HidHide, vJoy, and Windows MIDI Services |
 | [[Input Precision]] | Flight-sim-grade polling, axis fidelity, and dead zone math |
 | [[Troubleshooting]] | Common problems and solutions |
@@ -38,10 +38,10 @@ Deep technical documentation for contributors and developers who want to underst
 
 | Page | Description |
 |------|-------------|
-| [[Architecture Overview]] | Solution structure, project layout, and design philosophy |
+| [[Architecture Overview]] | Solution structure, project layout, design philosophy, and localization |
 | [[Input Pipeline]] | The 6-step polling loop from physical input to virtual output |
 | [[SDL3 Integration]] | SDL3 device enumeration, gamepad API, sensors, and haptics |
-| [[Virtual Controllers]] | Xbox 360, DualShock 4, DirectInput (vJoy), and MIDI output implementations |
+| [[Virtual Controllers]] | Xbox 360, DualShock 4, DirectInput (vJoy), Keyboard+Mouse, and MIDI output implementations |
 | [[vJoy Deep Dive]] | HID descriptors, FFB, device node management, and registry |
 | [[Settings and Serialization]] | PadForge.xml format, PadSetting, UserDevice, UserSetting |
 | [[Services Layer]] | InputService, SettingsService, DeviceService, RecorderService, WebControllerServer, DsuMotionServer, ForegroundMonitorService |
