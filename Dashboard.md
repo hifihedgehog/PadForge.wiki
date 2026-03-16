@@ -60,8 +60,7 @@ The **Web Controller** section lets you enable a browser-based controller interf
 
 - **Enable web controller** — Check this box to start the web server.
 - **Port** — The HTTP/WebSocket port the server listens on (default: 8080).
-- **Status indicator** — A green or red dot with status text shows whether the server is currently running.
-- **Connected clients** — Shows how many devices are currently connected via the web interface.
+- **Link** — When the server is running, a clickable URL is shown for connecting from other devices on your network.
 
 For full details, see [[Web Controller]].
 

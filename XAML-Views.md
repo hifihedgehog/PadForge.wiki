@@ -89,10 +89,10 @@ Devices can be dragged from the Devices page card list to a sidebar controller c
 
 ### Add Controller Popup
 
-A `Popup` with buttons for Xbox 360, DualShock 4, vJoy, and MIDI. Per-type buttons disabled at capacity:
+A `Popup` with buttons for Xbox 360, DualShock 4, vJoy, MIDI, and Keyboard+Mouse. Per-type buttons disabled at capacity:
 - Opacity 0.35 and "(max N)" tooltip when limit reached.
 - `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`.
-- All types share the global limit: `MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = MaxMidiSlots = 16`.
+- All types share the global limit: `MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = MaxMidiSlots = MaxKeyboardMouseSlots = 16`.
 
 ### Status Bar
 
@@ -314,6 +314,90 @@ The device detail panel includes per-device input hiding controls:
 
 ---
 
+## KBMPreviewView
+
+**Files:** `KBMPreviewView.xaml`, `KBMPreviewView.xaml.cs`
+
+Interactive keyboard and mouse preview for Keyboard+Mouse virtual controller slots, shown on the Controller tab of the PadPage.
+
+### Layout
+
+Two `Canvas` areas arranged horizontally:
+
+- **KeyboardCanvas** — Full QWERTY keyboard layout built programmatically from `KeyboardKeyItem.BuildLayout()`. Each key is a `Border` with a `TextBlock` label, positioned absolutely on the canvas. Keys highlight with accent color when the corresponding virtual key is pressed in the output state.
+- **MouseCanvas** — Stylized mouse graphic with contoured LMB/RMB paths around a scroll wheel pill, a movement circle with deflection dot, scroll direction arrows, and X1/X2 side buttons.
+
+### Interaction
+
+All elements are clickable for **click-to-record** mapping — clicking a key or mouse element fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41` for a keyboard key, `KbmMBtn0` for LMB, `KbmMouseX` for horizontal mouse movement). Hover highlights use a blue brush; recording targets use a 400ms flash timer with orange brush.
+
+### Rendering
+
+Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
+- Keyboard keys: reads `KbmOutputSnapshot.GetKey()` per VK index, sets accent background on pressed keys.
+- Mouse buttons: reads `GetMouseButton()` for LMB/RMB/MMB/X1/X2.
+- Movement dot: maps `MouseDeltaX`/`MouseDeltaY` to deflection within the movement circle.
+- Scroll arrows: lights up/down arrows based on `ScrollDelta` sign.
+
+### Tooltip Helper
+
+`MappingLabel()` resolves target setting names to human-readable labels from the current mapping table, falling back to the raw target name.
+
+---
+
+## MidiPreviewView
+
+**Files:** `MidiPreviewView.xaml`, `MidiPreviewView.xaml.cs`
+
+MIDI note and CC visualization for MIDI virtual controller slots, shown on the Controller tab of the PadPage.
+
+### Layout
+
+A single `Canvas` (`MidiCanvas`) dynamically rebuilt when `MidiSlotConfig` properties change (start note, note count, start CC, CC count):
+
+- **CC Sliders section** — Vertical bar sliders, one per CC output. Each has a background rectangle, a fill rectangle that grows from the bottom proportional to the CC value (0-127), and a CC number label below.
+- **Piano Keyboard section** — Musically correct piano layout: white keys placed first (full height, underneath), black keys placed on top (shorter, narrower, higher Z-index) between adjacent white keys. White keys display note name + octave labels (e.g., "C4", "D4"). Note layout follows standard chromatic positions (C, C#, D, D#, E, F, F#, G, G#, A, A#, B).
+
+### Interaction
+
+All CC slider backgrounds and piano keys are clickable for click-to-record (fires `ControllerElementRecordRequested` with `MidiCC{index}` or `MidiNote{index}`). Hover highlights and 400ms flash timer for recording targets, matching the pattern used by other preview views.
+
+### Rendering
+
+Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
+- CC sliders: reads `MidiOutputSnapshot.CcValues[]`, scales fill height to 0-100%.
+- Piano keys: reads `MidiOutputSnapshot.Notes[]` boolean array, applies `PressedBrush` (blue tint for white keys, darker blue for black keys) on active notes.
+
+### Layout Rebuild
+
+The entire canvas is rebuilt (cleared and reconstructed) when any `MidiSlotConfig` property changes — this handles dynamic changes to note/CC count and range without partial layout updates.
+
+---
+
+## MousePreviewControl
+
+**Files:** `MousePreviewControl.xaml`, `MousePreviewControl.xaml.cs`
+
+Read-only mouse graphic used on the Devices page detail pane for mouse-type input devices.
+
+### Layout
+
+Built once on `Loaded` into a `Canvas` (`MouseCanvas`). Renders the same mouse body shape as `KBMPreviewView` but without click-to-record interaction:
+
+- **LMB/RMB** — Contoured `Path` elements flanking the scroll wheel.
+- **Scroll wheel pill** — `Rectangle` with rounded corners between the buttons, plus up/down arrow `Polygon` indicators.
+- **Movement circle** — `Ellipse` with a deflection dot that tracks live mouse delta.
+- **X1/X2 side buttons** — Small `Rectangle` elements on the left edge of the mouse body.
+
+### Rendering
+
+Uses `CompositionTarget.Rendering` (no dirty flag — renders every frame). Reads from the `DevicesViewModel` `DataContext`:
+- Button presses: `RawButtons[0..4].IsPressed` mapped to LMB, MMB, RMB, X1, X2.
+- Movement: `MouseMotionX`/`MouseMotionY` (normalized) mapped to dot deflection within the circle.
+- Scroll: `MouseScrollIntensity` drives arrow fill color, opacity, and scale transform for intensity feedback — arrows grow and brighten proportionally to scroll magnitude.
+
+---
+
 ## SettingsPage
 
 **Files:** `SettingsPage.xaml`, `SettingsPage.xaml.cs`
@@ -324,6 +408,7 @@ Application settings organized in vertical card sections using `CardBorder` styl
 
 | Section | Icon | Contents |
 |---------|------|----------|
+| Language | `E774` | Language ComboBox (10 languages), live switching |
 | Appearance | `E790` | Theme ComboBox (System Default / Light / Dark) |
 | Input Engine | `E9F5` | Auto-start toggle, polling on focus loss, polling interval NumberBox (1-16ms) |
 | Window | `E737` | Minimize to tray, start minimized, start at login checkboxes |
@@ -334,12 +419,6 @@ Application settings organized in vertical card sections using `CardBorder` styl
 | Diagnostics | `E9D9` | App version, .NET runtime, SDL version |
 
 Driver sections use `BoolToColorConverter` for status dots and `BoolToVisibilityConverter` (with `Invert` parameter) to toggle Install/Uninstall button visibility.
-
-### Web Controller
-
-The Settings page includes web controller configuration:
-- **Enable web controller** checkbox bound to `EnableWebController`
-- **Port** text field bound to `WebControllerPort`
 
 ---
 

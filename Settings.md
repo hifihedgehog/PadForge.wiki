@@ -1,8 +1,20 @@
 # Settings
 
-The Settings page lets you configure PadForge's appearance, input engine behavior, window options, driver management, and settings file. Access it from the sidebar.
+The Settings page lets you configure PadForge's language, appearance, input engine behavior, window options, driver management, and settings file. Access it from the sidebar.
 
 ![Settings](images/settings.jpg)
+
+---
+
+## Language
+
+PadForge supports multiple languages via a built-in language selector at the top of the Settings page.
+
+- **Language dropdown** — Select from the available languages. The list is populated from PadForge's bundled translation files.
+- **Live switching** — Language changes take effect immediately across the entire UI without restarting the application.
+- **Persistent setting** — Your language choice is saved and restored on next launch.
+
+Currently supported languages: English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian Portuguese, and Simplified Chinese. Community contributions for new translations are welcome.
 
 ---
 
@@ -19,6 +31,10 @@ Choose how PadForge looks:
 | **Dark** | Always uses the dark theme |
 
 The theme change takes effect immediately.
+
+### Use 2D Controller View
+
+When enabled, the controller visualization on the slot configuration page defaults to the flat 2D schematic view instead of the 3D model. You can also toggle between 2D and 3D on the fly using the view mode button on the Controller tab of any slot page.
 
 ---
 
@@ -122,27 +138,12 @@ Most settings are saved automatically when you change them. When you switch them
 
 ---
 
-## Web Controller
-
-### Enable Web Controller
-
-When enabled, PadForge runs an embedded web server that lets any touchscreen device (tablet, phone, etc.) act as a virtual controller via a browser.
-
-### Web Controller Port
-
-The HTTP/WebSocket port the web controller server listens on. The default is **8080**. Change this if port 8080 is already in use (valid range: 1024--65535).
-
-For full details, see [[Web Controller]].
-
----
-
 ## MIDI Configuration
 
 When a virtual controller slot is set to the **MIDI** output type, its configuration bar on the slot page provides the following settings:
 
 | Setting | Description |
 |---------|-------------|
-| **MIDI Port** | Select which MIDI output port to send messages to. The dropdown refreshes the list of available ports each time it is opened. |
 | **Channel** | The MIDI channel to use (1--16). |
 | **Velocity** | The velocity value for Note On messages (0--127). Higher values mean louder/stronger notes. |
 | **CC Count** | Number of MIDI Control Change outputs (0--128). Determines how many axes are sent as CC messages. |
@@ -150,19 +151,7 @@ When a virtual controller slot is set to the **MIDI** output type, its configura
 | **Note Count** | Number of MIDI note outputs (0--128). Determines how many buttons are sent as Note messages. |
 | **Start Note** | Base note number for button outputs (0--127, where 60 = Middle C). Button notes count up from this value. |
 
-These settings are configured per slot, so different MIDI virtual controllers can target different ports, channels, and velocities.
-
----
-
-## Language / Multilingual Support
-
-PadForge supports multiple languages via a built-in language selector on the Settings page.
-
-- **Language dropdown** — Select from the available languages. The list is populated from PadForge's bundled .resx resource files.
-- **Live switching** — Language changes take effect immediately across the entire UI without restarting the application.
-- **Persistent setting** — Your language choice is saved and restored on next launch.
-
-Currently supported languages are determined by the resource files in the application's Resources/Strings folder. Community contributions for new translations are welcome — each language requires a `Strings.<culture>.resx` file with translated UI strings.
+PadForge creates its own virtual MIDI device for each slot -- there is no port selection dropdown. These settings are configured per slot, so different MIDI virtual controllers can target different channels and velocities.
 
 ---
 
