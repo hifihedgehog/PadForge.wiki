@@ -22,6 +22,7 @@ Developer reference for PadForge's settings persistence layer: XML file format, 
 - [ProfileData](#profiledata)
 - [SettingsManager](#settingsmanager)
 - [Serialization Pipeline](#serialization-pipeline)
+- [Cross-Layout Mapping Translation](#cross-layout-mapping-translation)
 - [Backward Compatibility](#backward-compatibility)
 
 ---
@@ -1078,6 +1079,36 @@ Timer fires         -->  Save()  -->  AutoSaved event
 ```
 
 After saving, `AutoSaved` is raised so `InputService` can refresh the default profile snapshot.
+
+---
+
+## Cross-Layout Mapping Translation
+
+**Source file:** `PadForge.Engine/Data/MappingTranslation.cs`
+
+When copying mappings between virtual controllers of different types (e.g., Xbox 360 to DS4, vJoy custom to MIDI, gamepad to KB+M), PadForge translates button/axis property names through a canonical positional system rather than copying raw property names.
+
+### How It Works
+
+Each controller layout defines a mapping from its layout-specific property names (e.g., `ButtonA`, `VJoyBtn0`, `MidiNote60`, `KbmMBtn0`) to a canonical `MappingSlot(Category, Position)`. The category is one of `Button`, `Axis`, `AxisNeg`, or `DPad`. To translate:
+
+1. Look up the source property name in the source layout's table to get a `MappingSlot`.
+2. Look up that `MappingSlot` in the target layout's table to get the target property name.
+
+For example, copying from Xbox 360 to vJoy custom: `ButtonA` -> `MappingSlot(Button, 0)` -> `VJoyBtn0`.
+
+### Layout Groups
+
+| Layout | Types | Example Properties |
+|--------|-------|--------------------|
+| Gamepad | Xbox 360, DS4, vJoy (gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` |
+| vJoy Custom | vJoy with custom config | `VJoyBtn0`, `VJoyAxis0`, `VJoyPov0Up` |
+| MIDI | MIDI | `MidiNote0`, `MidiCC0` |
+| KB+M | Keyboard + Mouse | `KbmMBtn0`, `KbmMouseX`, `KbmKey20` |
+
+Xbox 360 and DS4 share the same gamepad property names, so copying between them requires no translation. `IsSameLayout()` detects this and skips the translation step.
+
+This translation is integrated into the copy/paste workflow on the Pad page. When pasting a mapping from a different controller type, the translation runs automatically so that positionally equivalent controls are matched.
 
 ---
 

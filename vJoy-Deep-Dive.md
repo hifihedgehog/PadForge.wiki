@@ -274,6 +274,28 @@ internal enum FFBEType : uint
 }
 ```
 
+### Condition Effects (Spring, Damper, Friction, Inertia)
+
+Effect types `ET_SPRNG` (8), `ET_DMPR` (9), `ET_INRT` (10), and `ET_FRCTN` (11) are **condition effects** — position- or velocity-dependent forces. Unlike constant/periodic effects that apply a fixed waveform, condition effects compute force dynamically based on the current axis position (spring) or velocity (damper/friction/inertia).
+
+Condition parameters arrive via **Set Condition Report** (`PT_CONDREP`, output report base ID 0x03). vJoy sends one condition report per axis, so a two-axis effect generates two `PT_CONDREP` packets (X then Y).
+
+PadForge tracks these in the `FfbConditionAxis` struct:
+
+| Field | Range | Description |
+|-------|-------|-------------|
+| `CenterPointOffset` | -10000 to +10000 | Neutral position where no force is applied |
+| `PosCoeff` | -10000 to +10000 | Force coefficient for positive displacement from center |
+| `NegCoeff` | -10000 to +10000 | Force coefficient for negative displacement from center |
+| `PosSatur` | 0 to 10000 | Maximum positive force (saturation clamp) |
+| `NegSatur` | 0 to 10000 | Maximum negative force (saturation clamp) |
+| `DeadBand` | 0 to 10000 | Region around center where no force is applied |
+| `IsY` | bool | Whether this is the Y-axis condition (vs X) |
+
+The per-device `FfbEffectState` stores up to 2 condition axes (`ConditionAxes[0]` for X, `ConditionAxes[1]` for Y). During `ApplyMotorOutput`, condition data is forwarded to `VibrationStates[]` as `ConditionAxisData` structs so downstream haptic devices (e.g., SDL haptic with LeftRight or directional actuators) can apply position-dependent forces.
+
+The HID PID descriptor includes condition effect type definitions (Usage IDs: 0x40=Spring, 0x41=Damper, 0x42=Inertia, 0x43=Friction) in the Effect Type collection, and the Set Condition Report descriptor defines the parameter fields matching the struct above.
+
 ### Actuator Axes
 
 The Set Effect Report declares X and Y axes as actuators, enabling bidirectional FFB. However, PadForge's `ApplyMotorOutput` sends equal magnitude to both left and right motors (Xbox/DualShock controllers lack directional actuators).

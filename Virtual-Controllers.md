@@ -533,8 +533,27 @@ private class FfbEffectState
     public ushort Duration;      // ms, 0xFFFF=infinite
     public bool Running;
     public ushort Direction;     // polar direction 0-32767
+    public FfbConditionAxis[] ConditionAxes = new FfbConditionAxis[2];
+    public int ConditionAxisCount;
 }
 ```
+
+#### FfbConditionAxis
+
+```csharp
+private struct FfbConditionAxis
+{
+    public short CenterPointOffset;      // -10000 to +10000
+    public short PosCoeff;               // -10000 to +10000
+    public short NegCoeff;               // -10000 to +10000
+    public uint DeadBand;                // 0-10000
+    public uint PosSatur;                // 0-10000
+    public uint NegSatur;                // 0-10000
+    public bool IsY;
+}
+```
+
+Per-axis condition data is stored when `PT_CONDREP` packets arrive. The `IsY` flag distinguishes X-axis (index 0) from Y-axis (index 1) condition reports. vJoy sends one `CONDREP` per axis.
 
 #### FfbCallback(IntPtr data, IntPtr userData)
 
@@ -568,6 +587,7 @@ Computes aggregate motor output from all running effects:
 2. Applies device-level gain: `motorSum *= deviceGain / 255.0`.
 3. Scales from 0-10000 to 0-65535 (ushort).
 4. Writes equal value to both `LeftMotorSpeed` and `RightMotorSpeed` (Xbox/DS4 don't have directional rumble).
+5. For condition effects (Spring, Damper, Friction, Inertia), populates `HasConditionData`, `ConditionAxes[]`, and `ConditionAxisCount` on the `Vibration` struct. The per-axis data (positive/negative coefficients, center offset, dead band, saturation) is passed through to `ForceFeedbackState.SetConditionHapticForces()`, which translates the HID condition parameters into `SDL_HapticCondition` effects on devices with haptic support. `NumHapticAxes` on the `ISdlInputDevice` determines whether the device receives 1-axis (wheels) or 2-axis (joysticks) condition data.
 
 ### Static Device Management Methods
 

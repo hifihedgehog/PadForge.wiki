@@ -21,6 +21,21 @@ public abstract class ViewModelBase : ObservableObject
 |----------|------|-------------|
 | `Title` | `string` | Display title for the view. Used by navigation and page headers. |
 
+### Culture / Localization Support
+
+`ViewModelBase` subscribes to `Strings.CultureChanged` in its constructor to support live language switching. When the user changes the UI language at runtime, `Strings.ChangeCulture()` raises `CultureChanged`, and every living ViewModel's `OnCultureChanged()` method is called. Derived ViewModels override `OnCultureChanged()` to refresh culture-dependent computed properties (status text, display titles, etc.).
+
+`Strings.CultureChanged` uses a **weak event pattern**: instance-method subscribers are stored as `(WeakReference<Target>, MethodInfo)` pairs rather than strong delegates. This means short-lived ViewModels are eligible for garbage collection without needing to explicitly unsubscribe. Dead entries are pruned automatically on each raise. Static-method subscribers use strong references.
+
+```csharp
+protected ViewModelBase()
+{
+    Strings.CultureChanged += OnCultureChanged;  // weak — no GC leak
+}
+
+protected virtual void OnCultureChanged() { }
+```
+
 ---
 
 ## MainViewModel

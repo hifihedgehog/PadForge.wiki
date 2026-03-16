@@ -332,9 +332,10 @@ public interface ISdlInputDevice : IDisposable
     HapticEffectStrategy HapticStrategy { get; }
     IntPtr HapticHandle { get; }
     uint HapticFeatures { get; }
+    int NumHapticAxes { get; }
 
     // State reading
-    CustomInputState GetCurrentState();
+    CustomInputState GetCurrentState(bool forceRaw = false);
     DeviceObjectItem[] GetDeviceObjects();
     int GetInputDeviceType();
 
@@ -619,15 +620,45 @@ Returns true if any force feedback setting in the `PadSetting` has changed since
 ```csharp
 public class Vibration
 {
+    // Scalar (used by ViGEm Xbox/DS4 callbacks and rumble path)
     public ushort LeftMotorSpeed { get; set; }   // Low-frequency, heavy rumble. 0-65535
     public ushort RightMotorSpeed { get; set; }  // High-frequency, light buzz. 0-65535
+
+    // Directional FFB (populated by vJoy FFB callback for haptic devices)
+    public bool HasDirectionalData { get; set; }
+    public uint EffectType { get; set; }
+    public short SignedMagnitude { get; set; }   // -10000 to +10000
+    public ushort Direction { get; set; }         // Polar 0-32767 (0=North)
+    public uint Period { get; set; }              // ms, for periodic effects
+    public byte DeviceGain { get; set; } = 255;   // 0-255
+
+    // Condition effect data (spring/damper/friction/inertia)
+    public bool HasConditionData { get; set; }
+    public ConditionAxisData[] ConditionAxes { get; set; }
+    public int ConditionAxisCount { get; set; }   // 1 for wheels, 2 for joysticks
 
     public Vibration();
     public Vibration(ushort leftMotor, ushort rightMotor);
 }
 ```
 
-Matches the `XINPUT_VIBRATION` layout. Populated from ViGEm `FeedbackReceived` callback on the ViGEm thread; read by Step 2 on the polling thread.
+The scalar fields (`LeftMotorSpeed`, `RightMotorSpeed`) are set by ViGEm `FeedbackReceived` callbacks and the vJoy FFB rumble fallback path. The directional fields are populated by the vJoy FFB callback for devices with haptic support (constant force, periodic effects, ramp). The condition fields carry per-axis Spring/Damper/Friction/Inertia parameters. Read by Step 2 on the polling thread.
+
+### ConditionAxisData
+
+```csharp
+public struct ConditionAxisData
+{
+    public short PositiveCoefficient;    // 0-10000
+    public short NegativeCoefficient;    // 0-10000
+    public short Offset;                 // -10000 to +10000
+    public uint DeadBand;                // 0-10000
+    public uint PositiveSaturation;      // 0-10000
+    public uint NegativeSaturation;      // 0-10000
+}
+```
+
+Per-axis condition parameters for spring/damper/friction/inertia effects. Index 0 = X axis, Index 1 = Y axis.
 
 ---
 
@@ -747,6 +778,42 @@ Wraps a physical mouse device for the input pipeline. Implements `ISdlInputDevic
 
 - Reads mouse state from `RawInputListener` per-device buffers
 - Scroll wheel intensity tracking: maintains scroll wheel delta as an axis value with decay, allowing scroll speed to be mapped like a proportional axis
+
+---
+
+## MappingTranslation
+
+**File:** `PadForge.Engine/Data/MappingTranslation.cs`
+**Namespace:** `PadForge.Engine.Data`
+
+Static class that translates mapping property names between different virtual controller layouts using positional equivalence. When copying mappings from one slot to another with a different output type (e.g., Xbox 360 to vJoy custom, or DS4 to MIDI), property names must be translated because each layout uses different naming conventions for the same logical control.
+
+### Key Types
+
+```csharp
+public enum ControlCategory { Button, Axis, AxisNeg, DPad }
+public record MappingSlot(ControlCategory Category, int Position);
+```
+
+A `MappingSlot` represents a canonical position within a control category (e.g., "3rd button", "1st axis negative"). Translation works by converting a source property name to a `MappingSlot`, then converting that slot to the target layout's property name.
+
+### Key Methods
+
+| Method | Description |
+|--------|-------------|
+| `GetPosition(string propertyName, VirtualControllerType type, bool isCustomVJoy)` | Maps a layout-specific property name to its canonical `MappingSlot` |
+| `GetPropertyName(MappingSlot slot, VirtualControllerType type, bool isCustomVJoy)` | Maps a canonical `MappingSlot` to a layout-specific property name |
+| `IsSameLayout(srcType, srcIsCustomVJoy, tgtType, tgtIsCustomVJoy)` | Returns true if source and target use the same property names (no translation needed) |
+| `GetLayoutLabel(VirtualControllerType type, bool isCustomVJoy)` | Returns display label (e.g., "Xbox 360", "vJoy", "MIDI", "KB+M") |
+
+### Supported Layouts
+
+| Layout | Property Name Examples | Notes |
+|--------|----------------------|-------|
+| **Gamepad** (Xbox 360 / DS4 / vJoy gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Xbox 360 and DS4 share the same property names |
+| **vJoy Custom** | `VJoyBtn0`, `VJoyAxis2`, `VJoyPov0Up` | Indexed by position |
+| **MIDI** | `MidiNote0`, `MidiCC3`, `MidiCC3Neg` | No D-Pad support |
+| **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmKey20` | Mouse buttons 0-4, then keyboard VK codes |
 
 ---
 

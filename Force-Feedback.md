@@ -85,6 +85,33 @@ The underlying vJoy driver includes full PID (Physical Interface Device) descrip
 
 ---
 
+## Directional Haptic Forces
+
+For controllers that rely on haptic effects rather than native rumble motors, PadForge preserves the direction of force feedback effects rather than reducing them to a single magnitude value. This provides more accurate feedback:
+
+- FFB effects include polar direction data (0--360 degrees) that indicates which direction a force should be felt.
+- PadForge converts polar direction into a left/right motor split, so directional forces feel different depending on their angle. For example, a force aimed left produces stronger vibration in the left motor, and vice versa.
+- This conversion is handled internally and applies automatically to any haptic-only device.
+
+The result is that haptic devices receive more nuanced force feedback compared to a simple "vibrate at this strength" approach.
+
+---
+
+## Condition Effects
+
+PadForge supports FFB condition effects, which are position- or velocity-dependent forces rather than constant forces:
+
+| Effect | Description |
+|--------|-------------|
+| **Spring** | Pulls the input back toward a center point — strength increases with displacement |
+| **Damper** | Resists motion — strength increases with velocity |
+| **Friction** | Constant resistance to motion in any direction |
+| **Inertia** | Resists changes in velocity — simulates mass |
+
+These condition effects are received through the DirectInput FFB pipeline (via vJoy's HID PID descriptor) and processed through the same force feedback pipeline as other effect types. Games that use condition effects (common in racing and flight simulators) will have those effects forwarded to your physical controller alongside standard rumble and constant force effects.
+
+---
+
 ## Related Pages
 
 - [[Button and Axis Mappings]] — Map your controller's inputs

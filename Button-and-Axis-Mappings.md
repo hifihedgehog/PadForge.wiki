@@ -122,6 +122,29 @@ Mappings are organized into categories for easy navigation:
 
 ---
 
+## Copy From Translation
+
+The **Copy From** button (in the toolbar above the mapping grid) does more than a simple copy — it translates mappings across different controller layouts automatically. When you copy mappings from one slot to another that uses a different virtual controller type, PadForge remaps the inputs using a built-in translation table:
+
+- **Xbox to DualShock**: A becomes Cross, B becomes Circle, X becomes Square, Y becomes Triangle, and so on
+- **DualShock to Xbox**: Cross becomes A, Circle becomes B, Square becomes X, Triangle becomes Y
+- **Generic layouts**: Translated to and from both Xbox and DualShock using standardized mappings
+
+This works for both buttons and axes. For example, copying an Xbox slot's mappings to a DualShock 4 slot will translate all button and axis assignments to their DualShock equivalents without any manual remapping.
+
+---
+
+## Clipboard Metadata
+
+When you copy mappings (via the **Copy** button), PadForge stores the source controller type as metadata alongside the mapping data in the clipboard. This enables intelligent paste behavior:
+
+- **Paste to the same controller type** — Mappings are applied as a direct copy with no changes.
+- **Paste to a different controller type** — PadForge automatically translates the mappings using the same translation table as Copy From, converting button and axis assignments to match the target layout.
+
+This means you can freely copy and paste mappings between Xbox 360, DualShock 4, and DirectInput slots, and PadForge handles the translation transparently.
+
+---
+
 ## Related Pages
 
 - [[3D and 2D Visualization]] — Click-to-map from the controller model

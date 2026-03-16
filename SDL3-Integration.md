@@ -158,6 +158,7 @@ public static bool SDL_UpdateHapticEffect(IntPtr haptic, int effect, ref SDL_Hap
 public static bool SDL_RunHapticEffect(IntPtr haptic, int effect, uint iterations);
 public static bool SDL_StopHapticEffect(IntPtr haptic, int effect);
 public static void SDL_DestroyHapticEffect(IntPtr haptic, int effect);
+public static int SDL_GetNumHapticAxes(IntPtr haptic);
 
 // Keyboard/Mouse enumeration
 public static uint[] SDL_GetKeyboards();
@@ -166,6 +167,47 @@ public static uint[] SDL_GetMice();
 // Power info
 public static SDL_PowerState SDL_GetJoystickPowerInfo(IntPtr joystick, out int percent);
 ```
+
+### SDL_HapticCondition
+
+```csharp
+[StructLayout(LayoutKind.Sequential)]
+public struct SDL_HapticCondition
+{
+    public ushort type;              // SDL_HAPTIC_SPRING / DAMPER / INERTIA / FRICTION
+    public SDL_HapticDirection direction;
+    public uint length;              // Duration in ms
+    public ushort delay, button, interval;
+    // Per-axis arrays (3 axes max) — flattened as individual fields
+    public ushort right_sat0, right_sat1, right_sat2;   // Positive saturation 0-65535
+    public ushort left_sat0, left_sat1, left_sat2;      // Negative saturation 0-65535
+    public short right_coeff0, right_coeff1, right_coeff2; // Positive coefficient
+    public short left_coeff0, left_coeff1, left_coeff2;   // Negative coefficient
+    public ushort deadband0, deadband1, deadband2;      // Dead band 0-65535
+    public short center0, center1, center2;             // Center point
+} // 68 bytes
+```
+
+Used for Spring, Damper, Friction, and Inertia effects. Each axis has independent coefficients, saturation, center, and deadband. SDL supports up to 3 axes; PadForge uses up to 2 (X and Y). The condition data flows from vJoy FFB callback through `Vibration.ConditionAxes[]` to `ForceFeedbackState.SetConditionHapticForces()` which populates this struct.
+
+### SDL_HapticRamp
+
+```csharp
+[StructLayout(LayoutKind.Sequential)]
+public struct SDL_HapticRamp
+{
+    public ushort type;              // SDL_HAPTIC_RAMP
+    public SDL_HapticDirection direction;
+    public uint length;              // Duration in ms
+    public ushort delay, button, interval;
+    public short start;              // Start level -32767 to 32767
+    public short end;                // End level -32767 to 32767
+    public ushort attack_length, attack_level;
+    public ushort fade_length, fade_level;
+} // 44 bytes
+```
+
+Ramp force effect (linearly changing force from start to end level). Declared in `SDL3Minimal.cs` and included in the `SDL_HapticEffect` union. vJoy FFB handles ramp via `PT_RAMPREP` packets using `max(abs(Start), abs(End))` as the magnitude.
 
 ### SDL_HapticEffect Union Struct
 
@@ -177,10 +219,12 @@ public struct SDL_HapticEffect
     [FieldOffset(0)] public SDL_HapticLeftRight leftright;
     [FieldOffset(0)] public SDL_HapticConstant constant;
     [FieldOffset(0)] public SDL_HapticPeriodic periodic;
+    [FieldOffset(0)] public SDL_HapticCondition condition;
+    [FieldOffset(0)] public SDL_HapticRamp ramp;
 }
 ```
 
-Uses `LayoutKind.Explicit, Size=72` with overlaid sub-structs matching the C union. Size of 72 bytes provides a safety margin (largest actual member is 68 bytes on x64).
+Uses `LayoutKind.Explicit, Size=72` with overlaid sub-structs matching the C union. Size of 72 bytes provides a safety margin (largest actual member — `SDL_HapticCondition` — is 68 bytes on x64).
 
 ### Sensor Type Constants
 
@@ -404,7 +448,8 @@ private void OpenHaptic()
 | 2 | `SDL_HAPTIC_SINE` | `HapticEffectStrategy.Sine` |
 | 3 | `SDL_HAPTIC_CONSTANT` | `HapticEffectStrategy.Constant` |
 
-5. Set gain to maximum: `SDL_SetHapticGain(h, 100)` if `SDL_HAPTIC_GAIN` supported
+5. Query axis count: `NumHapticAxes = SDL_GetNumHapticAxes(h)` — returns 1 for wheels (single-axis FFB), 2+ for joysticks. Used by `ForceFeedbackState` to determine whether to send 1-axis or 2-axis condition effects (Spring/Damper/Friction/Inertia).
+6. Set gain to maximum: `SDL_SetHapticGain(h, 100)` if `SDL_HAPTIC_GAIN` supported
 
 ---
 
@@ -659,6 +704,7 @@ public interface ISdlInputDevice : IDisposable
     HapticEffectStrategy HapticStrategy { get; }
     IntPtr HapticHandle { get; }
     uint HapticFeatures { get; }
+    int NumHapticAxes { get; }
     bool IsAttached { get; }
     ushort VendorId { get; }
     ushort ProductId { get; }
@@ -667,7 +713,7 @@ public interface ISdlInputDevice : IDisposable
     string DevicePath { get; }
     string SerialNumber { get; }
 
-    CustomInputState GetCurrentState();
+    CustomInputState GetCurrentState(bool forceRaw = false);
     DeviceObjectItem[] GetDeviceObjects();
     int GetInputDeviceType();
     bool SetRumble(ushort low, ushort high, uint durationMs = uint.MaxValue);

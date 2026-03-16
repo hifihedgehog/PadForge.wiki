@@ -175,6 +175,7 @@ PadForge.Engine/
     WebControllerDevice.cs      # Virtual input device from browser clients (implements ISdlInputDevice)
 
   Data/
+    MappingTranslation.cs       # Cross-layout mapping translation (Xbox/DS4/vJoy/MIDI/KBM positional equivalence)
     PadSetting.cs               # Per-device mapping configuration: button/axis descriptors, dead zones, vJoy mappings
     UserDevice.cs               # Physical device record: GUID, name, capabilities, runtime state
     UserSetting.cs              # Links a UserDevice (InstanceGuid) to a pad slot (MapTo) with a PadSetting

@@ -154,6 +154,18 @@ These settings are configured per slot, so different MIDI virtual controllers ca
 
 ---
 
+## Language / Multilingual Support
+
+PadForge supports multiple languages via a built-in language selector on the Settings page.
+
+- **Language dropdown** — Select from the available languages. The list is populated from PadForge's bundled .resx resource files.
+- **Live switching** — Language changes take effect immediately across the entire UI without restarting the application.
+- **Persistent setting** — Your language choice is saved and restored on next launch.
+
+Currently supported languages are determined by the resource files in the application's Resources/Strings folder. Community contributions for new translations are welcome — each language requires a `Strings.<culture>.resx` file with translated UI strings.
+
+---
+
 ## Diagnostics
 
 The bottom of the Settings page shows version information useful for troubleshooting:
