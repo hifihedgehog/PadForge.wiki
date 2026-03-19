@@ -1312,13 +1312,13 @@ Checkbox for a single gamepad button. Reads/writes bits from the parent `MacroAc
 | Property | Type | Description |
 |----------|------|-------------|
 | `Label` | `string` | Button display name. |
-| `Flag` | `ushort` | Xbox/DS4 bitmask flag (0 for custom mode). |
-| `CustomIndex` | `int` | Custom vJoy button index (0-based). -1 = use Flag. |
-| `IsChecked` | `bool` | Whether this button is selected. Reads/writes parent's button flags. |
+| `Flag` | `ushort` | Xbox/DS4 bitmask flag (0 for custom). |
+| `CustomIndex` | `int` | vJoy button index (0-based). −1 = use Flag. |
+| `IsChecked` | `bool` | Button selected. Reads/writes parent's flags. |
 
 | Method | Description |
 |--------|-------------|
-| `Refresh()` | Re-evaluates `IsChecked` when button state is changed externally. |
+| `Refresh()` | Re-evaluates `IsChecked` after external state change. |
 
 ### KeyDisplayItem
 
