@@ -43,7 +43,7 @@ Phone/tablet and PC must be on the **same local network** (typically the same Wi
 |-------------|---------|
 | **Port** | TCP 8080 (default), configurable on the Dashboard |
 | **Firewall** | PadForge creates a Windows Firewall rule automatically. Third-party firewalls may need a manual TCP 8080 allow rule. |
-| **Max clients** | 10 simultaneous browser connections |
+| **Max clients** | 16 simultaneous browser connections |
 
 **Cannot reach the URL?**
 - Confirm both devices share the same Wi-Fi network.
@@ -109,7 +109,7 @@ PadForge forwards vibration commands to the browser via the Vibration API. Works
 | **Orientation** | Landscape required (warning appears in portrait) |
 | **Browser** | Any modern browser (Chrome, Safari, Firefox, Edge) |
 | **Touch** | Touchscreen recommended for analog stick and multi-touch support |
-| **Max clients** | 10 simultaneous browser connections |
+| **Max clients** | 16 simultaneous browser connections |
 
 ---
 
