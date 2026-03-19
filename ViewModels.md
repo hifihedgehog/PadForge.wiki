@@ -1254,30 +1254,30 @@ Single action in a macro's sequence.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `ShowVolumeOsd` | `bool` | `true` | Trigger Windows volume flyout OSD. |
-| `ProcessName` | `string` | `""` | For AppVolume: target process name. |
-| `AudioProcessNames` | `ObservableCollection<string>` | empty | Process names with active audio sessions (suggestion items). |
-| `VolumeLimit` | `int` | `100` | Maximum volume percentage (1-100). |
+| `ShowVolumeOsd` | `bool` | `true` | Trigger Windows volume OSD. |
+| `ProcessName` | `string` | `""` | AppVolume: target process name. |
+| `AudioProcessNames` | `ObservableCollection<string>` | empty | Processes with active audio sessions (suggestions). |
+| `VolumeLimit` | `int` | `100` | Max volume % (1–100). |
 
 | Command | Description |
 |---------|-------------|
-| `RefreshAudioProcessesCommand` | Refreshes list of processes with active audio sessions. |
+| `RefreshAudioProcessesCommand` | Refreshes active audio session process list. |
 
 ### Mouse Action Properties
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `MouseSensitivity` | `float` | `10f` | Pixels/scroll units per frame at full deflection (1-100). |
-| `MouseButton` | `MacroMouseButton` | `Left` | Which mouse button for press/release. |
-| `MouseAccumulator` | `float` | `0` | Internal. Fractional pixel accumulator for sub-pixel precision. |
+| `MouseSensitivity` | `float` | `10f` | Pixels/scroll units per frame at full deflection (1–100). |
+| `MouseButton` | `MacroMouseButton` | `Left` | Mouse button for press/release. |
+| `MouseAccumulator` | `float` | `0` | Fractional pixel accumulator for sub-pixel precision. |
 
 ### Axis Source Properties
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `AxisSource` | `MacroAxisSource` | `OutputController` | Where to read axis values from. |
-| `SourceDeviceGuid` | `Guid` | `Guid.Empty` | For InputDevice source: physical device GUID. |
-| `SourceDeviceAxisIndex` | `int` | `-1` | For InputDevice source: axis index in `InputState.Axis[]`. |
+| `AxisSource` | `MacroAxisSource` | `OutputController` | Axis value source. |
+| `SourceDeviceGuid` | `Guid` | `Guid.Empty` | InputDevice source: physical device GUID. |
+| `SourceDeviceAxisIndex` | `int` | `-1` | InputDevice source: axis index in `InputState.Axis[]`. |
 
 ---
 
@@ -1307,7 +1307,7 @@ Single action in a macro's sequence.
 
 **File:** `MacroItem.cs`
 
-Toggleable checkbox option for a single gamepad button. Reads/writes individual bits from the parent `MacroAction`'s `ButtonFlags` (or `CustomButtonWords` for vJoy custom).
+Checkbox for a single gamepad button. Reads/writes bits from the parent `MacroAction`'s `ButtonFlags` (or `CustomButtonWords` for vJoy).
 
 | Property | Type | Description |
 |----------|------|-------------|
