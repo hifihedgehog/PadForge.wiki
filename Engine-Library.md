@@ -1604,7 +1604,7 @@ public record MappingSlot(ControlCategory Category, int Position);
 | **Gamepad** (Xbox 360 / DS4 / vJoy preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Xbox 360 and DS4 share property names. Buttons: A=0..Guide=10. Axes: LX=0..RT=5. |
 | **vJoy Custom** | `VJoyBtn0`, `VJoyAxis2`, `VJoyAxis2Neg`, `VJoyPov0Up` | Indexed by position. POV 0 only maps to D-Pad. |
 | **MIDI** | `MidiNote0`, `MidiCC3`, `MidiCC3Neg` | No D-Pad support (returns `null`). |
-| **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmMouseXNeg`, `KbmKey20`, `KbmScroll` | Mouse buttons 0-4, keyboard VK codes, 3 mouse axes. D-Pad mapped to arrow keys. |
+| **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmMouseXNeg`, `KbmKey20`, `KbmScroll` | Mouse buttons 0–4, VK codes, 3 mouse axes. D-Pad mapped to arrow keys. |
 
 ### Internal Layout Kinds
 
@@ -1786,7 +1786,7 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 
 ### VirtualKeyName Array
 
-Static `string[256]` array providing human-readable names for Windows Virtual Key codes. Populated by `BuildVirtualKeyNames()`. Covers: Backspace, Tab, Enter, Shift/Ctrl/Alt, Escape, Space, navigation keys, 0-9, A-Z, LWin/RWin/Apps, Numpad 0-9 and operators, F1-F24, NumLock, ScrollLock, LShift/RShift/LCtrl/RCtrl/LAlt/RAlt, OEM keys (Semicolon, Equals, Comma, Minus, Period, Slash, Grave, Brackets, Backslash, Apostrophe). Used by `SdlKeyboardWrapper.GetDeviceObjects()` for button naming.
+`string[256]` array of human-readable Windows VK code names. Built by `BuildVirtualKeyNames()`. Covers standard keys, modifiers, F1–F24, numpad, OEM keys. Used by `SdlKeyboardWrapper.GetDeviceObjects()` for button naming.
 
 ### Core Function Categories
 

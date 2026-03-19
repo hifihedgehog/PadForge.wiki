@@ -1144,16 +1144,16 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `IsRecordingTrigger` | `bool` | `false` | Whether recording trigger combo. Setting this notifies `RecordTriggerButtonText`. |
+| `IsRecordingTrigger` | `bool` | `false` | Recording trigger combo. Notifies `RecordTriggerButtonText`. |
 | `RecordTriggerButtonText` | `string` | - | Computed: `"Stop"` or `"Record Trigger"`. |
-| `RecordingLiveText` | `string` | `""` | Live display of buttons being pressed during recording. Not serialized. |
+| `RecordingLiveText` | `string` | `""` | Live display of buttons pressed during recording. Not serialized. |
 
 ### Actions
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `Actions` | `ObservableCollection<MacroAction>` | Ordered sequence of actions to execute. |
-| `SelectedAction` | `MacroAction` | Currently selected action. Setting this refreshes remove command. |
+| `SelectedAction` | `MacroAction` | Selected action. Refreshes remove command. |
 
 ### Repeat Settings
 
@@ -1161,17 +1161,17 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 |----------|------|---------|-------------|
 | `RepeatMode` | `MacroRepeatMode` | `Once` | How actions repeat: `Once`, `FixedCount`, `UntilRelease`. |
 | `RepeatCount` | `int` | `1` | Repeat count for FixedCount mode. Min 1. |
-| `RepeatDelayMs` | `int` | `100` | Delay between repeats in ms. Min 0. |
+| `RepeatDelayMs` | `int` | `100` | Delay between repeats (ms). Min 0. |
 
 ### Runtime State (not serialized)
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `IsExecuting` | `bool` | Whether currently executing action sequence. |
-| `CurrentActionIndex` | `int` | Current position in action sequence. |
+| `IsExecuting` | `bool` | Executing action sequence. |
+| `CurrentActionIndex` | `int` | Position in action sequence. |
 | `RemainingRepeats` | `int` | Remaining repeat count. |
-| `ActionStartTime` | `DateTime` | When the current action/delay started. |
-| `WasTriggerActive` | `bool` | Whether trigger was active on previous frame. |
+| `ActionStartTime` | `DateTime` | When current action/delay started. |
+| `WasTriggerActive` | `bool` | Trigger active on previous frame. |
 
 ### Commands
 
@@ -1191,15 +1191,15 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 
 **File:** `MacroItem.cs` (nested class)
 
-A single action within a macro's action sequence.
+Single action in a macro's sequence.
 
 ### Core Properties
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `Type` | `MacroActionType` | `ButtonPress` | Action type. Setting this notifies all `Is*Type` computed properties. |
-| `DurationMs` | `int` | `50` | Hold/delay duration in ms (for ButtonPress, KeyPress, Delay, MouseButtonPress). Min 0. |
-| `DisplayText` | `string` | - | Computed: human-readable action summary for the list. |
+| `Type` | `MacroActionType` | `ButtonPress` | Action type. Notifies all `Is*Type` properties. |
+| `DurationMs` | `int` | `50` | Hold/delay duration (ms). Min 0. |
+| `DisplayText` | `string` | - | Computed: readable action summary. |
 
 ### Type-Check Properties (all computed, not serialized)
 
@@ -1209,12 +1209,12 @@ A single action within a macro's action sequence.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `ButtonFlags` | `ushort` | `0` | Xbox bitmask flags for gamepad presets. |
-| `ButtonStyle` | `MacroButtonStyle` | `Xbox360` | Button display name style. Not serialized. |
-| `CustomButtonCount` | `int` | `11` | Button count for Numbered style. Not serialized. |
-| `CustomButtonWords` | `uint[]` | `new uint[4]` | Wide bitmask for custom vJoy (128 buttons). Not serialized directly. |
+| `ButtonFlags` | `ushort` | `0` | Xbox bitmask for gamepad presets. |
+| `ButtonStyle` | `MacroButtonStyle` | `Xbox360` | Display name style. Not serialized. |
+| `CustomButtonCount` | `int` | `11` | Numbered style button count. Not serialized. |
+| `CustomButtonWords` | `uint[]` | `new uint[4]` | Wide bitmask for vJoy (128 buttons). Not serialized. |
 | `CustomButtons` | `string` | `null` | Serializable hex form. |
-| `ButtonOptions` | `IReadOnlyList<GamepadButtonOption>` | - | Computed: checkbox-bindable options. Lazy-built from style and count. |
+| `ButtonOptions` | `IReadOnlyList<GamepadButtonOption>` | - | Computed: checkbox-bindable list. Lazy-built from style and count. |
 
 | Method | Description |
 |--------|-------------|
