@@ -89,7 +89,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 2. If the Level meter is flat during playback, toggle Audio Bass Rumble off and on to restart WASAPI capture.
 3. Set **Overall Gain** above 0% — it applies to audio rumble too.
 4. Increase **sensitivity** (default 4, try 8–12, range 1–20).
-5. Raise **Bass Cutoff** (default 80 Hz, range 20–200 Hz) to capture more mid-bass.
+5. Raise **Bass Cutoff** (default 80 Hz, range 40–200 Hz) to capture more mid-bass.
 6. Set both motor scale sliders above 0%.
 7. Click **Test Rumble** — if it produces no vibration, the device lacks rumble motors.
 8. Some apps (DAWs, certain games) open audio in exclusive mode, blocking WASAPI loopback.

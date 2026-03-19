@@ -67,7 +67,7 @@ graph TB
 | **Button format** | Per-button API calls | Per-button API calls | Bitmask (128-bit) | Per-VK SendInput | Note On/Off |
 | **Rumble/FFB** | ViGEm callback | ViGEm callback | DirectInput FFB | No | No |
 | **Change detection** | `Gamepad.Equals()` | `Gamepad.Equals()` | None (always submits) | XOR per 64-bit word | Per CC/note value |
-| **Max instances** | 4 | 4 | 16 | 16 | 16 |
+| **Max instances** | 16 | 16 | 16 | 16 | 16 |
 | **Always available** | Requires ViGEmBus | Requires ViGEmBus | Requires vJoy driver | Yes | Requires MIDI Services |
 
 **Source files:**
@@ -148,7 +148,7 @@ All implementations have `SubmitGamepadState(Gamepad gp)` for interface complian
 **Namespace:** `PadForge.Common.Input`
 **Visibility:** `internal sealed`
 **NuGet dependency:** `Nefarius.ViGEm.Client`
-**Max instances:** 4 (`MaxXbox360Slots` in SettingsManager)
+**Max instances:** 16 (`MaxXbox360Slots = MaxPads` in SettingsManager). XInput games see only the first 4; SDL/DirectInput games see all 16.
 
 ### Fields
 
@@ -196,17 +196,17 @@ Maps `Gamepad` to Xbox 360 report format and submits via `_controller.SubmitRepo
 
 | Gamepad Constant | Xbox360Button | Bit |
 |---|---|---|
-| `Gamepad.A` | `Xbox360Button.A` | 0x0400 |
-| `Gamepad.B` | `Xbox360Button.B` | 0x0200 |
-| `Gamepad.X` | `Xbox360Button.X` | 0x0800 |
-| `Gamepad.Y` | `Xbox360Button.Y` | 0x1000 |
+| `Gamepad.A` | `Xbox360Button.A` | 0x1000 |
+| `Gamepad.B` | `Xbox360Button.B` | 0x2000 |
+| `Gamepad.X` | `Xbox360Button.X` | 0x4000 |
+| `Gamepad.Y` | `Xbox360Button.Y` | 0x8000 |
 | `Gamepad.LEFT_SHOULDER` | `Xbox360Button.LeftShoulder` | 0x0100 |
 | `Gamepad.RIGHT_SHOULDER` | `Xbox360Button.RightShoulder` | 0x0200 |
 | `Gamepad.BACK` | `Xbox360Button.Back` | 0x0020 |
 | `Gamepad.START` | `Xbox360Button.Start` | 0x0010 |
 | `Gamepad.LEFT_THUMB` | `Xbox360Button.LeftThumb` | 0x0040 |
 | `Gamepad.RIGHT_THUMB` | `Xbox360Button.RightThumb` | 0x0080 |
-| `Gamepad.GUIDE` | `Xbox360Button.Guide` | 0x0004 |
+| `Gamepad.GUIDE` | `Xbox360Button.Guide` | 0x0400 |
 | `Gamepad.DPAD_UP` | `Xbox360Button.Up` | 0x0001 |
 | `Gamepad.DPAD_DOWN` | `Xbox360Button.Down` | 0x0002 |
 | `Gamepad.DPAD_LEFT` | `Xbox360Button.Left` | 0x0004 |
@@ -250,7 +250,7 @@ Sets `FeedbackPadIndex = padIndex`, then subscribes to `_controller.FeedbackRece
 **Namespace:** `PadForge.Common.Input`
 **Visibility:** `internal sealed`
 **NuGet dependency:** `Nefarius.ViGEm.Client`
-**Max instances:** 4 (`MaxDS4Slots` in SettingsManager)
+**Max instances:** 16 (`MaxDS4Slots = MaxPads` in SettingsManager). SDL/DirectInput games see all 16.
 
 ### Fields
 

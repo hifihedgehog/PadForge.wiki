@@ -13,7 +13,13 @@ Abstract base class for all ViewModels. Extends `ObservableObject` (`INotifyProp
 ```csharp
 public abstract class ViewModelBase : ObservableObject
 {
-    public string Title { get; set; }
+    private string _title = string.Empty;
+
+    public string Title
+    {
+        get => _title;
+        set => SetProperty(ref _title, value);
+    }
 }
 ```
 
@@ -726,7 +732,7 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 | `SlotLabel` | `string` | - | Display label (e.g., `"Virtual Controller 1"`). |
 | `OutputType` | `VirtualControllerType` | `Xbox360` | Output type. Resets dead zones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. Set by `RefreshNavControllerItems`. |
-| `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Xbox 360, `1`=DS4, etc.). |
+| `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Xbox 360, `1`=DS4, `2`=VJoy, `3`=Midi, `4`=KBM). Maps directly to `VirtualControllerType` enum values. |
 | `ConfigItemDirtyCallback` | `Action` | `null` | Called on config item change. Wired to `SettingsService.MarkDirty()`. |
 
 ### vJoy Configuration
@@ -855,7 +861,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `LeftDeadZoneShape` | `int` | `0` (ScaledRadial) | 0–5 | Dead zone shape index. |
+| `LeftDeadZoneShape` | `int` | `2` (ScaledRadial) | 0–5 | Dead zone shape index. |
 | `LeftDeadZoneX` | `double` | `0` | 0–100 | X dead zone %. |
 | `LeftDeadZoneY` | `double` | `0` | 0–100 | Y dead zone %. |
 | `LeftAntiDeadZoneX` | `double` | `0` | 0–100 | X anti-dead zone %. |
@@ -929,7 +935,7 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `SelectedConfigTab` | `int` | `0` | 0=Mappings, 1=Left Stick, 2=Right Stick, 3=Triggers, 4=Force Feedback, 5=Macros. |
+| `SelectedConfigTab` | `int` | `0` | 0=Controller, 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. |
 
 ### Commands
 

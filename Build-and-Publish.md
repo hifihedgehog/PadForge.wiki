@@ -92,7 +92,6 @@ Output: `PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/`
 | `SDL3.dll` | SDL3 native library (content item) |
 | `libusb-1.0.dll` | WinUSB for Switch 2 Pro Controller (content item) |
 | `gamecontrollerdb_padforge.txt` | Custom SDL gamepad mappings (content item) |
-| `LICENSE.txt` | CC BY-NC-SA 4.0 license |
 
 > **Critical:** Always use `dotnet publish` for deployment, never `dotnet build`. The project is configured for single-file self-contained publish. `dotnet build` produces non-functional multi-file output.
 
@@ -436,7 +435,6 @@ Required companion files (placed automatically by `dotnet publish`):
 | `SDL3.dll` | Yes | SDL3 native library |
 | `libusb-1.0.dll` | Yes | WinUSB for Switch 2 Pro Controller |
 | `gamecontrollerdb_padforge.txt` | Optional | SDL3 gamepad mappings (enhances device recognition) |
-| `LICENSE.txt` | Yes | CC BY-NC-SA 4.0 license |
 
 ### Development Deploy Scripts
 

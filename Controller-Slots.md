@@ -151,8 +151,8 @@ PadForge supports up to **16 slots total** across all types. Any mix is allowed 
 
 | Type | Max Slots | Reason |
 |------|:---------:|--------|
-| **Xbox 360** | 16 | ViGEmBus limit (see XInput note below) |
-| **DualShock 4** | 16 | ViGEmBus limit |
+| **Xbox 360** | 16 | ViGEm creates all 16. XInput games see only the first 4; SDL/DirectInput games see all 16. |
+| **DualShock 4** | 16 | ViGEm creates all 16. Games using SDL or DirectInput see all of them. |
 | **DirectInput** | 16 | vJoy driver limit |
 | **Keyboard+Mouse** | 16 | No driver limit — capped at overall slot count |
 | **MIDI** | 16 | No driver limit — capped at overall slot count |
@@ -163,10 +163,10 @@ Most users create 1–4 slots. The 16-slot cap exists for advanced setups like a
 
 Windows **XInput API** only exposes **4 Xbox-type controllers** to games. This is a Windows limitation, not a PadForge one.
 
-- **4 or fewer Xbox 360 slots** — Every game sees all of them.
-- **More than 4 Xbox 360 slots** — All exist in PadForge, but XInput-based games only detect the first 4.
-- DualShock 4, DirectInput, Keyboard+Mouse, and MIDI slots are **unaffected**.
-- Some games use alternative APIs (DirectInput, SDL, raw HID) that can see more controllers.
+- **4 or fewer Xbox 360 slots** — Every game sees all of them regardless of API.
+- **More than 4 Xbox 360 slots** — All 16 exist and work. Games using **XInput** only detect the first 4. Games using **SDL, DirectInput, or raw HID** see all 16.
+- DualShock 4 slots have no XInput visibility constraint — games using SDL or DirectInput see all of them.
+- DirectInput, Keyboard+Mouse, and MIDI slots are **unaffected** by XInput limits.
 
 **Tip:** If you need more than 4 gamepads for local multiplayer, mix Xbox 360 and DualShock 4 slots. Many modern games detect both. Alternatively, check whether the game supports DirectInput, which has no 4-controller limit.
 

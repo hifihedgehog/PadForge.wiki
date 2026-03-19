@@ -192,7 +192,7 @@ When a slot uses DirectInput with the **Custom** preset, the mapping grid adjust
 | Category | Rows shown | Axis pool usage |
 |----------|-----------|-----------------|
 | **Sticks** | X and Y per stick, based on ThumbstickCount (0–4) | 2 axes per stick |
-| **Triggers** | One per trigger, based on TriggerCount (0–4) | 1 axis per trigger |
+| **Triggers** | One per trigger, based on TriggerCount (0–8) | 1 axis per trigger |
 | **Buttons** | One per button, based on ButtonCount (0–128) | N/A |
 | **POVs** | Four directions per POV hat, based on PovCount (0–4) | N/A |
 

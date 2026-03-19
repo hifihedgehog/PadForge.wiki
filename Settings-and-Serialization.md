@@ -90,7 +90,7 @@ public class SettingsFileData
       <CapButtonCount>11</CapButtonCount>
       <RawButtonCount>11</RawButtonCount>
       <CapPovCount>1</CapPovCount>
-      <CapType>4</CapType>
+      <CapType>21</CapType>
       <CapSubType>0</CapSubType>
       <CapFlags>0</CapFlags>
       <HasGyro>false</HasGyro>
@@ -402,7 +402,7 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `CapButtonCount` | `int` | `<CapButtonCount>` | Button count (gamepad-mapped count for gamepads, always 11). |
 | `RawButtonCount` | `int` | `<RawButtonCount>` | Raw joystick button count before gamepad remapping. Higher than `CapButtonCount` on gamepads (exposes extras like DualSense touchpad click). Equals `CapButtonCount` on non-gamepads. |
 | `CapPovCount` | `int` | `<CapPovCount>` | POV hat count. |
-| `CapType` | `int` | `<CapType>` | `InputDeviceType` (0=Unknown, 1=Mouse, 2=Keyboard, 4=Gamepad, 5=Joystick). |
+| `CapType` | `int` | `<CapType>` | `InputDeviceType` static class constants (17=Device, 18=Mouse, 19=Keyboard, 20=Joystick, 21=Gamepad, 22=Driving, 23=Flight, 24=FirstPerson, 25=Supplemental). Values match DirectInput. |
 | `CapSubType` | `int` | `<CapSubType>` | Subtype (SDL unavailable, always 0). |
 | `CapFlags` | `int` | `<CapFlags>` | Capability flags (SDL unavailable, always 0). |
 | `HasGyro` | `bool` | `<HasGyro>` | Has gyroscope (e.g., DualSense, Switch Pro). |
@@ -550,7 +550,7 @@ Complete mapping configuration for a device-to-slot assignment. All mapping prop
 
 ```csharp
 [XmlElement]
-public string PadSettingChecksum { get; set; } = "";
+public string PadSettingChecksum { get; set; } = string.Empty;
 ```
 
 8-character uppercase hex string from an MD5 hash of all mapping/setting properties. Serves three purposes:
@@ -566,7 +566,7 @@ public string PadSettingChecksum { get; set; } = "";
 2. **D-Pad** (5): DPad, DPadUp, DPadDown, DPadLeft, DPadRight
 3. **Triggers** (8): LeftTrigger, RightTrigger, LeftTriggerDeadZone, RightTriggerDeadZone, LeftTriggerAntiDeadZone, RightTriggerAntiDeadZone, LeftTriggerMaxRange, RightTriggerMaxRange
 4. **Thumbstick axes** (8): LeftThumbAxisX, LeftThumbAxisY, RightThumbAxisX, RightThumbAxisY, LeftThumbAxisXNeg, LeftThumbAxisYNeg, RightThumbAxisXNeg, RightThumbAxisYNeg
-5. **Dead zones** (22): LeftThumbDeadZoneX/Y, RightThumbDeadZoneX/Y, LeftThumbDeadZoneShape, RightThumbDeadZoneShape, LeftThumbAntiDeadZone, RightThumbAntiDeadZone, LeftThumbAntiDeadZoneX/Y, RightThumbAntiDeadZoneX/Y, LeftThumbLinear, RightThumbLinear, all 6 sensitivity curves, all 8 max range properties, all 4 center offset properties
+5. **Dead zones** (32): LeftThumbDeadZoneX/Y, RightThumbDeadZoneX/Y, LeftThumbDeadZoneShape, RightThumbDeadZoneShape, LeftThumbAntiDeadZone, RightThumbAntiDeadZone, LeftThumbAntiDeadZoneX/Y, RightThumbAntiDeadZoneX/Y, LeftThumbLinear, RightThumbLinear, all 6 sensitivity curves, all 8 max range properties, all 4 center offset properties
 6. **Force feedback** (5): ForceType, ForceOverall, ForceSwapMotor, LeftMotorStrength, RightMotorStrength
 7. **Audio bass rumble** (5): AudioRumbleEnabled, AudioRumbleSensitivity, AudioRumbleCutoffHz, AudioRumbleLeftMotor, AudioRumbleRightMotor
 8. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
@@ -843,7 +843,7 @@ Where `{Type}` is `VJoy`, `Midi`, or `Kbm`. Lazily initialized from the array vi
 
 Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration; excludes identity and metadata.
 
-**Complete list (73 properties):**
+**Complete list (79 properties):**
 
 | Category | Properties |
 |---|---|
@@ -944,11 +944,11 @@ Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes`/`VJoyConfigs`/`Midi
 public class VJoySlotConfigData
 {
     [XmlAttribute] public int SlotIndex { get; set; }
-    [XmlElement] public VJoyPreset Preset { get; set; }
-    [XmlElement] public int ThumbstickCount { get; set; }
-    [XmlElement] public int TriggerCount { get; set; }
-    [XmlElement] public int PovCount { get; set; }
-    [XmlElement] public int ButtonCount { get; set; }
+    [XmlAttribute] public VJoyPreset Preset { get; set; }
+    [XmlAttribute] public int ThumbstickCount { get; set; } = 2;
+    [XmlAttribute] public int TriggerCount { get; set; } = 2;
+    [XmlAttribute] public int PovCount { get; set; } = 1;
+    [XmlAttribute] public int ButtonCount { get; set; } = 11;
 }
 ```
 
@@ -967,7 +967,7 @@ public class MidiSlotConfigData
     [XmlAttribute] public int StartCc { get; set; } = 1;
     [XmlAttribute] public int NoteCount { get; set; } = 11;
     [XmlAttribute] public int StartNote { get; set; } = 60;
-    [XmlAttribute] public int Velocity { get; set; } = 127;
+    [XmlAttribute] public byte Velocity { get; set; } = 127;
 }
 ```
 
@@ -1025,10 +1025,10 @@ public class MacroData
 | `TriggerButtons` | `ushort` | Xbox button bitmask for trigger combo |
 | `TriggerDeviceGuid` | `string` | Device GUID for raw trigger (N format, no hyphens) |
 | `TriggerRawButtons` | `string` | Comma-separated raw button indices (e.g., "13,14") |
-| `TriggerSource` | `MacroTriggerSource` | `OutputController` or `InputDevice` |
-| `TriggerMode` | `MacroTriggerMode` | `Press`, `Hold`, or `Toggle` |
+| `TriggerSource` | `MacroTriggerSource` | `InputDevice` or `OutputController` |
+| `TriggerMode` | `MacroTriggerMode` | `OnPress`, `OnRelease`, `WhileHeld`, or `Always` |
 | `ConsumeTriggerButtons` | `bool` | Remove trigger buttons from output |
-| `RepeatMode` | `MacroRepeatMode` | `Once`, `Count`, or `WhileHeld` |
+| `RepeatMode` | `MacroRepeatMode` | `Once`, `FixedCount`, or `UntilRelease` |
 | `TriggerCustomButtons` | `string` | Hex-encoded vJoy button words (e.g., "00000003,...") |
 | `TriggerAxisTargets` | `string` | Comma-separated axis names (e.g., "LeftStickX,LeftTrigger") |
 | `TriggerAxisThreshold` | `int` | Axis threshold (1–100%, default 50). Normalized value must exceed to match. |
@@ -1061,7 +1061,7 @@ public class ActionData
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `Type` | `MacroActionType` | — | `Button`, `Key`, `Delay`, `Axis`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseScroll`, `MouseButtonPress`, `MouseButtonRelease`, `LaunchApp` |
+| `Type` | `MacroActionType` | — | `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll` |
 | `ButtonFlags` | `ushort` | `0` | Xbox button flags to press/release |
 | `CustomButtons` | `string` | `null` | Hex-encoded vJoy button words |
 | `KeyCode` | `int` | `0` | Virtual key code (single key) |

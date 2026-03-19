@@ -24,8 +24,8 @@ Two-row `Grid`:
         <RowDefinition Height="Auto"/> <!-- Status bar -->
     </Grid.RowDefinitions>
 
-    <ui:NavigationView x:Name="NavView" PaneDisplayMode="Left" PaneTitle="PadForge" OpenPaneLength="207"
-                       IsBackButtonVisible="Collapsed" IsSettingsVisible="True">
+    <ui:NavigationView x:Name="NavView" PaneDisplayMode="Left" PaneTitle="PadForge" OpenPaneLength="253"
+                       IsBackButtonVisible="Collapsed" IsSettingsVisible="False">
         <Grid>
             <views:DashboardPage x:Name="DashboardPageView" Visibility="Visible"/>
             <views:PadPage x:Name="PadPageView" Visibility="Collapsed"/>
@@ -54,17 +54,17 @@ This preserves control state (scroll position, selected tabs, text fields) acros
 
 ### Sidebar Construction
 
-Built programmatically in `BuildNavigationItems()`. Fixed items:
+Built programmatically in `BuildNavigationItems()`. Fixed items (in order):
 
 | Tag | Content | Icon |
 |-----|---------|------|
-| `Dashboard` | Dashboard | `Home` SymbolIcon |
-| `Devices` | Devices | `Gamepad` SymbolIcon |
-| `Profiles` | Profiles | `People` SymbolIcon |
-| `About` | About | `Help` SymbolIcon (footer) |
-| Settings | (built-in) | Built-in gear icon |
+| `Dashboard` | Dashboard | `F404` FontIcon (home) |
+| `Profiles` | Profiles | `E8F1` FontIcon (people) |
+| `Devices` | Devices | `E772` FontIcon (USB) |
+| `Settings` | Settings | `E713` FontIcon (gear, footer) |
+| `About` | About | `E946` FontIcon (info, footer) |
 
-Dynamic controller cards are inserted between "Devices" and "Profiles" via `RebuildControllerSection()`. Each `NavigationViewItem` contains:
+Dynamic controller cards are appended after "Devices" (index 3 onward) via `RebuildControllerSection()`. Each `NavigationViewItem` contains:
 - Power/type glyph (Xbox/DS4/vJoy icon)
 - Slot label ("Controller 1", etc.)
 - Device name subtitle
@@ -97,7 +97,7 @@ Bottom `Border`, four columns:
 1. **Status text** — `StatusText` binding, trimmed with `CharacterEllipsis`.
 2. **Device count** — `ConnectedDeviceCount` with "device(s)" suffix.
 3. **Polling frequency** — `PollingFrequency` formatted as `"{0:F0} Hz"`.
-4. **Engine indicator** — Green/gray dot (`BoolToColorConverter`) + `EngineStatusText`.
+4. **Engine indicator** — Colored dot (`EngineStatusBrush` binding) + `EngineStatusText`.
 
 ### Driver Overlay
 
@@ -108,7 +108,7 @@ Semi-transparent overlay during driver install/uninstall:
 
 ### Composition Root (Code-Behind)
 
-`MainWindow.xaml.cs` is the service wiring hub (~2600 lines). Constructor:
+`MainWindow.xaml.cs` is the service wiring hub (~3200 lines). Constructor:
 
 1. Creates `MainViewModel` as root; sets `DataContext`.
 2. Sets child `DataContext` on Dashboard, Devices, Settings, Profiles pages.
@@ -293,7 +293,7 @@ Grid (3 rows)
 | `DzLabel` | `TextBlock` | Width=200, centered, theme foreground. Used for slider row labels. |
 | `DzSlider` | `Slider` | Min=0, Max=100, Width=200, SnapToTick=True, TickFrequency=0.1. |
 | `OffsetSlider` | `Slider` | Extends `DzSlider` with Min=-100 (for center offset). |
-| `DzValue` | `TextBlock` | Right-aligned, medium brush, margin 4,0. Read-only value display. |
+| `DzValue` | `TextBlock` | Right-aligned, medium brush, margin 4,0,0,0. Read-only value display. |
 | `DzValueEdit` | `TextBox` | Width=48, right-aligned, editable percentage value. |
 | `DzDigitEdit` | `TextBox` | Width=52, right-aligned, tooltip "Raw axis value", black foreground. |
 | `DzPercent` | `TextBlock` | "%" suffix text, medium brush. |

@@ -245,11 +245,12 @@ The FFB/PID descriptor is appended after the input sections but inside the Appli
 | 14 | 0xBA | Rudder | wRudder |
 | 15 | 0xBB | Throttle | wThrottle |
 
-Each axis is 32-bit:
+Each axis occupies a 32-bit field in the HID report (REPORT_SIZE 32), but the value resolution is 15-bit: logical range 0–32767 (0x7FFF), giving 32,768 distinct positions per axis.
+
 - **Active axis:** `USAGE(id) + INPUT(Data, Var, Abs)` — `09 <usage> 81 02`
 - **Inactive axis:** `INPUT(Cnst, Ary, Abs)` — `81 01` (constant padding, no usage declaration)
 
-Logical range: 0–32767 (0x7FFF). All axes share REPORT_SIZE(32) and REPORT_COUNT(1), set once before the Physical collection.
+All axes share REPORT_SIZE(32) and REPORT_COUNT(1), set once before the Physical collection.
 
 ### Xbox 360 Default Layout
 
@@ -551,6 +552,15 @@ public struct VJoyDeviceConfig
     public int Triggers;   // Each uses 1 axis
 }
 ```
+
+The 8-axis budget (`MaxAxes = 8`, from `VJoySlotConfig`) is shared between thumbsticks and triggers: each stick uses 2 axes (X + Y), each trigger uses 1. The formula is `TotalAxes = ThumbstickCount * 2 + TriggerCount`, clamped to 8. Examples:
+
+| Sticks | Triggers | Total Axes |
+|--------|----------|------------|
+| 0 | 8 | 8 (maximum triggers) |
+| 1 | 6 | 8 |
+| 2 | 2 | 6 (Xbox 360 default) |
+| 4 | 0 | 8 (maximum sticks) |
 
 When `perDeviceConfigs` is null, all devices get the Xbox 360 default (6 axes, 11 buttons, 1 POV).
 

@@ -97,7 +97,7 @@ DirectInput slots using the **Custom** preset display a procedurally generated s
 | Element | Appearance | Limits |
 |---|---|---|
 | **Thumbsticks** | Circular widget with crosshair and position dot tracking current axis values. Each stick consumes two axes (X and Y). | Up to 4 sticks |
-| **Triggers** | Vertical bar filling bottom-to-top based on axis value. | Up to 4 triggers |
+| **Triggers** | Vertical bar filling bottom-to-top based on axis value. | Up to 8 triggers |
 | **POV hats** | Compass indicator with a triangular arrow rotating to the current angle. Single POV labeled "D-Pad"; multiple POVs are numbered. | Up to 4 POVs |
 | **Buttons** | Grid of numbered circles (8 per row) filling with accent color when pressed. | Up to 128 buttons |
 

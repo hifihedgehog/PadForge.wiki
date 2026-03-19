@@ -595,7 +595,7 @@ private MeshGeometry3D BuildClippedQuadrantMesh(
 Builds a highlight overlay from the ring's mesh triangles:
 1. Two half-planes at +/&minus;45 degrees isolate one quadrant.
 2. **Sutherland-Hodgman clipping**: Clips each triangle against both half-planes via `ClipPolygonByHalfPlane()`.
-3. **Torus-outward offset**: `OffsetTorusOutward()` pushes vertices 0.4 mm outward along the tube's radial direction to prevent z-fighting (computes nearest point on torus center circle, offsets along tube normal).
+3. **Torus-outward offset**: `OffsetTorusOutward()` pushes vertices 0.8 mm outward along the tube's radial direction to prevent z-fighting (computes nearest point on torus center circle, offsets along tube normal).
 4. Triangulates clipped polygons as fans.
 
 ---

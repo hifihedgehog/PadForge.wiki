@@ -177,9 +177,11 @@ public static SDL_PowerState SDL_GetJoystickPowerInfo(IntPtr joystick, out int p
 public struct SDL_HapticCondition
 {
     public ushort type;              // SDL_HAPTIC_SPRING / DAMPER / INERTIA / FRICTION
+    private ushort _pad;
     public SDL_HapticDirection direction;
     public uint length;              // Duration in ms
     public ushort delay, button, interval;
+    private ushort _pad2;
     // Per-axis arrays (3 axes max) — flattened as individual fields
     public ushort right_sat0, right_sat1, right_sat2;   // Positive saturation 0-65535
     public ushort left_sat0, left_sat1, left_sat2;      // Negative saturation 0-65535
@@ -199,6 +201,7 @@ Used for Spring, Damper, Friction, and Inertia effects. Each axis has independen
 public struct SDL_HapticRamp
 {
     public ushort type;              // SDL_HAPTIC_RAMP
+    private ushort _pad;
     public SDL_HapticDirection direction;
     public uint length;              // Duration in ms
     public ushort delay, button, interval;

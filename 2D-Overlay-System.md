@@ -397,7 +397,7 @@ Stored in `_flashStickClip` and re-applied every tick to guard against clearing 
 
 **File:** `PadForge.App/Views/ControllerSchematicView.xaml`, `ControllerSchematicView.xaml.cs`
 
-Procedurally generated view for custom vJoy controllers. Displays stick circles, trigger bars, POV compasses, and button grids. About 795 lines of code-behind.
+Procedurally generated view for custom vJoy controllers. Displays stick circles, trigger bars, POV compasses, and button grids. About 794 lines of code-behind.
 
 ### XAML Structure
 

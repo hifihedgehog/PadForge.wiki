@@ -657,18 +657,21 @@ GET/SET list operations use **Multi-SZ** format: null-separated UTF-16 strings w
 ### Public API
 
 ```csharp
-static bool IsAvailable()                      // Can open \\.\HidHide
-static List<string> GetBlacklist()              // Device instance IDs
-static void SetBlacklist(List<string> ids)      // Replace entire blacklist
-static void AddToBlacklist(string instanceId)   // Add if not present
-static void RemoveFromBlacklist(string id)      // Remove if present
-static List<string> GetWhitelist()              // DOS device paths
-static void SetWhitelist(List<string> paths)    // Replace entire whitelist
-static void EnsureWhitelisted(string appPath)   // Add PadForge if not present
-static bool GetActive()                         // Cloaking enabled?
-static void SetActive(bool active)              // Enable/disable cloaking
-static void RemoveManagedDevices()              // Remove only PadForge's entries
-static string DevicePathToInstanceId(string p)  // \\?\HID#... -> HID\VID_...\...
+static bool IsAvailable()                                   // Can open \\.\HidHide
+static List<string> GetBlacklist()                          // Device instance IDs
+static void SetBlacklist(List<string> ids)                  // Replace entire blacklist
+static void AddToBlacklist(string instanceId)               // Add if not present
+static void RemoveFromBlacklist(string id)                  // Remove if present
+static List<string> GetWhitelist()                          // DOS device paths
+static void SetWhitelist(List<string> paths)                // Replace entire whitelist
+static bool GetActive()                                     // Cloaking enabled?
+static void SetActive(bool active)                          // Enable/disable cloaking
+static void RemoveManagedDevices()                          // Remove only PadForge's entries
+static void SyncManagedDevices(HashSet<string> desiredIds)  // Atomic diff-based blacklist sync
+static void ClearAll()                                      // Clear blacklist + disable cloaking
+static List<string> FindInstanceIdsByVidPid(ushort, ushort) // Enumerate HID devices by VID/PID
+static string DevicePathToInstanceId(string p)              // \\?\HID#... -> HID\VID_...\...
+static string ToDosDevicePathPublic(string filePath)        // C:\... -> \Device\HarddiskVolumeN\...
 ```
 
 ### Managed Device Tracking

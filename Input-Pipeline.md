@@ -1484,7 +1484,7 @@ public struct Gamepad
 ```csharp
 public struct VJoyRawState
 {
-    public short[] Axes;     // Signed short range, up to 16 axes
+    public short[] Axes;     // Signed short range, up to 8 axes
     public uint[] Buttons;   // 4 x 32-bit words = 128 buttons max
     public int[] Povs;       // Up to 4, -1=centered, 0-35900=direction (centidegrees)
 

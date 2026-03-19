@@ -106,7 +106,7 @@ Sets a virtual controller axis to a specific value, directly overriding the axis
 | Axis Type | Range |
 |-----------|-------|
 | Stick axes (LX, LY, RX, RY) | −32768 to 32767 (center = 0) |
-| Trigger axes (LT, RT) | 0 to 65535 (0 = released, 65535 = fully pressed) |
+| Trigger axes (LT, RT) | 0 to 32767 (0 = released) |
 
 #### System Volume
 

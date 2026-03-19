@@ -75,7 +75,7 @@ Click anywhere on a card (except delete/power) to open that slot's configuration
 
 ### Add Controller
 
-When at least one controller type has remaining capacity (e.g., 4 Xbox 360, 4 DualShock 4, 16 DirectInput), an **Add Controller** card appears at the bottom. Click it to choose a type for the new slot. See [[Controller Slots]] for type limits and slot management.
+When at least one controller type has remaining capacity (e.g., 16 Xbox 360, 16 DualShock 4, 16 DirectInput), an **Add Controller** card appears at the bottom. Click it to choose a type for the new slot. See [[Controller Slots]] for type limits and slot management.
 
 The card disappears when all type limits are reached.
 
