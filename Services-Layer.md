@@ -1093,3 +1093,15 @@ User clicks Record button
   |-- RecordingCompleted event fires
   |-- MainWindow receives result, optionally prompts for next mapping
 ```
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — Solution structure, threading model, `SettingsManager` vs `SettingsService`
+- [[Input Pipeline]] — `InputManager` polling loop driven by `InputService`
+- [[Settings and Serialization]] — `SettingsService` XML persistence, `PadSetting` data model
+- [[ViewModels]] — `PadViewModel`, `DashboardViewModel` consumed by service event handlers
+- [[XAML Views]] — `MainWindow.xaml.cs` wires services to ViewModels
+- [[Engine Library]] — `Gamepad`, `CustomInputState`, `UserDevice`, `UserSetting`
+- [[DSU Protocol Implementation]] — `DsuMotionServer` lifecycle managed by `InputService`

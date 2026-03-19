@@ -1087,3 +1087,14 @@ During `EnsureTypeGroupOrder` reorder, vJoy configs (axis/button/POV counts) mus
 ### "No Free Devices" Error
 
 When all 16 device IDs (1–16) are in use, `FindFreeDeviceId()` returns 0. Logged but non-fatal — the slot stays "not connected" until a vJoy slot is deleted.
+
+---
+
+## See Also
+
+- [[Virtual Controllers]] — `IVirtualController` interface, all five VC implementations overview
+- [[Driver Installation Internals]] — `DriverInstaller.InstallVJoy()` / `UninstallVJoy()`, SetupAPI device creation
+- [[Input Pipeline]] — Step 5 calls `EnsureDevicesAvailable()` and `SubmitGamepadState()`
+- [[Engine Library]] — `Vibration`, `FfbEffectTypes`, `ForceFeedbackState` consumed by FFB callback
+- [[Architecture Overview]] — Slot system, per-type limits (`MaxVJoySlots`)
+- [[Settings and Serialization]] — vJoy config persistence (`VJoySlotConfigData`)

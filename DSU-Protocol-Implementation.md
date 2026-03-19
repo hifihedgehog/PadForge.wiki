@@ -40,7 +40,7 @@ SDL uses a right-handed coordinate system; the DS4/DSU protocol expects differen
 | `GyroYaw` | `gy` | **Not inverted** (`gy`) | Same sign in both coordinate systems |
 | `GyroRoll` | `gz` | Inverted (`-gz`) | DS4 roll is opposite to SDL gyro Z |
 
-**Key insight**: Accel and gyro must be in the same coordinate frame. `AccelX` and `GyroPitch` must reference the same physical axis. Four of six axes are inverted; only `GyroYaw` preserves sign.
+Accel and gyro must be in the same coordinate frame. `AccelX` and `GyroPitch` must reference the same physical axis. Four of six axes are inverted; only `GyroYaw` preserves sign.
 
 ---
 
@@ -546,3 +546,14 @@ Standalone DSU client that displays received motion data per slot in real time. 
 1. Enable DSU server in PadForge Settings (default port 26760).
 2. Run `DsuDiag.exe` — connects to `localhost:26760`.
 3. Subscribes to all 4 slots and prints accelerometer/gyroscope values to the console.
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — DSU receive thread, threading model
+- [[Services Layer]] — `InputService` manages `DsuMotionServer` lifecycle (start/stop/port)
+- [[Input Pipeline]] — `UpdateMotionSnapshots()` and `BroadcastDsuMotion()` called after Step 2
+- [[Engine Library]] — `MotionSnapshot` struct, `SdlDeviceWrapper` gyro/accel sensor reading
+- [[SDL3 Integration]] — `SDL_GetGamepadSensorData` for gyro and accelerometer
+- [[Build and Publish]] — `DsuDiag` diagnostic tool in `tools/`

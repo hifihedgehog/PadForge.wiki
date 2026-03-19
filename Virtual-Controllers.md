@@ -2,6 +2,18 @@
 
 Developer reference for all five `IVirtualController` implementations: initialization, state submission, axis/button mapping formulas, rumble/FFB, driver interaction, error handling, and type-specific quirks.
 
+## Contents
+
+- [Architecture Overview](#architecture-overview)
+- [IVirtualController Interface](#ivirtualcontroller-interface)
+- [Xbox360VirtualController](#xbox360virtualcontroller)
+- [DS4VirtualController](#ds4virtualcontroller)
+- [VJoyVirtualController](#vjoyvirtualcontroller)
+- [MidiVirtualController](#midivirtualcontroller)
+- [KeyboardMouseVirtualController](#keyboardmousevirtualcontroller)
+
+---
+
 ## Architecture Overview
 
 ```mermaid
@@ -1356,3 +1368,15 @@ private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
 **Key scan codes:** `SendKeyboard` sets both `wVk` and `wScan` (via `MapVirtualKeyW`). Some games using DirectInput raw input require the scan code.
 
 **Individual calls:** Each `SendInput` submits exactly 1 event. Batching key down + up would give identical timestamps, breaking some applications.
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — Virtual controller types, slot system, per-type limits
+- [[Input Pipeline]] — Step 5 (`UpdateVirtualDevices`) creates/destroys VCs and submits state
+- [[Engine Library]] — `IVirtualController` interface, `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState`, `Vibration`
+- [[vJoy Deep Dive]] — `VJoyVirtualController` internals: HID descriptors, FFB, device lifecycle
+- [[Driver Installation Internals]] — ViGEmBus, vJoy, MIDI Services driver install/uninstall
+- [[Settings and Serialization]] — `VirtualControllerType` and vJoy/MIDI config persistence
+- [[Build and Publish]] — ViGEmBus, HidHide, vJoy embedded resources

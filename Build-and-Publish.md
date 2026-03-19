@@ -534,4 +534,11 @@ The remaining ~50 scripts are ad-hoc utilities for vJoy lifecycle, UI automation
 
 ---
 
-**See also:** [[Architecture Overview]] | [[Engine Library]] | [[Settings and Serialization]] | [[SDL3 Integration]]
+## See Also
+
+- [[Architecture Overview]] — Solution structure, dependencies, design philosophy
+- [[Engine Library]] — Shared data types, SDL3 P/Invoke, device wrappers
+- [[Settings and Serialization]] — XML persistence, data models
+- [[SDL3 Integration]] — Custom SDL3 fork, build instructions
+- [[Driver Installation Internals]] — Embedded driver resources (ViGEmBus, HidHide, vJoyDriver.zip)
+- [[DSU Protocol Implementation]] — `DsuDiag` diagnostic tool in `tools/`

@@ -670,3 +670,14 @@ Two light sources in XAML:
 | **No gradient caching** | New `DiffuseMaterial` per call; acceptable since dirty flag limits frequency and WPF3D materials are lightweight. |
 | **One-time mesh loading** | OBJ meshes loaded in constructor; `EnsureModel()` only recreates on Xbox 360/DS4 switch. |
 | **Preview events** | Tunneling events prevent double-processing by HelixToolkit and PadForge. |
+
+---
+
+## See Also
+
+- [[2D Overlay System]] — `ControllerModel2DView` (PNG overlay alternative to 3D), `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
+- [[ViewModels]] — `PadViewModel` properties bound by `ControllerModelView`
+- [[XAML Views]] — `PadPage` hosts and switches between 3D, 2D, schematic, KBM, and MIDI views
+- [[Virtual Controllers]] — Output type determines which preview view is active
+- [[Engine Library]] — `Gamepad` struct providing button/axis state for 3D animation
+- [[Build and Publish]] — 3D OBJ meshes (`3DModels/`) included as `EmbeddedResource` items

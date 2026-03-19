@@ -1563,3 +1563,16 @@ Serializable DTO. All properties have `[XmlAttribute]`.
 | `NoteCount` | `int` | `11` |
 | `StartNote` | `int` | `60` |
 | `Velocity` | `byte` | `127` |
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — MVVM design philosophy, `CommunityToolkit.Mvvm` usage
+- [[XAML Views]] — View counterparts: `DashboardPage`, `PadPage`, `DevicesPage`, `SettingsPage`
+- [[Services Layer]] — `InputService`, `SettingsService`, `DeviceService` consumed by ViewModels
+- [[Engine Library]] — `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState`, `PadSetting`
+- [[Settings and Serialization]] — `SettingsManager` data synced to/from ViewModels by `SettingsService`
+- [[Input Pipeline]] — `InputManager` state reflected in `PadViewModel` output snapshots
+- [[2D Overlay System]] — `ControllerModel2DView`, `ControllerSchematicView` bound to `PadViewModel`
+- [[3D Model System]] — `ControllerModelView` bound to `PadViewModel`

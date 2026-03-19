@@ -1,8 +1,8 @@
 # Web Controller
 
-PadForge turns any device with a web browser into a game controller. Open the URL shown on the Dashboard from your phone, tablet, or another device on your network — it appears as a physical input device in PadForge, ready to assign to any virtual controller slot.
+Any device with a web browser becomes a game controller. Open the URL shown on the Dashboard from a phone, tablet, or another network device — it appears as a physical input device in PadForge, ready to assign to any virtual controller slot.
 
-Useful when you need an extra controller, want your phone as a secondary input, or play on a touchscreen device connected to a larger display.
+Useful for an extra controller, a phone as secondary input, or touchscreen play on a larger display.
 
 ---
 
@@ -17,7 +17,7 @@ Useful when you need an extra controller, want your phone as a secondary input, 
 
 ### 2. Open the URL
 
-1. On your phone, tablet, or other device, open any web browser.
+1. On the phone, tablet, or other device, open any web browser.
 2. Navigate to the URL shown in PadForge.
 3. The landing page loads with two layout options.
 
@@ -27,9 +27,9 @@ Tap **Xbox 360** or **DualShock 4**. Both produce identical input — the choice
 
 ### 4. Assign to a Slot
 
-1. The browser controller appears on the **Devices** page as "Web Controller 1" (or the next available number).
-2. Click the slot badge on the device card to assign it, exactly as with any physical controller.
-3. You are now playing.
+1. The browser controller appears on the **Devices** page as "Web Controller 1" (or next available number).
+2. Click the slot badge on the device card to assign it, same as any physical controller.
+3. Done — start playing.
 
 > **Tip:** Use your browser's "Add to Home Screen" option for fullscreen mode without the address bar and tabs.
 
@@ -37,7 +37,7 @@ Tap **Xbox 360** or **DualShock 4**. Both produce identical input — the choice
 
 ## Network Requirements
 
-Your phone/tablet and PC must be on the **same local network** (typically the same Wi-Fi).
+Phone/tablet and PC must be on the **same local network** (typically the same Wi-Fi).
 
 | Requirement | Details |
 |-------------|---------|
@@ -47,7 +47,7 @@ Your phone/tablet and PC must be on the **same local network** (typically the sa
 
 **Cannot reach the URL?**
 - Confirm both devices share the same Wi-Fi network.
-- Check that your firewall allows port 8080.
+- Check that the firewall allows port 8080.
 - Try a different port if 8080 is already in use.
 
 ---
@@ -62,7 +62,7 @@ Full layout: A/B/X/Y, LB/RB, Back/Start/Guide, 8-way D-pad, dual analog sticks w
 
 Full layout: Cross/Circle/Square/Triangle, L1/R1, Share/Options/PS, 8-way D-pad, dual analog sticks with L3/R3 click, L2/R2 triggers.
 
-Both layouts send identical button and axis codes to PadForge. Switch layouts at any time by navigating back to the landing page.
+Both layouts send identical button and axis codes. Switch layouts at any time by navigating back to the landing page.
 
 ![Web controller in use](images/web-controller.jpg)
 
@@ -81,22 +81,22 @@ Both layouts send identical button and axis codes to PadForge. Switch layouts at
 
 ## Connection and Latency
 
-The web controller uses a **WebSocket** for low-latency, persistent two-way communication. Input updates send immediately on touch.
+The web controller uses a **WebSocket** for low-latency, persistent two-way communication. Input updates send immediately on touch events.
 
 | Status | Meaning |
 |--------|---------|
 | **Connected** | Active connection — input reaches PadForge |
-| **Disconnected** | Connection lost — tap the screen to reconnect |
+| **Disconnected** | Connection lost — tap to reconnect |
 
-**Latency:** Expect 5–15 ms additional latency over home Wi-Fi compared to a wired controller. Sufficient for casual, puzzle, and platform games. Fast-paced competitive play may feel slightly less responsive.
+**Latency:** Expect 5-15 ms additional latency over home Wi-Fi compared to a wired controller. Fine for casual, puzzle, and platform games. Fast-paced competitive play may feel slightly less responsive.
 
-**Reconnection:** Each browser tab keeps a persistent pad ID. Briefly losing connection (e.g., phone screen lock) preserves your device identity and slot assignments — no reassignment needed.
+**Reconnection:** Each browser tab keeps a persistent pad ID. Briefly losing connection (e.g., phone screen lock) preserves device identity and slot assignments — no reassignment needed.
 
 ---
 
 ## Rumble Feedback
 
-PadForge forwards vibration commands to your browser device via the Vibration API. Works on phones and tablets with vibration motors. Chrome on Android has good support; Safari on iOS does not support it.
+PadForge forwards vibration commands to the browser via the Vibration API. Works on phones and tablets with vibration motors. Chrome on Android has good support; Safari on iOS does not.
 
 ---
 
@@ -106,7 +106,7 @@ PadForge forwards vibration commands to your browser device via the Vibration AP
 |-------------|---------|
 | **Network** | PC and device on the same local network (Wi-Fi) |
 | **Port** | TCP 8080 (default), not blocked by firewall |
-| **Orientation** | Landscape required — a warning appears in portrait mode |
+| **Orientation** | Landscape required (warning appears in portrait) |
 | **Browser** | Any modern browser (Chrome, Safari, Firefox, Edge) |
 | **Touch** | Touchscreen recommended for analog stick and multi-touch support |
 | **Max clients** | 10 simultaneous browser connections |
@@ -118,4 +118,6 @@ PadForge forwards vibration commands to your browser device via the Vibration AP
 - [[Dashboard]] — Enable and configure the web controller server
 - [[Devices]] — See your web controller and assign it to a slot
 - [[Controller Slots]] — Create a virtual controller to use with the web controller
+- [[Settings]] — Configure the web controller port
+- [[Troubleshooting]] — Help with connection issues
 - [[3D and 2D Visualization]] — The same PNG assets power both the web controller and the desktop 2D view

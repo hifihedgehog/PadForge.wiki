@@ -2,6 +2,40 @@
 
 PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, and the custom SDL3 fork for Switch 2 Pro Controller support.
 
+```mermaid
+flowchart TD
+    START[SDL_GetJoysticks<br/>returns uint instanceId array] --> LOOP{For each instanceId}
+    LOOP --> VIGEM_CHECK{In _filteredVigemInstanceIds?}
+    VIGEM_CHECK -->|Yes| SKIP1[Skip<br/>known ViGEm output device]
+    VIGEM_CHECK -->|No| OPEN_CHECK{In _openedSdlInstanceIds?}
+    OPEN_CHECK -->|Yes| SKIP2[Skip<br/>already tracked]
+    OPEN_CHECK -->|No| OPEN[SdlDeviceWrapper.Open]
+    OPEN --> VJOY_CHECK{VID=0x1234 PID=0xBEAD?}
+    VJOY_CHECK -->|Yes| SKIP3[Skip<br/>own vJoy output device]
+    VJOY_CHECK -->|No| ISVIG{IsViGEmVirtualDevice?<br/>path contains vigem/virtual}
+    ISVIG -->|Yes| FILTER[Add to _filteredVigemInstanceIds<br/>Dispose wrapper]
+    ISVIG -->|No| FORCERAW{ForceRawMode set<br/>for this device?}
+    FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
+    FORCERAW -->|No| GP_CHECK{SDL_IsGamepad?}
+    GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes · 11 buttons · 1 hat<br/>sensors · mapped button filtering]
+    GP_CHECK -->|No| JOYSTICK[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
+    RAW --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice · IsOnline = true<br/>add to _openedSdlInstanceIds]
+    GAMEPAD --> TRACK
+    JOYSTICK --> TRACK
+    TRACK --> LOOP
+
+    style START fill:#e1f5fe
+    style OPEN fill:#f3e5f5
+    style GAMEPAD fill:#e8f5e9
+    style JOYSTICK fill:#fff3e0
+    style RAW fill:#fff3e0
+    style TRACK fill:#e8f5e9
+    style FILTER fill:#fce4ec
+    style SKIP1 fill:#f5f5f5
+    style SKIP2 fill:#f5f5f5
+    style SKIP3 fill:#f5f5f5
+```
+
 **Source files:**
 - `PadForge.Engine/Common/SDL3Minimal.cs` — SDL3 P/Invoke declarations
 - `PadForge.Engine/Common/SdlDeviceWrapper.cs` — joystick/gamepad wrapper (state, rumble, haptic, GUID)
@@ -13,6 +47,25 @@ PadForge uses SDL3 as its sole input backend for all controller types, including
 - `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs` — enumeration, ViGEm filtering
 - `PadForge.App/Common/Input/InputManager.Step2.UpdateInputStates.cs` — state reading, force feedback
 - `PadForge.App/gamecontrollerdb_padforge.txt` — custom gamepad mappings
+
+## Contents
+
+- [SDL3 P/Invoke Layer](#sdl3-pinvoke-layer)
+- [SDL3 Initialization and Hints](#sdl3-initialization-and-hints)
+- [Device Enumeration Flow (Step 1)](#device-enumeration-flow-step-1)
+- [Device Filtering (ViGEm, vJoy)](#device-filtering-vigem-vjoy)
+- [SdlDeviceWrapper Class](#sdldevicewrapper-class)
+- [Gamepad vs Joystick API](#gamepad-vs-joystick-api)
+- [Sensor Support (Gyro / Accelerometer)](#sensor-support-gyro--accelerometer)
+- [GUID Construction](#guid-construction)
+- [HID Product String Fallback](#hid-product-string-fallback)
+- [Rumble Implementation](#rumble-implementation)
+- [State Reading (Step 2)](#state-reading-step-2)
+- [ISdlInputDevice Interface](#isdlinputdevice-interface)
+- [Keyboard and Mouse via Raw Input](#keyboard-and-mouse-via-raw-input)
+- [Custom Gamepad Mappings (gamecontrollerdb_padforge.txt)](#custom-gamepad-mappings-gamecontrollerdb_padforgetxt)
+- [Device Change Detection (IsAttached, MarkDeviceOffline)](#device-change-detection-isattached-markdeviceoffline)
+- [SDL3 Fork: Switch 2 Pro Controller Support](#sdl3-fork-switch-2-pro-controller-support)
 
 ---
 
@@ -440,7 +493,7 @@ When `Math.Max() > 0`, **all** matching VID/PID devices are filtered. This is in
 
 ### Why Not PnP Tree Walking
 
-ViGEm DS4 devices use ViGEm Bus's own enumerator, not `USB\VID_054C&PID_05C4` in the registry. PnP tree walking is unreliable for distinguishing real from virtual. The counter-based approach is simpler and more robust.
+ViGEm DS4 devices use ViGEm Bus's own enumerator, not `USB\VID_054C&PID_05C4` in the registry. PnP tree walking is unreliable for distinguishing real from virtual. The counter-based approach is simpler and more reliable.
 
 ---
 
@@ -654,7 +707,7 @@ int btnCount = Math.Min(
     state.Buttons.Length);
 ```
 
-This ensures all physical buttons are readable regardless of open mode.
+All physical buttons are readable regardless of open mode.
 
 ### Mapped Button Filtering (`ParseMappedButtonIndices`)
 
@@ -913,7 +966,7 @@ for (int i = 0; i < slotCount; i++)
 }
 ```
 
-This ensures rumble from any mapped slot reaches the physical controller. Test rumble targeting via `TestRumbleTargetGuid[padIndex]` is also supported for multi-device slots.
+Rumble from any mapped slot reaches the physical controller. Test rumble targeting via `TestRumbleTargetGuid[padIndex]` is also supported for multi-device slots.
 
 ---
 
@@ -1116,3 +1169,13 @@ cmake --build . --config Release
 ```
 
 Output `SDL3.dll` is copied to `PadForge.App/Resources/SDL3/x64/`.
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — Why SDL3 (not DirectInput or raw XInput), SDL3 hints
+- [[Engine Library]] — `SdlDeviceWrapper`, `ISdlInputDevice`, `CustomInputState`, `HapticEffectStrategy`
+- [[Input Pipeline]] — Step 1 (SDL enumeration), Step 2 (SDL state reading), force feedback
+- [[Build and Publish]] — `SDL3.dll` and `libusb-1.0.dll` content items, native DLL deployment
+- [[Virtual Controllers]] — ViGEm filtering in Step 1 to avoid re-opening virtual controllers

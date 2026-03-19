@@ -2,6 +2,42 @@
 
 Developer reference for PadForge's settings persistence: XML file format, data models, SettingsManager, and serialization pipeline.
 
+```mermaid
+flowchart TD
+    subgraph "Save Flow"
+        S1[User Action<br/>slider drag · mapping change · toggle] --> S2[SettingsService.MarkDirty]
+        S2 --> S3[250ms Debounce Timer<br/>restarts on each call]
+        S3 --> S4[UpdatePadSettingsFromViewModels<br/>write ViewModel values to PadSettings]
+        S4 --> S5[Flush Mappings + UpdateChecksum<br/>vJoy · MIDI · KBM dicts to arrays · MD5]
+        S5 --> S6[UpdateActiveProfileSnapshot<br/>deep clone to active profile if named]
+        S6 --> S7[Collect Data under SyncRoot<br/>Devices · Settings · PadSettings deduplicated]
+        S7 --> S8[Build DTOs<br/>AppSettings · Macros · Profiles]
+        S8 --> S9[XmlSerializer.Serialize<br/>write PadForge.xml]
+        S9 --> S10[IsDirty = false<br/>raise AutoSaved event]
+    end
+
+    subgraph "Load Flow"
+        L1[LoadFromFile] --> L2[XmlSerializer.Deserialize<br/>stream to SettingsFileData]
+        L2 --> L3[Populate UserDevices<br/>lock · clear · add from XML]
+        L3 --> L4[Populate UserSettings<br/>match PadSetting by checksum · CloneDeep]
+        L4 --> L5[Purge Orphans<br/>remove stale MapTo entries]
+        L5 --> L6[LoadAppSettings<br/>SlotCreated before OutputType]
+        L6 --> L7[LoadPadSettings<br/>dead zones · curves · ranges · mappings]
+        L7 --> L8[LoadMacros<br/>reconstruct from serialized data]
+        L8 --> L9[LoadProfiles<br/>Default profile · restore active profile topology]
+    end
+
+    style S1 fill:#e1f5fe
+    style S2 fill:#e1f5fe
+    style S3 fill:#fff3e0
+    style S9 fill:#e8f5e9
+    style S10 fill:#e8f5e9
+    style L1 fill:#f3e5f5
+    style L2 fill:#f3e5f5
+    style L4 fill:#fff3e0
+    style L9 fill:#e8f5e9
+```
+
 **Source files:**
 - `PadForge.App/Services/SettingsService.cs` — XML load/save, serialization DTOs
 - `PadForge.App/Common/SettingsManager.cs` — thread-safe collections, slot management
@@ -1540,3 +1576,14 @@ Old profiles without topology (`SlotCreated == null`) skip topology application 
 ### Orphaned UserSettings
 
 On load, `RemoveAll(us => us.MapTo < 0)` purges stale entries with `MapTo == -1` from older versions.
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — `SettingsManager` vs `SettingsService` roles, slot system
+- [[Services Layer]] — `SettingsService` load/save lifecycle, auto-save, profile CRUD
+- [[Engine Library]] — `PadSetting`, `UserDevice`, `UserSetting` data model definitions
+- [[Input Pipeline]] — How `SettingsManager` slot arrays and `PadSetting` drive the mapping engine
+- [[ViewModels]] — ViewModel properties synced from `SettingsManager` by `SettingsService`
+- [[Virtual Controllers]] — Per-slot `VirtualControllerType` and vJoy/MIDI config serialization

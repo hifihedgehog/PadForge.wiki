@@ -5,6 +5,23 @@ PadForge installs, detects, and uninstalls four drivers/services: ViGEmBus (virt
 **File:** `PadForge.App/Common/DriverInstaller.cs`
 **Namespace:** `PadForge.Common`
 
+## Contents
+
+- [Architecture Overview](#architecture-overview)
+- [Embedded Resources](#embedded-resources)
+- [Shared Helpers](#shared-helpers)
+- [ViGEmBus](#vigembus)
+- [HidHide](#hidhide)
+- [vJoy](#vjoy)
+- [Windows MIDI Services](#windows-midi-services)
+- [Uninstall Guards](#uninstall-guards)
+- [vJoy Single-Node Architecture](#vjoy-single-node-architecture)
+- [vJoy Device Lifecycle (Runtime)](#vjoy-device-lifecycle-runtime)
+- [HidHide Runtime API (HidHideController)](#hidhide-runtime-api-hidhidecontroller)
+- [Elevation Strategy](#elevation-strategy)
+- [Temp Directories](#temp-directories)
+- [Error Handling and Rollback](#error-handling-and-rollback)
+
 ---
 
 ## Architecture Overview
@@ -745,3 +762,14 @@ No explicit rollback. On partial failure:
 | ViGEmBus / HidHide | MSI installer handles rollback |
 | vJoy | Pre-install cleanup removes previous install first, so failure leaves "not installed" state. Re-running starts fresh. |
 | MIDI Services | WiX Burn bootstrapper handles rollback |
+
+---
+
+## See Also
+
+- [[Virtual Controllers]] — `Xbox360VirtualController`, `DS4VirtualController`, `VJoyVirtualController`, `MidiVirtualController` consuming installed drivers
+- [[vJoy Deep Dive]] — vJoy device node lifecycle, HID descriptors, runtime `EnsureDevicesAvailable()`
+- [[Architecture Overview]] — Elevation strategy, auto-elevation in `App.xaml.cs`
+- [[Build and Publish]] — Embedded driver installer resources (ViGEmBus, HidHide, vJoyDriver.zip)
+- [[Settings and Serialization]] — Driver status display in `SettingsViewModel`
+- [[XAML Views]] — `SettingsPage` driver install/uninstall buttons and guards

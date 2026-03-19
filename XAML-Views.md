@@ -2,6 +2,24 @@
 
 All views live in `PadForge.App/Views/` (`PadForge.Views` namespace), except `MainWindow.xaml` in `PadForge.App/`. Styled with [ModernWpfUI](https://github.com/Valkirie/ModernWpfUI) for Fluent Design.
 
+## Contents
+
+- [Application Shell (MainWindow)](#application-shell-mainwindow)
+- [DashboardPage](#dashboardpage)
+- [PadPage](#padpage)
+- [DevicesPage](#devicespage)
+- [KBMPreviewView](#kbmpreviewview)
+- [MidiPreviewView](#midipreviewview)
+- [MousePreviewControl](#mousepreviewcontrol)
+- [SettingsPage](#settingspage)
+- [ProfilesPage](#profilespage)
+- [AboutPage](#aboutpage)
+- [Dialog Windows](#dialog-windows)
+- [Value Converters](#value-converters)
+- [Resource Dictionaries and Theming](#resource-dictionaries-and-theming)
+- [Common XAML Patterns](#common-xaml-patterns)
+- [Code-Behind Patterns](#code-behind-patterns)
+
 ---
 
 ## Application Shell (MainWindow)
@@ -1328,3 +1346,16 @@ private void VJoyPresetCombo_SelectionChanged(object sender, SelectionChangedEve
     // ... handle user-initiated change ...
 }
 ```
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — Application shell, page hosting, ModernWpfUI theme
+- [[ViewModels]] — `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
+- [[Services Layer]] — `InputService`, `SettingsService`, `DeviceService` wired in `MainWindow.xaml.cs`
+- [[2D Overlay System]] — `ControllerModel2DView`, `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
+- [[3D Model System]] — `ControllerModelView` (HelixToolkit 3D viewport)
+- [[Settings and Serialization]] — `PadSetting` descriptors driving mapping grid UI
+- [[Virtual Controllers]] — Output type selection UI for Xbox 360, DS4, vJoy, MIDI, KBM
+- [[Driver Installation Internals]] — Driver install/uninstall triggered from `SettingsPage`

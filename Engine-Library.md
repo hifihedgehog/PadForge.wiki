@@ -2,6 +2,62 @@
 
 Shared class library of data types, interfaces, and enums used by both the Engine (input pipeline) and App (UI/ViewModel) assemblies. No UI dependencies. Targets `net10.0-windows`.
 
+```mermaid
+graph TB
+    subgraph "Data Models — PadForge.Engine.Data"
+        PS[PadSetting<br/>mapping config · dead zones · curves]
+        US[UserSetting<br/>device-to-slot linkage]
+        UD[UserDevice<br/>physical device record]
+        MT[MappingTranslation<br/>cross-layout Copy From]
+        VJM[VJoyMappingEntry<br/>custom axis/button/POV maps]
+    end
+
+    subgraph "Output State Types — PadForge.Engine"
+        GP[Gamepad<br/>XInput-layout struct]
+        VRS[VJoyRawState<br/>arbitrary axes · 128 buttons · 4 POVs]
+        KRS[KbmRawState<br/>256 VK codes · mouse deltas]
+        MRS[MidiRawState<br/>128 notes · 128 CCs · pitch bend]
+    end
+
+    subgraph "Device Wrappers — PadForge.Engine.Common"
+        ISDI[ISdlInputDevice<br/>common interface]
+        SDW[SdlDeviceWrapper<br/>joystick/gamepad · rumble · haptic · sensors]
+        SKW[SdlKeyboardWrapper<br/>per-device keyboard]
+        SMW[SdlMouseWrapper<br/>per-device mouse]
+        WCD[WebControllerDevice<br/>browser gamepad]
+    end
+
+    subgraph "Force Feedback"
+        FFS[ForceFeedbackState<br/>per-device FFB tracking]
+        VIB[Vibration<br/>left + right motor]
+    end
+
+    subgraph "Interfaces"
+        IVC[IVirtualController<br/>Create · Submit · Destroy]
+    end
+
+    US -->|references| PS
+    US -->|references| UD
+    PS -->|contains| VJM
+    PS -->|uses| MT
+    UD -->|runtime: Device| ISDI
+    SDW -.->|implements| ISDI
+    SKW -.->|implements| ISDI
+    SMW -.->|implements| ISDI
+    WCD -.->|implements| ISDI
+    IVC -->|accepts| GP
+    IVC -->|accepts| VRS
+    IVC -->|accepts| KRS
+    IVC -->|accepts| MRS
+    FFS -->|outputs| VIB
+
+    style GP fill:#e1f5fe
+    style PS fill:#e8f5e9
+    style SDW fill:#f3e5f5
+    style IVC fill:#fff3e0
+    style FFS fill:#fce4ec
+```
+
 **Project file:** `PadForge.Engine/PadForge.Engine.csproj`
 
 | Namespace | Contents |
@@ -1817,3 +1873,14 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 **Mouse**: `SDL_GetMice`, `SDL_GetMouseNameForID`, `SDL_GetMouseState`, `SDL_GetRelativeMouseState`
 
 **Version**: `SDL_GetVersion`, `SDL_Linked_Version` (returns `(major, minor, patch)` tuple)
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — Solution structure, how Engine and App assemblies relate
+- [[Input Pipeline]] — 6-step pipeline consuming `CustomInputState`, `Gamepad`, `PadSetting`
+- [[SDL3 Integration]] — SDL3 P/Invoke details, `SdlDeviceWrapper` usage, haptic strategies
+- [[Virtual Controllers]] — `IVirtualController` implementations consuming `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState`
+- [[Settings and Serialization]] — `PadSetting` XML persistence, `UserDevice`/`UserSetting` serialization
+- [[vJoy Deep Dive]] — `VJoyVirtualController` FFB using `Vibration`, `FfbEffectTypes`

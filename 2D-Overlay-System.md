@@ -969,3 +969,14 @@ Key differences:
 | Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom vJoy | KeyboardMouse | MIDI |
 | Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) | None (procedural) |
 | Config rebuild | Model type change | Model type change | VJoyConfig change | OutputType change | MidiConfig change |
+
+---
+
+## See Also
+
+- [[3D Model System]] — `ControllerModelView` (HelixToolkit 3D alternative to 2D overlay)
+- [[ViewModels]] — `PadViewModel` properties bound by all five preview views
+- [[XAML Views]] — `PadPage` hosts and switches between 2D, 3D, schematic, KBM, and MIDI views
+- [[Virtual Controllers]] — Output type determines which preview view is active
+- [[Engine Library]] — `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState` snapshot structs
+- [[Build and Publish]] — 2D PNG assets (`2DModels/`) included as WPF `Resource` items

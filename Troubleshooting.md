@@ -12,9 +12,9 @@ Common problems and fixes. If your issue is not listed, check [GitHub Issues](ht
 2. Try a different cable. Some cables are charge-only.
 3. Confirm `SDL3.dll` is in the PadForge folder. Re-extract the zip if missing.
 4. Restart PadForge. Some devices need a fresh launch.
-5. Open Windows Device Manager. If the device does not appear under "Human Interface Devices" or "Sound, video and game controllers," the issue is the device or its driver.
+5. Check Windows Device Manager. If the device does not appear under "Human Interface Devices" or "Sound, video and game controllers," the issue is the device or its driver.
 6. For Bluetooth controllers, pair and connect in Windows Bluetooth settings before starting PadForge.
-7. If HidHide is installed, open the HidHide Client and add PadForge to the whitelist. Or disable "Enable device hiding" on the [[Settings]] page to test.
+7. If HidHide is installed, open the HidHide Client and add PadForge to the whitelist. Or disable **"Hide devices from games"** on the [[Settings]] page to test.
 8. Close other controller tools (DS4Windows, BetterJoy, reWASD, x360ce) — they may intercept access.
 9. DualShock 3 requires DsHidMini. Standard Windows HID drivers do not support DS3.
 
@@ -24,12 +24,12 @@ Common problems and fixes. If your issue is not listed, check [GitHub Issues](ht
 
 **The controller appears on [[Devices]] but produces no output or wrong output on the virtual controller.**
 
-1. Check auto-mapping support. Unknown or unusual controllers may need manual mapping.
+1. Unknown or unusual controllers may need manual mapping.
 2. Assign the device to a slot — select at least one numbered toggle on the [[Devices]] page.
-3. Map inputs manually. Use **Record** on the [[Button and Axis Mappings]] tab for each button and axis.
+3. Map inputs manually via **Record** on the [[Button and Axis Mappings]] tab for each button and axis.
 4. Enable **Force raw joystick mode** on the [[Devices]] page if SDL3's remapping produces wrong outputs. Re-record all mappings afterward.
-5. Check live input on the Devices page. If axes and buttons do not respond correctly there, the issue is at the driver or HID level.
-6. Check the source dropdown on each mapping row — make sure it points to the correct input device.
+5. Check live input on the Devices page. If axes and buttons do not respond there, the issue is at the driver or HID level.
+6. Check the source dropdown on each mapping row — confirm it points to the correct input device.
 
 ---
 
@@ -38,7 +38,7 @@ Common problems and fixes. If your issue is not listed, check [GitHub Issues](ht
 **A slot is created and a device assigned, but games do not detect the virtual controller.**
 
 1. Install **ViGEmBus** from [[Settings]] for Xbox 360 or DualShock 4 output.
-2. Install **vJoy** from [[Settings]] for vJoy output.
+2. Install **vJoy** from [[Settings]] for DirectInput (vJoy) output.
 3. Install **Windows MIDI Services** from [[Settings]] for MIDI output.
 4. Confirm the slot is enabled — the power icon on the Dashboard card should be green.
 5. Confirm the engine is running — the Dashboard should show "Running" with a green icon.
@@ -55,7 +55,7 @@ Common problems and fixes. If your issue is not listed, check [GitHub Issues](ht
 The game is reading both the physical controller and PadForge's virtual controller.
 
 1. Install **HidHide** from [[Settings]].
-2. Enable **"Enable device hiding"** on the [[Settings]] page.
+2. Enable **"Hide devices from games"** on the [[Settings]] page.
 3. On the [[Devices]] page, enable **"Hide from games"** per device.
 4. If PadForge stops seeing a hidden device, check the HidHide whitelist on [[Settings]] — PadForge's path must be listed.
 5. Add other apps (emulators, tools) to the whitelist if they also need the hidden device.
@@ -73,7 +73,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 2. Set both **left motor** and **right motor** strength above 0%.
 3. Click **Test Rumble** to verify hardware support. No vibration means the device lacks rumble motors or driver support.
 4. Confirm a device is assigned to the slot and connected (green status dot).
-5. Check if the device supports rumble on the Devices page capabilities list. Devices without native rumble attempt haptic fallback, but results vary.
+5. Check rumble support on the Devices page capabilities list. Devices without native rumble attempt haptic fallback, but results vary.
 6. Try a different game — not all games use force feedback.
 7. Close other controller software (Steam Input, DS4Windows, reWASD) that may intercept rumble.
 8. DS3 via DsHidMini SDF does not support rumble through SDL3. Use DsHidMini's XInput mode for rumble.
@@ -85,13 +85,13 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **Audio Bass Rumble is enabled but the controller does not vibrate, or the Level meter stays flat.**
 
-1. Confirm audio is playing through the system default render device. The Level meter should show activity.
-2. If the Level meter is flat during playback, toggle Audio Bass Rumble off and on to restart WASAPI capture.
+1. Confirm audio plays through the system default render device. The Level meter should show activity.
+2. Level meter flat during playback? Toggle Audio Bass Rumble off and on to restart WASAPI capture.
 3. Set **Overall Gain** above 0% — it applies to audio rumble too.
-4. Increase **sensitivity** (default 4, try 8–12, range 1–20).
-5. Raise **Bass Cutoff** (default 80 Hz, range 40–200 Hz) to capture more mid-bass.
+4. Increase **sensitivity** (default 4, try 8-12, range 1-20).
+5. Raise **Bass Cutoff** (default 80 Hz, range 40-200 Hz) to capture more mid-bass.
 6. Set both motor scale sliders above 0%.
-7. Click **Test Rumble** — if it produces no vibration, the device lacks rumble motors.
+7. Click **Test Rumble** — no vibration means the device lacks rumble motors.
 8. Some apps (DAWs, certain games) open audio in exclusive mode, blocking WASAPI loopback.
 9. At least one audio output device must be active in Windows Sound settings.
 
@@ -103,7 +103,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 1. Run PadForge as administrator. vJoy requires elevation. If the UAC prompt was cancelled, right-click PadForge.exe and select "Run as administrator."
 2. Verify the vJoy driver shows "Installed" on the [[Settings]] page.
-3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create a vJoy slot on the Dashboard first.
+3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create a DirectInput (vJoy) slot on the Dashboard first.
 4. Restart PadForge after installing the vJoy driver.
 5. If the status bar shows "No free vJoy devices," restart PadForge.
 
@@ -151,10 +151,10 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 **A MIDI slot is active but no messages reach the DAW or synthesizer.**
 
-1. In your DAW, look for **"PadForge MIDI N"** in the MIDI input list.
-2. Configure the receiving app to read from the PadForge MIDI endpoint.
+1. In the DAW, look for **"PadForge MIDI N"** in the MIDI input list.
+2. Set the receiving app to read from the PadForge MIDI endpoint.
 3. Confirm the engine is running and the slot is enabled (green power icon).
-4. Match the MIDI channel (1–16) between PadForge and the receiving app.
+4. Match the MIDI channel (1-16) between PadForge and the receiving app.
 5. Verify CC numbers (axes) and note numbers (buttons) match what the receiving app expects.
 6. Use a MIDI monitor (MIDI-OX or Windows MIDI Services console) to confirm PadForge is sending. If messages appear there but not in the DAW, the issue is DAW configuration.
 
@@ -164,7 +164,7 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 **A macro trigger is configured but pressing the trigger does nothing.**
 
-1. All trigger components must be active **simultaneously** — partial presses do not activate.
+1. All trigger components must be active **simultaneously** — partial presses do not fire.
 2. For axis triggers, the input must exceed the configured **threshold percentage**.
 3. Confirm the macro's enable checkbox is checked.
 4. Confirm the engine is running and the slot is enabled.
@@ -177,7 +177,7 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 **A macro with Mouse Move, Mouse Button, or Mouse Scroll produces no visible effect.**
 
-1. Match the axis source to your setup — "Output Controller" reads mapped output, "Input Device" reads the physical device directly.
+1. Match the axis source — "Output Controller" reads mapped output, "Input Device" reads the physical device directly.
 2. Adjust the **sensitivity slider** if movement is too fast or too slow.
 3. Confirm the trigger is firing (see "My Macro Doesn't Fire" above).
 4. Anti-cheat software may block simulated mouse input.
@@ -188,7 +188,7 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 **A macro set to "Always" runs continuously regardless of button state.**
 
-1. This is expected. Always-mode macros fire every frame while the slot is active — no trigger required.
+1. Expected behavior. Always-mode macros fire every frame while the slot is active — no trigger required.
 2. Uncheck the macro's enable checkbox to stop it.
 3. Delete the macro if it is no longer needed.
 4. Disable the slot (power icon on the Dashboard card) to stop all its macros.
@@ -211,9 +211,9 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 **Changes revert after restart or the settings file does not update.**
 
-1. Wait for autosave — PadForge saves after you stop making changes. Unexpected closes may lose recent edits.
+1. Wait for autosave — PadForge saves after changes settle. Unexpected closes may lose recent edits.
 2. Click **Save** on the [[Settings]] page to force an immediate save.
-3. Confirm PadForge has write access to its folder. The settings file (`PadForge.xml`) lives next to the executable. "Error saving settings" in the status bar indicates a permissions issue.
+3. Confirm PadForge has write access to its folder. `PadForge.xml` lives next to the executable. "Error saving settings" in the status bar indicates a permissions issue.
 4. Click **"Open Folder"** on Settings and verify `PadForge.xml` exists and is not read-only.
 5. Add a PadForge exception if antivirus software blocks file writes.
 6. If "Error loading settings" appears on startup, the XML is corrupted. Delete `PadForge.xml` and restart — PadForge creates fresh defaults. Or click **"Reset to Defaults."**
@@ -225,8 +225,8 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 **PadForge does not start, closes immediately, or shows a UAC prompt every time.**
 
-1. UAC is expected when vJoy is installed — PadForge relaunches elevated for device node management.
-2. Clicking "No" on the UAC prompt lets PadForge run without elevation. Xbox 360, DS4, MIDI, and Keyboard+Mouse work normally, but vJoy output will not.
+1. UAC expected when vJoy is installed — PadForge relaunches elevated for device node management.
+2. Clicking "No" on UAC lets PadForge run without elevation. Xbox 360, DualShock 4, MIDI, and Keyboard+Mouse work, but DirectInput (vJoy) output does not.
 3. Uninstall vJoy from [[Settings]] to skip the UAC prompt entirely.
 4. PadForge allows only one instance. Check Task Manager for existing PadForge processes.
 5. PadForge requires the **.NET 10 Desktop Runtime**. Download it from Microsoft if missing.
@@ -236,12 +236,12 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 ## High CPU Usage
 
-**PadForge uses significant CPU, causing fans or slowdowns.**
+**PadForge uses significant CPU, causing fan noise or slowdowns.**
 
 1. Increase the **polling interval** in [[Settings]] > Input Engine. Default is 1 ms (~1000 Hz). Try 4 ms (~250 Hz) or 8 ms (~125 Hz) for casual use.
-2. Disable **"Continue polling when window loses focus"** if you only need PadForge active during gameplay.
+2. Disable **"Continue polling when window loses focus"** if PadForge is only needed during gameplay.
 3. Remove unused virtual controller slots.
-4. Disable **Audio Bass Rumble** on unused slots — it runs WASAPI capture and real-time DSP.
+4. Disable **Audio Bass Rumble** on unused slots (runs WASAPI capture and real-time DSP).
 
 ---
 
@@ -253,7 +253,7 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 2. Match the port (default 26760) between PadForge and the emulator. "Port already in use" means another app (BetterJoy, DS4Windows) is on that port.
 3. Use `127.0.0.1` as the server address — PadForge binds to loopback only.
 4. Confirm the controller has motion sensors on the [[Devices]] page. Supported: DualSense, DualShock 4, Switch Pro, Switch 2 Pro.
-5. The DSU protocol supports slots 1–4 only. Assign the motion device to one of those slots.
+5. DSU protocol supports slots 1-4 only. Assign the motion device to one of those slots.
 6. Allow UDP port 26760 through Windows Firewall.
 7. In the emulator's motion settings, add a DSU server at `127.0.0.1` with the matching port and select the correct slot.
 
@@ -265,7 +265,7 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 1. Enable the web controller on the [[Dashboard]]. Status should show "Running" with a URL.
 2. Both devices must be on the same Wi-Fi or LAN network.
-3. PadForge creates a firewall rule automatically (requires admin). If not elevated, add a TCP rule for port 8080 manually.
+3. PadForge creates a firewall rule automatically (requires admin). If not elevated, add a manual TCP rule for port 8080.
 4. "Port in use" means another app occupies port 8080. Change the port in [[Settings]].
 5. "Access denied (error code 5)" on non-elevated systems — run as administrator or use a port above 1024 with a URL reservation (`netsh http add urlacl`).
 6. Rotate the browser device to **landscape** orientation.
@@ -278,11 +278,11 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 **Auto-profile switching is enabled but PadForge does not switch when the game is in the foreground.**
 
 1. Confirm **"Enable auto profile switching"** is checked on the [[Profiles]] section.
-2. Verify the executable path matches exactly (case-insensitive, full path required). Use the file browser button to avoid typos.
+2. Verify the executable path matches (case-insensitive, full path). Use the file browser button to avoid typos.
 3. For games launchable from multiple locations, separate paths with the pipe character (`|`).
 4. Add the game's own executable, not the launcher's (Steam, Epic, etc.).
 5. If the game runs elevated but PadForge does not, foreground detection may fail. Run PadForge as administrator.
-6. Save settings after configuring — profile data must be persisted to `PadForge.xml`.
+6. Save after configuring — profile data must persist to `PadForge.xml`.
 
 ---
 
@@ -294,7 +294,7 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 2. If the preset is "Linear," no modification is applied. Select a different preset or add custom points.
 3. Click **Reset** to restore Linear, then apply a new preset to verify functionality.
 4. A large dead zone leaves little range for the curve to affect. Reduce the dead zone to test.
-5. Custom control points placed nearly linearly produce no visible difference. Spread them further apart.
+5. Custom control points placed nearly linearly produce no visible change. Spread them further apart.
 6. Per-direction max range settings may cause asymmetric behavior. Review them on the Sticks tab.
 7. Non-default dead zone shapes (Axial, Hybrid, Sloped) interact differently with curves. Try Scaled Radial to isolate the issue.
 
@@ -342,7 +342,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 1. Update to the latest PadForge version — mouse button registration was fixed in a recent update.
 2. Mouse axes show relative deltas, not absolute positions. Fast movements produce larger values.
 3. When recording a mouse axis mapping, move the mouse in the desired direction — detection is instant.
-4. PadForge does not automatically consume mouse or keyboard inputs. Enable "Consume mapped inputs" or "Hide from games" manually if needed — PadForge warns about risks before enabling.
+4. PadForge does not automatically consume mouse or keyboard inputs. Enable "Consume mapped inputs" or "Hide from games" manually if needed (a warning appears before enabling).
 
 ---
 
@@ -374,7 +374,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | No devices | Check USB, cable, Device Manager |
 | Detected but no mapping | Assign to slot, check source dropdown |
 | No virtual controller in game | Install ViGEmBus / vJoy / MIDI Services |
-| Double input | Install HidHide, enable device hiding |
+| Double input | Install HidHide, enable "Hide devices from games" |
 | Wrong button mapping | Force raw joystick mode, re-record |
 | No rumble | Overall Gain > 0%, motor strength > 0%, Test Rumble |
 | Audio bass rumble flat | Check audio playing, raise sensitivity |
@@ -408,12 +408,17 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 ## Related Pages
 
+- [[Installation]] — First-time setup guide
 - [[Settings]] — Engine and driver configuration
 - [[Driver Management]] — Driver installation
 - [[Dashboard]] — Engine and driver status
+- [[Controller Slots]] — Virtual controller creation and management
 - [[Devices]] — Device detection and input state
+- [[Button and Axis Mappings]] — Input mapping configuration
+- [[Stick Dead Zones]] — Thumbstick dead zone and calibration
+- [[Trigger Dead Zones]] — Trigger range and dead zone
 - [[Force Feedback]] — Rumble configuration
-- [[DSU Motion Server]] — Motion data for emulators
 - [[Macros]] — Triggers and actions
 - [[Profiles]] — Per-application profiles
+- [[DSU Motion Server]] — Motion data for emulators
 - [[Web Controller]] — Browser-based virtual controller

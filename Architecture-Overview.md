@@ -448,7 +448,7 @@ _pollingThread = new Thread(PollingLoop)
 };
 ```
 
-Runs the 6-step pipeline (see [Input Pipeline](Input-Pipeline)). Uses a 3-tier sleep strategy with wall-clock drift compensation:
+Runs the 6-step pipeline (see [[Input Pipeline]]). Uses a 3-tier sleep strategy with wall-clock drift compensation:
 
 1. **Tier 1 — HR Waitable Timer**: `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (Windows 10 1803+). Sub-ms kernel sleep, near-zero CPU. Sleeps `remaining - 0.1ms`, leaving the tail for spin-wait.
 2. **Tier 2 — Multimedia Timer**: `timeSetEvent` + `ManualResetEvent.WaitOne` (x360ce-style fallback). Periodic 1ms callback signals the event.
@@ -794,3 +794,17 @@ internal VJoyVirtualController.VJoyDeviceConfig[] SlotVJoyConfigs;  // vJoy HID 
 internal bool[] SlotVJoyIsCustom;                // Custom vs gamepad preset
 internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 ```
+
+---
+
+## See Also
+
+- [[Input Pipeline]] — 6-step polling loop, mapping engine, macro evaluation
+- [[Services Layer]] — `InputService`, `SettingsService`, `DeviceService`, `RecorderService`, `ForegroundMonitorService`
+- [[Engine Library]] — `Gamepad`, `CustomInputState`, `IVirtualController`, `PadSetting`, `UserDevice`
+- [[ViewModels]] — `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
+- [[XAML Views]] — `DashboardPage`, `PadPage`, `DevicesPage`, `SettingsPage`
+- [[Settings and Serialization]] — XML persistence, `SettingsManager`, `SettingsService` data flow
+- [[Virtual Controllers]] — `IVirtualController` implementations (Xbox 360, DS4, vJoy, MIDI, KBM)
+- [[SDL3 Integration]] — SDL3 P/Invoke, device enumeration, state reading, haptic
+- [[Build and Publish]] — Build commands, publish configuration, CI/CD

@@ -69,6 +69,20 @@ The pipeline is a `partial class InputManager` split across eight files:
 
 All files are in `PadForge.App/Common/Input/`.
 
+## Contents
+
+- [InputManager.cs — Main Class](#inputmanagercs--main-class)
+- [Step 1: UpdateDevices](#step-1-updatedevices)
+- [Step 2: UpdateInputStates](#step-2-updateinputstates)
+- [Step 3: UpdateOutputStates](#step-3-updateoutputstates)
+- [Step 4: CombineOutputStates](#step-4-combineoutputstates)
+- [Step 4b: EvaluateMacros](#step-4b-evaluatemacros)
+- [Step 5: VirtualDevices](#step-5-virtualdevices)
+- [Step 6: RetrieveOutputStates](#step-6-retrieveoutputstates)
+- [Thread Safety Summary](#thread-safety-summary)
+- [Data Flow Summary](#data-flow-summary)
+- [Key Types Reference](#key-types-reference)
+
 ---
 
 ## InputManager.cs — Main Class
@@ -1541,3 +1555,16 @@ public enum VirtualControllerType
     KeyboardMouse = 4  // Win32 SendInput keyboard + mouse
 }
 ```
+
+---
+
+## See Also
+
+- [[Architecture Overview]] — Solution structure, threading model, design philosophy
+- [[Engine Library]] — `Gamepad`, `CustomInputState`, `ISdlInputDevice`, `Vibration`, `PadSetting`
+- [[Services Layer]] — `InputService` (UI-engine bridge), `SettingsService`, `RecorderService`
+- [[Virtual Controllers]] — `IVirtualController` implementations consumed by Step 5
+- [[vJoy Deep Dive]] — vJoy HID descriptors, FFB callbacks, device lifecycle (Step 5 details)
+- [[SDL3 Integration]] — SDL3 P/Invoke, `SdlDeviceWrapper`, sensor reading, haptic
+- [[Settings and Serialization]] — `SettingsManager` slot arrays, `PadSetting` mapping descriptors
+- [[DSU Protocol Implementation]] — `DsuMotionServer` broadcast called after Step 2
