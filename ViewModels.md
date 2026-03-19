@@ -51,9 +51,9 @@ Sidebar entry for one virtual controller. Shows controller type icon, slot numbe
 | `SlotNumber` | `int` | 1-based controller number among active slots. |
 | `InstanceLabel` | `string` | Per-type instance label (e.g., `"1"`, `"2"`). |
 | `IconKey` | `string` | Resource key for controller type icon (e.g., `"XboxControllerIcon"`, `"DS4ControllerIcon"`, `"VJoyControllerIcon"`, `"MidiControllerIcon"`, `"KeyboardMouseControllerIcon"`). |
-| `IsEnabled` | `bool` | Whether this virtual controller is enabled. |
-| `ConnectedDeviceCount` | `int` | Number of mapped physical devices currently connected. |
-| `IsInitializing` | `bool` | Whether the virtual controller is initializing. |
+| `IsEnabled` | `bool` | Virtual controller enabled. |
+| `ConnectedDeviceCount` | `int` | Mapped physical devices connected. |
+| `IsInitializing` | `bool` | Virtual controller initializing. |
 
 **XAML binding:** Sidebar `ListBox` binds to `MainViewModel.NavControllerItems`. Each template binds `SlotNumber`, `InstanceLabel`, `IconKey` (via `DynamicResource`), and `IsEnabled`.
 
@@ -90,13 +90,13 @@ Root ViewModel. Manages navigation state, 16 pad ViewModels, sidebar controller 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `StatusText` | `string` | `"Ready"` | Status bar text. |
-| `IsEngineRunning` | `bool` | `false` | Whether the polling loop is active. Calls `RefreshEngineStatus()`. |
-| `HasActiveSlots` | `bool` | `false` | Whether any virtual controller slots exist. Calls `RefreshEngineStatus()`. |
+| `IsEngineRunning` | `bool` | `false` | Polling loop active. Calls `RefreshEngineStatus()`. |
+| `HasActiveSlots` | `bool` | `false` | Any virtual controller slots exist. Calls `RefreshEngineStatus()`. |
 | `EngineStatusText` | `string` | - | Computed: `"Running"` / `"Idle"` / `"Stopped"` based on engine and slot state. |
 | `EngineStatusBrush` | `Brush` | - | Computed: Green (#4CAF50) = Running, Amber (#FFB300) = Idle, Gray (#9E9E9E) = Stopped. Frozen (thread-safe). |
 | `PollingFrequency` | `double` | `0` | Current polling frequency in Hz. |
 | `ConnectedDeviceCount` | `int` | `0` | Connected input device count. |
-| `IsViGEmInstalled` | `bool` | `false` | Whether ViGEmBus is installed. |
+| `IsViGEmInstalled` | `bool` | `false` | ViGEmBus installed. |
 
 ### Commands
 
@@ -109,8 +109,8 @@ Root ViewModel. Manages navigation state, 16 pad ViewModels, sidebar controller 
 
 | Event | Args | Description |
 |-------|------|-------------|
-| `StartEngineRequested` | `EventArgs` | User requested starting the engine. |
-| `StopEngineRequested` | `EventArgs` | User requested stopping the engine. |
+| `StartEngineRequested` | `EventArgs` | Start engine. |
+| `StopEngineRequested` | `EventArgs` | Stop engine. |
 | `NavControllerItemsRefreshed` | `EventArgs` | Raised after `RefreshNavControllerItems()` completes. MainWindow uses this instead of `CollectionChanged` to avoid rapid sidebar rebuilds. |
 
 ### Key Methods
@@ -136,7 +136,7 @@ Overview of all controller slots, engine status, connected devices, and driver s
 | Property | Type | Description |
 |----------|------|-------------|
 | `SlotSummaries` | `ObservableCollection<SlotSummary>` | Cards for created slots. Rebuilt by `RefreshActiveSlots()`. |
-| `ShowAddController` | `bool` | Whether "Add Controller" is visible (any type has capacity). |
+| `ShowAddController` | `bool` | "Add Controller" visible (any type has capacity). |
 
 ### Engine Status
 
@@ -209,7 +209,7 @@ Summary card for one virtual controller slot on the Dashboard.
 | `IsVirtualControllerConnected` | `bool` | `false` | Virtual controller connected. |
 | `IsInitializing` | `bool` | `false` | Virtual controller initializing. |
 | `MappedDeviceCount` | `int` | `0` | Devices mapped to this slot. |
-| `ConnectedDeviceCount` | `int` | `0` | Mapped devices currently connected. |
+| `ConnectedDeviceCount` | `int` | `0` | Mapped devices connected. |
 | `StatusText` | `string` | `"Idle"` | Status: `"Active"`, `"Idle"`, `"No mapping"`, or `"Disabled"`. |
 | `IsEnabled` | `bool` | `true` | Slot enabled for output. |
 | `SlotNumber` | `int` | `1` | 1-based controller number among active slots. |
@@ -262,8 +262,8 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 | Event | Description |
 |-------|-------------|
-| `InstallViGEmRequested` | User requested ViGEmBus installation. |
-| `UninstallViGEmRequested` | User requested ViGEmBus uninstallation. |
+| `InstallViGEmRequested` | Install ViGEmBus. |
+| `UninstallViGEmRequested` | Uninstall ViGEmBus. |
 
 ### Driver Status: HidHide
 
@@ -284,8 +284,8 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 | Event | Description |
 |-------|-------------|
-| `InstallHidHideRequested` | User requested HidHide installation. |
-| `UninstallHidHideRequested` | User requested HidHide uninstallation. |
+| `InstallHidHideRequested` | Install HidHide. |
+| `UninstallHidHideRequested` | Uninstall HidHide. |
 | `AddWhitelistPathRequested` | Add whitelist path (opens file dialog). |
 | `WhitelistChanged` | Whitelist was modified (add or remove). |
 
@@ -304,8 +304,8 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 | Event | Description |
 |-------|-------------|
-| `InstallVJoyRequested` | User requested vJoy installation. |
-| `UninstallVJoyRequested` | User requested vJoy uninstallation. |
+| `InstallVJoyRequested` | Install vJoy. |
+| `UninstallVJoyRequested` | Uninstall vJoy. |
 
 ### Driver Status: Windows MIDI Services
 
@@ -359,10 +359,10 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 | Event | Description |
 |-------|-------------|
-| `SaveRequested` | User requested saving. |
-| `ReloadRequested` | User requested reloading from disk. |
-| `ResetRequested` | User requested settings reset. |
-| `OpenSettingsFolderRequested` | User wants to open the settings folder. |
+| `SaveRequested` | Save settings. |
+| `ReloadRequested` | Reload from disk. |
+| `ResetRequested` | Reset settings. |
+| `OpenSettingsFolderRequested` | Open settings folder. |
 
 ### Diagnostic Info
 
@@ -397,12 +397,12 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 | Event | Description |
 |-------|-------------|
-| `RevertToDefaultRequested` | User requested reverting to default profile. |
-| `NewProfileRequested` | User requested creating a new empty profile. |
-| `SaveAsProfileRequested` | User requested saving current settings as a new profile. |
-| `DeleteProfileRequested` | User requested deleting the selected profile. |
-| `EditProfileRequested` | User requested editing the selected profile metadata. |
-| `LoadProfileRequested` | User requested loading the selected profile. |
+| `RevertToDefaultRequested` | Revert to default profile. |
+| `NewProfileRequested` | Create new empty profile. |
+| `SaveAsProfileRequested` | Save current settings as profile. |
+| `DeleteProfileRequested` | Delete selected profile. |
+| `EditProfileRequested` | Edit selected profile metadata. |
+| `LoadProfileRequested` | Load selected profile. |
 
 | Method | Description |
 |--------|-------------|
@@ -792,7 +792,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | `RawThumbRX` | `short` | Raw right stick X. |
 | `RawThumbRY` | `short` | Raw right stick Y. |
 | `RawLeftTrigger` | `ushort` | Raw left trigger (0–65535). |
-| `RawRightTrigger` | `ushort` | Raw right trigger (0-65535). |
+| `RawRightTrigger` | `ushort` | Raw right trigger (0–65535). |
 
 **Per-device values (selected device only, for stick/trigger tab previews):**
 
@@ -946,12 +946,12 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `IsMapAllActive` | `bool` | Whether Map All sequential recording is in progress. |
+| `IsMapAllActive` | `bool` | Map All recording in progress. |
 | `MapAllCurrentIndex` | `int` | Current mapping row index during Map All. |
 | `MapAllCurrentTarget` | `string` | Target setting name being recorded. |
 | `MapAllPromptText` | `string` | Descriptive text shown on Controller tab during Map All (e.g., `"Press: A (1/21)"`). |
-| `CurrentRecordingTarget` | `string` | The `TargetSettingName` of the mapping currently being recorded. Drives controller-tab element flashing. |
-| `MapAllRecordingNeg` | `bool` | Internal. When true, currently recording the negative direction of a bidirectional axis. |
+| `CurrentRecordingTarget` | `string` | `TargetSettingName` being recorded. Drives controller-tab flashing. |
+| `MapAllRecordingNeg` | `bool` | Recording negative direction of a bidirectional axis. |
 
 | Event | Args | Description |
 |-------|------|-------------|
@@ -1059,7 +1059,7 @@ Single mapping row linking a physical input to an output target in the Pad page 
 
 | Event | Description |
 |-------|-------------|
-| `StartRecordingRequested` | User clicked Record. |
+| `StartRecordingRequested` | Start recording. |
 | `StopRecordingRequested` | Recording should stop. |
 
 ### InputChoice
@@ -1090,7 +1090,7 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `Name` | `string` | `"New Macro"` | User-facing name. |
-| `IsEnabled` | `bool` | `true` | Whether this macro is active. |
+| `IsEnabled` | `bool` | `true` | Macro active. |
 
 ### Trigger Condition (Button-Based)
 
@@ -1370,8 +1370,8 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `DeadZoneShape` | `DeadZoneShape` | `ScaledRadial` | Dead zone shape enum. Setting this notifies `DeadZoneShapeIndex` and all `Is*Shape` properties. |
-| `DeadZoneShapeIndex` | `int` | `0` | ComboBox SelectedIndex binding. Maps display order to enum. |
+| `DeadZoneShape` | `DeadZoneShape` | `ScaledRadial` | Shape enum. Notifies `DeadZoneShapeIndex` and `Is*Shape` properties. |
+| `DeadZoneShapeIndex` | `int` | `0` | ComboBox SelectedIndex. Maps display order to enum. |
 | `IsAxialShape` | `bool` | - | Computed. |
 | `IsRadialShape` | `bool` | - | Computed: Radial or ScaledRadial. |
 | `IsSlopedShape` | `bool` | - | Computed: SlopedAxial or SlopedScaledAxial. |
@@ -1397,25 +1397,25 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `IsCalibrating` | `bool` | `false` | Whether center calibration is in progress. |
+| `IsCalibrating` | `bool` | `false` | Center calibration in progress. |
 | `HardwareRawX` | `short` | - | Unprocessed hardware X value (not affected by offset/dead zone). |
 | `HardwareRawY` | `short` | - | Unprocessed hardware Y value. |
 
 | Method | Description |
 |--------|-------------|
-| `StartCalibration()` | Starts center calibration by sampling RawX/RawY over ~0.5s (15 frames at 33ms). Sets CenterOffsetX/Y to negate average drift. |
+| `StartCalibration()` | Samples RawX/RawY over ~0.5 s (15 frames at 33 ms). Sets CenterOffsetX/Y to negate drift. |
 
 ### Live Preview
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `LiveX` | `double` | `0.5` | Live X position (0.0-1.0 normalized for Canvas). |
-| `LiveY` | `double` | `0.5` | Live Y position. |
-| `RawX` | `short` | `0` | Processed raw X value. Setting this notifies `RawDisplay`. |
-| `RawY` | `short` | `0` | Processed raw Y value. |
-| `RawDisplay` | `string` | - | Computed: formatted display `"X: -1234 (50.0%)  Y: 5678 (58.7%)"`. |
-| `LiveInputX` | `double` | `0` | Live input for CurveEditor X binding (normalized 0-1 unsigned). |
-| `LiveInputY` | `double` | `0` | Live input for CurveEditor Y binding. |
+| `LiveX` | `double` | `0.5` | Live X (0.0–1.0 for Canvas). |
+| `LiveY` | `double` | `0.5` | Live Y. |
+| `RawX` | `short` | `0` | Processed raw X. Notifies `RawDisplay`. |
+| `RawY` | `short` | `0` | Processed raw Y. |
+| `RawDisplay` | `string` | - | Computed: `"X: -1234 (50.0%)  Y: 5678 (58.7%)"`. |
+| `LiveInputX` | `double` | `0` | CurveEditor X input (0–1). |
+| `LiveInputY` | `double` | `0` | CurveEditor Y input. |
 
 ### Reset Commands
 
@@ -1425,8 +1425,8 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 
 | Method | Description |
 |--------|-------------|
-| `ApplyCurve(double, string)` | Applies spline LUT curve to a magnitude. Used by preview and vJoy processing. |
-| `BuildTriggerCurvePoints(string, double, double, int, int)` | Builds 0-1 curve points for trigger charts with dead zone flattened. Returns `PointCollection`. |
+| `ApplyCurve(double, string)` | Applies spline LUT curve to a magnitude. Used by preview and vJoy. |
+| `BuildTriggerCurvePoints(string, double, double, int, int)` | Builds 0–1 curve points for trigger charts with dead zone flattened. Returns `PointCollection`. |
 
 ---
 
@@ -1434,7 +1434,7 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 
 **File:** `TriggerConfigItem.cs`
 
-Represents one trigger section in the dynamic Triggers tab. For gamepad presets: index 0 = Left, index 1 = Right. For custom vJoy: index 0..N based on `TriggerCount`.
+One trigger section in the Triggers tab. Gamepad presets: 0 = Left, 1 = Right. Custom vJoy: 0..N per `TriggerCount`.
 
 ### Identity
 
@@ -1446,13 +1446,13 @@ Represents one trigger section in the dynamic Triggers tab. For gamepad presets:
 
 ### Configuration
 
-All percentage properties clamped to 0-100 (except `MaxRange` clamped 1-100). Each has a `*Digit` companion for direct digit-based binding (unsigned 16-bit: 0-65535).
+All percentage properties clamped to 0–100 (except `MaxRange`: 1–100). Each has a `*Digit` companion for digit-based binding (unsigned 16-bit: 0–65535).
 
 | Property (%) | Digit Property | Default | Description |
 |--------------|----------------|---------|-------------|
-| `DeadZone` | `DeadZoneDigit` | `0` | Dead zone percentage. |
-| `MaxRange` | `MaxRangeDigit` | `100` | Max range percentage (1-100). |
-| `AntiDeadZone` | `AntiDeadZoneDigit` | `0` | Anti-dead zone percentage. |
+| `DeadZone` | `DeadZoneDigit` | `0` | Dead zone %. |
+| `MaxRange` | `MaxRangeDigit` | `100` | Max range % (1–100). |
+| `AntiDeadZone` | `AntiDeadZoneDigit` | `0` | Anti-dead zone %. |
 
 ### Sensitivity Curve
 
@@ -1469,8 +1469,8 @@ All percentage properties clamped to 0-100 (except `MaxRange` clamped 1-100). Ea
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `LiveValue` | `double` | `0` | Processed trigger value (0.0-1.0). |
-| `RawValue` | `ushort` | `0` | Processed raw value. Setting this notifies `RawDisplay`. |
+| `LiveValue` | `double` | `0` | Processed trigger value (0.0–1.0). |
+| `RawValue` | `ushort` | `0` | Processed raw value. Notifies `RawDisplay`. |
 | `RawDisplay` | `string` | - | Computed: formatted display `"32768 (50.0%)"`. |
 | `LiveInputForCurve` | `double` | `0` | Live input for CurveEditor binding. |
 
@@ -1484,19 +1484,19 @@ All percentage properties clamped to 0-100 (except `MaxRange` clamped 1-100). Ea
 
 **File:** `VJoySlotConfig.cs`
 
-Per-slot vJoy configuration. Drives stick/trigger/POV/button counts, HID descriptor generation, and mapping item generation.
+Per-slot vJoy configuration. Drives stick/trigger/POV/button counts, HID descriptor generation, and mapping generation.
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| `MaxAxes` | `8` | DirectInput maximum axis count (shared between sticks and triggers). |
+| `MaxAxes` | `8` | DirectInput max axis count (shared between sticks and triggers). |
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `Preset` | `VJoyPreset` | `Xbox360` | - | vJoy preset. Setting this calls `ApplyPresetDefaults()`. |
-| `ThumbstickCount` | `int` | `2` | 0 to `(MaxAxes - TriggerCount) / 2` | Number of thumbsticks. Each uses 2 axes. |
-| `TriggerCount` | `int` | `2` | 0 to `MaxAxes - ThumbstickCount * 2` | Number of triggers. Each uses 1 axis. |
-| `PovCount` | `int` | `1` | 0-4 | Number of POV hat switches. |
-| `ButtonCount` | `int` | `11` | 0-128 | Number of buttons. |
+| `Preset` | `VJoyPreset` | `Xbox360` | - | Preset. Calls `ApplyPresetDefaults()`. |
+| `ThumbstickCount` | `int` | `2` | 0–`(MaxAxes - TriggerCount) / 2` | Thumbsticks (2 axes each). |
+| `TriggerCount` | `int` | `2` | 0–`MaxAxes - ThumbstickCount * 2` | Triggers (1 axis each). |
+| `PovCount` | `int` | `1` | 0–4 | POV hat switches. |
+| `ButtonCount` | `int` | `11` | 0–128 | Buttons. |
 | `TotalAxes` | `int` | - | - | Computed: `ThumbstickCount * 2 + TriggerCount` (max 8). |
 | `MaxThumbsticks` | `int` | - | - | Computed: max sticks given current triggers. |
 | `MaxTriggers` | `int` | - | - | Computed: max triggers given current sticks. |
@@ -1504,8 +1504,8 @@ Per-slot vJoy configuration. Drives stick/trigger/POV/button counts, HID descrip
 
 | Method | Description |
 |--------|-------------|
-| `ComputeAxisLayout(out int[], out int[], out int[])` | Computes interleaved axis indices: `[StickX, StickY, Trigger]` per group. |
-| `ApplyPresetDefaults()` | Sets counts for Xbox360 (2/2/1/11) or DS4 (2/2/1/14). Custom keeps current values. |
+| `ComputeAxisLayout(out int[], out int[], out int[])` | Computes interleaved axis indices per group. |
+| `ApplyPresetDefaults()` | Sets counts: Xbox360 (2/2/1/11), DS4 (2/2/1/14). Custom keeps current. |
 
 **VJoyPreset enum:** `Xbox360`, `DualShock4`, `Custom`
 
@@ -1528,16 +1528,16 @@ Serializable DTO for persisting in PadForge.xml. All properties have `[XmlAttrib
 
 **File:** `MidiSlotConfig.cs`
 
-Per-slot MIDI output configuration with dynamic CC and note counts, configurable starting numbers, channel, and velocity.
+Per-slot MIDI output configuration: CC/note counts, starting numbers, channel, and velocity.
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `Channel` | `int` | `1` | 1-16 | MIDI channel (1-based). |
-| `CcCount` | `int` | `6` | 0 to `128 - StartCc` | Number of CC outputs. |
-| `StartCc` | `int` | `1` | 0-127 | Starting CC number. Changing this re-clamps `CcCount`. |
-| `NoteCount` | `int` | `11` | 0 to `128 - StartNote` | Number of note outputs. |
-| `StartNote` | `int` | `60` | 0-127 | Starting note number. Changing this re-clamps `NoteCount`. |
-| `Velocity` | `byte` | `127` | 0-127 | Note velocity for button presses. |
+| `Channel` | `int` | `1` | 1–16 | MIDI channel (1-based). |
+| `CcCount` | `int` | `6` | 0–`128 - StartCc` | CC output count. |
+| `StartCc` | `int` | `1` | 0–127 | Starting CC number. Re-clamps `CcCount`. |
+| `NoteCount` | `int` | `11` | 0–`128 - StartNote` | Note output count. |
+| `StartNote` | `int` | `60` | 0–127 | Starting note number. Re-clamps `NoteCount`. |
+| `Velocity` | `byte` | `127` | 0–127 | Note velocity for button presses. |
 
 | Method | Description |
 |--------|-------------|
