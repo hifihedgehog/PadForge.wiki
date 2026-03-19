@@ -1174,33 +1174,28 @@ All messages are built as MIDI 1.0 UMP (Universal MIDI Packet) via `MidiMessageB
 
 #### IsAvailable() -> bool
 
-```csharp
-public static bool IsAvailable()
-```
+Returns true if Windows MIDI Services is available on this system. Thread-safe with double-checked locking on `_availLock`. Caches result in `_isAvailable` after first check.
 
-Returns true if Windows MIDI Services is available on this system. Thread-safe with double-checked locking on `_availLock`. Caches result after first check.
-
-1. Creates `MidiDesktopAppSdkInitializer`.
-2. Calls `InitializeSdkRuntime()`. Returns false if this fails.
-3. Calls `EnsureServiceAvailable()`. Returns false if this fails.
-4. On success, keeps `_initializer` alive and caches `true`.
-5. On any exception, caches `false`.
+1. Fast path: if `_isAvailable.HasValue`, returns cached value immediately.
+2. Under lock: creates `MidiDesktopAppSdkInitializer.Create()` (static factory method).
+3. Calls `_initializer.InitializeSdkRuntime()`. On failure: disposes, caches false.
+4. Calls `_initializer.EnsureServiceAvailable()`. On failure: disposes, caches false.
+5. On success: keeps `_initializer` alive (must remain alive for SDK lifetime) and caches `true`.
+6. On any exception: caches `false`.
 
 #### ResetAvailability()
 
-```csharp
-public static void ResetAvailability()
-```
+Resets the cached availability check so the next call to `IsAvailable()` re-evaluates. Under `_availLock`, disposes the existing `_initializer` if present and sets `_isAvailable = null`. Call after installing Windows MIDI Services.
 
-Resets the cached availability check so the next call to `IsAvailable()` re-evaluates. Call after installing Windows MIDI Services. Disposes the existing initializer if present.
-
-#### Shutdown()
+#### Shutdown(bool skipDispose = false)
 
 ```csharp
-public static void Shutdown()
+public static void Shutdown(bool skipDispose = false)
 ```
 
 Disposes the SDK initializer. Call on application exit.
+
+**`skipDispose` parameter:** When true, abandons the initializer without calling `Dispose()`. Use before uninstalling MIDI Services -- `Dispose()` calls into the MIDI Services runtime, which triggers a native crash if the service is being removed simultaneously. Under `_availLock`, resets `_isAvailable = null`.
 
 ---
 
@@ -1208,9 +1203,10 @@ Disposes the SDK initializer. Call on application exit.
 
 **Namespace:** `PadForge.Common.Input`
 **Visibility:** `internal sealed`
-**No driver required** — always available on all Windows systems.
+**No driver required** -- always available on all Windows systems
+**Max instances:** 16 (`MaxPads`)
 
-Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput` API. Maps physical controller inputs (sticks, triggers, buttons) to keyboard key presses, mouse movement, mouse button clicks, and mouse scroll.
+Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput` API. Maps physical controller inputs (sticks, triggers, buttons) to keyboard key presses, mouse movement, mouse button clicks, and mouse scroll. Unlike other VC types, no virtual device node or driver is involved -- output goes directly to the Windows input queue.
 
 ### Fields
 
@@ -1219,15 +1215,15 @@ Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput`
 | `_connected` | `bool` | Connection state |
 | `_disposed` | `bool` | Dispose guard |
 | `_padIndex` | `int` | Slot index (readonly) |
-| `_prevKeys0..3` | `ulong` | Previous key states for change detection (4 × 64 bits = 256 VK codes) |
+| `_prevKeys0..3` | `ulong` | Previous key states for change detection (4 x 64 bits = 256 VK codes) |
 | `_prevMouseButtons` | `byte` | Previous mouse button state for change detection |
 
 ### Constants
 
 | Constant | Type | Value | Description |
 |---|---|---|---|
-| `MouseSensitivity` | `float` | `15.0` | Pixels per frame at full axis deflection |
-| `ScrollSensitivity` | `float` | `3.0` | Lines per frame at full axis deflection |
+| `MouseSensitivity` | `float` | `15.0f` | Pixels per frame at full axis deflection |
+| `ScrollSensitivity` | `float` | `3.0f` | Lines per frame at full axis deflection |
 
 ### Properties
 
@@ -1235,6 +1231,7 @@ Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput`
 |---|---|---|
 | `Type` | `VirtualControllerType` | Always `VirtualControllerType.KeyboardMouse` |
 | `IsConnected` | `bool` | Read from `_connected` |
+| `FeedbackPadIndex` | `int` | Slot index (unused -- KBM has no rumble) |
 
 ### Constructor
 
@@ -1242,82 +1239,122 @@ Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput`
 public KeyboardMouseVirtualController(int padIndex)
 ```
 
-Stores the pad index. No external resources are acquired.
+Stores the pad index. No external resources are acquired. No driver interaction.
 
-### Connect() / Disconnect()
+### Connect()
 
-`Connect()` resets all previous-state tracking fields to zero. `Disconnect()` calls `ReleaseAll()` which sends key-up and button-up for all currently held keys and mouse buttons, then resets tracking. These are lightweight operations — no virtual device is created or destroyed.
+Returns early if already connected (`if (_connected) return`). Sets `_connected = true` and resets all previous-state tracking fields to zero (`_prevKeys0..3 = 0`, `_prevMouseButtons = 0`). This is a lightweight operation -- no virtual device is created.
+
+### Disconnect()
+
+Returns early if not connected (`if (!_connected) return`). Sets `_connected = false` then calls `ReleaseAll()`.
+
+**`ReleaseAll()` (private):** Sends key-up for all currently held keys and button-up for all held mouse buttons by calling `ProcessKeyWord(0, _prevKeysN, baseVk)` for each word (XOR with 0 generates key-up for every set bit) and `ProcessMouseButtons(0)`. Then resets all tracking to zero. This prevents stuck keys/buttons when a controller is disconnected mid-press.
+
+### Dispose()
+
+Guarded by `_disposed`. Calls `Disconnect()`.
 
 ### SubmitGamepadState(Gamepad gp)
 
-No-op. KBM uses `SubmitKbmState()` instead.
+No-op. KBM uses `SubmitKbmState()` instead. Required by the `IVirtualController` interface.
 
 ### SubmitKbmState(KbmRawState raw)
 
-```csharp
-public void SubmitKbmState(KbmRawState raw)
-```
+The primary output method. Returns immediately if `!_connected`. Processes three input categories per frame:
 
-The primary output method. Processes three input categories:
-
-**Keyboard keys (change detection):**
-
-Compares each of the 4 ulong words (`raw.Keys0..3`) against the previous frame (`_prevKeys0..3`) via XOR. Only changed bits generate `SendInput` calls (key down or key up). This avoids redundant `SendInput` calls at 1000 Hz.
+**1. Keyboard keys (change detection via XOR):**
 
 ```csharp
-ulong changed = current ^ previous;
-// For each set bit in changed: SendKeyboard(vk, pressed)
+private void ProcessKeyWord(ulong current, ulong previous, int baseVk)
+{
+    ulong changed = current ^ previous;
+    if (changed == 0) return;    // fast path: no changes in this 64-key block
+
+    for (int bit = 0; bit < 64; bit++)
+    {
+        if ((changed & (1UL << bit)) == 0) continue;
+        bool pressed = (current & (1UL << bit)) != 0;
+        SendKeyboard((ushort)(baseVk + bit), pressed);
+    }
+}
 ```
 
-**Mouse buttons (change detection):**
+Compares each of the 4 ulong words (`raw.Keys0..3`) against the previous frame (`_prevKeys0..3`) via XOR. Only changed bits generate `SendInput` calls (key down or key up). At 1000 Hz with 256 VK codes, this is critical to avoid flooding the input queue.
 
-Compares `raw.MouseButtons` against `_prevMouseButtons`. Bit layout: 0=LMB, 1=RMB, 2=MMB, 3=XButton1, 4=XButton2. Only changed bits generate mouse button events.
+**2. Mouse buttons (change detection):**
 
-**Mouse movement:**
+Compares `raw.MouseButtons` against `_prevMouseButtons` via XOR.
 
-`raw.MouseDeltaX` and `raw.MouseDeltaY` (signed short, range -32767 to +32767) are scaled by `MouseSensitivity / 32767.0` and sent as relative pixel movement via `MOUSEEVENTF_MOVE`. Y is inverted (positive raw = up, but screen Y increases downward).
+| Bit | Button | Down Flag | Up Flag |
+|---|---|---|---|
+| 0 | Left (LMB) | `MOUSEEVENTF_LEFTDOWN` | `MOUSEEVENTF_LEFTUP` |
+| 1 | Right (RMB) | `MOUSEEVENTF_RIGHTDOWN` | `MOUSEEVENTF_RIGHTUP` |
+| 2 | Middle (MMB) | `MOUSEEVENTF_MIDDLEDOWN` | `MOUSEEVENTF_MIDDLEUP` |
+| 3 | XButton1 | `MOUSEEVENTF_XDOWN` | `MOUSEEVENTF_XUP` |
+| 4 | XButton2 | `MOUSEEVENTF_XDOWN` | `MOUSEEVENTF_XUP` |
 
-**Mouse scroll:**
+XButton1/XButton2 use `mouseData` field to specify which extra button.
 
-`raw.ScrollDelta` (signed short) is scaled by `ScrollSensitivity / 32767.0` and multiplied by 120 (`WHEEL_DELTA`) for `MOUSEEVENTF_WHEEL`.
+**3. Mouse movement (continuous, no change detection):**
+
+```csharp
+float mx = raw.MouseDeltaX / 32767.0f * MouseSensitivity;      // pixels
+float my = -(raw.MouseDeltaY / 32767.0f * MouseSensitivity);    // Y inverted
+```
+
+`raw.MouseDeltaX` and `raw.MouseDeltaY` (signed short, range -32767 to +32767) are scaled by `MouseSensitivity / 32767.0` and sent as relative pixel movement via `MOUSEEVENTF_MOVE`. Y is negated because raw positive = up but screen Y increases downward. Only sends if either `mx` or `my` is non-zero after float conversion. Deadzone is already applied in Step 3.
+
+**4. Mouse scroll (continuous, no change detection):**
+
+```csharp
+float scroll = raw.ScrollDelta / 32767.0f * ScrollSensitivity;
+SendMouseWheel((int)(scroll * 120));    // 120 = WHEEL_DELTA
+```
+
+`raw.ScrollDelta` (signed short) is scaled and multiplied by 120 (`WHEEL_DELTA`) for `MOUSEEVENTF_WHEEL`. Only sends if non-zero.
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-No-op — keyboard/mouse has no rumble feedback.
+No-op -- keyboard/mouse has no rumble feedback.
 
 ### KbmRawState (from Engine)
 
 ```csharp
 public struct KbmRawState
 {
-    public ulong Keys0, Keys1, Keys2, Keys3;   // 256 VK codes packed into 4 × 64-bit words
-    public short MouseDeltaX;                    // Mouse X delta (signed)
-    public short MouseDeltaY;                    // Mouse Y delta (signed)
-    public short ScrollDelta;                    // Scroll delta (positive = up)
+    public ulong Keys0, Keys1, Keys2, Keys3;   // 256 VK codes packed into 4 x 64-bit words
+    public short MouseDeltaX;                    // Mouse X delta (signed, post-deadzone)
+    public short MouseDeltaY;                    // Mouse Y delta (signed, post-deadzone)
+    public short ScrollDelta;                    // Scroll delta (positive = up, post-deadzone)
     public byte MouseButtons;                    // Bit 0=LMB, 1=RMB, 2=MMB, 3=X1, 4=X2
-    public short PreDzMouseDeltaX;               // Mouse X before deadzone (for UI preview)
-    public short PreDzMouseDeltaY;               // Mouse Y before deadzone (for UI preview)
-    public short PreDzScrollDelta;               // Scroll before deadzone (for UI preview)
+    public short PreDzMouseDeltaX;               // Mouse X before deadzone (for UI preview only)
+    public short PreDzMouseDeltaY;               // Mouse Y before deadzone (for UI preview only)
+    public short PreDzScrollDelta;               // Scroll before deadzone (for UI preview only)
 
-    public bool GetKey(byte vk);
-    public void SetKey(byte vk, bool pressed);
-    public bool GetMouseButton(int index);
+    public bool GetKey(byte vk);                 // Read bit for VK code
+    public void SetKey(byte vk, bool pressed);   // Set bit for VK code
+    public bool GetMouseButton(int index);       // Read bit 0-4
     public void SetMouseButton(int index, bool pressed);
-    public void Clear();
+    public void Clear();                         // Zero all fields
     public static KbmRawState Combine(KbmRawState a, KbmRawState b);
 }
 ```
 
-`Combine()` merges two KBM states: keys and mouse buttons are OR'd; mouse deltas and scroll take the largest absolute magnitude.
+`Combine()` merges two KBM states: keys and mouse buttons are OR'd; mouse deltas and scroll take the largest absolute magnitude. Used when multiple physical devices are mapped to the same KBM slot.
 
 ### Win32 SendInput P/Invoke
 
 ```csharp
-[DllImport("user32.dll")]
+[DllImport("user32.dll", SetLastError = true)]
 private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
 [DllImport("user32.dll")]
 private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
 ```
 
-The `INPUT` struct uses `LayoutKind.Sequential` with an inner `LayoutKind.Explicit` union (`InputUnion`) containing `MOUSEINPUT` and `KEYBDINPUT`. This lets the CLR handle platform-correct alignment (the union starts at offset 8 on x64 due to `IntPtr` alignment in `ULONG_PTR` fields).
+**Struct alignment (x64 quirk):** The `INPUT` struct uses `LayoutKind.Sequential` with an inner `LayoutKind.Explicit` union (`InputUnion`) containing `MOUSEINPUT` and `KEYBDINPUT` at `FieldOffset(0)`. This lets the CLR handle platform-correct alignment. On x64, the `ULONG_PTR` (`IntPtr`) fields in `MOUSEINPUT`/`KEYBDINPUT` require 8-byte alignment, so the union starts at offset 8 (after `DWORD type` + 4 bytes padding). Using a flat `LayoutKind.Explicit` with hardcoded offsets would break across x86/x64.
+
+**Key scan codes:** `SendKeyboard` populates both `wVk` (virtual key code) and `wScan` (hardware scan code via `MapVirtualKeyW(vk, 0)`). Some applications (particularly games using DirectInput raw input) require the scan code to be present.
+
+**Individual calls:** Each `SendInput` call submits exactly 1 input event. This is by design -- batching key down + up into a single `SendInput` call would make them appear simultaneous (same timestamp), which breaks some applications. Individual calls also simplify error handling.
