@@ -13,7 +13,7 @@ The mapping grid shows one row per virtual output. Each row has:
 | Column | Description |
 |--------|-------------|
 | **Output** | The virtual controller output (e.g., "A", "Left Stick X", "Right Trigger", "D-Pad Up") |
-| **Source** | The physical input currently assigned (e.g., "Button 0", "Axis 1", "POV 0 Up"), or blank if unmapped |
+| **Source** | Dropdown showing all available physical inputs from the selected device. Select an input manually or use recording. Shows friendly names for gamepads (A, B, Left Stick X) and numbered names for raw devices (Button 0, Axis 1). |
 | **Value** | The current live value of this mapping (useful for verifying inputs) |
 | **Record** | Click to start recording — then press a button or move an axis on your physical controller |
 | **Options** | "Inv" (Invert) and "Half" (Half-axis) checkboxes for axis mappings |

@@ -473,6 +473,14 @@ public void Dispose()
 
 Calls `Stop()`, unsubscribes from PadViewModel events and DevicesViewModel PropertyChanged.
 
+### Audio Bass Detector Lifecycle
+
+- **`SyncAudioBassDetector()`** — checks if any slot has audio rumble enabled (`AudioRumbleEnabled == "1"`), starts or stops the global detector accordingly.
+- **`StartAudioBassDetector()`** — creates an `AudioBassDetector` instance, calls `Start()`, and assigns it to `InputManager.AudioBassDetector`.
+- **`StopAudioBassDetector()`** — nulls the `InputManager.AudioBassDetector` reference and disposes the detector.
+- The level meter is updated at 30Hz from `BassEnergy` for each enabled slot's `PadViewModel`.
+- Called from: engine `Start()`, 30Hz `SyncViewModelToPadSettings` (on enable change).
+
 ---
 
 ## SettingsService

@@ -70,7 +70,7 @@ Actions are the steps the macro performs when it fires. Actions execute in order
 | **Key Release** | Releases a keyboard key |
 | **Delay** | Waits a specified number of milliseconds before the next action |
 | **Axis Set** | Sets a virtual controller axis to a specific value |
-| **System Volume** | Maps a controller axis to the Windows system volume (0-100%) |
+| **System Volume** | Maps a controller axis to the Windows system volume (0-100%). Supports **Invert axis** (reverse direction) and **Show volume OSD** (toggle Windows volume flyout). |
 | **App Volume** | Controls a specific application's volume in the Windows audio mixer. Enter the process name — an auto-suggest dropdown helps you find running applications — and map it to a controller axis. |
 | **Mouse Move** | Maps a controller axis to continuous mouse cursor movement. Configure sensitivity (pixels per frame) to control how fast the cursor moves at full stick deflection. |
 | **Mouse Button Press** | Presses a mouse button (Left, Right, Middle, X1 Back, or X2 Forward) |
@@ -95,6 +95,15 @@ Continuous actions that read from a controller axis (**System Volume**, **App Vo
 | **Input Device** | Reads the axis directly from a specific physical controller. When selected, you pick the device and axis index from dropdowns. |
 
 Use **Input Device** when you want to read a raw stick or trigger value that may not be mapped to the virtual controller's output, or when you want to dedicate a specific physical device's axis to the action.
+
+### Axis Options
+
+Two optional controls appear on volume and mouse actions:
+
+- **Invert axis** — Reverses the axis direction (e.g., release trigger to increase volume)
+- **Show volume OSD** — Toggles the Windows volume flyout popup (enabled by default)
+
+Both settings persist across restarts.
 
 ### Building an Action Sequence
 

@@ -173,10 +173,10 @@ A hidden `TabControl` header via custom `ControlTemplate` provides the actual co
 |-------|----------|-------------|
 | 0 | Controller | 3D/2D/Schematic/KBM model visualization |
 | 1 | Macros | Macro editor with trigger and action configuration (combo triggers, mouse actions) |
-| 2 | Mappings | DataGrid of `MappingItem` rows with Record/Clear buttons |
+| 2 | Mappings | DataGrid of `MappingItem` rows with Record/Clear buttons. Source column uses ComboBox dropdown for manual input selection. |
 | 3 | Sticks | Dynamic `ItemsControl` of `StickConfigItem` with dead zone shape, sensitivity curves, and live preview |
 | 4 | Triggers | Dynamic `ItemsControl` of `TriggerConfigItem` with sensitivity curve and `RangeSlider` for dead zone/max range |
-| 5 | Force Feedback | Motor strength sliders, swap toggle, gain control, test buttons |
+| 5 | Force Feedback | Motor strength sliders, swap toggle, gain control, test buttons. Audio Rumble section with enable toggle, sensitivity/cutoff/motor sliders, level meter, and reset buttons. |
 
 ### Macros Tab Details
 

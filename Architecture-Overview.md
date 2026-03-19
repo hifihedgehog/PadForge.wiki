@@ -38,6 +38,7 @@ PadForge.App/
     VirtualKey.cs                     # Windows VK code → display name lookup table
 
     Input/
+      AudioBassDetector.cs            # WASAPI loopback audio capture + 8th-order IIR bass extraction
       InputManager.cs                 # Core partial class: fields, Start/Stop, PollingLoop, IDisposable
       InputManager.Step1.UpdateDevices.cs       # Device enumeration (SDL3 + Raw Input)
       InputManager.Step2.UpdateInputStates.cs   # Input state reading + force feedback

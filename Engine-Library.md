@@ -832,6 +832,16 @@ A `MappingSlot` represents a canonical position within a control category (e.g.,
 
 Center offset is applied in Step 3 before dead zone processing. Max range scales the output range.
 
+### Audio Rumble Properties (PadSetting)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `AudioRumbleEnabled` | `string` | Enable audio bass rumble. "0" = off, "1" = on. Default "0". |
+| `AudioRumbleSensitivity` | `string` | Bass detection sensitivity. Default "4". |
+| `AudioRumbleCutoffHz` | `string` | Low-pass cutoff frequency in Hz. Default "80". |
+| `AudioRumbleLeftMotor` | `string` | Left motor strength percentage for audio rumble (0-100). Default "100". |
+| `AudioRumbleRightMotor` | `string` | Right motor strength percentage for audio rumble (0-100). Default "100". |
+
 ---
 
 ### Input Hiding Fields (UserDevice)

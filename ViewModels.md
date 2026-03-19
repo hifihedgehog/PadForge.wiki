@@ -340,6 +340,19 @@ public class MappedDeviceInfo : ObservableObject
 | `LeftMotorDisplay` | `double` | Live left motor value for visualizer. |
 | `RightMotorDisplay` | `double` | Live right motor value for visualizer. |
 
+### Audio Rumble
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `AudioRumbleEnabled` | `bool` | Enable audio bass rumble for this slot. |
+| `AudioRumbleSensitivity` | `int` | Bass detection sensitivity. |
+| `AudioRumbleCutoffHz` | `int` | Low-pass cutoff frequency in Hz. |
+| `AudioRumbleLeftMotor` | `int` | Left motor strength percentage for audio rumble (0-100). |
+| `AudioRumbleRightMotor` | `int` | Right motor strength percentage for audio rumble (0-100). |
+| `AudioRumbleLevelMeter` | `double` | Live bass energy level for UI meter display. |
+
+Reset commands: `ResetAudioRumbleSensitivityCommand`, `ResetAudioRumbleCutoffHzCommand`, `ResetAudioRumbleLeftMotorCommand`, `ResetAudioRumbleRightMotorCommand`.
+
 ### Mappings
 
 | Property | Type | Description |
@@ -757,6 +770,16 @@ public class MappingItem : ObservableObject
 | `CurrentValueText` | `string` | Live raw value (updated at 30Hz). |
 | `IsInverted` | `bool` | Axis inversion. Setting calls `RebuildDescriptor()`. |
 | `IsHalfAxis` | `bool` | Half-axis mode. Setting calls `RebuildDescriptor()`. |
+| `InputChoices` | `ObservableCollection<string>` | Available source input options for dropdown selection. |
+| `SelectedInput` | `string` | Currently selected source input from the dropdown. |
+
+#### SyncSelectedInputFromDescriptor
+
+```csharp
+public void SyncSelectedInputFromDescriptor()
+```
+
+Synchronizes the `SelectedInput` dropdown selection from the current `SourceDescriptor` value. Called when descriptors are loaded or changed externally to keep the dropdown in sync.
 
 ### Methods
 

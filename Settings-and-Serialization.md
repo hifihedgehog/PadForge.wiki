@@ -504,6 +504,18 @@ The "Neg" variants enable mapping separate physical inputs to opposite direction
 | `LeftMotorDirection` | `"0"` | Motor direction. 0 = normal, 1 = inverted. |
 | `RightMotorDirection` | `"0"` | Right motor direction. |
 
+### Audio Rumble Properties
+
+| Property | Default | Description |
+|---|---|---|
+| `AudioRumbleEnabled` | `"0"` | Enable audio bass rumble. "0" = off, "1" = on. |
+| `AudioRumbleSensitivity` | `"4"` | Bass detection sensitivity (higher = more reactive). |
+| `AudioRumbleCutoffHz` | `"80"` | Low-pass cutoff frequency in Hz for bass extraction. |
+| `AudioRumbleLeftMotor` | `"100"` | Left motor strength percentage for audio rumble (0-100). |
+| `AudioRumbleRightMotor` | `"100"` | Right motor strength percentage for audio rumble (0-100). |
+
+These properties are included in `ComputeChecksum` and `CopyablePropertyNames`.
+
 ### Other Properties
 
 | Property | Default | Description |

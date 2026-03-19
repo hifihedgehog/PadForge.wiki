@@ -112,6 +112,38 @@ These condition effects are received through the DirectInput FFB pipeline (via v
 
 ---
 
+## Audio Bass Rumble
+
+PadForge can drive controller vibration from system audio. When enabled, it captures audio playing through your speakers, extracts bass frequencies, and converts them to rumble motor commands — creating audio-reactive haptic feedback that works with any game, music player, or video.
+
+### Enabling Audio Rumble
+
+1. Go to the **Force Feedback** tab for the device you want to configure
+2. Check **Enable Audio Rumble**
+3. Adjust the sliders to fine-tune the effect
+
+### Settings
+
+| Setting | Range | Default | Description |
+|---------|-------|---------|-------------|
+| **Sensitivity** | 1–20 | 4 | Multiplier for bass intensity. Higher values produce stronger rumble from quieter audio. |
+| **Bass Cutoff** | 20–200 Hz | 80 | Low-pass filter cutoff. Lower values isolate only deep sub-bass (explosions); higher values include kick drums and bass guitar. Uses a steep 48dB/octave filter for precise frequency isolation. |
+| **Left Motor** | 0–100% | 100% | Scale for the left (low-frequency) rumble motor. |
+| **Right Motor** | 0–100% | 100% | Scale for the right (high-frequency) rumble motor. |
+
+A real-time **Level** meter shows current bass energy so you can tune settings while audio plays.
+
+### Tips
+
+- Start with default sensitivity (4) and increase if rumble feels too weak
+- Lower cutoff (40–60 Hz) for dramatic sub-bass only (explosions, thunder)
+- Higher cutoff (100–150 Hz) for music-reactive rumble including bass guitar
+- Audio rumble combines with game rumble — it fills gaps without fighting native force feedback
+- Each device can have independent audio rumble settings
+- Reset individual sliders with the reset button, or use **Reset All** to restore defaults
+
+---
+
 ## Related Pages
 
 - [[Button and Axis Mappings]] — Map your controller's inputs

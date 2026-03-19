@@ -125,6 +125,7 @@ Version is set manually in `Properties/AssemblyInfo.cs` (both projects):
 | **HelixToolkit.Core.Wpf** | 2.27.3 | 3D viewport rendering (OBJ models) |
 | **CommunityToolkit.Mvvm** | 8.2.2 | MVVM: ObservableObject, RelayCommand |
 | **Nefarius.ViGEm.Client** | 1.21.256 | ViGEm virtual controller client API |
+| **NAudio.Wasapi** | 2.2.1 | WASAPI loopback audio capture for bass rumble detection |
 
 PadForge.Engine has zero NuGet dependencies — all SDL3 and system interop is via raw P/Invoke.
 

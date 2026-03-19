@@ -75,6 +75,21 @@ This page covers common problems and their solutions. If your issue is not liste
 
 ---
 
+## Audio Bass Rumble Not Working
+
+**Symptoms:** Audio Bass Rumble is enabled but you feel no vibration from the controller.
+
+**Solutions:**
+
+1. **Check that audio is playing.** Audio rumble requires active audio output through your system speakers or headphones. The Level meter on the Force Feedback tab should show activity.
+2. **Increase sensitivity.** The default sensitivity (4) may be too low for quiet audio. Try increasing it to 8–12.
+3. **Check motor scales.** Both the Left Motor and Right Motor sliders must be above 0% for rumble to be felt.
+4. **Raise the bass cutoff.** If your audio has little deep bass, raise the Bass Cutoff slider to 120–150 Hz to capture more frequencies.
+5. **Verify your device supports rumble.** Click **Test Rumble** on the Force Feedback tab. If no vibration occurs, the device does not have rumble motors.
+6. **Check Overall Gain.** The master Overall Gain slider applies to audio rumble as well. Make sure it is above 0%.
+
+---
+
 ## DSU Motion Not Working in Emulator
 
 **Symptoms:** The emulator does not receive gyroscope or accelerometer data from PadForge.
@@ -217,6 +232,9 @@ This page covers common problems and their solutions. If your issue is not liste
 | Always-mode macro won't stop | Disable or delete the macro, or disable the slot |
 | Sensitivity curve has no effect | Check correct axis (X vs Y), verify preset is not Linear |
 | Keyboard+Mouse not working | Check slot type, add mappings, check anti-cheat |
+| Volume macro wrong direction | Enable **Invert axis** on the volume action |
+| Volume OSD appearing unwanted | Disable **Show volume OSD** on the volume action |
+| Audio rumble not working | Check audio is playing, increase sensitivity, verify device supports rumble |
 
 ---
 

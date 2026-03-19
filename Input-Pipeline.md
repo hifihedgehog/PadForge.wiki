@@ -474,6 +474,8 @@ private void ApplyForceFeedback(UserDevice ud)
 4. Respects `TestRumbleTargetGuid` — if set, only applies to the targeted device
 5. Calls `ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, padSetting, combinedVibration)`
 
+After combining game vibration across slots, audio bass rumble is applied if the device's PadSetting has `AudioRumbleEnabled == "1"`. The `AudioBassDetector.MotorValue` is scaled by per-device `AudioRumbleLeftMotor` and `AudioRumbleRightMotor` percentages and combined via `max()` with game vibration — audio rumble fills gaps without overriding native game FFB.
+
 ```csharp
 private Vibration _combinedVibration;  // Scratch buffer to avoid allocation
 ```

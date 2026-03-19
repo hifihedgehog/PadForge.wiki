@@ -129,10 +129,13 @@ When **Force Raw Joystick Mode** is enabled for a device, PadForge bypasses SDL3
 - Buttons map to wrong outputs or some buttons produce no input
 - A device works correctly in joy.cpl but not in PadForge
 - SDL3 recognizes your device as a "gamepad" but the mapping is wrong
+- **DualShock 3 with DsHidMini (SDF mode):** SDL3 drops buttons and misreports inputs. Force raw mode reads all 13 active buttons correctly.
 
 ### How to Enable
 
 The **Input Mode** section appears in the device detail panel for gamepad-type devices. Toggle **Force raw joystick mode** to bypass SDL3's gamepad remapping. This setting is saved per-device.
+
+In raw mode, inputs use numbered names (Button 0, Button 1, Axis 0, Axis 1, etc.) instead of friendly gamepad names, matching the indices shown in joy.cpl.
 
 > **Note:** The Input Mode section is only shown for devices that SDL3 recognizes as gamepads. Devices already operating in raw joystick mode (flight sticks, wheels, etc.) do not show this toggle since they are already reading raw indices.
 
