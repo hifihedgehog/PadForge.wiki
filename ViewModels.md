@@ -1226,11 +1226,11 @@ Single action in a macro's sequence.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `KeyCode` | `int` | `0` | Virtual key code (Win32 VK_ constant). Setting this notifies `SelectedVirtualKey`. |
-| `SelectedVirtualKey` | `VirtualKey` | `None` | Typed enum wrapper for ComboBox binding. Not serialized. |
+| `KeyCode` | `int` | `0` | Win32 VK_ code. Notifies `SelectedVirtualKey`. |
+| `SelectedVirtualKey` | `VirtualKey` | `None` | Enum wrapper for ComboBox. Not serialized. |
 | `KeyString` | `string` | `""` | Multi-key combo in x360ce format (`"{Control}{Alt}{Delete}"`). |
-| `ParsedKeyCodes` | `int[]` | - | Computed: parsed VK codes from `KeyString`, falls back to `KeyCode`. |
-| `SelectedKeyToAdd` | `VirtualKey` | `None` | Key picker ComboBox binding. Auto-appends to `KeyString` and resets. |
+| `ParsedKeyCodes` | `int[]` | - | Computed: VK codes from `KeyString`; falls back to `KeyCode`. |
+| `SelectedKeyToAdd` | `VirtualKey` | `None` | Key picker binding. Auto-appends to `KeyString` and resets. |
 
 | Command | Description |
 |---------|-------------|
@@ -1238,7 +1238,7 @@ Single action in a macro's sequence.
 
 | Static | Description |
 |--------|-------------|
-| `VirtualKeyValues` | `List<KeyDisplayItem>` of all VK values with localized display names. Rebuilt on culture change. |
+| `VirtualKeyValues` | `List<KeyDisplayItem>` with localized display names. Rebuilt on culture change. |
 | `ParseKeyString(string)` | Parses `"{Key1}{Key2}..."` into `int[]` of VK codes. |
 | `FormatKeyString(int[])` | Formats VK codes into `"{Key1}{Key2}..."` string. |
 
@@ -1246,7 +1246,7 @@ Single action in a macro's sequence.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `AxisValue` | `short` | `0` | For AxisSet: signed axis value (-32768 to 32767). |
+| `AxisValue` | `short` | `0` | AxisSet: signed value (−32768 to 32767). |
 | `AxisTarget` | `MacroAxisTarget` | `None` | Which axis to set/read. |
 | `InvertAxis` | `bool` | `false` | Invert axis value. |
 
