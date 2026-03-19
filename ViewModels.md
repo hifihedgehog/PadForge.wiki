@@ -1337,7 +1337,7 @@ Wraps a `VirtualKey` with a localized display name for ComboBox binding.
 
 **File:** `StickConfigItem.cs`
 
-Represents one thumbstick section in the dynamic Sticks tab. For gamepad presets: index 0 = Left, index 1 = Right. For custom vJoy: index 0..N based on `ThumbstickCount`.
+One thumbstick section in the Sticks tab. Gamepad presets: 0 = Left, 1 = Right. Custom vJoy: 0..N per `ThumbstickCount`.
 
 ### Identity
 
@@ -1350,7 +1350,7 @@ Represents one thumbstick section in the dynamic Sticks tab. For gamepad presets
 
 ### Dead Zone Configuration
 
-All percentage properties are clamped to 0-100. Each has a `*Digit` companion for direct digit-based binding (signed 16-bit: +/-32768).
+All percentage properties clamped to 0–100. Each has a `*Digit` companion for digit-based binding (signed 16-bit: +/−32768).
 
 | Property (%) | Digit Property | Default | Description |
 |--------------|----------------|---------|-------------|
@@ -1358,13 +1358,13 @@ All percentage properties are clamped to 0-100. Each has a `*Digit` companion fo
 | `DeadZoneY` | `DeadZoneYDigit` | `0` | Y dead zone percentage. |
 | `AntiDeadZoneX` | `AntiDeadZoneXDigit` | `0` | X anti-dead zone percentage. |
 | `AntiDeadZoneY` | `AntiDeadZoneYDigit` | `0` | Y anti-dead zone percentage. |
-| `MaxRangeX` | `MaxRangeXDigit` | `100` | X max range (positive), clamped 1-100. |
-| `MaxRangeY` | `MaxRangeYDigit` | `100` | Y max range (positive), clamped 1-100. |
-| `MaxRangeXNeg` | `MaxRangeXNegDigit` | `100` | X max range (negative), clamped 1-100. |
-| `MaxRangeYNeg` | `MaxRangeYNegDigit` | `100` | Y max range (negative), clamped 1-100. |
-| `CenterOffsetX` | `CenterOffsetXDigit` | `0` | X center offset, clamped -100 to 100. |
-| `CenterOffsetY` | `CenterOffsetYDigit` | `0` | Y center offset, clamped -100 to 100. |
-| `Linear` | - | `0` | Linear interpolation factor (0-100). |
+| `MaxRangeX` | `MaxRangeXDigit` | `100` | X max range (positive), 1–100. |
+| `MaxRangeY` | `MaxRangeYDigit` | `100` | Y max range (positive), 1–100. |
+| `MaxRangeXNeg` | `MaxRangeXNegDigit` | `100` | X max range (negative), 1–100. |
+| `MaxRangeYNeg` | `MaxRangeYNegDigit` | `100` | Y max range (negative), 1–100. |
+| `CenterOffsetX` | `CenterOffsetXDigit` | `0` | X center offset, −100 to 100. |
+| `CenterOffsetY` | `CenterOffsetYDigit` | `0` | Y center offset, −100 to 100. |
+| `Linear` | - | `0` | Linear interpolation factor (0–100). |
 
 ### Dead Zone Shape
 
