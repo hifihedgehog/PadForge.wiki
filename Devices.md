@@ -120,7 +120,7 @@ A global **"Hide devices from games"** toggle in [[Settings]] (under Input Engin
 
 ## Force Raw Joystick Mode
 
-Some gamepads have incorrect SDL3 gamepad remapping — buttons map to wrong outputs, some inputs are swallowed, and rumble may not work. This typically happens when SDL3's built-in controller database has a wrong mapping for a device's HID report layout (for example, DualShock 3 with DsHidMini).
+Some gamepads have incorrect SDL3 gamepad remapping — buttons map to wrong outputs, some inputs are swallowed, or extra buttons are dropped. This can happen with any gamepad when SDL3's built-in controller database has a wrong or incomplete mapping for the device's HID report layout.
 
 When **Force Raw Joystick Mode** is enabled for a device, PadForge bypasses SDL3's gamepad remapping layer and reads the raw joystick axis and button indices directly — the same raw values you see in Windows Game Controllers (joy.cpl). This means auto-mapping is not available (you must record each mapping manually), but all inputs will be read correctly.
 
@@ -129,7 +129,7 @@ When **Force Raw Joystick Mode** is enabled for a device, PadForge bypasses SDL3
 - Buttons map to wrong outputs or some buttons produce no input
 - A device works correctly in joy.cpl but not in PadForge
 - SDL3 recognizes your device as a "gamepad" but the mapping is wrong
-- **DualShock 3 with DsHidMini (SDF mode):** SDL3 drops buttons and misreports inputs. Force raw mode reads all 13 active buttons correctly.
+- Any gamepad where SDL3's gamepad mapping drops or misreports buttons — raw mode reads all physical buttons correctly
 
 ### How to Enable
 
