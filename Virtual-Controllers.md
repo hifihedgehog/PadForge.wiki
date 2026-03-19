@@ -541,9 +541,11 @@ Flow:
 public void SubmitGamepadState(Gamepad gp)
 ```
 
-Uses a single `UpdateVJD(rID, ref JoystickPositionV2)` call per frame (1 kernel IOCTL). **NEVER use individual `SetAxis`/`SetBtn`/`SetDiscPov` calls** — each is a separate kernel IOCTL (~1-2ms), causing 1000Hz to drop to 11Hz with 2 controllers.
+Uses a single `UpdateVJD(rID, ref JoystickPositionV2)` call per frame (1 kernel IOCTL). **NEVER use individual `SetAxis`/`SetBtn`/`SetDiscPov` calls** -- each is a separate kernel IOCTL (~1-2ms), causing 1000Hz to drop to 11Hz with 2 controllers.
 
-**Generation check:** If `_connectedGeneration != _generation`, transparently re-acquires the device handle before submitting.
+**Generation check:** If `_connectedGeneration != _generation`, calls `ReAcquireIfNeeded()` which attempts to relinquish and re-acquire the device handle. If re-acquire fails after `MaxReacquireRetries` (50) attempts, disconnects. Returns immediately if not connected or generation still mismatches after re-acquire attempt.
+
+**Diagnostics:** Logs the first call and every 5000th call via `DiagLog` with axis values, button bitmask, POV value, and submit fail count.
 
 **Axis conversion** (signed short to vJoy unsigned range 0-32767):
 
@@ -652,11 +654,12 @@ private class FfbDeviceState
 private class FfbEffectState
 {
     public FFBEType Type;
-    public int Magnitude;        // absolute, 0-10000
-    public byte Gain = 255;      // per-effect gain (0-255)
-    public ushort Duration;      // ms, 0xFFFF=infinite
+    public int Magnitude;           // signed for constant (-10000..+10000), absolute for others (0..10000)
+    public byte Gain = 255;         // per-effect gain from effect report (0-255)
+    public ushort Duration;         // ms, 0xFFFF=infinite
     public bool Running;
-    public ushort Direction;     // polar direction 0-32767
+    public ushort Direction;        // polar direction 0-32767 (HID logical units, maps to 0-360 degrees)
+    public uint Period;             // ms, for periodic effects (Sine, Square, Triangle, etc.)
     public FfbConditionAxis[] ConditionAxes = new FfbConditionAxis[2];
     public int ConditionAxisCount;
 }
@@ -1109,13 +1112,14 @@ Returns early if already connected. Full initialization sequence:
 
 ### Disconnect()
 
-```csharp
-public void Disconnect()
-```
+Returns early if not connected. Sequence:
 
-1. Sends Note Off for any held notes (iterates `_lastNotes`, sends Note Off where true).
-2. Disconnects the endpoint connection via `_session.DisconnectEndpointConnection()`.
-3. Disposes the session. Sets `_connected = false`.
+1. Sets `_connected = false` immediately (prevents further sends during cleanup).
+2. Sends Note Off for any held notes: iterates `_lastNotes`, calls `SendNoteOff(NoteNumbers[i])` for each true entry. Prevents stuck notes in the DAW.
+3. Nulls `_lastNotes`.
+4. Disconnects the endpoint: `_session.DisconnectEndpointConnection(_connection.ConnectionId)`. Nulls `_connection`.
+5. Nulls `_virtualDevice`.
+6. Disposes `_session` via `_session?.Dispose()`. Nulls `_session`.
 
 ### SubmitGamepadState(Gamepad gp)
 
@@ -1123,19 +1127,17 @@ public void Disconnect()
 public void SubmitGamepadState(Gamepad gp)
 ```
 
-Legacy path — not used for dynamic MIDI. Kept as a no-op for `IVirtualController` interface compliance.
+Legacy path -- not used for dynamic MIDI. Kept as a no-op for `IVirtualController` interface compliance.
 
 ### SubmitMidiRawState(MidiRawState state)
 
-```csharp
-public void SubmitMidiRawState(MidiRawState state)
-```
+Sends MIDI messages from a `MidiRawState` with arbitrary CC and note counts. Returns immediately if `!_connected || _connection == null`. Only sends messages when values change (change detection per CC and per note).
 
-Sends MIDI messages from a `MidiRawState` with arbitrary CC and note counts. Only sends messages when values change (change detection per CC and per note).
+**CC messages:** Iterates `min(state.CcValues.Length, _lastCcValues.Length, CcNumbers.Length)` slots. For each CC slot where `state.CcValues[i] != _lastCcValues[i]`, sends a MIDI 1.0 Control Change message via `SendCC(CcNumbers[i], state.CcValues[i])` and updates `_lastCcValues[i]`. The triple-min ensures safety when arrays have different lengths (e.g., configuration change mid-stream).
 
-**CC messages:** For each CC slot where `state.CcValues[i] != _lastCcValues[i]`, sends a MIDI 1.0 Control Change message via `MidiMessageBuilder.BuildMidi1ChannelVoiceMessage()` on the configured channel and group 0.
+**Note messages:** Same triple-min pattern with `state.Notes.Length`, `_lastNotes.Length`, `NoteNumbers.Length`. For each note slot where `state.Notes[i] != _lastNotes[i]`, sends `SendNoteOn(NoteNumbers[i], Velocity)` for true or `SendNoteOff(NoteNumbers[i])` for false, and updates `_lastNotes[i]`.
 
-**Note messages:** For each note slot where `state.Notes[i] != _lastNotes[i]`, sends Note On (with configured velocity) or Note Off as appropriate.
+**Thread safety:** The `_connection` field is read into a local variable in each `Send*` helper before null-checking and sending. This prevents races where `Disconnect()` nulls `_connection` between the null check and the send call.
 
 ### MidiRawState
 
@@ -1154,7 +1156,7 @@ Dynamic-sized state struct. `Create()` allocates arrays of the specified sizes w
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-No-op — MIDI has no rumble/force feedback.
+No-op -- MIDI has no rumble/force feedback.
 
 ### Dispose()
 
