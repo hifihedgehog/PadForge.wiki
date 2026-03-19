@@ -128,7 +128,7 @@ Semi-transparent overlay during driver install/uninstall:
 |-------|----------|---------|
 | `DispatcherTimer` | 33ms (~30Hz) | Calls `InputService.UpdateUI()` to push engine state into ViewModels |
 | `_driverStatusTimer` | 5s | Polls ViGEm/vJoy driver status for hot-plug detection |
-| `CompositionTarget.Rendering` | ~60fps | Used by 3D/2D/Schematic views for per-frame visual updates |
+| `CompositionTarget.Rendering` | ~60fps | Used by all visualization views (3D, 2D, Schematic, MIDI, KBM, MousePreview) for per-frame visual updates |
 
 ---
 
@@ -1286,7 +1286,7 @@ private bool _flashOn;
 private void UpdateFlashTarget(string target)
 {
     // Start or stop flash timer based on target
-    // Timer callback toggles highlight/default materials at 400ms (2D/3D) or 170ms (Schematic)
+    // Timer callback toggles highlight/default materials at 400ms interval
 }
 ```
 
