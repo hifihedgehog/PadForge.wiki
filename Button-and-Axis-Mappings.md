@@ -8,55 +8,77 @@ The Mappings tab is where you tell PadForge which physical input on your control
 
 ## The Mapping Grid
 
-The mapping grid shows one row per virtual output. Each row has:
+The mapping grid shows one row per virtual output. Each row has these columns:
 
 | Column | Description |
 |--------|-------------|
-| **Output** | The virtual controller output (e.g., "A", "Left Stick X", "Right Trigger", "D-Pad Up") |
-| **Source** | Dropdown showing all available physical inputs from the selected device. Select an input manually or use recording. Shows friendly names for gamepads (A, B, Left Stick X) and numbered names for raw devices (Button 0, Axis 1). |
-| **Value** | The current live value of this mapping (useful for verifying inputs) |
-| **Record** | Click to start recording — then press a button or move an axis on your physical controller |
-| **Options** | "Inv" (Invert) and "Half" (Half-axis) checkboxes for axis mappings |
-| **Clear** | Remove the mapping from this row |
+| **Output** | The virtual controller output this row controls (for example, "A", "Left Stick X", "Right Trigger", "D-Pad Up"). This is what the game sees. |
+| **Source** | A dropdown showing all available physical inputs from the currently selected device. You can pick an input manually from this list, or use the Record button to auto-detect it (see below). |
+| **Value** | The current live value of this mapping -- updated in real time so you can verify it is working before opening a game. |
+| **Record** | Click to enter recording mode -- then press a button or move an axis on your physical controller and PadForge fills in the Source automatically. |
+| **Clear** | Removes the mapping from this row, leaving the output unmapped. |
+| **Options** | "Inv" (Invert) and "Half" (Half-axis) checkboxes for axis mappings. See the Modifiers section below. |
+
+---
+
+## The Source Dropdown
+
+The **Source** column is a dropdown that lists every physical input available on the currently selected device. This is the manual alternative to recording -- instead of pressing a button on your controller, you simply pick the input from the list.
+
+### What the dropdown shows
+
+- **For recognized gamepads** (Xbox controllers, DualSense, DualShock 4, Switch Pro, etc.), the dropdown shows friendly names: "A", "B", "X", "Y", "Left Stick X", "Right Trigger", and so on.
+- **For raw/unrecognized devices** (generic joysticks, racing wheels, flight sticks, devices in Force Raw mode), the dropdown shows numbered names: "Button 0", "Button 1", "Axis 0", "Axis 1", "POV 0 Up", etc.
+
+When you select an input from the dropdown, PadForge immediately assigns it as the source for that row -- the same result as if you had recorded it.
+
+The dropdown also includes a blank entry at the top. Selecting it clears the mapping, same as clicking the Clear button.
+
+### When to use the dropdown vs. recording
+
+- **Use the dropdown** when you already know which input you want (for example, you want "Axis 3" specifically), when recording is not detecting the input you want, or when you want to map an input that is hard to isolate physically (like mapping a specific D-Pad direction without accidentally triggering an adjacent one).
+- **Use recording** when you are setting up a controller for the first time and want the fastest workflow -- just press each button in turn.
 
 ---
 
 ## Recording a Mapping
 
+Recording is the fastest way to assign a physical input to a virtual output:
+
 1. Click the **Record** button on the row you want to map.
-2. The button changes to indicate recording mode.
+2. The button text changes to "Recording..." and the row pulses with a blue highlight to show it is listening.
 3. On your physical controller, press the button or move the axis you want to assign.
-4. PadForge auto-detects the input and fills in the source. Recording stops automatically.
+4. PadForge detects the input, fills in the Source column, and stops recording automatically.
 
-PadForge detects:
-- **Buttons** — Any button press
-- **Axes** — Stick and trigger movements
-- **POV / D-Pad** — Directional pad inputs in all directions
+### What PadForge detects during recording
 
-**Mouse axes:** Mouse movement axes (X and Y) are detected instantly without requiring a sustained hold, since mouse movement is instantaneous by nature. Just move the mouse in the desired direction when recording.
+- **Buttons** -- Any button press. PadForge registers the first button that transitions from released to pressed.
+- **Axes** -- Stick and trigger movements. PadForge waits for an axis to move past a detection threshold from its resting position.
+- **POV / D-Pad** -- Directional pad inputs. PadForge detects all four cardinal directions and diagonals.
+- **Mouse axes** -- Mouse movement (X and Y) is detected instantly when recording -- just move the mouse in the desired direction. Unlike stick axes, no sustained hold is required because mouse movement is instantaneous by nature.
 
----
+### Tips for clean recording
 
-## Modifiers
-
-Two modifier checkboxes appear in the Options column on axis mapping rows:
-
-- **Inv (Invert)** — Flips the axis direction. Useful when a physical axis reports values in the opposite direction from what the game expects.
-- **Half (Half-axis)** — Treats the axis as a half-range (0 to max) instead of full-range (-max to +max). Useful for mapping a trigger (which is half-axis) to a full stick axis, or vice versa.
+- Move only the input you want to map. If you wiggle a stick while pressing a button, PadForge might pick up the stick instead.
+- For stick axes, push the stick firmly in one direction. A gentle nudge may not cross the detection threshold.
+- For triggers, pull the trigger far enough for PadForge to distinguish it from drift.
 
 ---
 
 ## Map All Wizard
 
-The **Map All** button walks you through every mapping row one at a time:
+The **Map All** button walks you through every mapping row one at a time, in sequence. It is the fastest way to set up a controller from scratch:
 
-1. Click **Map All**.
-2. PadForge highlights the first row and starts recording.
-3. Press the corresponding button or move the corresponding axis on your controller.
-4. PadForge moves to the next row automatically.
-5. Repeat until all rows are done, or press Escape to stop early.
+1. Click **Map All**. It appears both on the Controller tab (below the 3D model) and on the Mappings tab toolbar.
+2. PadForge highlights the first unmapped row and begins recording.
+3. A blue prompt text appears telling you which output it is waiting for (for example, "Press A").
+4. Press the corresponding button or move the corresponding axis on your controller.
+5. PadForge captures the input, assigns it, and automatically advances to the next row.
+6. Repeat until all rows are done, or click the **Stop** button (or press Escape) to stop early.
 
-This is the fastest way to set up a controller from scratch.
+Rows that already have a source assigned are included in the sequence -- if you press an input, it overwrites the existing mapping; if you skip (by pressing Stop), the existing mapping is preserved.
+
+Map All is especially useful when you connect a new controller for the first time and want to assign every button and axis in one pass.
 
 ---
 
@@ -69,35 +91,80 @@ When PadForge detects a recognized gamepad (such as an Xbox controller, DualSens
 
 Auto-mapping is applied when a device is first assigned to a slot and PadForge recognizes it as a standard gamepad. You can always modify or override any auto-mapped input afterward.
 
+Devices that PadForge does not recognize as standard gamepads (generic joysticks, flight sticks, raw-mode devices) do not receive auto-mapping. You will need to use recording, Map All, or the Source dropdown to set them up.
+
+---
+
+## Modifiers
+
+Two modifier checkboxes appear in the Options column on each mapping row:
+
+### Inv (Invert)
+
+Flips the axis direction. When checked, the output value is reversed: pushing a stick up produces a "down" value, and vice versa.
+
+**When to use it:** Some games or some physical controllers report an axis in the opposite direction from what the virtual output expects. If you notice that pushing your stick left makes the game go right, check the Inv box on that axis.
+
+### Half (Half-axis)
+
+Treats the input as a half-range (0 to max) instead of full-range (-max to +max).
+
+**When to use it:**
+- Mapping a trigger (which only goes 0-100%) to a full stick axis (which goes -100% to +100%). The Half modifier tells PadForge to treat the full stick range as a one-directional trigger-style range.
+- Mapping a full stick axis to a trigger output, where you only want positive deflection to register.
+
+### Descriptor format
+
+Behind the scenes, these modifiers add prefixes to the mapping descriptor string:
+- **I** prefix = Inverted (for example, "IAxis 1")
+- **H** prefix = Half-axis (for example, "HAxis 0")
+- **IH** prefix = Both inverted and half-axis (for example, "IHAxis 2")
+
+You do not normally need to worry about descriptors -- PadForge shows friendly names in the UI. But if you see a raw descriptor like "IHAxis 2" in the Source column (for an unrecognized device), now you know what the "IH" prefix means.
+
+---
+
+## Understanding Descriptor Names
+
+When the Source column shows a raw descriptor (for unrecognized devices or Force Raw mode), here is how to read it:
+
+| Descriptor | Meaning |
+|------------|---------|
+| **Button 0**, **Button 1**, ... | Physical button by zero-based index. "Button 0" is the first button the device reports. |
+| **Axis 0**, **Axis 1**, ... | Physical axis by zero-based index. Axis 0 is typically Left Stick X, Axis 1 is Left Stick Y, Axis 2 is Left Trigger, etc. -- but this varies by device. |
+| **POV 0 Up**, **POV 0 Right**, ... | A direction on the first POV hat (D-Pad). The number after "POV" is the hat index (most controllers have only POV 0). |
+| **Slider 0**, **Slider 1** | Slider axes (some flight sticks and throttles have these). |
+| **Mouse X**, **Mouse Y** | Mouse movement axes. |
+
+The "I" and "H" prefixes (described above) can appear before any of these.
+
 ---
 
 ## Copy, Paste, and Copy From
 
-The toolbar above the mapping grid provides bulk operations:
+The toolbar above the mapping grid provides bulk operations for managing mappings across slots:
 
-| Button | Action |
-|--------|--------|
-| **Clear All** | Remove all mappings for the current device on this slot |
-| **Copy** | Copy the current mapping configuration to the clipboard |
-| **Paste** | Apply a previously copied mapping configuration |
-| **Copy From** | Opens a dialog to copy mappings from another virtual controller slot or another device |
+| Button | What it does |
+|--------|-------------|
+| **Clear All** | Removes all mappings for the current device on this slot. Everything goes back to "Not mapped". |
+| **Copy** | Copies the current mapping configuration to the clipboard, including metadata about the source controller type. |
+| **Paste** | Applies a previously copied mapping configuration. If the source and target use different controller types (for example, Xbox to DualShock), PadForge automatically translates the mappings (see below). |
+| **Copy From** | Opens a dialog to copy mappings from another virtual controller slot. Like Paste, it translates automatically if the types differ. |
+| **Map All** | Starts the Map All wizard (described above). |
 
-These are useful when you have multiple controllers of the same type and want to reuse the same mapping layout.
+### Copy From Translation
 
----
+**Copy From** does more than a simple copy -- it intelligently translates mappings when the source and target use different controller types. For example:
 
-## Custom DirectInput Mappings
+- **Xbox to DualShock**: A becomes Cross, B becomes Circle, X becomes Square, Y becomes Triangle, LB becomes L1, RB becomes R1, and so on.
+- **DualShock to Xbox**: Cross becomes A, Circle becomes B, Square becomes X, Triangle becomes Y.
+- **To/from DirectInput**: Translated using the standardized gamepad mapping, so buttons and axes land on their correct equivalents.
 
-When a slot is set to DirectInput with the **Custom** preset, the mapping grid dynamically adjusts to match your configured layout:
+This works for both buttons and axes. You can freely copy mappings between Xbox 360, DualShock 4, and DirectInput slots, and PadForge handles the translation transparently.
 
-- **Sticks** — Rows for each stick's X and Y axes, based on ThumbstickCount (0-4 sticks, each using 2 of the 8 available axes)
-- **Triggers** — Rows for each trigger axis, based on TriggerCount (0-4 triggers, each using 1 of the 8 available axes)
-- **Buttons** — Rows for each button, based on ButtonCount (0-128 buttons)
-- **POVs** — Rows for each POV hat's four directions (Up, Right, Down, Left), based on PovCount (0-4 POVs)
+### Clipboard Translation
 
-Sticks and triggers share a pool of 8 axes total. For example, 2 sticks (4 axes) + 2 triggers (2 axes) = 6 axes used of 8 available.
-
-If you change the DirectInput configuration (add more buttons, remove a stick, etc.), the mapping grid rebuilds automatically to reflect the new layout.
+When you **Copy** mappings, PadForge stores the source controller type as metadata in the clipboard. When you **Paste** to a different controller type, PadForge automatically applies the same translation table used by Copy From. Pasting to the same controller type applies the mappings directly with no changes.
 
 ---
 
@@ -105,49 +172,48 @@ If you change the DirectInput configuration (add more buttons, remove a stick, e
 
 The **Value** column shows the live calibrated value of each mapping, accounting for dead zone, center offset, and max range settings. This helps verify mappings work correctly with your chosen configuration before entering a game.
 
-## Display Consistency
-
-When you record a mapping and toggle the **Inv (Invert)** checkbox, the inversion flag is synchronized atomically with the mapping descriptor, ensuring the display shows the correct state immediately.
-
 ---
 
 ## Mapping Categories
 
-Mappings are organized into categories for easy navigation:
+Mappings are organized into categories for easy navigation in the grid:
 
-- **Buttons** — Face buttons, shoulder buttons, stick clicks, and system buttons
-- **Axes** — Thumbstick X/Y axes
-- **Triggers** — Left and right trigger axes
-- **D-Pad** — Directional pad (Up, Down, Left, Right)
-
----
-
-## Copy From Translation
-
-The **Copy From** button (in the toolbar above the mapping grid) does more than a simple copy — it translates mappings across different controller layouts automatically. When you copy mappings from one slot to another that uses a different virtual controller type, PadForge remaps the inputs using a built-in translation table:
-
-- **Xbox to DualShock**: A becomes Cross, B becomes Circle, X becomes Square, Y becomes Triangle, and so on
-- **DualShock to Xbox**: Cross becomes A, Circle becomes B, Square becomes X, Triangle becomes Y
-- **Generic layouts**: Translated to and from both Xbox and DualShock using standardized mappings
-
-This works for both buttons and axes. For example, copying an Xbox slot's mappings to a DualShock 4 slot will translate all button and axis assignments to their DualShock equivalents without any manual remapping.
+- **Buttons** -- Face buttons (A/B/X/Y or Cross/Circle/Square/Triangle), shoulder buttons (LB/RB or L1/R1), stick clicks (LS/RS or L3/R3), and system buttons (Back/Start/Guide or Share/Options/PS)
+- **Left Stick / Right Stick** -- X and Y axes for each thumbstick
+- **Triggers** -- Left and right trigger axes
+- **D-Pad** -- Directional pad (Up, Down, Left, Right)
 
 ---
 
-## Clipboard Metadata
+## Custom DirectInput Mappings
 
-When you copy mappings (via the **Copy** button), PadForge stores the source controller type as metadata alongside the mapping data in the clipboard. This enables intelligent paste behavior:
+When a slot is set to DirectInput with the **Custom** preset, the mapping grid dynamically adjusts to match your configured layout:
 
-- **Paste to the same controller type** — Mappings are applied as a direct copy with no changes.
-- **Paste to a different controller type** — PadForge automatically translates the mappings using the same translation table as Copy From, converting button and axis assignments to match the target layout.
+- **Sticks** -- Rows for each stick's X and Y axes, based on ThumbstickCount (0-4 sticks, each using 2 of the 8 available axes)
+- **Triggers** -- Rows for each trigger axis, based on TriggerCount (0-4 triggers, each using 1 of the 8 available axes)
+- **Buttons** -- Rows for each button, based on ButtonCount (0-128 buttons)
+- **POVs** -- Rows for each POV hat's four directions (Up, Right, Down, Left), based on PovCount (0-4 POVs)
 
-This means you can freely copy and paste mappings between Xbox 360, DualShock 4, and DirectInput slots, and PadForge handles the translation transparently.
+Sticks and triggers share a pool of 8 axes total. For example, 2 sticks (4 axes) + 2 triggers (2 axes) = 6 axes used of 8 available.
+
+If you change the DirectInput configuration (add more buttons, remove a stick, etc.), the mapping grid rebuilds automatically to reflect the new layout.
+
+---
+
+## Mapping Tips
+
+- **Start with Map All.** When setting up a new controller, use Map All to assign everything in one pass, then go back and fine-tune individual rows.
+- **Use the Source dropdown for tricky inputs.** If recording keeps picking up the wrong input (for example, a stick axis when you are trying to map a nearby button), use the dropdown to select the exact input manually.
+- **Check the Value column.** After mapping, move your controller inputs and watch the Value column. If a value does not change or moves in the wrong direction, you may need to re-record or toggle the Inv modifier.
+- **Half-axis is your friend for triggers-to-sticks.** If you map a trigger to a stick axis and the output only goes to 50%, check the Half modifier. Conversely, if mapping a stick to a trigger and you get negative values, Half will clamp to the positive range.
+- **Copy From saves time with multiple controllers.** If you have two Xbox controllers and want the same mapping on both, set up the first one, then use Copy From on the second to duplicate the mappings instantly.
+- **Force Raw mode for unusual devices.** If a device's inputs are not being detected correctly (wrong button numbers, missing axes), try enabling Force Raw mode on the [[Devices]] page. This bypasses SDL's gamepad remapping and gives you direct access to the hardware's raw inputs.
 
 ---
 
 ## Related Pages
 
-- [[3D and 2D Visualization]] — Click-to-map from the controller model
-- [[Stick Dead Zones]] — Adjust response after mapping stick axes
-- [[Trigger Dead Zones]] — Adjust range after mapping triggers
-- [[Devices]] — Assign physical devices to slots before mapping
+- [[3D and 2D Visualization]] -- Click-to-map from the controller model
+- [[Stick Dead Zones]] -- Adjust response after mapping stick axes
+- [[Trigger Dead Zones]] -- Adjust range after mapping triggers
+- [[Devices]] -- Assign physical devices to slots before mapping

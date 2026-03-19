@@ -1,6 +1,6 @@
 # 2D Overlay System
 
-The 2D controller visualization uses PNG overlay images positioned on a Canvas to show controller state. Supports Xbox 360 and DualShock 4 layouts. For custom vJoy controllers (non-gamepad presets), a procedurally-generated schematic view is used instead.
+The 2D controller visualization uses PNG overlay images positioned on a Canvas to show controller state. Supports Xbox 360 and DualShock 4 layouts. For custom vJoy controllers (non-gamepad presets), a procedurally-generated schematic view is used instead. Keyboard+Mouse and MIDI controller types have their own dedicated preview views.
 
 ---
 
@@ -19,17 +19,29 @@ VJoySlotConfig.ComputeAxisLayout()
         |
         v
 ControllerSchematicView.xaml.cs (procedural vJoy view)
+
+KeyboardKeyItem.BuildLayout()
+        |
+        v
+KBMPreviewView.xaml.cs         (keyboard + mouse view)
+
+MidiSlotConfig (NoteCount, CcCount, ...)
+        |
+        v
+MidiPreviewView.xaml.cs         (piano + CC slider view)
 ```
 
 ### When Each View Is Used
 
-The `PadPage.ApplyViewMode()` method determines which view to show:
+The `PadPage.ApplyViewMode()` method determines which view to show. Priority order: KeyboardMouse > Midi > Custom vJoy > standard gamepad (2D/3D toggle).
 
 | Condition | View | Toggle |
 |-----------|------|--------|
-| Custom vJoy (`VJoyConfig.IsGamepadPreset == false`) | **ControllerSchematicView** | Always shown, 2D/3D toggle hidden |
-| Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == true` | **ControllerModel2DView** | 2D/3D toggle visible |
-| Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == false` | **ControllerModelView** (3D) | 2D/3D toggle visible |
+| `OutputType == KeyboardMouse` | **KBMPreviewView** | Hidden |
+| `OutputType == Midi` | **MidiPreviewView** | Hidden |
+| Custom vJoy (`VJoyConfig.IsGamepadPreset == false`) | **ControllerSchematicView** | Hidden |
+| Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == true` | **ControllerModel2DView** | Visible |
+| Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == false` | **ControllerModelView** (3D) | Visible |
 
 ---
 
@@ -659,7 +671,7 @@ double angle = dir switch
 
 **File:** `PadForge.App/Views/KBMPreviewView.xaml`, `KBMPreviewView.xaml.cs`
 
-WPF `UserControl` for the Keyboard+Mouse virtual controller type. Displays a full QWERTY keyboard above a mouse graphic. ~487 lines of code-behind.
+WPF `UserControl` for the Keyboard+Mouse virtual controller type. Displays a full QWERTY keyboard above a mouse graphic. ~502 lines of code-behind.
 
 ### XAML Structure
 
@@ -779,27 +791,191 @@ Expects `Gamepad-Asset-Pack/Controller Asset Pack/` to be a sibling of the PadFo
 
 ---
 
-## How 2D and 3D Views Relate
+## MidiPreviewView
 
-Both the 2D overlay view and 3D model view:
+**File:** `PadForge.App/Views/MidiPreviewView.xaml`, `MidiPreviewView.xaml.cs`
 
-1. **Share the same ViewModel interface**: Both read the same `PadViewModel` properties (`ButtonA`, `RawThumbLX`, `LeftTrigger`, etc.) and fire the same `ControllerElementRecordRequested` event.
+WPF `UserControl` for the MIDI virtual controller type. Displays a piano keyboard for note outputs and vertical CC sliders for continuous controller outputs. ~530 lines of code-behind.
 
-2. **Use the same Bind/Unbind pattern**: `PadPage.BindActiveModelView()` calls `Unbind()` on all three views, then `Bind(vm)` on the active one. This ensures only one view is processing `CompositionTarget.Rendering` at a time.
+### XAML Structure
 
-3. **Use the same dirty-flag rendering**: `CompositionTarget.Rendering` handler gated by `_dirty` flag, set by `PropertyChanged`.
+```xml
+<Viewbox Stretch="Uniform">
+    <Canvas x:Name="MidiCanvas" ClipToBounds="True" />
+</Viewbox>
+```
 
-4. **Support the same interactions**: Click-to-record, hover highlight, flash animation (Map All). Same PadSetting target names for all.
+Same `Viewbox > Canvas` pattern as the Schematic view. Canvas dimensions are computed dynamically to fit all widgets.
 
-5. **Use the same model selection logic**: `EnsureModel()` in both views maps `OutputType + VJoyConfig.Preset` to `"XBOX360"` or `"DS4"`.
+### Events
+
+```csharp
+public event EventHandler<string> ControllerElementRecordRequested;
+```
+
+### Static Brushes
+
+| Name | Color | Usage |
+|------|-------|-------|
+| `AccentBrush` | `#0078D4` | Active CC fill |
+| `AccentDimBrush` | `#005090` | (reserved) |
+| `DimBrush` | `#606060` | Inactive borders, labels |
+| `BgBrush` | `#2D2D2D` | CC bar backgrounds |
+| `LabelBrush` | `#BBBBBB` | Text labels |
+| `WhiteKeyBrush` | `#F0F0F0` | White piano key fill |
+| `WhiteKeyPressedBrush` | `#40A0E0` | White key pressed |
+| `BlackKeyBrush` | `#202020` | Black piano key fill |
+| `BlackKeyPressedBrush` | `#0060B0` | Black key pressed |
+| `KeyBorderBrush` | `#404040` | Piano key outlines |
+| `HoverBrush` | `#40A0E0` | Hover highlight |
+| `FlashBrush` | `#FFA500` | Flash animation highlight (orange) |
+
+### Layout Constants
+
+```csharp
+const double WhiteKeyWidth = 28;
+const double WhiteKeyHeight = 120;
+const double BlackKeyWidth = 18;
+const double BlackKeyHeight = 75;
+const double CcBarWidth = 20;
+const double CcBarHeight = 100;
+const double SectionGap = 20;
+const double LabelHeight = 16;
+const double Padding = 12;
+```
+
+### Widget Structs
+
+```csharp
+private struct CcSliderWidget
+{
+    public int CcIndex;
+    public Rectangle Background;
+    public Rectangle Fill;
+    public double X, Y;
+}
+
+private struct PianoKeyWidget
+{
+    public int NoteIndex;
+    public bool IsBlack;
+    public Rectangle Rect;
+    public Brush NormalBrush;
+    public Brush PressedBrush;
+}
+```
+
+### ViewModel Binding
+
+```csharp
+public void Bind(PadViewModel vm)
+public void Unbind()
+```
+
+Subscribes to both `_vm.PropertyChanged` and `_vm.MidiConfig.PropertyChanged`. Any MidiConfig property change triggers a full `RebuildLayout()`.
+
+Property change handling:
+- `MidiOutputSnapshot` -> sets `_dirty` flag.
+- `OutputType` -> calls `RebuildLayout()`.
+- `CurrentRecordingTarget` -> calls `UpdateFlashTarget()`.
+- Any `MidiConfig` property -> calls `RebuildLayout()`.
+
+### RebuildLayout()
+
+```csharp
+private void RebuildLayout()
+```
+
+Called on bind and when `MidiConfig` properties change. Layout order:
+
+1. **CC sliders** (if `mc.CcCount > 0`): Section label + one `CreateCcSlider()` per CC output, arranged horizontally. CC numbers obtained from `mc.GetCcNumbers()`.
+2. **Piano keyboard** (if `mc.NoteCount > 0`): Section label + `BuildPianoKeys()`. Note numbers obtained from `mc.GetNoteNumbers()`.
+
+Canvas dimensions computed to fit both sections.
+
+### CreateCcSlider
+
+Creates:
+1. **Background** (`Rectangle`): Dim stroke, dark fill, rounded corners, hand cursor.
+2. **Fill bar** (`Rectangle`): Accent-colored, initially height 0. Grows from bottom.
+3. **Label**: CC number below the bar (centered, 9pt).
+
+**Click-to-record:** Fires `MidiCC{index}`.
+
+### BuildPianoKeys
+
+Two-pass layout:
+1. **White keys first:** Placed sequentially left-to-right. Positions stored in a dictionary by MIDI note number.
+2. **Black keys on top:** Positioned relative to the preceding white key, offset by `WhiteKeyWidth - BlackKeyWidth/2`. Black keys get Z-index 10 to appear above white keys.
+
+Note labels (e.g., "C4", "F#5") are placed below white keys only.
+
+**Note identification:** Uses a 12-element `IsBlackKey[]` array (C=white, C#=black, D=white, ...) and `NoteNames[]` for display labels.
+
+**Click-to-record:** Fires `MidiNote{noteIndex}`.
+
+### Per-Frame Rendering
+
+`CompositionTarget.Rendering` handler reads `MidiOutputSnapshot` from `PadViewModel`:
+
+**CC sliders:**
+```csharp
+double value = raw.CcValues[w.CcIndex] / 127.0;  // 0-1
+double fillH = Math.Clamp(value, 0, 1) * (CcBarHeight - 4);
+w.Fill.Height = fillH;
+Canvas.SetTop(w.Fill, w.Y + CcBarHeight - 2 - fillH);  // Grows from bottom
+```
+
+**Piano keys:**
+```csharp
+bool pressed = raw.Notes != null && w.NoteIndex < raw.Notes.Length && raw.Notes[w.NoteIndex];
+w.Rect.Fill = pressed ? w.PressedBrush : w.NormalBrush;
+```
+
+Keys currently being flash-animated are skipped during render to avoid overwriting the flash highlight.
+
+### Flash Animation
+
+400ms `DispatcherTimer`, same pattern as all other views.
+
+| Widget | Flash On | Flash Off |
+|--------|----------|-----------|
+| CC slider | Fill color = `FlashBrush` (orange) | Fill color = `AccentBrush` (blue) |
+| Piano key | Key fill = `FlashBrush` (orange) | Key fill = `NormalBrush` (white or black) |
+
+CC flash also matches `MidiCC{N}Neg` targets (negative direction).
+
+### Click-to-Record Target Names
+
+| Widget | Target Format | Quadrant-Based |
+|--------|---------------|----------------|
+| CC slider | `MidiCC{N}` | No |
+| Piano key | `MidiNote{N}` | No |
+
+---
+
+## How All Views Relate
+
+All five controller visualization views share the same architecture:
+
+1. **Same ViewModel interface**: All read from `PadViewModel` properties and fire `ControllerElementRecordRequested` with PadSetting target names.
+
+2. **Same Bind/Unbind lifecycle**: `PadPage.BindActiveModelView()` calls `Unbind()` on all five views, then `Bind(vm)` on the active one. This ensures only one view is processing `CompositionTarget.Rendering` at a time.
+
+3. **Same dirty-flag rendering**: `CompositionTarget.Rendering` handler gated by `_dirty` flag, set by `PropertyChanged`.
+
+4. **Same interactions**: Click-to-record, hover highlight, flash animation (Map All). Same PadSetting target names across all views.
+
+5. **Same model selection logic** (2D/3D only): `EnsureModel()` in both views maps `OutputType + VJoyConfig.Preset` to `"XBOX360"` or `"DS4"`.
 
 The key differences:
 
-| Aspect | 3D View | 2D View | Schematic View | KBM View |
-|--------|---------|---------|----------------|----------|
-| Technology | HelixToolkit.WPF | Canvas + BitmapImage | Canvas + WPF Shapes | Canvas + WPF Shapes/Paths |
-| Rotation | Right-drag turntable | None | None | None |
-| Quadrant detection | 3D ray-cast + position | 2D mouse position | 2D mouse position | 2D mouse position |
-| Flash rate | 400ms | 400ms | 400ms | 400ms |
-| Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom vJoy | KeyboardMouse |
-| Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) |
+| Aspect | 3D View | 2D View | Schematic View | KBM View | MIDI View |
+|--------|---------|---------|----------------|----------|-----------|
+| Technology | HelixToolkit.WPF | Canvas + BitmapImage | Canvas + WPF Shapes | Canvas + WPF Shapes/Paths | Canvas + WPF Shapes |
+| Rotation | Left-drag turntable | None | None | None | None |
+| Quadrant detection | 3D ray-cast + position | 2D mouse position | 2D mouse position | 2D mouse position | None |
+| Flash rate | 400ms | 400ms | 400ms | 400ms | 400ms |
+| Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom vJoy | KeyboardMouse | MIDI |
+| Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) | None (procedural) |
+| Config rebuild | Model type change | Model type change | VJoyConfig change | OutputType change | MidiConfig change |

@@ -103,19 +103,22 @@ protected static readonly Dictionary<string, string> ButtonFileMap = new()
 };
 ```
 
-### Constructor Flow
+### Constructor Flow (Model Loading)
 
 ```csharp
 protected ControllerModelBase(string modelName)
 ```
 
-1. Sets `ModelName`.
-2. Loads common geometry via `LoadModel()`: MainBody, stick rings, motors, triggers.
-3. Registers trigger ClickMap entries: `LeftShoulderTrigger` -> `"LeftTrigger"`, `RightShoulderTrigger` -> `"RightTrigger"`.
-4. Iterates `ButtonFileMap`, loading each OBJ via `TryLoadModel()`. Calls `RegisterButton()` for found meshes. Sets `LeftThumb`/`RightThumb` references for stick click meshes.
-5. Adds all parts to `model3DGroup.Children`.
+The model loading flow proceeds in a specific order because some steps depend on earlier ones:
 
-**Note:** Stick rings are NOT in ClickMap. The view handles stick ring clicks via `IsStickRingHit()` with quadrant-based axis detection.
+1. **Set ModelName** — determines the embedded resource path prefix (`"XBOX360"` or `"DS4"`).
+2. **Load common geometry** via `LoadModel()`: MainBody, stick rings (`Joystick-Left-Ring.obj`, `Joystick-Right-Ring.obj`), motors (`MotorLeft.obj`, `MotorRight.obj`), triggers (`Shoulder-Left-Trigger.obj`, `Shoulder-Right-Trigger.obj`).
+3. **Register trigger ClickMap entries**: `LeftShoulderTrigger` -> `"LeftTrigger"`, `RightShoulderTrigger` -> `"RightTrigger"`. Triggers are in ClickMap (not ButtonMap) because they are continuous axes, not toggle buttons.
+4. **Iterate ButtonFileMap**: For each entry, calls `TryLoadModel()` to load the OBJ. If found, calls `RegisterButton()` to add to both `ButtonMap` and `ClickMap`. Special-cases: `LeftStickClick.obj` and `RightStickClick.obj` also set the `LeftThumb`/`RightThumb` references for joystick tilt animation.
+5. **Add all parts to `model3DGroup.Children`** — this root group is what gets assigned to `ModelVisual3D.Content`.
+6. **Subclass constructor continues** — loads model-specific extra meshes (e.g., face button overlays for Xbox 360, symbol meshes for DS4), assigns colored materials, then calls `DrawAccentHighlights()` last to generate highlight materials.
+
+**Note:** Stick rings are NOT in ClickMap. The view handles stick ring clicks via `IsStickRingHit()` with quadrant-based axis detection, because ring clicks need to determine the axis direction from the click position (quadrant detection), not just identify which button was clicked.
 
 ### RegisterButton
 
@@ -284,32 +287,47 @@ DS4 loads separate symbol meshes (`B1-Symbol.obj`, `B2-Symbol.obj`, `B3-Symbol.o
 ```
 PadForge.App/3DModels/
   XBOX360/         (31 meshes)
-    MainBody.obj
-    MainBody-Charger.obj
-    Joystick-Left-Ring.obj
-    Joystick-Right-Ring.obj
-    MotorLeft.obj
-    MotorRight.obj
-    Shoulder-Left-Trigger.obj
-    Shoulder-Right-Trigger.obj
-    SpecialRing.obj
-    SpecialLED.obj
-    LeftShoulderBottom.obj
-    RightShoulderBottom.obj
-    B1.obj, B2.obj, B3.obj, B4.obj          (base face buttons)
-    B1Button.obj, B2Button.obj, ...          (colored overlays)
-    L1.obj, R1.obj                           (shoulder buttons)
-    Back.obj, Start.obj, Special.obj
-    DPadUp.obj, DPadDown.obj, DPadLeft.obj, DPadRight.obj
-    LeftStickClick.obj, RightStickClick.obj
+    MainBody.obj                             (body)
+    MainBody-Charger.obj                     (battery pack)
+    Joystick-Left-Ring.obj                   (left stick torus ring)
+    Joystick-Right-Ring.obj                  (right stick torus ring)
+    MotorLeft.obj, MotorRight.obj            (rumble motors)
+    Shoulder-Left-Trigger.obj                (left trigger)
+    Shoulder-Right-Trigger.obj               (right trigger)
+    SpecialRing.obj, SpecialLED.obj          (guide button ring + LED)
+    LeftShoulderBottom.obj                   (left bumper bottom)
+    RightShoulderBottom.obj                  (right bumper bottom)
+    B1.obj, B2.obj, B3.obj, B4.obj          (base face buttons: A, B, X, Y)
+    B1Button.obj, B2Button.obj,             (colored face button overlays)
+      B3Button.obj, B4Button.obj
+    L1.obj, R1.obj                           (shoulder bumpers)
+    Back.obj, Start.obj, Special.obj         (center buttons)
+    DPadUp.obj, DPadDown.obj,               (D-pad directions)
+      DPadLeft.obj, DPadRight.obj
+    LeftStickClick.obj, RightStickClick.obj  (stick click caps)
   DS4/             (36 meshes)
-    MainBody.obj
-    MainBodyBack.obj
-    Shoulder-Left-Middle.obj, Shoulder-Right-Middle.obj
-    Screen.obj, Aux-Port.obj, Triangle.obj
-    DPadDownArrow.obj, DPadUpArrow.obj, DPadLeftArrow.obj, DPadRightArrow.obj
-    B1-Symbol.obj, B2-Symbol.obj, B3-Symbol.obj, B4-Symbol.obj
-    (... plus common files from base class)
+    MainBody.obj                             (body)
+    MainBodyBack.obj                         (back panel)
+    Joystick-Left-Ring.obj                   (left stick torus ring)
+    Joystick-Right-Ring.obj                  (right stick torus ring)
+    MotorLeft.obj, MotorRight.obj            (rumble motors)
+    Shoulder-Left-Trigger.obj                (left trigger L2)
+    Shoulder-Right-Trigger.obj               (right trigger R2)
+    Shoulder-Left-Middle.obj                 (left shoulder middle)
+    Shoulder-Right-Middle.obj                (right shoulder middle)
+    Screen.obj                               (touchpad area)
+    Aux-Port.obj                             (auxiliary port)
+    Triangle.obj                             (decorative triangle)
+    DPadDownArrow.obj, DPadUpArrow.obj,     (D-pad arrow indicators)
+      DPadLeftArrow.obj, DPadRightArrow.obj
+    B1.obj, B2.obj, B3.obj, B4.obj          (base face buttons: Cross, Circle, Square, Triangle)
+    B1-Symbol.obj, B2-Symbol.obj,           (PlayStation symbol overlays)
+      B3-Symbol.obj, B4-Symbol.obj
+    L1.obj, R1.obj                           (shoulder bumpers)
+    Back.obj, Start.obj, Special.obj         (Share, Options, PS buttons)
+    DPadUp.obj, DPadDown.obj,               (D-pad directions)
+      DPadLeft.obj, DPadRight.obj
+    LeftStickClick.obj, RightStickClick.obj  (stick click caps)
 ```
 
 All OBJ files are embedded as `EmbeddedResource` in the project file:
@@ -324,7 +342,7 @@ All OBJ files are embedded as `EmbeddedResource` in the project file:
 
 **File:** `PadForge.App/Views/ControllerModelView.xaml`, `ControllerModelView.xaml.cs`
 
-WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~1200 lines of code-behind.
+WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~1438 lines of code-behind.
 
 ### XAML Structure
 
@@ -377,7 +395,11 @@ Fired when the user clicks a mappable 3D element. The string argument is the Pad
 | `_rightDragLast` | `Point` | Last mouse position during drag |
 | `_modelYaw` | `double` | Accumulated yaw rotation (degrees, around Z axis) |
 | `_modelPitch` | `double` | Accumulated pitch rotation (degrees, around X axis, clamped -60..60) |
-| `_touchDragId` | `int?` | Active touch device ID for rotation |
+| `_touchDragId` | `int?` | Active touch device ID for rotation (first finger) |
+| `_touchSecondId` | `int?` | Second touch device ID for pinch-to-zoom |
+| `_touchSecondLast` | `Point` | Last position of second touch point |
+| `_pinchStartDist` | `double` | Distance between two fingers at pinch start |
+| `_pinchMidpoint` | `Point` | Midpoint of two fingers for panning |
 | `_modelRotation` | `Transform3DGroup` | Persistent rotation transform on ModelVisual3D |
 | `_yawRotation` | `AxisAngleRotation3D` | Yaw component: axis (0,0,1) |
 | `_pitchRotation` | `AxisAngleRotation3D` | Pitch component: axis (1,0,0) |
@@ -483,15 +505,22 @@ Turntable-style rotation (left-click drag) and camera panning (right-click drag)
 | `PreviewMouseRightButtonUp` | `Viewport_MouseRightButtonUp` | Releases capture |
 | `PreviewMouseMove` | `Viewport_PreviewMouseMove` | Left-drag: rotation; right-drag: camera panning; no button: hover highlighting |
 | `PreviewMouseWheel` | `Viewport_PreviewMouseWheel` | Zooms camera along look direction |
-| `PreviewTouchDown` | `Viewport_PreviewTouchDown` | Captures first touch for rotation |
-| `PreviewTouchMove` | `Viewport_PreviewTouchMove` | Touch-based rotation |
-| `PreviewTouchUp` | `Viewport_PreviewTouchUp` | Releases touch |
+| `PreviewTouchDown` | `Viewport_PreviewTouchDown` | First finger: captures for rotation. Second finger: starts pinch-to-zoom + pan. |
+| `PreviewTouchMove` | `Viewport_PreviewTouchMove` | One finger: rotation. Two fingers: pinch-to-zoom + midpoint-based panning. |
+| `PreviewTouchUp` | `Viewport_PreviewTouchUp` | Releases touch, demotes second finger to first if needed |
+| `PreviewStylusSystemGesture` | inline lambda | Blocks WPF system gestures (press-and-hold right-click, flicks) |
+| `ManipulationStarting` | inline lambda | Cancels any WPF manipulation that HelixToolkit may re-enable |
 
 Rotation is applied to a persistent `Transform3DGroup` on `ModelVisual3D.Transform` (not on the camera), containing two `RotateTransform3D` children:
 - Yaw: axis `(0,0,1)`, angle = `_modelYaw`
 - Pitch: axis `(1,0,0)`, angle = `_modelPitch` (clamped to -60..+60 degrees)
 
 Sensitivity: `0.5` degrees per pixel of mouse/touch movement. "Reset View" button sets both to 0.
+
+**Touch gesture details:**
+- **Single finger**: Treated as rotation (same as left-click drag). Captured via `_touchDragId`.
+- **Second finger**: Enables pinch-to-zoom and panning simultaneously. Zoom is applied by comparing the current inter-finger distance against `_pinchStartDist` and moving the camera along its look direction. Panning tracks the midpoint of both fingers and moves the camera perpendicular to its look direction.
+- **Stylus suppression**: WPF's press-and-hold gesture (which synthesizes a right-click) and flick gestures are blocked via `PreviewStylusSystemGesture` to prevent them from interfering with touch rotation.
 
 **Why Preview events?** HelixToolkit's `HelixViewport3D` has built-in camera manipulation that consumes mouse events. Using `Preview` (tunneling) events lets PadForge intercept before HelixToolkit, marking them as `e.Handled = true` to prevent the toolkit from also processing them.
 
@@ -572,6 +601,80 @@ Builds a highlight overlay from the stick ring's actual mesh triangles:
 2. **Sutherland-Hodgman clipping**: Clips each source triangle against both half-planes using `ClipPolygonByHalfPlane()`.
 3. **Torus-outward offset**: `OffsetTorusOutward()` pushes clipped vertices 0.4mm outward along the tube's radial direction to prevent z-fighting. Computes the nearest point on the torus center circle and offsets along the tube normal.
 4. Triangulates clipped polygons as fans.
+
+---
+
+## Material System
+
+The 3D models use WPF `DiffuseMaterial` with `SolidColorBrush` for coloring. There are three categories of materials:
+
+### Default Materials
+
+Each model part gets a default `DiffuseMaterial` assigned during construction. Colors are defined as static `Color` fields in each model subclass (e.g., `ColorPlasticWhite`, `ColorPlasticBlack`). For face button overlays on Xbox 360, transparent variants use `Alpha = 150` to allow the base button color to show through.
+
+Default materials are stored in `DefaultMaterials[group]` for restoration after highlighting.
+
+### Highlight Materials
+
+`DrawAccentHighlights()` generates accent-colored materials by reading the app's `AccentButtonBackground` resource from ModernWpfUI. For each `GeometryModel3D` child of every `Model3DGroup` in `ButtonMap`, it creates a matching `DiffuseMaterial` using the accent color. Falls back to `#2196F3` blue if the resource is unavailable.
+
+Highlight materials are stored in `HighlightMaterials[group]` and applied when a button is pressed or during flash animation.
+
+### Gradient Materials
+
+For sticks and triggers, `GradientHighlight()` creates intermediate materials by ARGB-interpolating between the default and highlight colors. A new `DiffuseMaterial` is created per call. This is acceptable because:
+- The dirty flag ensures updates only run once per render frame.
+- WPF3D material objects are lightweight (no GPU resources until rendered).
+- Gradient updates only occur when stick/trigger values actually change.
+
+---
+
+## Coordinate System and Transformations
+
+### Model Space
+
+The OBJ meshes use a coordinate system where:
+- **X axis**: Left-right (negative = left from front view, positive = right)
+- **Y axis**: Forward-backward (camera's view axis)
+- **Z axis**: Up-down (positive = up)
+
+This is the standard WPF3D right-handed coordinate system.
+
+### Camera Setup
+
+The default camera is a `PerspectiveCamera` with:
+- `Position="0,-159,122"` — behind and above the controller
+- `LookDirection="0,0.793,-0.609"` — looking forward and slightly down
+- `UpDirection="0,0,1"` — Z-up
+- `FieldOfView="50"` — moderate perspective
+
+### Model Rotation Transform
+
+Rotation is applied to the `ModelVisual3D.Transform` (not the camera). This keeps the lighting fixed relative to the screen while the model rotates.
+
+The transform group contains two `RotateTransform3D` children applied in order:
+1. **Yaw** (`AxisAngleRotation3D` around Z axis): Horizontal rotation from left-drag
+2. **Pitch** (`AxisAngleRotation3D` around X axis): Vertical tilt from left-drag, clamped to [-60, +60] degrees
+
+### Joystick Tilt Transform
+
+Sticks are animated by applying a `Transform3DGroup` to both the ring and thumb meshes:
+1. **X tilt**: `AxisAngleRotation3D` around Z axis, angle proportional to stick X deflection. Centered at `JoystickRotationPointCenter{Left/Right}Millimeter`.
+2. **Y tilt**: `AxisAngleRotation3D` around X axis, angle proportional to stick Y deflection. Same center point.
+
+Both rotations are capped at `JoystickMaxAngleDeg` (19 degrees for both Xbox 360 and DS4).
+
+### Trigger Rotation Transform
+
+Triggers rotate around the X axis at their pivot point (`ShoulderTriggerRotationPointCenter{Left/Right}Millimeter`). The rotation angle is `-TriggerMaxAngleDeg * value` (negative to rotate downward when pressed). Change detection skips the rotation update if the angle delta is less than 0.01 degrees.
+
+---
+
+## Lighting
+
+The scene uses two light sources defined in the XAML:
+- `SunLight`: HelixToolkit's built-in sun light (ambient + directional, fixed in world space)
+- `DirectionalHeadLight`: A camera-relative directional light at brightness 0.35, which moves with the camera to prevent dark spots when the model is rotated
 
 ---
 

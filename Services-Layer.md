@@ -1,6 +1,6 @@
 # Services Layer
 
-This page documents the seven service classes that bridge the **PadForge.Engine** background processing with the **WPF UI layer**. All services live in `PadForge.App/Services/` and operate primarily on the WPF dispatcher thread unless otherwise noted.
+This page documents the five service classes that bridge the **PadForge.Engine** background processing with the **WPF UI layer**. All services live in `PadForge.App/Services/` and operate primarily on the WPF dispatcher thread unless otherwise noted.
 
 ```mermaid
 graph TB
@@ -9,6 +9,7 @@ graph TB
     SS[SettingsService]
     DS[DeviceService]
     RS[RecorderService]
+    FMS[ForegroundMonitorService]
     IM[InputManager<br/>Polling Thread]
     DSU[DsuMotionServer<br/>UDP Thread]
     WCS[WebControllerServer<br/>HTTP Thread]
@@ -22,6 +23,7 @@ graph TB
     IS --> DSU
     IS --> WCS
     IS --> ABD
+    IS --> FMS
     SS -->|Load/Save XML| IS
     DS -->|Device events| IS
 
@@ -33,6 +35,7 @@ graph TB
     style DSU fill:#e8f5e9
     style WCS fill:#e8f5e9
     style ABD fill:#fff3e0
+    style FMS fill:#fff3e0
 ```
 
 ---
@@ -40,13 +43,60 @@ graph TB
 ## Table of Contents
 
 - [Architecture Overview](#architecture-overview)
+- [Threading Model](#threading-model)
 - [InputService](#inputservice)
+  - [Constructor and Initialization](#constructor-and-initialization)
+  - [Start / Stop / Dispose](#start--stop--dispose)
+  - [30Hz UI Timer Tick](#30hz-ui-timer-tick)
+  - [Dashboard Updates](#dashboard-updates)
+  - [Devices Page Raw State](#devices-page-raw-state)
+  - [Mapping Live Values](#mapping-live-values)
+  - [Settings Sync (ViewModel to PadSetting)](#settings-sync-viewmodel-to-padsetting)
+  - [Settings Forwarding (OnSettingsPropertyChanged)](#settings-forwarding-onsettingspropertychanged)
+  - [Dashboard Forwarding (OnDashboardPropertyChanged)](#dashboard-forwarding-ondashboardpropertychanged)
+  - [Engine Event Handlers](#engine-event-handlers)
+  - [Device List Sync](#device-list-sync)
+  - [Per-Device Settings Swap](#per-device-settings-swap)
+  - [Copy / Paste Settings](#copy--paste-settings)
+  - [Macro Snapshot Sync](#macro-snapshot-sync)
+  - [Macro Trigger Recording](#macro-trigger-recording)
+  - [DSU Server Lifecycle](#dsu-server-lifecycle)
+  - [Web Controller Server Lifecycle](#web-controller-server-lifecycle)
+  - [Audio Bass Detector Lifecycle](#audio-bass-detector-lifecycle)
+  - [Device Hiding](#device-hiding)
+  - [Auto-Idle](#auto-idle)
+  - [Profile Switching](#profile-switching)
+  - [Slot Reordering](#slot-reordering)
+  - [Test Rumble](#test-rumble)
+  - [All Public Methods](#inputservice-all-public-methods)
+  - [All Events](#inputservice-all-events)
 - [SettingsService](#settingsservice)
+  - [Constructor and Initialization](#settingsservice-constructor-and-initialization)
+  - [File Discovery](#file-discovery)
+  - [Load](#load)
+  - [Save](#save)
+  - [MarkDirty and Autosave](#markdirty-and-autosave)
+  - [Reset and Reload](#reset-and-reload)
+  - [Profile Loading](#profile-loading)
+  - [All Public Methods](#settingsservice-all-public-methods)
+  - [All Events](#settingsservice-all-events)
 - [DeviceService](#deviceservice)
+  - [Constructor and Initialization](#deviceservice-constructor-and-initialization)
+  - [Device Assignment](#device-assignment)
+  - [Slot Management](#slot-management)
+  - [Device Hiding Toggle](#device-hiding-toggle)
+  - [All Public Methods](#deviceservice-all-public-methods)
+  - [All Events](#deviceservice-all-events)
 - [RecorderService](#recorderservice)
-- [DsuMotionServer](#dsumotionserver)
+  - [Constructor](#recorderservice-constructor)
+  - [Recording Flow](#recording-flow)
+  - [Detection Algorithm](#detection-algorithm)
+  - [All Public Methods](#recorderservice-all-public-methods)
+  - [All Events](#recorderservice-all-events)
 - [ForegroundMonitorService](#foregroundmonitorservice)
-- [WebControllerServer](#webcontrollerserver)
+  - [How It Works](#how-it-works)
+  - [All Public Methods](#foregroundmonitorservice-all-public-methods)
+  - [All Events](#foregroundmonitorservice-all-events)
 
 ---
 
@@ -56,1408 +106,1035 @@ graph TB
 +-------------------+     30Hz Timer      +-------------------+
 |   InputManager    | ==================> |   InputService    |
 |  (background,     |   reads engine      |  (UI thread,      |
-|   ~1000Hz)        |   state arrays      |   pushes to VMs)  |
+|   ~1000Hz poll)   |   state arrays      |   30Hz timer)     |
++-------------------+                     +---------+---------+
+        ^                                           |
+        |  writes PadSettings,                      | pushes to ViewModels
+        |  slot types, macro snapshots              v
 +-------------------+                     +-------------------+
-                                                  |
-                          +-----------+-----------+-----------+
-                          |           |           |           |
-                    SettingsService  DeviceService  RecorderService
-                          |
-                    DsuMotionServer
-                    ForegroundMonitorService
-                    WebControllerServer
+| SettingsManager   |                     |   MainViewModel   |
+|  (static, shared) | <================= |   PadViewModels   |
++-------------------+                     |   DashboardVM     |
+        ^                                 |   DevicesVM       |
+        |                                 |   SettingsVM      |
+        |                                 +-------------------+
++-------------------+
+| SettingsService   |
+|  (XML load/save)  |
++-------------------+
 ```
 
-**Thread model**: InputManager runs on a dedicated background thread at ~1000Hz. All seven services run their primary logic on the WPF dispatcher thread. Engine events (`DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`) are marshalled to the UI thread via `Dispatcher.BeginInvoke`. The DSU motion server has its own receive thread but is called for broadcast from the engine's polling thread. The WebControllerServer has its own accept thread and per-client WebSocket tasks.
+### Key data flow patterns
+
+| Direction | Mechanism | Frequency |
+|-----------|-----------|-----------|
+| Engine -> UI | InputService reads `CombinedOutputStates[]`, `VibrationStates[]`, `CombinedVJoyRawStates[]`, `CombinedMidiRawStates[]`, `CombinedKbmRawStates[]` | 30 Hz (UI timer) |
+| UI -> Engine | InputService writes `SlotControllerTypes[]`, `SlotVJoyConfigs[]`, `MacroSnapshots[]`, `_midiConfigs[]` | 30 Hz (SyncViewModelToPadSettings) |
+| UI -> PadSetting | InputService pushes dead zone, force feedback, mapping values to PadSetting objects | 30 Hz (SyncViewModelToPadSettings) |
+| Engine event -> UI | `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred` marshalled via `Dispatcher.BeginInvoke` | On engine event |
+| Settings file -> Memory | SettingsService deserializes XML into SettingsManager collections | On load |
+| Memory -> Settings file | SettingsService serializes SettingsManager + ViewModel state to XML | On MarkDirty (250ms debounce) |
+
+---
+
+## Threading Model
+
+PadForge uses three primary threads. Understanding which thread runs what is critical for avoiding race conditions.
+
+| Thread | Owner | Rate | Responsibilities |
+|--------|-------|------|------------------|
+| **UI thread** (WPF Dispatcher) | MainWindow | 30 Hz timer | All ViewModel property writes, device list sync, dashboard updates, macro recording, profile switching, settings forwarding |
+| **Polling thread** | InputManager | ~870 Hz | SDL input read, mapping, dead zone processing, virtual controller output, rumble, DSU broadcast |
+| **Subsystem threads** | Various | Varies | DSU server (UDP), Web controller (HTTP/WebSocket), Audio bass detector (WASAPI), HidHide controller |
+
+### Thread-safety conventions
+
+- **SettingsManager collections** (`UserDevices`, `UserSettings`) have a `SyncRoot` object. Both UI and polling threads lock on it when iterating.
+- **PadSetting string properties** are written atomically by .NET's reference assignment. The UI thread writes them at 30 Hz; the polling thread reads them at ~870 Hz. No lock needed.
+- **InputManager arrays** (`CombinedOutputStates[]`, `VibrationStates[]`, etc.) are written by the polling thread and read by the UI timer. Simple value copies, no locking.
+- **Macro snapshots** are atomically swapped (array reference assignment) by the UI thread; the polling thread reads the reference.
+- **Engine events** (`DevicesUpdated`, `FrequencyUpdated`) fire on the polling thread and are marshalled to the UI thread via `Dispatcher.BeginInvoke`.
 
 ---
 
 ## InputService
 
-**File**: `PadForge.App/Services/InputService.cs`
-**Namespace**: `PadForge.Services`
-**Implements**: `IDisposable`
+**File:** `PadForge.App/Services/InputService.cs`
+**Implements:** `IDisposable`
 
-The central bridge between the background InputManager engine and WPF ViewModels. Owns the InputManager instance, runs a 30Hz DispatcherTimer, and pushes engine state to ViewModels on every tick.
+The central service bridging the background InputManager engine with WPF ViewModels. Owns the InputManager instance, runs the 30 Hz UI timer, and manages all subsystem lifecycles (DSU, web server, audio bass detector, foreground monitor, device hiding).
 
-### Constants
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `UiTimerIntervalMs` | `33` | UI update interval (~30 frames per second) |
-
-### Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `_mainVm` | `MainViewModel` | Root ViewModel reference |
-| `_dispatcher` | `Dispatcher` | WPF dispatcher for thread marshalling |
-| `_inputManager` | `InputManager` | The background engine instance (nullable) |
-| `_uiTimer` | `DispatcherTimer` | 30Hz UI timer |
-| `_foregroundMonitor` | `ForegroundMonitorService` | Auto-profile switching monitor |
-| `_defaultProfileSnapshot` | `ProfileData` | Snapshot of state before any profile switch |
-| `_dsuServer` | `DsuMotionServer` | DSU/Cemuhook motion server (nullable) |
-| `_disposed` | `bool` | Disposal guard |
-| `_preservedVJoyNodes` | `bool` | Whether Stop() preserved vJoy nodes for restart |
-| `_hookManager` | `InputHookManager` | Low-level keyboard/mouse input hook manager (nullable) |
-| `_recordingMacro` | `MacroItem` | Active macro trigger recording target |
-| `_recordingPadIndex` | `int` | Pad slot for active macro recording |
-| `_recordedButtons` | `ushort` | Accumulated Xbox button bitmask during recording |
-| `_recordedCustomButtons` | `uint[]` | Accumulated custom vJoy button words |
-| `_recordingDeviceGuid` | `Guid` | Locked device GUID during raw button recording |
-| `_recordedRawButtons` | `HashSet<int>` | Raw button indices detected |
-| `_previousSelectedDevice` | `Dictionary<int, Guid>` | Tracks previously selected device per pad slot |
-| `_managedWhitelistDosPaths` | `HashSet<string>` | Tracks HidHide whitelist entries managed by PadForge (case-insensitive) |
-| `_settingsService` | `SettingsService` | Settings service reference |
-
-### Properties
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `IsDevicesPageVisible` | `bool` | Set by MainWindow; enables raw state sync to DevicesViewModel |
-| `IsPadPageVisible` | `bool` | Set by MainWindow; enables mapping row live value updates |
-| `Engine` | `InputManager` | Exposes the underlying engine for advanced ops (test rumble) |
-
-### Constructor
+### Constructor and Initialization
 
 ```csharp
 public InputService(MainViewModel mainVm)
 ```
 
-Stores the MainViewModel reference and captures `Dispatcher.CurrentDispatcher`. Subscribes to `SelectedDeviceChanged` and `MappingsRebuilt` events on each PadViewModel, and to `PropertyChanged` on DevicesViewModel for offline device detail display.
+**Constructor actions:**
+1. Stores reference to `MainViewModel` and captures `Dispatcher.CurrentDispatcher`.
+2. Subscribes to `Strings.CultureChanged` for language-change server status refresh.
+3. Subscribes to `SelectedDeviceChanged` and `MappingsRebuilt` events on every `PadViewModel`.
+4. Subscribes to `DevicesViewModel.PropertyChanged` for offline device detail display.
 
-### Lifecycle Methods
+**Fields initialized:**
+- `_previousSelectedDevice` dictionary (tracks per-pad device GUID for save-before-switch).
+- Macro trigger recording state fields (all null/default until recording starts).
 
-#### Start
+### Start / Stop / Dispose
 
-```csharp
-public void Start()
+#### `Start()`
+
+Full startup sequence:
+
+1. **Cleanup stale ViGEm nodes** -- `InputManager.CleanupStaleVigemDevices()` removes USB device nodes from previous sessions (crash recovery).
+2. **Create InputManager** -- Sets `PollingIntervalMs` from `SettingsViewModel.PollingRateMs`.
+3. **Copy slot configuration** -- Copies `SlotControllerTypes[]`, VJoy configs, and MIDI configs from PadViewModels to the engine. Counts expected Xbox 360 / DS4 VCs and calls `PreInitializeVigemCounts()` so the ViGEm device filter catches virtual controllers on the first cycle.
+4. **Subscribe to engine events** -- `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`.
+5. **Subscribe to ViewModel property changes** -- `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
+6. **Create ForegroundMonitorService** -- Subscribes to `ProfileSwitchRequired`.
+7. **Capture default profile snapshot** -- Uses `SettingsManager.PendingDefaultSnapshot` (from previous session's XML) or creates a fresh snapshot via `SnapshotCurrentProfile()`.
+8. **Start engine** -- `_inputManager.Start()` launches the polling thread.
+9. **Start subsystems** -- DSU server, web controller server, audio bass detector (each conditional on settings).
+10. **Clear stale HidHide state** -- Calls `HidHideController.ClearAll()` to remove entries from previous crash/kill.
+11. **Apply device hiding** -- Calls `ApplyDeviceHiding()` (HidHide blacklist + input hooks).
+12. **Start UI timer** -- 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`, handler: `UiTimer_Tick`.
+13. **Update state** -- Sets `IsEngineRunning = true`, enters idle if no slots are created.
+
+#### `Stop(bool preserveVJoyNodes = false)`
+
+1. Stops UI timer and unsubscribes from its Tick event.
+2. Unsubscribes from all ViewModel property change events.
+3. Unsubscribes from per-pad events (`SelectedDeviceChanged`, `MappingsRebuilt`).
+4. Disposes ForegroundMonitorService.
+5. Stops DSU server, web controller server, audio bass detector.
+6. Calls `RemoveDeviceHiding()` (HidHide blacklist cleanup + input hook teardown).
+7. Unsubscribes from engine events, calls `_inputManager.Stop(preserveVJoyNodes)` and `_inputManager.Dispose()`.
+8. Updates MainViewModel state (sets engine status to "Stopped", marks all device rows offline).
+9. If `!preserveVJoyNodes`, removes all vJoy device nodes (up to 3 second timeout).
+
+**The `preserveVJoyNodes` parameter** is used when the engine is about to restart immediately (e.g., output type change), to avoid an unnecessary 10+ second device node removal/recreation cycle.
+
+#### `Dispose()`
+
+Calls `Stop()` in a try/catch (best-effort shutdown).
+
+### 30Hz UI Timer Tick
+
+`UiTimer_Tick` is the heartbeat of the service layer. Called ~30 times per second on the UI thread, it performs all of the following in sequence:
+
+```
+UiTimer_Tick
+  |-- Update Pad ViewModels (gamepad state, vibration, vJoy/MIDI/KBM raw state)
+  |-- UpdateDashboard()
+  |-- UpdateDevicesRawState()         [only if Devices page visible]
+  |-- UpdateMappingLiveValues()       [only if a Pad page visible]
+  |-- UpdateMacroTriggerRecording()   [only if recording active]
+  |-- SyncViewModelToPadSettings()    [always, 30Hz]
+  |-- SyncMacroSnapshots()            [always, 30Hz]
+  |-- Audio rumble level meters       [only if detector active]
+  |-- UpdateIdleState()               [auto-idle when no active slots]
+  |-- ForegroundMonitor.CheckForegroundWindow()  [auto-profile switching]
 ```
 
-Creates and starts the InputManager and UI timer. Full startup sequence:
+#### Pad ViewModel updates (per slot)
 
-1. `InputManager.CleanupStaleVigemDevices()` — removes leftover ViGEm USB device nodes
-2. Creates `InputManager` with configured polling interval (vJoy node cleanup is NOT done here — Step 5's `EnsureDevicesAvailable` handles it)
-3. Copies controller types and vJoy configs to engine arrays
-4. Calls `PreInitializeVigemCounts()` so the device filter catches ViGEm VCs on first UpdateDevices cycle
-5. Subscribes to engine events: `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`
-6. Subscribes to `Settings.PropertyChanged` and `Dashboard.PropertyChanged`
-7. Creates `ForegroundMonitorService`, subscribes to `ProfileSwitchRequired`
-8. Captures default profile snapshot via `SnapshotCurrentProfile()`
-9. Calls `_inputManager.Start()` to begin the background polling thread
-10. Starts DSU server if enabled
-11. Calls `ApplyDeviceHiding()` to apply HidHide blacklist and low-level hooks
-12. Creates and starts the 30Hz `DispatcherTimer`
+For each of the 16 slots:
+- Reads `CombinedOutputStates[i]` and `VibrationStates[i]` and calls `padVm.UpdateFromEngineState()`.
+- For custom vJoy slots: reads `CombinedVJoyRawStates[i]` and calls `padVm.UpdateFromVJoyRawState()`.
+- For MIDI slots: reads `CombinedMidiRawStates[i]` and calls `padVm.UpdateFromMidiRawState()`.
+- For KBM slots: reads `CombinedKbmRawStates[i]` and sets `padVm.KbmOutputSnapshot`.
+- Per-device state for stick/trigger tab previews: reads either KBM pre-deadzone values (synthesized into a `Gamepad` struct) or the selected device's `RawMappedState`.
 
-#### Stop
+#### Visibility gating
 
-```csharp
-public void Stop(bool preserveVJoyNodes = false)
-```
-
-Shuts down everything in reverse order:
-
-1. Stops UI timer
-2. Unsubscribes from settings/dashboard property changes
-3. Disposes foreground monitor
-4. Stops DSU server
-5. Stops web controller server
-6. Stops audio bass detector
-7. Calls `RemoveDeviceHiding()` to clean up HidHide blacklist and hooks
-8. Stops and disposes InputManager (passes `preserveVJoyNodes`)
-9. Resets all dashboard/status ViewModel properties
-10. Marks all device rows offline
-11. If `!preserveVJoyNodes`, removes vJoy device nodes (with 3-second timeout)
-
-The `preserveVJoyNodes` parameter is used during engine restart (Stop+Start) to avoid unnecessary device node teardown/recreation — the vJoy DLL's internal handles remain valid and `EnsureDevicesAvailable` re-enables the node.
-
-### UI Timer Tick
-
-```csharp
-private void UiTimer_Tick(object sender, EventArgs e)
-```
-
-Called ~30 times per second on the UI thread. Performs all of the following in sequence:
-
-1. **Update Pad ViewModels** — reads `CombinedOutputStates[i]` and `VibrationStates[i]` from engine, calls `padVm.UpdateFromEngineState()`. For custom vJoy slots, also pushes `CombinedVJoyRawStates[i]`. Updates per-device state for stick/trigger tab previews.
-2. **UpdateDashboard()** — pushes engine statistics to DashboardViewModel
-3. **UpdateDevicesRawState()** — only if `IsDevicesPageVisible`; updates axis/button/POV/gyro/accel display
-4. **UpdateMappingLiveValues()** — only if `IsPadPageVisible`; updates live value text on mapping rows
-5. **UpdateMacroTriggerRecording()** — accumulates buttons during macro trigger recording
-6. **SyncViewModelToPadSettings()** — pushes ViewModel slider values to PadSetting objects at 30Hz
-7. **SyncMacroSnapshots()** — pushes macro lists to engine's `MacroSnapshots[]` array
-8. **CheckForegroundWindow()** — auto-profile switching (via foreground monitor)
+Two boolean flags gate expensive per-frame work:
+- **`IsDevicesPageVisible`** -- set by MainWindow navigation. When true, calls `UpdateDevicesRawState()`.
+- **`IsPadPageVisible`** -- set by MainWindow navigation. When true, calls `UpdateMappingLiveValues()`.
 
 ### Dashboard Updates
 
-```csharp
-private void UpdateDashboard()
-```
+#### `UpdateDashboard()` (private, 30Hz)
 
-Snapshots `SettingsManager.UserDevices` under lock, computes total/online/mapped device counts, pushes to `DashboardViewModel`. Calls `RefreshSlotSummaryProperties()` and `RefreshNavItemConnectedCounts()`.
+Pushes engine statistics to `DashboardViewModel`:
+- Engine state key ("Running" / "Idle" / "Stopped") and localized status text.
+- `PollingFrequency` from `_inputManager.CurrentFrequency`.
+- Device counts (`TotalDevices`, `OnlineDevices`, `MappedDevices`) computed under `UserDevices.SyncRoot` lock.
+- Calls `RefreshSlotSummaryProperties()` and `RefreshNavItemConnectedCounts()`.
 
-```csharp
-public void RefreshSlotSummaryProperties(IEnumerable<UserDevice> devices = null)
-```
+#### `RefreshSlotSummaryProperties(IEnumerable<UserDevice> devices = null)` (public)
 
-Updates all `SlotSummary` properties on the dashboard: output type, label, status, device info, connected counts. Computes per-type instance numbering (Xbox #1, DS4 #1, vJoy #1, etc.).
+Updates all `SlotSummary` items on the dashboard:
+- Per-slot: `IsActive`, `DeviceName`, `MappedDeviceCount`, `ConnectedDeviceCount`, `IsVirtualControllerConnected`, `IsInitializing`, `IsEnabled`, `StatusText`.
+- Assigns per-type numbering (e.g., "Xbox 1", "DS4 2", "vJoy 1").
+
+#### `RefreshNavItemConnectedCounts(IEnumerable<UserDevice>)` (private)
+
+Updates sidebar `NavControllerItem.ConnectedDeviceCount` and `IsInitializing` for power icon color logic.
 
 ### Devices Page Raw State
 
-```csharp
-private void UpdateDevicesRawState()
-```
+#### `UpdateDevicesRawState()` (private, 30Hz, gated by `IsDevicesPageVisible`)
 
-Updates the raw input state display for the selected device. Reads `UserDevice.InputState` and pushes axis values (`Axis[i] / 65535.0` normalized), button pressed states, POV centidegrees, and gyro/accel float values to the DevicesViewModel's observable collections. Rebuilds collections when the selected device changes.
+Updates the visual raw input state display for the selected device:
+1. Finds `UserDevice` for the selected `DeviceRowViewModel`.
+2. On device change: rebuilds axis/button/POV collections via `devVm.RebuildRawStateCollections()`.
+3. Updates axis values in-place (`NormalizedValue = Axis[i] / 65535.0`).
+4. Updates button states, keyboard layout keys, POV hat values.
+5. Updates mouse visual properties (`MouseMotionX`, `MouseMotionY`, `MouseScrollIntensity`).
+6. Updates gyro/accel values if device has those capabilities.
+
+#### `OnDevicesVmPropertyChanged()` (private)
+
+Handles `SelectedDevice` property changes when the engine is NOT running. Populates the detail panel structure from cached `UserDevice` capabilities so the layout is visible even offline.
 
 ### Mapping Live Values
 
-```csharp
-private void UpdateMappingLiveValues()
-```
+#### `UpdateMappingLiveValues()` (private, 30Hz, gated by `IsPadPageVisible`)
 
-For the active pad page, reads the selected device's `CustomInputState` and calls `ReadMappedValue()` to parse each mapping's descriptor string ("Button N", "Axis N", "Slider N", "POV N") into the current integer value.
+For the active Pad page:
+1. Finds the selected device for the current slot.
+2. For each `MappingItem`, parses the `SourceDescriptor` and reads the current raw value from `CustomInputState`.
+3. Sets `mapping.CurrentValueText` to the numeric value string.
 
-```csharp
-private static int ReadMappedValue(CustomInputState state, string descriptor)
-```
+#### `ReadMappedValue(CustomInputState, string descriptor)` (private, static)
 
-Simplified Step 3 parser for display. Strips I/H prefixes, splits on space, parses type name and index, returns the raw value from the state arrays.
+Simplified Step 3 parser for display purposes. Strips I/H prefixes, parses "Axis N", "Button N", "Slider N", "POV N" descriptors, and reads the corresponding value from the state arrays.
 
-### Runtime Sync: ViewModel to PadSetting
+### Settings Sync (ViewModel to PadSetting)
 
-```csharp
-private void SyncViewModelToPadSettings()
-```
+#### `SyncViewModelToPadSettings()` (private, 30Hz)
 
-Called at 30Hz. For each pad:
-- Syncs `OutputType` and vJoy config to engine arrays (always, even without a selected device)
-- For the selected device, calls `SaveViewModelToPadSetting()` which writes dead zones, anti-dead zones, linear, trigger settings, force feedback, and mapping descriptors to the PadSetting object
+The primary runtime sync path. For each pad slot:
 
-String reference writes are atomic in .NET, so the engine sees consistent values without locking.
+1. **Always synced** (even with no device selected):
+   - `SlotControllerTypes[i]` from `padVm.OutputType`
+   - VJoy config via `SyncVJoyConfigToSlot()`
+   - MIDI config via `_inputManager._midiConfigs[i]`
 
-```csharp
-private void SyncVJoyConfigToSlot(int slotIndex, PadViewModel padVm)
-```
+2. **Per-device sync** (when a device is selected):
+   - Calls `SaveViewModelToPadSetting(padVm, instanceGuid, syncMappings: false)`
+   - Pushes dead zones (independent X/Y), anti-dead zones, linear, center offsets, max range (independent directions), trigger dead zones, force feedback gains, audio rumble settings
+   - **Mapping descriptors are NOT synced** at 30 Hz to avoid a race condition -- `ClearMappingDescriptors()` creates a window where the polling thread sees empty mappings
 
-Copies the PadViewModel's `VJoyConfig` (axes, buttons, POVs, sticks, triggers) to `_inputManager.SlotVJoyConfigs[slotIndex]` and sets `SlotVJoyIsCustom[slotIndex]` based on whether the preset is Custom.
+3. **Audio bass detector lifecycle**: detects when `AudioRumbleEnabled` toggles on any slot and calls `SyncAudioBassDetector()`.
 
-### Per-Device Settings Swap
+#### `SaveViewModelToPadSetting(PadViewModel, Guid, bool syncMappings)` (private, static)
 
-```csharp
-private void OnSelectedDeviceChanged(object sender, PadViewModel.MappedDeviceInfo newDevice)
-```
+Writes all tuning parameters from ViewModel to PadSetting properties. When `syncMappings` is true (explicit save, preset change, device switch), also clears and rewrites all mapping descriptors.
 
-Triggered when the user selects a different device in a pad slot's dropdown. Saves the ViewModel state to the previously selected device's PadSetting, then loads the new device's PadSetting into the ViewModel. Tracks the previous device per slot via `_previousSelectedDevice` dictionary.
+#### `LoadPadSettingToViewModel(PadViewModel, Guid)` (private, static)
 
-```csharp
-private void OnMappingsRebuilt(object sender, EventArgs e)
-```
+Reverse direction: reads PadSetting properties and populates the PadViewModel. Includes dead zones, sensitivity curves, max ranges, center offsets, trigger settings, force feedback, audio rumble, and all mapping descriptors.
 
-Triggered when a pad's mappings are rebuilt (OutputType or vJoy preset changed). Reloads mapping descriptors from PadSetting without touching dead zone or force feedback settings.
-
-### Copy / Paste Settings
-
-```csharp
-public void ApplyPadSettingToCurrentDevice(int padIndex, PadSetting source)
-```
-
-Copies all settings from a source PadSetting to the currently selected device's PadSetting in the given slot, then reloads the ViewModel.
-
-```csharp
-public PadSetting GetCurrentPadSetting(int padIndex)
-```
-
-Returns the PadSetting for the currently selected device, after syncing ViewModel values to capture unsaved slider changes.
-
-### Macro Snapshot Sync
-
-```csharp
-private void SyncMacroSnapshots()
-```
-
-Called at 30Hz. For each pad, copies the `MacroItem` list to `_inputManager.MacroSnapshots[i]` as an array snapshot. MacroItem objects are shared references — runtime state is read/written by the engine thread directly.
-
-The engine's `EvaluateMacros()` (Step 4b) evaluates combo triggers with axis+POV matching and executes mouse actions via `InputHookManager.MoveMouse()` and `InputHookManager.ScrollMouse()`.
-
-### Engine Event Handlers
-
-```csharp
-private void OnDevicesUpdated(object sender, EventArgs e)
-```
-
-Marshals to UI thread via `Dispatcher.BeginInvoke`. Calls `SyncDevicesList()` and `UpdatePadDeviceInfo()`.
-
-```csharp
-private void OnFrequencyUpdated(object sender, EventArgs e)
-```
-
-No-op — frequency is read on the next UI timer tick.
-
-```csharp
-private void OnErrorOccurred(object sender, InputExceptionEventArgs e)
-```
-
-Marshals to UI thread, sets `_mainVm.StatusText`.
+### Settings Forwarding (OnSettingsPropertyChanged)
 
 ```csharp
 private void OnSettingsPropertyChanged(object sender, PropertyChangedEventArgs e)
 ```
 
-Propagates runtime settings changes to the engine:
+Propagates `SettingsViewModel` property changes to the engine at runtime:
 
-- `PollingRateMs` — writes to `_inputManager.PollingIntervalMs` for runtime polling interval adjustment
-- `EnableInputHiding` — calls `ApplyDeviceHiding()` when enabled, `RemoveDeviceHiding()` when disabled
+| Property | Action |
+|----------|--------|
+| `PollingRateMs` | Sets `_inputManager.PollingIntervalMs` |
+| `EnableInputHiding` | Calls `ApplyDeviceHiding()` or `RemoveDeviceHiding()` |
+
+### Dashboard Forwarding (OnDashboardPropertyChanged)
 
 ```csharp
 private void OnDashboardPropertyChanged(object sender, PropertyChangedEventArgs e)
 ```
 
-Handles `EnableDsuMotionServer` and `DsuMotionServerPort` changes — starts/stops/restarts the DSU server.
+Propagates `DashboardViewModel` property changes:
 
-### DSU Server Lifecycle
+| Property | Action |
+|----------|--------|
+| `EnableDsuMotionServer` | Starts or stops DSU server |
+| `DsuMotionServerPort` | Restarts DSU server if enabled |
+| `EnableWebController` | Starts or stops web controller server |
+| `WebControllerPort` | Restarts web controller server if enabled |
 
-```csharp
-private void StartDsuServerIfEnabled()
-private void StopDsuServer()
-```
+### Engine Event Handlers
 
-Creates `DsuMotionServer`, subscribes to `StatusChanged` event (marshalled to UI thread), starts on configured port. Sets `_inputManager.DsuServer` so the engine can call `BroadcastMotion()` from the polling thread.
+All fire on the **polling thread** and are marshalled to the UI thread.
+
+#### `OnDevicesUpdated`
+Marshals to UI thread via `Dispatcher.BeginInvoke`:
+1. `SyncDevicesList()` -- updates DevicesViewModel collection.
+2. `UpdatePadDeviceInfo()` -- refreshes PadViewModel device info.
+3. `ApplyDeviceHiding()` -- re-applies hiding for newly connected devices.
+
+#### `OnFrequencyUpdated`
+No-op (frequency is read on the next UI timer tick).
+
+#### `OnErrorOccurred`
+Marshals error message to `_mainVm.StatusText`.
 
 ### Device List Sync
 
-```csharp
-private void SyncDevicesList()
-```
+#### `SyncDevicesList()` (private)
 
-Synchronizes `DevicesViewModel.Devices` with `SettingsManager.UserDevices`. Snapshots devices under lock, creates/updates `DeviceRowViewModel` instances, removes rows for disconnected virtual/shadow devices, sorts alphabetically by name then by VID:PID.
+Synchronizes `DevicesViewModel.Devices` with `SettingsManager.UserDevices`:
+1. Takes a snapshot under lock.
+2. Updates existing rows and adds new ones (skips virtual/shadow devices).
+3. Removes rows for devices no longer in the snapshot or that are virtual.
+4. Sorts alphabetically by name, then by VID:PID.
+5. Calls `devVm.RefreshCounts()`.
 
-```csharp
-private static bool IsVirtualOrShadowDevice(UserDevice ud)
-```
+#### `IsVirtualOrShadowDevice(UserDevice)` (private, static)
 
-Returns true for online devices whose name contains "ViGEm" or "Virtual Gamepad", whose path contains "vigem" or "virtual", or that have `IsHidden` set.
+Filters virtual controllers from the user-facing device list. Defense-in-depth (Step 1 already filters ViGEm at the engine level). Checks:
+- Name containing "ViGEm" or "Virtual Gamepad"
+- Device path containing "vigem" or "virtual"
+- `IsHidden` flag
 
-```csharp
-public void UpdatePadDeviceInfo()
-```
+#### `PopulateDeviceRow(DeviceRowViewModel, UserDevice)` (private)
 
-Rebuilds `MappedDevices` collections on all PadViewModels. For each slot, finds all UserSettings mapped to it, resolves device names and online status, auto-selects first device if nothing selected. Also refreshes sidebar nav items, dashboard active slots, and profile topology labels.
+Maps all UserDevice properties to the ViewModel row: name, VID/PID, online status, capabilities, device type key, slot assignments, HidHide state, instance path.
 
-```csharp
-public void RefreshDeviceList()
-```
+#### `UpdatePadDeviceInfo()` (public)
 
-Public entry point for the Refresh button. Calls `SyncDevicesList()` + `UpdatePadDeviceInfo()`.
+Rebuilds each PadViewModel's `MappedDevices` collection from `UserSettings.FindByPadIndex()`. Handles multi-device slots, auto-selects first device, refreshes sidebar and dashboard slot lists.
 
-### Test Rumble
+### Per-Device Settings Swap
 
-```csharp
-public void SendTestRumble(int padIndex, Guid? deviceGuid)
-public void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)
-```
+#### `OnSelectedDeviceChanged(PadViewModel, MappedDeviceInfo)`
 
-Sets `VibrationStates[padIndex].LeftMotorSpeed = 32768` and/or `RightMotorSpeed = 32768`, optionally filtering by device GUID via `TestRumbleTargetGuid[padIndex]`. Schedules clearing after 500ms via a one-shot `DispatcherTimer`.
+When the user selects a different device in a pad slot's dropdown:
+1. **Saves** current ViewModel values to the PREVIOUSLY selected device's PadSetting (only when switching to a different device, not re-adding the same one).
+2. **Loads** the new device's PadSetting into the ViewModel via `LoadPadSettingToViewModel()`.
+3. Populates available input dropdown choices via `PopulateAvailableInputs()`.
+4. Updates the `_previousSelectedDevice` tracker.
+
+#### `OnMappingsRebuilt(PadViewModel)`
+
+When a pad's mappings are rebuilt (OutputType or vJoy preset change), reloads mapping descriptors from PadSetting without touching dead zone / force feedback settings.
+
+### Copy / Paste Settings
+
+#### `ApplyPadSettingToCurrentDevice(int padIndex, PadSetting source)` (public)
+
+Applies a source PadSetting to the currently selected device. Used by clipboard Paste and "Copy From".
+
+#### `ApplyPadSettingToCurrentDeviceTranslated(...)` (public)
+
+Applies with cross-layout translation (e.g., Xbox -> vJoy mapping key conversion).
+
+#### `FlushAllPadViewModels()` (public)
+
+Pushes all active PadViewModel state back to PadSettings. Call before reading PadSettings across multiple slots (e.g., Copy From dialog).
+
+#### `GetCurrentPadSetting(int padIndex)` (public)
+
+Returns the PadSetting for the currently selected device, after syncing ViewModel state.
+
+### Macro Snapshot Sync
+
+#### `SyncMacroSnapshots()` (private, 30Hz)
+
+For each slot, creates a snapshot array of `MacroItem` objects and assigns it to `_inputManager.MacroSnapshots[i]`. The engine reads these atomically each cycle. Empty macro lists set the snapshot to null.
 
 ### Macro Trigger Recording
 
-```csharp
-public void StartMacroTriggerRecording(MacroItem macro, int padIndex)
-```
+#### `StartMacroTriggerRecording(MacroItem macro, int padIndex)` (public)
 
-Begins recording button presses for a macro trigger combo. Sets `macro.IsRecordingTrigger = true`. Each UI tick, `UpdateMacroTriggerRecording()` accumulates button flags from one of three paths:
+Starts recording button/axis/POV presses for a macro trigger combo. Captures axis baseline for delta detection.
 
-1. **InputDevice path**: Scans raw buttons from devices mapped to the slot. First device to press a button "locks in" via `_recordingDeviceGuid`. Stores raw button indices.
-2. **Custom vJoy path** (`ButtonStyle == Numbered`): Accumulates from `CombinedVJoyRawStates[padIndex].Buttons`.
-3. **Xbox bitmask path**: OR-accumulates from `CombinedOutputStates[padIndex].Buttons`.
+#### `StopMacroTriggerRecording()` (public)
 
-In addition to buttons, recording now captures:
-- **Axis deflection**: Axes exceeding a 50% threshold are added to `TriggerAxisTargetList` (comma-separated axis names).
-- **POV hat positions**: Active POV directions are stored in `TriggerPovs` as `"povIndex:centidegrees"` strings.
+Finalizes recording. Writes accumulated data to the MacroItem based on the trigger path:
+- **InputDevice path**: raw device buttons (`TriggerRawButtons`) + device GUID
+- **Custom vJoy path**: numbered button words (`TriggerCustomButtonWords`)
+- **OutputController path**: Xbox button bitmask (`TriggerButtons`)
 
-```csharp
-public void StopMacroTriggerRecording()
-```
+Also writes axis targets/directions and POV triggers.
 
-Finalizes the recording. Based on which path was active, writes `TriggerDeviceGuid` + `TriggerRawButtons`, `TriggerCustomButtonWords`, or `TriggerButtons` to the MacroItem.
+#### `UpdateMacroTriggerRecording()` (private, 30Hz)
 
-### Profile Switching
+Called each UI tick during recording. Reads current state based on `TriggerSource`:
+- **InputDevice**: scans raw buttons/POVs from all devices mapped to the slot. First device to press a button "locks in" via `_recordingDeviceGuid`.
+- **Numbered (custom vJoy)**: accumulates from `CombinedVJoyRawStates`.
+- **OutputController**: accumulates from `CombinedOutputStates` Xbox button bitmask.
 
-```csharp
-public ProfileData SnapshotCurrentProfile()
-```
+Axis detection uses baseline+delta+hold pattern (same as RecorderService): 25% threshold, 3-cycle hold confirmation.
 
-Captures the current runtime state (all UserSettings, their PadSettings, slot created/enabled/types, DSU settings) into a `ProfileData` object. Pushes ViewModel values to PadSettings first to capture unsaved slider changes.
+### DSU Server Lifecycle
 
-```csharp
-public void ApplyProfile(ProfileData profile)
-```
+#### `StartDsuServerIfEnabled()` (private)
 
-Loads a profile's state into the runtime:
+1. Checks `Dashboard.EnableDsuMotionServer` and engine existence.
+2. Creates `DsuMotionServer`, subscribes to `StatusChanged`.
+3. Validates port (1024-65535, default 26760).
+4. Calls `_dsuServer.Start(port)` -- if successful, assigns to `_inputManager.DsuServer`.
+5. On failure: disposes server.
 
-1. **Apply topology**: Sets `SlotCreated`, `SlotEnabled`, `OutputType` per slot. Unassigns devices from slots being destroyed.
-2. **Reset device assignments**: Sets all `UserSetting.MapTo = -1`.
-3. **Apply profile entries**: For each `ProfileEntry`, finds an unassigned UserSetting by `InstanceGuid` (or `ProductGuid` fallback), clones the PadSetting, sets `MapTo`.
-4. **Apply DSU settings**: Updates `EnableDsuMotionServer` and port.
-5. **Rebuild UI**: Calls `UpdatePadDeviceInfo()`, reloads PadSettings into ViewModels, refreshes device list.
+#### `StopDsuServer()` (private)
 
-```csharp
-private void OnProfileSwitchRequired(string profileId)
-```
+1. Clears `_inputManager.DsuServer`.
+2. Disposes server instance.
 
-Called by `ForegroundMonitorService` on the UI thread. Saves the outgoing profile state, then applies the target profile (or reverts to `_defaultProfileSnapshot` if `profileId` is null).
+### Web Controller Server Lifecycle
 
-```csharp
-public void SaveActiveProfileState()
-```
+#### `StartWebServerIfEnabled()` (private)
 
-Saves the current runtime state into the active profile (or `_defaultProfileSnapshot` if no named profile is active).
+1. Checks `Dashboard.EnableWebController` and engine existence.
+2. Creates `WebControllerServer`, subscribes to `StatusChanged`, `DeviceConnected`, `DeviceDisconnected`.
+3. On device connect: calls `_inputManager.RegisterExternalDevice()`.
+4. On device disconnect: calls `_inputManager.UnregisterExternalDevice()`.
+5. Validates port (1024-65535, default 8080).
+6. Calls `_webServer.Start(port)`.
 
-```csharp
-public void RefreshDefaultSnapshot()
-public void ApplyDefaultProfile()
-public void RefreshProfileTopology()
-```
+#### `StopWebServer()` (private)
 
-Utility methods for profile management.
-
-### Device Hiding Lifecycle
-
-```csharp
-public void ApplyDeviceHiding()
-```
-
-Called on engine start and whenever device hiding state changes. Manages two independent hiding mechanisms:
-
-1. **HidHide** (driver-level): For devices with `HidHideEnabled = true`, calls `HidHideController.RemoveManagedDevices()` to clear PadForge's previous blacklist entries, then adds current devices to the blacklist via `AddToBlacklist()`. Also calls `EnsureWhitelisted()` with PadForge's own exe path and `SetActive(true)` to enable cloaking.
-
-2. **Low-level hooks** (application-level): For devices with `ConsumeInputEnabled = true`, calls `CollectSuppressedInputs()` to parse mapping descriptors into VKey and mouse button suppression sets, then starts or updates the `InputHookManager`.
-
-Both mechanisms respect the global `EnableInputHiding` master switch from Settings.
-
-#### HidHide Whitelist Synchronization
-
-```csharp
-private void SyncWhitelist(HashSet<string> desiredWinPaths)
-```
-
-Ensures PadForge's own exe is whitelisted in HidHide (so PadForge can still see hidden devices). The `_managedWhitelistDosPaths` HashSet tracks which whitelist entries PadForge has added. On each call:
-
-1. Converts desired Windows paths to DOS device paths
-2. Removes PadForge-managed entries that are no longer desired
-3. Adds new desired entries that are not already in the whitelist
-4. Writes the updated whitelist to HidHide only if changes occurred
-
-This design ensures entries added by HidHide Client or other tools are left untouched — PadForge only manages its own entries.
-
-```csharp
-public void RemoveDeviceHiding()
-```
-
-Called on engine stop. Removes all PadForge-managed entries from the HidHide blacklist (leaving entries from other tools untouched), clears `_managedWhitelistDosPaths`, stops and disposes the `InputHookManager`.
-
-```csharp
-private (HashSet<int> vkeys, HashSet<int> mouseButtons) CollectSuppressedInputs()
-```
-
-Iterates all UserDevices with `ConsumeInputEnabled = true` that are assigned to a slot. For each device, calls `PadSetting.GetAllMappingDescriptors()` to get active mapping strings, then parses descriptors:
-
-- **Keyboard**: `"Button {vkCode}"` -> adds `vkCode` to the VKey suppression set
-- **Mouse**: `"Button 0"` -> Left (0), `"Button 1"` -> Right (1), `"Button 2"` -> Middle (2), etc.
-
-### Auto-Idle Engine
-
-During the UI timer tick, InputService counts whether any virtual controller slots are created and active. If no slots exist:
-
-```csharp
-_inputManager.IsIdle = !anyActive;
-```
-
-When `IsIdle` is true, the engine polling loop skips Steps 2-6 and runs at ~20 Hz to minimize CPU usage. Device enumeration continues at a reduced rate (every 5 seconds) so newly connected controllers still appear on the Devices page. The dashboard status displays "Idle" in this state.
-
-### Runtime Polling Interval
-
-`OnSettingsPropertyChanged` watches for `PollingRateMs` changes from the Settings ViewModel and writes directly to `_inputManager.PollingIntervalMs`. The polling loop recalculates `targetTicks` from this property each cycle, so the change takes effect immediately without an engine restart.
-
-### Slot Reordering
-
-```csharp
-public void SwapSlots(int padIndexA, int padIndexB)
-```
-
-Swaps two slots across all layers: engine arrays (`_inputManager.SwapSlots`), `SettingsManager.SwapSlots`, and ViewModel `OutputType`. Refreshes UI afterward.
-
-```csharp
-public void MoveSlot(int sourcePadIndex, int targetVisualPosition)
-```
-
-Moves a slot to a target position by performing adjacent bubble swaps through the active slots list.
-
-```csharp
-public bool EnsureTypeGroupOrder(bool silent = false)
-```
-
-Re-sorts created slots so types are grouped: Xbox 360 first, then DS4, then vJoy. Uses adjacent `SwapSlots` calls. The `silent` parameter skips UI refresh (used during startup). Returns true if any reordering was performed.
-
-### Dispose
-
-```csharp
-public void Dispose()
-```
-
-Calls `Stop()`, unsubscribes from PadViewModel events and DevicesViewModel PropertyChanged.
+1. Unsubscribes from `StatusChanged`.
+2. Disposes server, clears status and client count.
 
 ### Audio Bass Detector Lifecycle
 
-- **`SyncAudioBassDetector()`** — checks if any slot has audio rumble enabled (`AudioRumbleEnabled == "1"`), starts or stops the global detector accordingly.
-- **`StartAudioBassDetector()`** — creates an `AudioBassDetector` instance, calls `Start()`, and assigns it to `InputManager.AudioBassDetector`.
-- **`StopAudioBassDetector()`** — nulls the `InputManager.AudioBassDetector` reference and disposes the detector.
-- The level meter is updated at 30Hz from `BassEnergy` for each enabled slot's `PadViewModel`.
-- Called from: engine `Start()`, 30Hz `SyncViewModelToPadSettings` (on enable change).
+#### `SyncAudioBassDetector()` (internal)
+
+Called on engine start, slot changes, and during the 30 Hz sync when `AudioRumbleEnabled` toggles:
+
+1. Scans all created slots for any with `AudioRumbleEnabled == true`.
+2. If any enabled and no detector: calls `StartAudioBassDetector()`.
+3. If none enabled and detector exists: calls `StopAudioBassDetector()`.
+
+#### `StartAudioBassDetector()` (private)
+
+Creates `AudioBassDetector`, calls `Start()`. On success, assigns to `_inputManager.AudioBassDetector`. On failure, disposes.
+
+#### `StopAudioBassDetector()` (private)
+
+Clears `_inputManager.AudioBassDetector`, disposes detector, clears all pad level meters to 0.
+
+#### Audio rumble level meter update (in UiTimer_Tick)
+
+When `_audioBassDetector != null`, reads `BassEnergy` and pushes to `padVm.AudioRumbleLevelMeter` for each created slot with `AudioRumbleEnabled`.
+
+### Device Hiding
+
+#### `ApplyDeviceHiding()` (public)
+
+Only acts if the master switch `EnableInputHiding` is on. Two mechanisms:
+
+**HidHide (driver-level hiding):**
+1. Builds whitelist (PadForge exe + user-configured paths). Calls `SyncWhitelist()` to add/remove only PadForge-managed entries.
+2. For each `UserDevice` with `HidHideEnabled`:
+   - Converts `DevicePath` to HID instance ID.
+   - Fallback for synthetic paths (e.g., "XInput#0"): looks up by VID/PID.
+   - Caches resolved instance IDs on the UserDevice for offline pre-emptive blacklisting.
+3. Calls `HidHideController.SyncManagedDevices(desiredIds)` -- atomic diff-based sync.
+4. Activates cloaking if any devices are blacklisted.
+
+**Input hooks (keyboard/mouse consumption):**
+1. For each device with `ConsumeInputEnabled` and at least one slot assignment:
+   - Parses "Button {index}" descriptors from PadSettings to collect VKey codes (keyboards) or mouse button IDs.
+2. If any inputs to suppress: creates/updates `InputHookManager`.
+3. If nothing to suppress: stops and disposes hook manager.
+
+#### `RemoveDeviceHiding()` (public)
+
+1. Calls `HidHideController.RemoveManagedDevices()` (best-effort).
+2. Stops and disposes `InputHookManager`.
+
+#### `SyncWhitelist(HashSet<string> desiredWinPaths)` (private)
+
+Converts Windows paths to DOS device paths. Only adds/removes entries that PadForge manages -- entries added by HidHide Client or other tools are left untouched. Tracked via `_managedWhitelistDosPaths` HashSet.
+
+### Auto-Idle
+
+#### `UpdateIdleState()` (private, 30Hz)
+
+Sets `_inputManager.IsIdle` based on whether any slot is created, enabled, and has at least one device assigned. Idle mode skips the expensive input/mapping/output pipeline and sleeps at ~20 Hz, reducing CPU to ~0%.
+
+### Profile Switching
+
+#### `SnapshotCurrentProfile()` (public) -> `ProfileData`
+
+Captures the current runtime state:
+1. Flushes all PadViewModel values to PadSettings.
+2. Collects `ProfileEntry` (InstanceGuid, ProductGuid, MapTo, checksum) and deduplicated `PadSetting` clones.
+3. Captures `SlotCreated[]`, `SlotEnabled[]`, `SlotControllerTypes[]`, VJoy/MIDI configs, DSU/Web server settings.
+
+#### `ApplyProfile(ProfileData profile)` (public)
+
+Restores a profile:
+1. **Topology**: sets `SlotCreated[]`, `SlotEnabled[]`, and `OutputType` per slot. Unassigns devices from slots being destroyed.
+2. **Device assignments**: resets all `MapTo = -1`, then applies profile entries. Matches by InstanceGuid first, ProductGuid fallback, creates new UserSetting if needed.
+3. **VJoy/MIDI configs**: restores preset and custom counts.
+4. **Server settings**: sets DSU and web controller enable/port.
+5. **Rebuilds UI**: `UpdatePadDeviceInfo()`, reloads PadSettings into ViewModels, refreshes Devices page.
+
+#### `OnProfileSwitchRequired(string profileId)` (private)
+
+Called by `ForegroundMonitorService` on the UI thread when the foreground process matches a different profile:
+1. Skips if same profile already active.
+2. Saves outgoing profile state via `SaveActiveProfileState()`.
+3. Applies target profile (or reverts to default snapshot if `profileId` is null).
+
+#### `SaveActiveProfileState()` (public)
+
+Snapshots current state and stores it:
+- If on default profile: updates `_defaultProfileSnapshot` and `SettingsManager.PendingDefaultSnapshot`.
+- If on named profile: updates the profile's stored data in `SettingsManager.Profiles`.
+
+#### `RefreshDefaultSnapshot()` (public)
+
+Refreshes the default profile snapshot from current runtime state. Called after saving when no profile is active.
+
+#### `ApplyDefaultProfile()` (public)
+
+Applies `_defaultProfileSnapshot` to revert to the pre-profile state.
+
+### Slot Reordering
+
+#### `SwapSlots(int padIndexA, int padIndexB)` (public)
+
+Swaps two slots across all layers: engine arrays, SettingsManager, and ViewModel data. Refreshes UI after.
+
+#### `MoveSlot(int sourcePadIndex, int targetVisualPosition)` (public)
+
+Moves a slot by performing adjacent bubble swaps through the active slots list.
+
+#### `EnsureTypeGroupOrder(bool silent = false)` (public) -> `bool`
+
+Re-sorts slots so types are grouped: Xbox 360, then DS4, then vJoy, then KB+M, then MIDI. Uses bubble sort with adjacent `SwapSlotData` calls (data-only, no VC destruction). Returns true if reordering was performed.
+
+### Test Rumble
+
+#### `SendTestRumble(int padIndex, Guid? deviceGuid)` (public)
+
+Sets vibration state to 32768 on left/right motors. Optional device GUID filter. Schedules clearing after 500ms via a one-shot `DispatcherTimer`.
+
+```csharp
+// Overload for selective motors
+public void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)
+```
+
+### InputService All Public Methods
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `Start` | `void Start()` | Creates engine, starts all subsystems, begins UI timer |
+| `Stop` | `void Stop(bool preserveVJoyNodes = false)` | Stops engine and all subsystems |
+| `Dispose` | `void Dispose()` | Calls Stop() for cleanup |
+| `RefreshSlotSummaryProperties` | `void RefreshSlotSummaryProperties(IEnumerable<UserDevice> devices = null)` | Updates dashboard slot summary cards |
+| `RefreshDeviceList` | `void RefreshDeviceList()` | Full re-sync of device list UI |
+| `UpdatePadDeviceInfo` | `void UpdatePadDeviceInfo()` | Refreshes PadViewModel device info for all pads |
+| `ApplyDeviceHiding` | `void ApplyDeviceHiding()` | Applies HidHide + input hooks based on settings |
+| `RemoveDeviceHiding` | `void RemoveDeviceHiding()` | Removes all device hiding |
+| `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid)` | Sends brief test rumble |
+| `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)` | Sends selective test rumble |
+| `ApplyPadSettingToCurrentDevice` | `void ApplyPadSettingToCurrentDevice(int padIndex, PadSetting source)` | Applies copied PadSetting |
+| `ApplyPadSettingToCurrentDeviceTranslated` | `void ApplyPadSettingToCurrentDeviceTranslated(int padIndex, PadSetting source, VirtualControllerType sourceType, bool sourceIsCustomVJoy, VirtualControllerType targetType, bool targetIsCustomVJoy)` | Applies with cross-layout translation |
+| `FlushAllPadViewModels` | `void FlushAllPadViewModels()` | Saves all ViewModel state to PadSettings |
+| `GetCurrentPadSetting` | `PadSetting GetCurrentPadSetting(int padIndex)` | Gets PadSetting for selected device |
+| `StartMacroTriggerRecording` | `void StartMacroTriggerRecording(MacroItem macro, int padIndex)` | Starts macro trigger recording |
+| `StopMacroTriggerRecording` | `void StopMacroTriggerRecording()` | Stops macro trigger recording |
+| `SnapshotCurrentProfile` | `ProfileData SnapshotCurrentProfile()` | Captures current state as profile |
+| `ApplyProfile` | `void ApplyProfile(ProfileData profile)` | Loads a profile into runtime state |
+| `SaveActiveProfileState` | `void SaveActiveProfileState()` | Saves current state into active profile |
+| `RefreshDefaultSnapshot` | `void RefreshDefaultSnapshot()` | Refreshes default profile from current state |
+| `ApplyDefaultProfile` | `void ApplyDefaultProfile()` | Reverts to default profile |
+| `RefreshProfileTopology` | `void RefreshProfileTopology()` | Refreshes active profile topology label |
+| `SwapSlots` | `void SwapSlots(int padIndexA, int padIndexB)` | Swaps two controller slots |
+| `MoveSlot` | `void MoveSlot(int sourcePadIndex, int targetVisualPosition)` | Moves slot to visual position |
+| `EnsureTypeGroupOrder` | `bool EnsureTypeGroupOrder(bool silent = false)` | Groups slots by type |
+
+### InputService All Events
+
+InputService does not expose any custom events. All UI updates flow through ViewModel property changes and InputManager's marshalled events.
+
+**Properties used as communication channels:**
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Engine` | `InputManager` (get-only) | Access to underlying InputManager |
+| `IsDevicesPageVisible` | `bool` (get/set) | Gates Devices page raw state updates |
+| `IsPadPageVisible` | `bool` (get/set) | Gates mapping live value updates |
+| `SettingsService` | `SettingsService` (set-only) | For triggering saves on cache updates |
 
 ---
 
 ## SettingsService
 
-**File**: `PadForge.App/Services/SettingsService.cs`
-**Namespace**: `PadForge.Services`
+**File:** `PadForge.App/Services/SettingsService.cs`
 
-Handles XML persistence for all PadForge settings. Manages bidirectional sync between `SettingsManager` data collections and WPF ViewModels.
+Responsible for loading and saving PadForge settings to XML files. Handles bidirectional sync between SettingsManager data collections and WPF ViewModels.
 
-### Constants
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `PrimaryFileName` | `"PadForge.xml"` | Primary settings file name |
-| `FallbackFileName` | `"Settings.xml"` | Legacy fallback file name |
-
-### Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `_mainVm` | `MainViewModel` | Root ViewModel reference |
-| `_settingsFilePath` | `string` | Full path to the active settings file |
-| `_autoSaveTimer` | `DispatcherTimer` | 250ms debounce timer for autosave |
-
-### Properties
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `SettingsFilePath` | `string` | Full path to the active settings file |
-| `IsDirty` | `bool` | Whether settings have been modified since last save |
-
-### Events
-
-| Event | Type | Description |
-|-------|------|-------------|
-| `AutoSaved` | `EventHandler` | Raised after autosave completes |
-
-### Constructor
+### SettingsService Constructor and Initialization
 
 ```csharp
 public SettingsService(MainViewModel mainVm)
 ```
 
-### Initialize
+Stores reference to MainViewModel.
 
-```csharp
-public void Initialize()
-```
+#### `Initialize()`
 
-Ensures `SettingsManager.UserDevices` and `UserSettings` collections exist. Calls `FindSettingsFile()` to locate the settings file, then `LoadFromFile()` if it exists. Pushes file path to ViewModel.
+1. Ensures `SettingsManager.UserDevices` and `UserSettings` collections exist.
+2. Calls `FindSettingsFile()` to locate the settings file.
+3. Loads from file if it exists, otherwise initializes with default profiles.
+4. Sets `SettingsFilePath` on SettingsViewModel, clears dirty flag.
 
 ### File Discovery
 
-```csharp
-private static string FindSettingsFile()
-```
+Settings file search order:
+1. `PadForge.xml` (primary, preferred for new installs)
+2. `Settings.xml` (generic fallback)
+3. If neither exists, uses `PadForge.xml` path for new file creation.
 
-Search order:
-1. `PadForge.xml` in the application directory (preferred)
-2. `Settings.xml` in the application directory (legacy fallback)
-3. Falls back to `PadForge.xml` path for new installs
+All paths are relative to `AppDomain.CurrentDomain.BaseDirectory`.
 
 ### Load
 
-```csharp
-public void LoadFromFile(string filePath)
-```
+#### `LoadFromFile(string filePath)` (public)
 
-Deserializes `SettingsFileData` from the XML file, then:
+1. Deserializes `SettingsFileData` from XML.
+2. Populates `SettingsManager.UserDevices` and `UserSettings` under their respective `SyncRoot` locks.
+3. **PadSetting linking**: for each UserSetting, finds the PadSetting template by checksum and clones it. Cloning is critical -- without it, devices sharing a checksum would share the same PadSetting object.
+4. Purges orphaned UserSettings (`MapTo == -1`).
+5. Calls `LoadAppSettings()`, `LoadPadSettings()`, `LoadMacros()`, `LoadProfiles()`.
 
-1. **Populate devices**: Locks `UserDevices.SyncRoot`, clears and repopulates from `data.Devices`
-2. **Populate user settings**: Locks `UserSettings.SyncRoot`, clears and repopulates. For each UserSetting, finds the matching PadSetting by checksum and **clones it** (not shared reference — each device gets its own independent PadSetting instance)
-3. **Purge orphans**: Removes UserSettings with `MapTo == -1` (left by older versions)
-4. **Load app settings**: `LoadAppSettings(data.AppSettings)`
-5. **Load pad settings**: `LoadPadSettings(data.Settings, data.PadSettings)`
-6. **Load macros**: `LoadMacros(data.Macros)`
-7. **Load profiles**: `LoadProfiles(data.Profiles, data.AppSettings)`
+#### `LoadAppSettings(AppSettingsData)` (private)
 
-#### LoadAppSettings
+Pushes to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimized`, `StartAtLogin`, `EnablePollingOnFocusLoss`, `PollingRateMs`, theme, language, input hiding, auto-profile switching.
 
-```csharp
-private void LoadAppSettings(AppSettingsData appSettings)
-```
+**Critical load order**: `SlotCreated[]` and `SlotEnabled[]` must be loaded BEFORE `OutputType`, because setting OutputType fires PropertyChanged which reads SlotCreated.
 
-Pushes application-level settings to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimized`, `StartAtLogin`, `EnablePollingOnFocusLoss`, `PollingRateMs`, `SelectedThemeIndex`, `EnableAutoProfileSwitching`.
+Also loads: slot controller types, VJoy configs, MIDI configs, DSU/web server settings.
 
-**Critical load order**: `SlotCreated` arrays MUST be loaded BEFORE `OutputType` because setting `OutputType` fires `PropertyChanged` which triggers `RefreshNavControllerItems()` which reads `SlotCreated[]`. Loading out of order causes a double-rebuild crash.
+#### `LoadPadSettings(UserSetting[], PadSetting[])` (private)
 
-After slot created/enabled arrays, loads:
-- Per-slot virtual controller types (only for created slots — uncreated slots keep Xbox360 default)
-- Per-slot vJoy configurations (preset first, then Custom overrides)
-- DSU motion server settings
-- `Use2DControllerView`
+For each slot (first device per slot only), loads all tuning parameters into PadViewModel: dead zones, sensitivity curves, max ranges, center offsets, trigger settings, force feedback, audio rumble, vJoy custom stick/trigger configs, and mapping descriptors.
 
-#### LoadPadSettings
+#### `LoadMacros(MacroData[])` (private)
 
-```csharp
-private void LoadPadSettings(UserSetting[] settings, PadSetting[] padSettings)
-```
-
-Pushes per-pad settings to PadViewModels. Only loads the **first device encountered per slot** — the user switches devices via the dropdown. Loads dead zones (independent X/Y), anti-dead zones, linear response, trigger settings, force feedback settings, then mapping descriptors.
-
-#### LoadMacros
-
-```csharp
-private void LoadMacros(MacroData[] macros)
-```
-
-Clears all pad macros, then reconstructs `MacroItem` objects from serialized `MacroData`: name, trigger buttons, actions, trigger source/mode, repeat settings, custom buttons. Sets `ButtonStyle` and `CustomButtonCount` based on the pad's output type.
-
-#### LoadProfiles
-
-```csharp
-private void LoadProfiles(ProfileData[] profiles, AppSettingsData appSettings)
-```
-
-Clears `SettingsManager.Profiles` and the ViewModel profile list. Always inserts the built-in "Default" profile at the top. For each saved profile, creates a `ProfileListItem` with topology counts (Nx Xbox, Nx DS4, Nx vJoy).
+Rebuilds each PadViewModel's macro list from serialized `MacroData[]`. Groups by pad index.
 
 ### Save
 
-```csharp
-public void Save()
-public void SaveToFile(string filePath)
-```
+#### `Save()` (public)
 
-Full save sequence:
+Calls `SaveToFile(_settingsFilePath)`.
 
-1. `UpdatePadSettingsFromViewModels()` — pushes all ViewModel values to PadSetting objects
-2. `FlushVJoyMappings()` + `UpdateChecksum()` on all PadSettings, sync checksums to UserSettings
-3. `UpdateActiveProfileSnapshot()` — persists edits made while a profile was active
-4. Collect devices under lock
-5. Collect user settings and **deduplicated** pad settings (by checksum)
-6. `BuildAppSettings()` — builds `AppSettingsData` from SettingsViewModel
-7. `BuildMacroData()` — collects macros from all pad ViewModels
-8. Collect profiles
-9. Serialize via `XmlSerializer` to file
+#### `SaveToFile(string filePath)` (public)
 
-#### BuildAppSettings
+1. Calls `UpdatePadSettingsFromViewModels()` to push all ViewModel values to PadSettings.
+2. Flushes VJoy/MIDI/KBM mapping dictionaries to serializable arrays, recomputes all checksums.
+3. Updates active profile snapshot via `UpdateActiveProfileSnapshot()`.
+4. Collects: devices (under lock), user settings + deduplicated pad settings (under lock), app settings, macros, profiles.
+5. Serializes `SettingsFileData` to XML.
+6. Clears dirty flag.
 
-```csharp
-private AppSettingsData BuildAppSettings()
-```
+**AppSettings special handling**: when a named profile is active, `BuildAppSettings()` stores the DEFAULT profile's slot state (from `PendingDefaultSnapshot`), not the current runtime state. This prevents the named profile's topology from contaminating the default.
 
-Reads from SettingsViewModel and constructs `AppSettingsData` with all application settings, per-slot controller types, slot created/enabled arrays, vJoy configs, and DSU settings.
+### MarkDirty and Autosave
 
-#### BuildMacroData
+#### `MarkDirty()` (public)
 
-```csharp
-private MacroData[] BuildMacroData()
-```
+1. Sets `IsDirty = true` and `HasUnsavedChanges = true`.
+2. Starts a 250ms debounce `DispatcherTimer`. If already running, restarts it.
+3. On timer tick: calls `Save()` then raises `AutoSaved` event.
 
-Iterates all pads, serializes each `MacroItem` to `MacroData` with all trigger properties, actions (button flags, custom buttons, key codes, key strings, durations, axis values).
-
-#### UpdatePadSettingsFromViewModels
-
-```csharp
-private void UpdatePadSettingsFromViewModels()
-```
-
-For each pad, writes all ViewModel properties (force feedback, dead zones, mapping descriptors) to the selected device's PadSetting. Uses reflection for standard PadSetting properties and `SetPadSettingProperty()` for vJoy dictionary-based mappings.
-
-#### UpdateActiveProfileSnapshot
-
-```csharp
-private void UpdateActiveProfileSnapshot()
-```
-
-If a named profile is active, updates its stored `Entries`, `PadSettings`, slot topology, and DSU settings from the current runtime state.
-
-### MarkDirty
-
-```csharp
-public void MarkDirty()
-```
-
-Sets `IsDirty = true` and `HasUnsavedChanges = true` on the ViewModel. Starts or restarts a 250ms debounce `DispatcherTimer`. When the timer fires, calls `Save()` and raises `AutoSaved`.
+The 250ms debounce means rapid changes (e.g., dragging a slider) are batched into a single save.
 
 ### Reset and Reload
 
-```csharp
-public void ResetToDefaults()
-```
+#### `ResetToDefaults()` (public)
 
-Clears all device records and user settings. Resets all ViewModel properties to defaults (dead zones to 0, force feedback to 100, etc.). Resets profiles to just "Default".
+Clears all SettingsManager collections, resets all PadViewModel properties to defaults, resets SettingsViewModel, clears profiles. Marks dirty.
 
-```csharp
-public void Reload()
-```
+#### `Reload()` (public)
 
-Reloads settings from disk via `LoadFromFile()`, discarding unsaved changes.
+Reloads settings from disk, discarding unsaved changes.
 
-### PadSetting Reflection Helpers
+### Profile Loading
 
-```csharp
-private static string GetPadSettingProperty(PadSetting ps, string propertyName)
-private static void SetPadSettingProperty(PadSetting ps, string propertyName, string value)
-```
+#### `LoadProfiles(ProfileData[], AppSettingsData)` (private)
 
-Gets/sets a string property on PadSetting by name. For keys starting with "VJoy", delegates to the dictionary-based `ps.GetVJoyMapping()` / `ps.SetVJoyMapping()` system.
+1. Always adds the built-in Default profile at the top.
+2. Adds each saved profile with topology counts.
+3. If a named profile was active at shutdown, restores its SlotCreated/SlotEnabled/OutputType/VJoy/MIDI configs and captures the default profile snapshot from XML (`PendingDefaultSnapshot`).
 
-### Serialization Data Classes
+#### `UpdateActiveProfileSnapshot()` (private)
 
-All serialization DTOs are defined at the bottom of `SettingsService.cs`:
+Called during Save. If a named profile is active, updates its stored snapshot from current runtime state (entries, PadSettings, topology, server settings).
 
-#### SettingsFileData
+#### `UpdateTopologyCounts(ProfileListItem, bool[], int[])` (internal, static)
 
-```csharp
-[XmlRoot("PadForgeSettings")]
-public class SettingsFileData
-{
-    [XmlArray("Devices")] [XmlArrayItem("Device")]
-    public UserDevice[] Devices { get; set; }
+Counts Xbox/DS4/vJoy/MIDI/KBM slots and sets topology label (e.g., "2x Xbox, 1x DS4").
 
-    [XmlArray("UserSettings")] [XmlArrayItem("Setting")]
-    public UserSetting[] Settings { get; set; }
+### SettingsService All Public Methods
 
-    [XmlArray("PadSettings")] [XmlArrayItem("PadSetting")]
-    public PadSetting[] PadSettings { get; set; }
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `Initialize` | `void Initialize()` | Finds settings file, loads, initializes collections |
+| `LoadFromFile` | `void LoadFromFile(string filePath)` | Loads settings from XML |
+| `Save` | `void Save()` | Saves to active settings file |
+| `SaveToFile` | `void SaveToFile(string filePath)` | Saves to specified XML file |
+| `MarkDirty` | `void MarkDirty()` | Marks dirty, schedules 250ms autosave |
+| `Reload` | `void Reload()` | Reloads from disk |
+| `ResetToDefaults` | `void ResetToDefaults()` | Resets all settings to defaults |
 
-    [XmlElement("AppSettings")]
-    public AppSettingsData AppSettings { get; set; }
+### SettingsService All Events
 
-    [XmlArray("Macros")] [XmlArrayItem("Macro")]
-    public MacroData[] Macros { get; set; }
+| Event | Signature | Description |
+|-------|-----------|-------------|
+| `AutoSaved` | `event EventHandler AutoSaved` | Raised after autosave completes |
 
-    [XmlArray("Profiles")] [XmlArrayItem("Profile")]
-    public ProfileData[] Profiles { get; set; }
-}
-```
-
-#### AppSettingsData
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `AutoStartEngine` | `bool` | `true` | Auto-start engine on launch |
-| `MinimizeToTray` | `bool` | `false` | Minimize to system tray |
-| `StartMinimized` | `bool` | `false` | Start minimized |
-| `StartAtLogin` | `bool` | `false` | Start with Windows |
-| `EnablePollingOnFocusLoss` | `bool` | `true` | Continue polling when unfocused |
-| `PollingRateMs` | `int` | `1` | Polling interval in ms |
-| `ThemeIndex` | `int` | `0` | UI theme index |
-| `EnableAutoProfileSwitching` | `bool` | `false` | Enable foreground-based profile switching |
-| `ActiveProfileId` | `string` | `null` | Currently active profile ID |
-| `SlotControllerTypes` | `int[]` | `null` | Per-slot VirtualControllerType enum values |
-| `SlotCreated` | `bool[]` | `null` | Which slots are explicitly created |
-| `SlotEnabled` | `bool[]` | `null` | Which slots are enabled |
-| `EnableDsuMotionServer` | `bool` | `false` | Enable DSU motion server |
-| `DsuMotionServerPort` | `int` | `26760` | DSU server port |
-| `Use2DControllerView` | `bool` | `false` | Use 2D controller visualization |
-| `VJoyConfigs` | `VJoySlotConfigData[]` | `null` | Per-slot vJoy configuration |
-
-#### MacroData
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `PadIndex` | `int` (attribute) | `0` | Pad slot this macro belongs to |
-| `Name` | `string` | `"New Macro"` | Display name |
-| `IsEnabled` | `bool` | `true` | Whether macro is active |
-| `TriggerButtons` | `ushort` | `0` | Xbox button bitmask trigger |
-| `TriggerDeviceGuid` | `string` | `null` | Device GUID for raw button trigger (N format) |
-| `TriggerRawButtons` | `string` | `null` | Comma-separated raw button indices |
-| `TriggerSource` | `MacroTriggerSource` | | OutputController or InputDevice |
-| `TriggerMode` | `MacroTriggerMode` | | Press, Hold, Toggle |
-| `ConsumeTriggerButtons` | `bool` | `true` | Consume trigger from output |
-| `RepeatMode` | `MacroRepeatMode` | | Once, Count, WhileHeld |
-| `RepeatCount` | `int` | `1` | Repeat count |
-| `RepeatDelayMs` | `int` | `100` | Delay between repeats |
-| `TriggerCustomButtons` | `string` | `null` | Hex-encoded vJoy button words |
-| `Actions` | `ActionData[]` | `null` | Macro action sequence |
-
-#### ActionData
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `Type` | `MacroActionType` | | Button, Key, Delay, Axis |
-| `ButtonFlags` | `ushort` | `0` | Xbox button flags |
-| `CustomButtons` | `string` | `null` | Hex-encoded vJoy button words |
-| `KeyCode` | `int` | `0` | Virtual key code |
-| `KeyString` | `string` | `null` | Multi-key combo in `{Key1}{Key2}...` format |
-| `DurationMs` | `int` | `50` | Action duration |
-| `AxisValue` | `short` | `0` | Axis value for axis actions |
-| `AxisTarget` | `MacroAxisTarget` | | Which axis to target |
-
-#### ProfileData
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `Id` | `string` (attribute) | `Guid.NewGuid()` | Unique profile identifier |
-| `Name` | `string` | `"New Profile"` | Display name |
-| `ExecutableNames` | `string` | `""` | Pipe-separated full exe paths for auto-switching |
-| `Entries` | `ProfileEntry[]` | `null` | Device-to-slot assignments |
-| `PadSettings` | `PadSetting[]` | `null` | Per-device pad settings |
-| `Macros` | `MacroData[]` | `null` | Per-slot macros |
-| `SlotCreated` | `bool[]` | `null` | Slot topology |
-| `SlotEnabled` | `bool[]` | `null` | Slot enabled states |
-| `SlotControllerTypes` | `int[]` | `null` | Per-slot controller types |
-| `EnableDsuMotionServer` | `bool` | `false` | DSU server state |
-| `DsuMotionServerPort` | `int` | `26760` | DSU server port |
-
-#### ProfileEntry
+**Properties:**
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `InstanceGuid` | `Guid` | Device instance GUID |
-| `ProductGuid` | `Guid` | Product GUID for fallback matching (BT reconnect) |
-| `MapTo` | `int` | Slot index |
-| `PadSettingChecksum` | `string` | Links to a PadSetting |
+| `SettingsFilePath` | `string` (get) | Full path to active settings file |
+| `IsDirty` | `bool` (get) | Whether unsaved changes exist |
 
 ---
 
 ## DeviceService
 
-**File**: `PadForge.App/Services/DeviceService.cs`
-**Namespace**: `PadForge.Services`
+**File:** `PadForge.App/Services/DeviceService.cs`
 
-Handles device management operations triggered by the UI: assigning devices to slots, toggling multi-slot assignments, hiding devices, creating/deleting virtual controller slots.
+Handles device management operations triggered by the UI: assigning/unassigning devices, hiding/showing devices, creating/deleting virtual controller slots. Bridges DevicesViewModel commands to SettingsManager and SettingsService.
 
-### Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `_mainVm` | `MainViewModel` | Root ViewModel reference |
-| `_settingsService` | `SettingsService` | For `MarkDirty()` calls |
-
-### Events
-
-| Event | Type | Description |
-|-------|------|-------------|
-| `DeviceAssignmentChanged` | `EventHandler` | Raised after device assignment changes |
-| `DeviceHidingStateChanged` | `EventHandler` | Raised when any device's hiding toggles change |
-| `NavigateToSlotRequested` | `EventHandler<int>` | Raised to navigate to a newly assigned slot |
-
-### Constructor
+### DeviceService Constructor and Initialization
 
 ```csharp
 public DeviceService(MainViewModel mainVm, SettingsService settingsService)
 ```
 
-### Wire/Unwire Events
+Stores references to MainViewModel and SettingsService.
 
-```csharp
-public void WireEvents()
-public void UnwireEvents()
-```
+#### `WireEvents()` (public)
 
-Subscribes/unsubscribes to DevicesViewModel events: `AssignToSlotRequested`, `ToggleSlotRequested`, `HideDeviceRequested`, `RemoveDeviceRequested`, `DeviceHidingChanged`.
+Subscribes to DevicesViewModel events:
+- `AssignToSlotRequested` -> `OnAssignToSlot`
+- `ToggleSlotRequested` -> `OnToggleSlot`
+- `HideDeviceRequested` -> `OnHideDevice`
+- `RemoveDeviceRequested` -> `OnRemoveDevice`
+- `DeviceHidingChanged` -> `OnDeviceHidingChanged`
 
-### Assign to Slot
+#### `UnwireEvents()` (public)
 
-```csharp
-private void OnAssignToSlot(object sender, int slotIndex)
-```
+Unsubscribes from all DevicesViewModel events.
 
-Assigns the currently selected device to a controller slot:
+### Device Assignment
 
-1. Validates selection and slot index
-2. Auto-creates the slot if `!SlotCreated[slotIndex]`
-3. Calls `SettingsManager.AssignDeviceToSlot()`
-4. Populates `ProductGuid` for fallback matching
-5. Creates default PadSetting if none exists (`SettingsManager.CreateDefaultPadSetting`)
-6. Updates device row display with assigned slots
-7. Marks settings dirty, raises `DeviceAssignmentChanged` and `NavigateToSlotRequested`
+#### `OnAssignToSlot(int slotIndex)` (private)
 
-```csharp
-public void AssignDeviceToSlot(Guid instanceGuid, int slotIndex)
-```
+Assigns the selected device to a slot:
+1. Auto-creates the virtual controller slot if it doesn't exist.
+2. Calls `SettingsManager.AssignDeviceToSlot()`.
+3. Populates `ProductGuid` for fallback matching.
+4. Creates default `PadSetting` if none exists (using `CreateDefaultPadSetting` with the slot's output type).
+5. Calls `AutoEnableHidingDefaults()` for newly assigned devices.
+6. Marks settings dirty, raises `DeviceAssignmentChanged` and `DeviceHidingStateChanged`, raises `NavigateToSlotRequested`.
 
-Public version for cross-panel drag-and-drop. Same logic as `OnAssignToSlot` but takes a device GUID directly instead of using the selected device.
+#### `AssignDeviceToSlot(Guid instanceGuid, int slotIndex)` (public)
 
-### Toggle Slot (Multi-Slot)
+Public version for cross-panel drag-and-drop. Same logic as `OnAssignToSlot` but takes a GUID directly.
 
-```csharp
-private void OnToggleSlot(object sender, int slotIndex)
-```
+#### `OnToggleSlot(int slotIndex)` (private)
 
-Toggles the selected device's assignment to a specific slot. Calls `SettingsManager.ToggleDeviceSlotAssignment()` which returns `(bool assigned, UserSetting us)`. If assigning, creates PadSetting and populates device info. Supports multi-slot: a single device can be assigned to multiple virtual controllers simultaneously.
+Toggles a device's assignment to a specific slot (multi-slot support). If unassigning and the device has no remaining slots, auto-disables hiding.
 
-### Hide Device
+#### `UnassignDevice(Guid instanceGuid)` (public)
 
-```csharp
-private void OnHideDevice(object sender, Guid instanceGuid)
-```
+Removes all slot assignments for a device.
 
-Sets `IsHidden = true` on both the `UserDevice` and the `DeviceRowViewModel`. The device remains in SettingsManager but is filtered from the UI.
+### Slot Management
 
-### Remove Device
+#### `CreateSlot(VirtualControllerType type = Xbox360)` (public) -> `int`
 
-```csharp
-private void OnRemoveDevice(object sender, Guid instanceGuid)
-```
+Creates the next available slot:
+1. Sets `OutputType` BEFORE `SlotCreated` (ordering matters for sidebar rebuild).
+2. For vJoy: resets to Xbox 360 preset to prevent stale configs from leaking.
+3. Returns slot index (0-15) or -1 if all slots taken.
 
-Calls `SettingsManager.RemoveDevice()` which deletes the device record, any UserSettings pointing to it, and associated PadSettings. The virtual controller slot itself is NOT deleted — it remains as an empty slot.
+#### `DeleteSlot(int slotIndex)` (public)
 
-### Unassign Device
+1. Clears `SlotCreated[slotIndex]`.
+2. Calls `padVm.ResetAllSettings()` to prevent stale settings from leaking.
+3. Removes all UserSettings mapped to this slot.
 
-```csharp
-public void UnassignDevice(Guid instanceGuid)
-```
+#### `SetSlotEnabled(int slotIndex, bool enabled)` (public)
 
-Calls `SettingsManager.UnassignDevice()`, clears the device row's assigned slots, marks dirty, raises `DeviceAssignmentChanged`.
+Sets `SettingsManager.SlotEnabled[slotIndex]`.
 
-### Device Hiding
+### Device Hiding Toggle
 
-```csharp
-private void OnDeviceHidingChanged(object sender, Guid instanceGuid)
-```
+#### `OnHideDevice(Guid instanceGuid)` (private)
 
-Called when a device's `HidHideEnabled` or `ConsumeInputEnabled` toggle changes on the Devices page. Writes the toggle state from the `DeviceRowViewModel` back to the `UserDevice`, marks settings dirty, and raises `DeviceHidingStateChanged`.
+Marks a device as hidden in both SettingsManager and ViewModel.
 
-```csharp
-private void AutoEnableHidingDefaults(UserDevice ud, DeviceRowViewModel row)
-```
+#### `OnRemoveDevice(Guid instanceGuid)` (private)
 
-Called when a device is newly assigned to a slot. Sets smart defaults based on device type:
+Removes a device and all associated settings entirely. The virtual controller slot persists as an empty slot.
 
-| Device Type | HidHideEnabled | ConsumeInputEnabled |
-|-------------|----------------|---------------------|
-| Gamepad     | `true` (if HidHide installed) | N/A |
-| Keyboard    | unchanged | `true` |
-| Mouse       | unchanged | `true` |
+#### `OnDeviceHidingChanged(Guid instanceGuid)` (private)
 
-When a device is removed from all slots (via `OnToggleSlot`), both flags are cleared.
+Handles HidHide/ConsumeInput/ForceRawJoystickMode toggle changes from the UI. Writes state to UserDevice, marks dirty, raises `DeviceHidingStateChanged`.
 
-### Virtual Controller Slot Management
+#### `AutoEnableHidingDefaults(UserDevice, DeviceRowViewModel)` (private)
 
-```csharp
-public int CreateSlot(VirtualControllerType controllerType = VirtualControllerType.Xbox360)
-```
+Sets default hiding when a device is newly assigned:
+- Gamepads: auto-enables HidHide (if driver available).
+- Keyboards/mice: does NOT auto-enable (blocking the only keyboard/mouse locks out Windows).
 
-Finds the first slot where `!SlotCreated[i]`, sets `OutputType` BEFORE `SlotCreated` (critical ordering: PropertyChanged handler reads SlotCreated), enables the slot, marks dirty. Returns the slot index (0 to MaxPads-1) or -1 if all slots are taken.
+### DeviceService All Public Methods
 
-```csharp
-public void DeleteSlot(int slotIndex)
-```
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `WireEvents` | `void WireEvents()` | Subscribes to DevicesViewModel events |
+| `UnwireEvents` | `void UnwireEvents()` | Unsubscribes from events |
+| `AssignDeviceToSlot` | `void AssignDeviceToSlot(Guid instanceGuid, int slotIndex)` | Public assignment for drag-and-drop |
+| `UnassignDevice` | `void UnassignDevice(Guid instanceGuid)` | Removes all slot assignments |
+| `CreateSlot` | `int CreateSlot(VirtualControllerType type = Xbox360)` | Creates next available slot |
+| `DeleteSlot` | `void DeleteSlot(int slotIndex)` | Deletes a slot and unassigns devices |
+| `SetSlotEnabled` | `void SetSlotEnabled(int slotIndex, bool enabled)` | Enables/disables a slot |
 
-Sets `SlotCreated[slotIndex] = false`. Removes all UserSetting entries mapped to this slot (no orphan MapTo=-1 entries kept). Marks dirty.
+### DeviceService All Events
 
-```csharp
-public void SetSlotEnabled(int slotIndex, bool enabled)
-```
-
-Sets `SettingsManager.SlotEnabled[slotIndex]`, marks dirty.
+| Event | Signature | Description |
+|-------|-----------|-------------|
+| `DeviceAssignmentChanged` | `event EventHandler DeviceAssignmentChanged` | Fired after assign/unassign. MainWindow refreshes PadViewModel device info |
+| `NavigateToSlotRequested` | `event EventHandler<int> NavigateToSlotRequested` | Fired after assignment. MainWindow navigates to the assigned slot's page |
+| `DeviceHidingStateChanged` | `event EventHandler DeviceHidingStateChanged` | Fired when hiding toggles change. InputService re-applies device hiding |
 
 ---
 
 ## RecorderService
 
-**File**: `PadForge.App/Services/RecorderService.cs`
-**Namespace**: `PadForge.Services`
-**Implements**: `IDisposable`
+**File:** `PadForge.App/Services/RecorderService.cs`
+**Implements:** `IDisposable`
 
-Handles input recording for mapping assignment. When the user clicks "Record" on a mapping row, captures a baseline state and polls at 30Hz for significant changes. Also records axis deflection (>50% threshold) and POV hat positions as part of combo trigger recording for macros.
+Handles input recording for mapping assignment. When the user clicks "Record" on a mapping row, this service captures the current state as a baseline, polls at 30 Hz for changes, and writes the detected input descriptor to the MappingItem.
 
-### Constants
+### RecorderService Constructor
+
+```csharp
+public RecorderService(MainViewModel mainVm)
+```
+
+Stores reference to MainViewModel.
+
+### Recording Flow
+
+```
+User clicks Record
+       |
+StartRecording(mapping, padIndex, deviceGuid)
+       |
+       v
+Capture baseline state (clone of CustomInputState)
+       |
+       v
+Start 30Hz DispatcherTimer (PollTick)
+       |
+       v   [each tick]
+PollTick:
+  1. Check timeout (10 seconds)
+  2. Read current state (clone)
+  3. Wait-for-release phase (if neutralizeBaseline)
+  4. Check buttons (instant detection)
+  5. Check POV hats (instant detection)
+  6. Check axes (3-cycle hold confirmation)
+       |
+       v   [on detection]
+CompleteRecording:
+  1. Build descriptor string ("Button 0", "Axis 1", "POV 0 Up")
+  2. Auto-detect inversion based on movement direction + target type
+  3. Call mapping.LoadDescriptor(descriptor)
+  4. Raise RecordingCompleted event
+```
+
+#### `StartRecording(MappingItem, int padIndex, Guid deviceGuid, bool neutralizeBaseline, bool negRecording)` (public)
+
+- Cancels any existing recording.
+- Captures baseline `CustomInputState` from the target device.
+- Sets `mapping.IsRecording = true`.
+- Starts 30 Hz `DispatcherTimer` at `DispatcherPriority.Input`.
+- `neutralizeBaseline`: when true, waits for all buttons/POVs to return to neutral before detecting (used for auto-prompt follow-up recordings).
+- `negRecording`: when true, records the negative direction of a bidirectional axis.
+
+#### `CancelRecording()` (public)
+
+Stops the timer, clears all recording state, sets `IsRecording = false`.
+
+### Detection Algorithm
+
+**Buttons**: instant detection -- any button that transitions from unpressed to pressed.
+
+**POV hats**: instant detection -- any POV that transitions from centered (-1) to a direction. Direction is resolved to one of 8 cardinal/ordinal directions using 45-degree sectors.
+
+**Axes**: hold confirmation required:
+- Threshold: 16384 unsigned units (~25% of full 65535 range).
+- An axis must exceed the threshold for 3 consecutive cycles before being accepted.
+- The axis with the largest absolute delta wins.
+- **Mouse exception**: mice produce instantaneous deltas that return to center, so they are accepted immediately (no hold confirmation).
+
+**Auto-inversion**: after detection, `ShouldAutoInvert()` determines whether to apply the "I" prefix based on the target type and movement direction:
+- **Stick axes**: inverts if the user pushed in the wrong direction for the target (pos vs neg).
+- **Trigger axes**: inverts if the axis value decreased (reverse polarity).
+- **KBM axes**: never auto-inverts (screen convention is already correct).
+- **Other targets**: inverts if the user pushed in the negative direction.
+
+**Constants:**
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| `PollIntervalMs` | `33` | Recording poll interval (~30Hz) |
-| `TimeoutSeconds` | `10` | Recording timeout |
-| `AxisThreshold` | `16384` | Axis movement threshold (~25% of full range) |
-| `AxisHoldCycles` | `3` | Minimum poll cycles an axis must be held |
+| `PollIntervalMs` | 33 | ~30 Hz poll rate |
+| `TimeoutSeconds` | 10 | Recording auto-cancels after this |
+| `AxisThreshold` | 16384 | ~25% of full range |
+| `AxisHoldCycles` | 3 | Cycles axis must be held |
 
-### State Fields
+### RecorderService All Public Methods
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `_activeMapping` | `MappingItem` | The mapping item currently being recorded |
-| `_activePadIndex` | `int` | Pad index (-1 when not recording) |
-| `_activeDeviceGuid` | `Guid` | Specific device to record from |
-| `_negRecording` | `bool` | Recording negative direction of an axis |
-| `_baseline` | `CustomInputState` | Baseline state captured at recording start |
-| `_axisHoldCounter` | `int` | Cycles the current axis candidate has been held |
-| `_axisCandidateType` | `MapType` | Type of the tracked axis candidate |
-| `_axisCandidateIndex` | `int` | Index of the tracked axis candidate |
-| `_axisCandidatePositive` | `bool` | Whether axis moved in positive direction |
-| `_recordingStartTime` | `DateTime` | Start time (for timeout) |
-| `_waitForRelease` | `bool` | Whether waiting for all inputs to return to neutral |
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `StartRecording` | `void StartRecording(MappingItem mapping, int padIndex, Guid deviceGuid, bool neutralizeBaseline = false, bool negRecording = false)` | Starts input recording |
+| `CancelRecording` | `void CancelRecording()` | Cancels without assigning |
+| `Dispose` | `void Dispose()` | Cancels recording, disposes resources |
 
-### Properties
+**Properties:**
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `IsRecording` | `bool` | Whether recording is currently active |
+| `IsRecording` | `bool` (get) | True when recording is active |
 
-### Events
+### RecorderService All Events
 
-| Event | Type | Description |
-|-------|------|-------------|
-| `RecordingCompleted` | `EventHandler<RecordingResult>` | Raised on successful recording |
-| `RecordingTimedOut` | `EventHandler` | Raised on timeout |
+| Event | Signature | Description |
+|-------|-----------|-------------|
+| `RecordingCompleted` | `event EventHandler<RecordingResult> RecordingCompleted` | Raised on successful detection |
+| `RecordingTimedOut` | `event EventHandler RecordingTimedOut` | Raised after 10 second timeout |
 
-### StartRecording
-
-```csharp
-public void StartRecording(
-    MappingItem mapping,
-    int padIndex,
-    Guid deviceGuid,
-    bool neutralizeBaseline = false,
-    bool negRecording = false)
-```
-
-Cancels any existing recording, captures baseline state via `CaptureCurrentState()`, sets `mapping.IsRecording = true`, starts the 30Hz polling timer.
-
-Parameters:
-- `neutralizeBaseline`: When true, enters wait-for-release phase first. Used for follow-up recordings where the previous input may still be physically held.
-- `negRecording`: When true, records the negative direction of a bidirectional axis.
-
-### CancelRecording
-
-```csharp
-public void CancelRecording()
-```
-
-Stops recording without assigning a source. Clears `IsRecording` on the mapping item, stops the timer.
-
-### PollTick (Detection Logic)
-
-```csharp
-private void PollTick(object sender, EventArgs e)
-```
-
-Called ~30 times per second. Detection priority:
-
-1. **Timeout check**: If `>= TimeoutSeconds`, cancels and raises `RecordingTimedOut`
-2. **Wait-for-release phase**: If `_waitForRelease`, skips detection until all buttons and POVs are neutral, then captures a fresh baseline
-3. **Button detection** (instant): Compares `current.Buttons[i]` vs `_baseline.Buttons[i]`. First newly-pressed button completes recording immediately
-4. **POV hat detection** (instant): Detects transition from centered (`< 0`) to any direction (`>= 0`). Converts centidegrees to direction string
-5. **Axis detection** (requires hold confirmation): Finds the axis/slider with the largest delta exceeding `AxisThreshold`. If the same candidate persists for `AxisHoldCycles` consecutive cycles, completes recording. New candidates reset the counter.
-
-### CompleteRecording
-
-```csharp
-private void CompleteRecording(MapType type, int index, string povDirection, bool axisPositive = false)
-```
-
-Builds the descriptor string via `BuildDescriptor()`, stops recording, assigns to `mapping.SourceDescriptor`. For axis/slider recordings, calls `ShouldAutoInvert()` to determine whether to apply the "I" (invert) prefix.
-
-### BuildDescriptor
-
-```csharp
-private static string BuildDescriptor(MapType type, int index, string povDirection)
-```
-
-Returns the mapping descriptor string:
-
-| MapType | Format | Example |
-|---------|--------|---------|
-| `Button` | `"Button {index}"` | `"Button 0"` |
-| `Axis` | `"Axis {index}"` | `"Axis 1"` |
-| `Slider` | `"Slider {index}"` | `"Slider 0"` |
-| `POV` | `"POV {index} {direction}"` | `"POV 0 Up"` |
-
-### ShouldAutoInvert
-
-```csharp
-private static bool ShouldAutoInvert(MappingItem mapping, bool axisPositive, bool negRecording)
-```
-
-Determines whether to auto-apply the Invert prefix based on the target mapping:
-
-- **Stick axes** (`LeftThumbAxisX/Y`, `RightThumbAxisX/Y`, bidirectional VJoy axes): Inverts if the user pushed in the wrong direction for the target (neg recording expects negative delta, pos expects positive)
-- **Trigger axes** (`LeftTrigger`, `RightTrigger`, unidirectional VJoy axes): Inverts when the axis value decreased (negative delta = reverse polarity)
-- **All other targets**: Inverts when the user pushed negative
-
-### CentidegreesToDirection
-
-```csharp
-private static string CentidegreesToDirection(int centidegrees)
-```
-
-Converts a centidegrees POV value (0-35999) to an 8-way direction string: `"Up"`, `"UpRight"`, `"Right"`, `"DownRight"`, `"Down"`, `"DownLeft"`, `"Left"`, `"UpLeft"`.
-
-### CaptureCurrentState
-
-```csharp
-private CustomInputState CaptureCurrentState()
-```
-
-Finds the device by `_activeDeviceGuid` in `SettingsManager.UserDevices` (under lock), returns `ud.InputState.Clone()` to prevent race conditions.
-
-### RecordingResult
-
-```csharp
-public class RecordingResult
-{
-    public MappingItem Mapping { get; set; }
-    public int PadIndex { get; set; }
-    public string Descriptor { get; set; }
-    public MapType Type { get; set; }
-    public int Index { get; set; }
-    public string PovDirection { get; set; }
-}
-```
-
----
-
-## DsuMotionServer
-
-**File**: `PadForge.App/Services/DsuMotionServer.cs`
-**Namespace**: `PadForge.Services`
-**Implements**: `IDisposable`
-
-UDP server implementing the cemuhook DSU (DualShock UDP) protocol for streaming controller motion data (gyro/accel) to emulators like Cemu, Dolphin, Yuzu, and Ryujinx.
-
-Protocol spec: https://github.com/v1993/cemuhook-protocol
-
-### MotionSnapshot Struct
-
-```csharp
-public struct MotionSnapshot
-{
-    public float AccelX, AccelY, AccelZ;     // g-force units
-    public float GyroPitch, GyroYaw, GyroRoll; // degrees per second
-    public long TimestampUs;                   // microseconds
-    public bool HasMotion;                     // device has sensors
-}
-```
-
-### Constants
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `MaxSlots` | `4` | Maximum DSU slots (protocol limit) |
-| `ProtocolVersion` | `1001` | DSU protocol version |
-| `HeaderSize` | `16` | Server header size in bytes |
-| `MsgTypeVersion` | `0x100000` | Version request/response |
-| `MsgTypeControllerInfo` | `0x100001` | Controller info request/response |
-| `MsgTypePadData` | `0x100002` | Pad data subscription/broadcast |
-| `ClientTimeoutMs` | `5000` | Client subscription timeout |
-| `SIO_UDP_CONNRESET` | `0x9800000C` | Windows IOControl to suppress ICMP port-unreachable |
-
-### State Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `_socket` | `Socket` | UDP socket bound to loopback |
-| `_receiveThread` | `Thread` | Background receive thread |
-| `_running` | `volatile bool` | Server running flag |
-| `_serverId` | `uint` | Unique server ID (`Environment.TickCount`) |
-| `_port` | `int` | Listening port |
-| `_packetCounters` | `uint[MaxSlots]` | Per-slot packet counter |
-| `_subscriptions` | `Dictionary<(EndPoint, int), long>` | Per-slot client subscriptions |
-| `_allSlotSubscriptions` | `Dictionary<EndPoint, long>` | All-slot client subscriptions |
-| `_slotConnected` | `bool[MaxSlots]` | Slot connection states |
-| `_slotHasMotion` | `bool[MaxSlots]` | Slot has-motion states |
-
-### Events
-
-| Event | Type | Description |
-|-------|------|-------------|
-| `StatusChanged` | `EventHandler<string>` | Server status changes for UI display |
-
-### Start
-
-```csharp
-public bool Start(int port = 26760)
-```
-
-Creates a UDP socket, applies `SIO_UDP_CONNRESET` to suppress ICMP resets on Windows, binds to `IPAddress.Loopback` on the specified port, starts the receive thread. Returns false on `AddressAlreadyInUse` or other socket errors.
-
-### Stop
-
-```csharp
-public void Stop()
-```
-
-Sets `_running = false`, closes socket, joins receive thread (2-second timeout), clears all subscriptions and packet counters.
-
-### BroadcastMotion
-
-```csharp
-public void BroadcastMotion(int slot, MotionSnapshot snapshot, bool connected)
-```
-
-**Called from the InputManager polling thread at ~1000Hz.** Updates slot state, checks for subscribers, builds and sends the pad data packet to all subscribed endpoints. Only broadcasts if there are active subscribers (no wasted work).
-
-### Receive Loop
-
-```csharp
-private void ReceiveLoop()
-```
-
-Background thread. Reads UDP packets in a loop via `ReceiveFrom`. For each packet:
-1. Validates "DSUC" magic (client -> server)
-2. Checks protocol version
-3. Verifies CRC32
-4. Routes by message type to handler
-
-### Message Handlers
-
-#### HandleVersionRequest
-
-```csharp
-private void HandleVersionRequest(EndPoint sender)
-```
-
-Responds with header + 8-byte payload: message type (4 bytes) + protocol version (2 bytes) + padding (2 bytes).
-
-#### HandleControllerInfoRequest
-
-```csharp
-private void HandleControllerInfoRequest(byte[] data, int length, EndPoint sender)
-```
-
-Reads `numPorts` and slot indices from the request, sends a controller info response for each requested slot.
-
-#### HandlePadDataRequest
-
-```csharp
-private void HandlePadDataRequest(byte[] data, int length, EndPoint sender)
-```
-
-Reads subscription flags and slot from the request:
-- `flags == 0`: Subscribe to all pads (stored in `_allSlotSubscriptions`)
-- `flags & 0x01`: Subscribe to specific slot by ID
-- `flags & 0x02`: Subscribe by MAC (treated as all-slot)
-
-### BuildPadDataPacket
-
-```csharp
-private byte[] BuildPadDataPacket(int slot, MotionSnapshot snapshot, bool connected)
-```
-
-Builds the 84-byte payload pad data packet:
-
-| Offset | Size | Field |
-|--------|------|-------|
-| +0 | 1 | Slot number |
-| +1 | 1 | Slot state (0=disconnected, 2=connected) |
-| +2 | 1 | Device model (0=N/A, 2=full gyro) |
-| +3 | 1 | Connection type (0=N/A) |
-| +4..9 | 6 | MAC address (fake, unique per slot) |
-| +10 | 1 | Battery status (0x05 = charged) |
-| +11 | 1 | Connected flag (1=connected) |
-| +12..15 | 4 | Packet counter (uint32) |
-| +16..17 | 2 | Button bitmasks (zeroed — motion-only) |
-| +18..19 | 2 | Home/touch buttons (zeroed) |
-| +20..23 | 4 | Stick axes (128 = centered) |
-| +24..35 | 12 | Analog D-pad + buttons (zeroed) |
-| +36..47 | 12 | Touch data (zeroed) |
-| +48..55 | 8 | Motion timestamp (uint64, microseconds) |
-| +56..59 | 4 | AccelX (float) |
-| +60..63 | 4 | AccelY (float) |
-| +64..67 | 4 | AccelZ (float) |
-| +68..71 | 4 | GyroPitch (float) |
-| +72..75 | 4 | GyroYaw (float) |
-| +76..79 | 4 | GyroRoll (float) |
-
-Total: 16 (header) + 84 (payload) = 100 bytes per packet.
-
-### Subscription Management
-
-```csharp
-private List<EndPoint> GetSubscribers(int slot)
-```
-
-Returns active subscribers for the given slot, combining per-slot and all-slot subscriptions. Prunes expired subscriptions (older than `ClientTimeoutMs` based on `Stopwatch.GetTimestamp()`).
-
-### Packet Helpers
-
-```csharp
-private void WriteHeader(byte[] packet, int payloadLength, uint msgType)
-```
-
-Writes the 16-byte server header: "DSUS" magic, protocol version 1001, payload length, CRC32 placeholder, server ID, then message type as first 4 bytes of payload.
-
-```csharp
-private static void FinalizeCrc(byte[] packet)
-```
-
-Zeros the CRC field, computes CRC32 over the entire packet, writes it back.
-
-```csharp
-private static uint ComputeCrc32(byte[] data, int length)
-```
-
-Standard CRC32 computation using pre-computed lookup table (polynomial 0xEDB88320).
-
-### SDL to DSU Axis Mapping
-
-The motion data coordinate conversion (performed in InputManager before calling `BroadcastMotion`) follows these rules:
-
-- `AccelX = -ax, AccelY = -ay, AccelZ = -az` (DS4 uses inverted signs vs SDL)
-- `GyroPitch = -gx, GyroYaw = gy, GyroRoll = -gz`
-
-This mapping has been verified with both DualSense and Switch 2 Pro Controller.
+**RecordingResult fields:** `Mapping`, `PadIndex`, `Descriptor`, `Type`, `Index`, `PovDirection`.
 
 ---
 
 ## ForegroundMonitorService
 
-**File**: `PadForge.App/Services/ForegroundMonitorService.cs`
-**Namespace**: `PadForge.Services`
+**File:** `PadForge.App/Services/ForegroundMonitorService.cs`
 
-Monitors the foreground window process and fires an event when it matches a profile's executable list. Called at 30Hz from `InputService.UiTimer_Tick` via `CheckForegroundWindow()`.
+Monitors the foreground window and fires an event when the foreground process matches a profile's executable list. Not a standalone timer -- it is called at 30 Hz from InputService's UI timer tick.
 
-### P/Invoke Declarations
+### How It Works
 
-```csharp
-[DllImport("user32.dll")]
-private static extern IntPtr GetForegroundWindow();
+#### `CheckForegroundWindow()` (public)
 
-[DllImport("user32.dll")]
-private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-```
+Called at 30 Hz by `UiTimer_Tick`. Flow:
 
-### Fields
+1. Bail if `SettingsManager.EnableAutoProfileSwitching` is false or no profiles exist.
+2. Get foreground window handle via `GetForegroundWindow()` (P/Invoke).
+3. Get process ID via `GetWindowThreadProcessId()`.
+4. Get the process's `MainModule.FileName`.
+5. If the exe path is the same as last check, skip (deduplication via `_lastExePath`).
+6. Match against all profiles' `ExecutableNames` (pipe-separated full paths, case-insensitive).
+7. If matched profile changed from last match, fire `ProfileSwitchRequired`.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `_lastExePath` | `string` | Last detected foreground process path |
-| `_lastMatchedProfileId` | `string` | Last matched profile ID (change detection) |
+**Change detection**: uses `_lastExePath` to avoid redundant lookups and `_lastMatchedProfileId` to only fire when the matched profile actually changes. Passing `null` to `ProfileSwitchRequired` signals reversion to the default profile.
 
-### Events
+### ForegroundMonitorService All Public Methods
 
-| Event | Type | Description |
-|-------|------|-------------|
-| `ProfileSwitchRequired` | `Action<string>` | Raised when foreground matches a different profile. Argument is profile ID or null (revert to default). |
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `CheckForegroundWindow` | `void CheckForegroundWindow()` | Polls foreground window and fires event on profile change |
 
-### CheckForegroundWindow
+### ForegroundMonitorService All Events
 
-```csharp
-public void CheckForegroundWindow()
-```
-
-Only runs if `SettingsManager.EnableAutoProfileSwitching` is true and profiles exist. Gets the foreground window's process path via `GetForegroundExePath()`. Skips redundant lookups if the exe path hasn't changed since last check. Iterates all profiles, calls `MatchesExecutables()` for each. Only raises `ProfileSwitchRequired` when the matched profile changes.
-
-### GetForegroundExePath
-
-```csharp
-private static string GetForegroundExePath()
-```
-
-Calls `GetForegroundWindow()`, `GetWindowThreadProcessId()`, `Process.GetProcessById()`, returns `proc.MainModule?.FileName`. Returns null on any failure (silently catches all exceptions).
-
-### MatchesExecutables
-
-```csharp
-private static bool MatchesExecutables(string foregroundPath, string executables)
-```
-
-Splits the profile's `ExecutableNames` string on `|` (pipe separator) and does a case-insensitive full-path match against the foreground process path. Each entry is a full executable path (e.g., `C:\Games\game.exe|D:\Other\game2.exe`).
+| Event | Signature | Description |
+|-------|-----------|-------------|
+| `ProfileSwitchRequired` | `event Action<string> ProfileSwitchRequired` | Fired with profile ID (or null for default) when foreground process matches a different profile |
 
 ---
 
-## WebControllerServer
+## Service Interaction Patterns
 
-**File:** `PadForge.App/Services/WebControllerServer.cs`
+### Startup Sequence
 
-Embedded HTTP + WebSocket server that serves a gamepad UI to web browsers. Each connected browser client becomes a `WebControllerDevice` in the input pipeline.
-
-### Architecture
-
-- **HTTP server**: `System.Net.HttpListener` on configurable port (default 8080)
-- **Static assets**: HTML/CSS/JS served from embedded resources (`PadForge.App/WebAssets/`)
-- **Image serving**: Controller PNG overlays from `2DModels/` cached in a `Dictionary<string, byte[]>` loaded via `Application.GetResourceStream` on the UI thread
-- **Layout API**: `/api/layout?type=xbox360|ds4` returns JSON position/size data from `ControllerOverlayLayout.cs`
-- **WebSocket**: Per-client session for real-time input (button/axis/POV state) and rumble feedback
-
-### Lifecycle
-
-```csharp
-public bool Start(int port = 8080)
-public void Stop()
+```
+App.OnStartup
+  |-- MainWindow constructor
+  |     |-- Creates MainViewModel, SettingsService, InputService, DeviceService, RecorderService
+  |     |-- SettingsService.Initialize()        [loads XML into SettingsManager]
+  |     |-- DeviceService.WireEvents()          [subscribes to DevicesViewModel events]
+  |     |-- InputService.SettingsService = ss   [for save triggers]
+  |     |-- InputService.Start()                [creates engine, starts all subsystems]
+  |     |     |-- InputManager.Start()          [launches polling thread]
+  |     |     |-- StartDsuServerIfEnabled()
+  |     |     |-- StartWebServerIfEnabled()
+  |     |     |-- SyncAudioBassDetector()
+  |     |     |-- ApplyDeviceHiding()
+  |     |     |-- UI timer starts (30Hz)
 ```
 
-`Start()` initializes the image cache (must run `LoadImageCache()` on UI thread via `Dispatcher.Invoke()`), calls `EnsureFirewallRule()`, creates the `HttpListener`, and spawns the accept thread. `Stop()` sets `_running = false`, closes the listener, and cleans up client sessions.
+### Shutdown Sequence
 
-### Firewall Rule
-
-```csharp
-private static void EnsureFirewallRule(int port)
+```
+MainWindow.OnClosing
+  |-- InputService.Stop()
+  |     |-- UI timer stops
+  |     |-- Unsubscribe all events
+  |     |-- StopDsuServer()
+  |     |-- StopWebServer()
+  |     |-- StopAudioBassDetector()
+  |     |-- RemoveDeviceHiding()
+  |     |-- InputManager.Stop() + Dispose()
+  |     |-- Remove vJoy device nodes
+  |-- SettingsService.Save()              [final save]
+  |-- DeviceService.UnwireEvents()
+  |-- RecorderService.Dispose()
 ```
 
-Creates a Windows Firewall inbound rule to allow browser connections. Runs `netsh advfirewall firewall add rule` with rule name `"PadForge Web Controller"`, direction `in`, action `allow`, protocol `TCP`, and the configured port. Only creates the rule if it does not already exist (checked via `netsh advfirewall firewall show rule name=`). Called automatically during `Start()`.
+### Device Connected Flow
 
-### Events
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `StatusChanged` | `string` | Server status text for Dashboard display |
-| `DeviceConnected` | `WebControllerDevice` | New browser client connected |
-| `DeviceDisconnected` | `WebControllerDevice` | Browser client disconnected |
-
-### HTTP Routes
-
-| Route | Method | Description |
-|-------|--------|-------------|
-| `/index.html` | GET | Landing page with Xbox 360 / DualShock 4 layout selection |
-| `/controller.html` | GET | Full-screen controller UI with touch zones and overlays |
-| `/api/layout?type=` | GET | JSON layout descriptor (positions, sizes, input codes) from `ControllerOverlayLayout.cs` |
-| `/img/{filename}` | GET | 2D controller PNG overlay images from the in-memory image cache |
-| `/ws` | WebSocket | Full-duplex input and rumble communication |
-
-### WebSocket Protocol
-
-**Client → Server (input):**
-```json
-{ "type": "input", "axes": [lx, ly, lt, rx, ry, rt], "buttons": [0,1,...], "pov": value }
+```
+InputManager.UpdateDevices()              [polling thread, every 2s]
+  |-- SDL enumerates devices
+  |-- DevicesUpdated event fires
+  |-- Dispatcher.BeginInvoke:             [UI thread]
+        |-- SyncDevicesList()
+        |-- UpdatePadDeviceInfo()
+        |-- ApplyDeviceHiding()           [blacklist newly connected devices]
 ```
 
-**Server → Client (rumble):**
-```json
-{ "type": "rumble", "left": 0-65535, "right": 0-65535 }
+### Settings Change Flow
+
+```
+User drags slider on Pad page
+  |-- PadViewModel property updates (data binding)
+  |-- [next 30Hz tick] SyncViewModelToPadSettings()
+  |     |-- SaveViewModelToPadSetting(syncMappings: false)
+  |     |     |-- PadSetting properties updated (string refs, atomic)
+  |     |     |-- Polling thread reads new values next cycle
 ```
 
-### Client Sessions
+### Profile Switch Flow
 
-Each WebSocket connection creates a `ClientSession` with:
-- A persistent pad ID (survives reconnects within the same browser tab via `localStorage`)
-- A `WebControllerDevice` implementing `ISdlInputDevice`
-- Async receive loop for input messages (JSON: button presses, axis values, POV directions)
-- Rumble forwarding via the browser Vibration API
+```
+[30Hz tick] ForegroundMonitor.CheckForegroundWindow()
+  |-- Detects new foreground matches different profile
+  |-- ProfileSwitchRequired event fires
+  |-- InputService.OnProfileSwitchRequired(profileId)
+        |-- SaveActiveProfileState()        [snapshot outgoing profile]
+        |-- ApplyProfile(target)            [load incoming profile]
+        |     |-- Set SlotCreated/Enabled/OutputType
+        |     |-- Reset all MapTo = -1, apply profile entries
+        |     |-- Apply VJoy/MIDI configs
+        |     |-- Apply DSU/Web server settings
+        |     |-- UpdatePadDeviceInfo()
+        |     |-- Reload PadSettings into ViewModels
+```
 
-Maximum concurrent clients: `MaxClients = 10`.
+### Recording Flow
 
-### WebControllerDevice
-
-**File:** `PadForge.Engine/Common/WebControllerDevice.cs`
-
-Each connected browser client is represented as a `WebControllerDevice` implementing `ISdlInputDevice`, making it appear in the input pipeline alongside physical controllers. State is written by the WebSocket receive thread and read by the polling thread via volatile reference swaps for thread-safety.
-
-| Property | Value |
-|----------|-------|
-| VID / PID | `0xBEEF` / `0xCA7E` |
-| Axes | 6 (LX, LY, LT, RX, RY, RT) |
-| Buttons | 11 (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) |
-| POV Hats | 1 |
-| Rumble | Yes (via browser Vibration API) |
-
-### Frontend Assets
-
-| File | Purpose |
-|------|---------|
-| `WebAssets/index.html` | Landing page with layout cards |
-| `WebAssets/controller.html` | Controller shell with touch layer |
-| `WebAssets/css/controller.css` | Dark theme, responsive scaling, overlay animations |
-| `WebAssets/js/controller_client.js` | Layout loading, touch handling, dual nipplejs sticks, WebSocket |
-| `WebAssets/js/nipplejs.min.js` | Virtual joystick library for analog sticks |
-
-### Thread Model
-
-- **Accept thread**: Dedicated background thread running `HttpListener.GetContext()` loop
-- **WebSocket tasks**: Per-client async tasks for WebSocket I/O
-- **Image cache loading**: Must run on UI thread (WPF pack URI resource access)
+```
+User clicks Record button
+  |-- MainWindow calls RecorderService.StartRecording(mapping, padIndex, deviceGuid)
+  |-- [30Hz timer] PollTick detects input change
+  |-- CompleteRecording(type, index, direction)
+  |-- RecordingCompleted event fires
+  |-- MainWindow receives result, optionally prompts for next mapping
+```
