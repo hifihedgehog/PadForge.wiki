@@ -1,6 +1,6 @@
 # DSU Protocol Implementation
 
-PadForge implements the cemuhook DSU (DualShock UDP) protocol to stream controller motion data (gyroscope and accelerometer) to emulators. The server is compatible with Cemu, Dolphin, Yuzu, Ryujinx, and any client supporting the cemuhook protocol.
+PadForge implements the cemuhook DSU (DualShock UDP) protocol to stream motion data (gyroscope and accelerometer) to emulators. Compatible with Cemu, Dolphin, Yuzu, Ryujinx, and any cemuhook client.
 
 **File:** `PadForge.App/Services/DsuMotionServer.cs`
 **Namespace:** `PadForge.Services`
@@ -20,13 +20,16 @@ public struct MotionSnapshot
 }
 ```
 
-Snapshot of a single slot's motion data, ready for DSU transmission. Units are already converted to DSU conventions:
-- **Accel**: g-force (1g = 9.80665 m/s^2)
-- **Gyro**: degrees per second
+Single slot's motion data, ready for DSU transmission. Units already in DSU conventions:
+
+| Measurement | Unit |
+|---|---|
+| Accel | g-force (1g = 9.80665 m/s^2) |
+| Gyro | degrees/second |
 
 ### SDL-to-DSU Axis Mapping
 
-SDL uses a right-handed coordinate system. The DS4/DSU protocol expects specific sign conventions. The mapping was derived from Switch Pro Controller's known-working BetterJoy-to-DSU mapping, translated through SDL standard coordinates, and verified with DualSense (all axes match DS4/DSU convention across both DualSense and Switch 2 Pro Controller).
+SDL uses a right-handed coordinate system; the DS4/DSU protocol expects different sign conventions. Mapping derived from Switch Pro Controller's BetterJoy-to-DSU mapping, translated through SDL standard coordinates, and verified with DualSense (all axes match across DualSense and Switch 2 Pro Controller).
 
 | DSU Field | SDL Source | Sign | Derivation |
 |---|---|---|---|
@@ -51,12 +54,12 @@ public sealed class DsuMotionServer : IDisposable
 
 | Constant | Value | Description |
 |---|---|---|
-| `MaxSlots` | `4` | DSU protocol slot limit (PadForge slots 4-15 skip DSU broadcast) |
+| `MaxSlots` | `4` | DSU protocol slot limit (PadForge slots 4–15 skip DSU broadcast) |
 | `ProtocolVersion` | `1001` | cemuhook protocol version |
 | `HeaderSize` | `16` | Packet header size in bytes |
-| `MsgTypeVersion` | `0x100000` | Server -> client: version response |
-| `MsgTypeControllerInfo` | `0x100001` | Server -> client: controller info |
-| `MsgTypePadData` | `0x100002` | Server -> client: pad data with motion |
+| `MsgTypeVersion` | `0x100000` | Server to client: version response |
+| `MsgTypeControllerInfo` | `0x100001` | Server to client: controller info |
+| `MsgTypePadData` | `0x100002` | Server to client: pad data with motion |
 | `ClientTimeoutMs` | `5000` | Client subscription expiry (5 seconds) |
 | `SIO_UDP_CONNRESET` | `0x9800000C` | IOControl to suppress ICMP port-unreachable resets |
 
@@ -69,7 +72,7 @@ public sealed class DsuMotionServer : IDisposable
 | `_running` | `volatile bool` | Server running flag |
 | `_serverId` | `uint` | Unique server ID (from `Environment.TickCount`) |
 | `_port` | `int` | Listening port |
-| `_packetCounters` | `uint[4]` | Per-slot packet counter (incremented per broadcast) |
+| `_packetCounters` | `uint[4]` | Per-slot packet counter (incremented each broadcast) |
 | `_subscriptions` | `Dictionary<(EndPoint, int), long>` | Per-slot client subscriptions with `Stopwatch.GetTimestamp()` |
 | `_allSlotSubscriptions` | `Dictionary<EndPoint, long>` | All-slot client subscriptions with timestamp |
 | `_slotConnected` | `bool[4]` | Per-slot connection state reported to clients |
@@ -82,11 +85,14 @@ public sealed class DsuMotionServer : IDisposable
 public event EventHandler<string> StatusChanged;
 ```
 
-Raised when server status changes. Localized values from `Strings.Instance`:
-- `"Listening on :{port}"` -- successful bind
-- `"Port {port} in use"` -- `SocketError.AddressAlreadyInUse`
-- `"Failed to start"` -- other exceptions
-- `"Stopped"` -- after `Stop()`
+Raised on server status changes. Localized values from `Strings.Instance`:
+
+| Status | Trigger |
+|---|---|
+| `"Listening on :{port}"` | Successful bind |
+| `"Port {port} in use"` | `SocketError.AddressAlreadyInUse` |
+| `"Failed to start"` | Other exceptions |
+| `"Stopped"` | After `Stop()` |
 
 ---
 
@@ -98,7 +104,7 @@ sequenceDiagram
     participant Server as PadForge (Server)
     participant Poll as Polling Thread
 
-    Note over Client,Server: All packets: DSUC (client) / DSUS (server) magic + CRC32
+    Note over Client,Server: All packets use DSUC (client) / DSUS (server) magic + CRC32
 
     Client->>Server: Version Request (0x100000)
     Server->>Client: Version Response (version=1001)
@@ -111,13 +117,13 @@ sequenceDiagram
 
     Client->>Server: Pad Data Request (0x100002)<br/>flags=0x01, slot=0<br/>(subscribes to slot 0)
 
-    loop Every ~1ms (1000Hz)
+    loop Every ~1ms (1000 Hz)
         Poll->>Server: BroadcastMotion(slot=0, snapshot, connected=true)
         Server->>Server: GetSubscribers(0) -> [Client]
         Server->>Client: Pad Data (slot 0, motion data)
     end
 
-    Note over Client,Server: Subscription expires after 5 seconds<br/>Client must re-subscribe
+    Note over Client,Server: Subscriptions expire after 5 seconds;<br/>client must re-subscribe
 ```
 
 ---
@@ -130,21 +136,22 @@ sequenceDiagram
 public bool Start(int port = 26760)
 ```
 
-1. Returns `true` immediately if already running (`_running == true`).
+1. Returns `true` immediately if already running.
 2. Sets `_port` and generates `_serverId` from `Environment.TickCount`.
-3. Creates `Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp)`.
-4. Applies `SIO_UDP_CONNRESET` IOControl (`_socket.IOControl(0x9800000C, new byte[4], null)`) to suppress ICMP port-unreachable causing `SocketException` on the next `ReceiveFrom`. Catches exceptions (non-Windows or older OS).
-5. Binds to `new IPEndPoint(IPAddress.Loopback, port)`.
+3. Creates a UDP socket (`AddressFamily.InterNetwork`, `SocketType.Dgram`).
+4. Applies `SIO_UDP_CONNRESET` IOControl to suppress ICMP port-unreachable exceptions on subsequent `ReceiveFrom` calls. Catches exceptions on non-Windows or older OS.
+5. Binds to `IPAddress.Loopback` on the given port.
 6. Sets `_running = true`.
-7. Creates and starts background receive thread:
-   - Name: `"PadForge.DsuServer"`
-   - `IsBackground = true` (does not prevent process exit)
+7. Starts background receive thread (`"PadForge.DsuServer"`, `IsBackground = true`).
 8. Raises `StatusChanged` with listening message.
-9. Returns `true` on success.
+9. Returns `true`.
 
 **Error handling:**
-- `SocketException` with `AddressAlreadyInUse`: disposes socket, raises `StatusChanged` with port-in-use message, returns `false`.
-- Any other exception: disposes socket, raises `StatusChanged` with failure message, returns `false`.
+
+| Exception | Action |
+|---|---|
+| `SocketException` (`AddressAlreadyInUse`) | Disposes socket, raises port-in-use status, returns `false` |
+| Any other | Disposes socket, raises failure status, returns `false` |
 
 ### Stop()
 
@@ -152,12 +159,12 @@ public bool Start(int port = 26760)
 public void Stop()
 ```
 
-1. Returns immediately if `!_running`.
+1. Returns immediately if not running.
 2. Sets `_running = false`.
-3. Closes socket (`_socket?.Close()`, exception caught).
-4. Joins receive thread with 2-second timeout (`_receiveThread?.Join(2000)`).
-5. Sets `_receiveThread = null`, `_socket = null`.
-6. Under `lock(_subscriptions)`: clears both `_subscriptions` and `_allSlotSubscriptions`.
+3. Closes socket (exception caught).
+4. Joins receive thread with 2 s timeout.
+5. Nulls `_receiveThread` and `_socket`.
+6. Under `lock(_subscriptions)`: clears both subscription dictionaries.
 7. Zeroes all `_packetCounters`.
 8. Raises `StatusChanged` with stopped message.
 
@@ -167,7 +174,7 @@ public void Stop()
 public void Dispose()
 ```
 
-Calls `Stop()` if not already disposed. Sets `_disposed = true`. Not thread-safe (no lock on `_disposed`).
+Calls `Stop()` if not already disposed. Sets `_disposed = true`. Not thread-safe (no lock on `_disposed` flag).
 
 ---
 
@@ -179,16 +186,16 @@ Calls `Stop()` if not already disposed. Sets `_disposed = true`. Not thread-safe
 public void BroadcastMotion(int slot, MotionSnapshot snapshot, bool connected)
 ```
 
-Called from the InputManager polling thread at ~1000Hz. This is the primary data path.
+Called from the InputManager polling thread at ~1000 Hz. Primary data path.
 
-1. Guard: returns immediately if `!_running`, `_socket == null`, or `slot` is out of range `[0, MaxSlots)`.
-2. Updates `_slotConnected[slot]` and `_slotHasMotion[slot]` from parameters.
-3. Calls `GetSubscribers(slot)` to get active subscribers.
+1. Returns immediately if not running, socket is null, or slot is out of range [0, MaxSlots).
+2. Updates `_slotConnected[slot]` and `_slotHasMotion[slot]`.
+3. Calls `GetSubscribers(slot)`.
 4. Returns immediately if no subscribers (no packet allocation).
-5. Calls `BuildPadDataPacket(slot, snapshot, connected)` to construct the packet.
-6. Sends packet to each subscriber via `_socket.SendTo(packet, ep)`. Exceptions are caught silently (client gone, will timeout).
+5. Builds pad data packet via `BuildPadDataPacket(slot, snapshot, connected)`.
+6. Sends packet to each subscriber via `_socket.SendTo()`. Exceptions caught silently (client may be gone).
 
-**Performance optimization**: Packet allocation and serialization only happen when there are active subscribers. At 1000Hz with no subscribers, the method returns after a dictionary lookup.
+**Performance**: Packet allocation only occurs when subscribers exist. At 1000 Hz with no subscribers, the method returns after a dictionary lookup.
 
 ---
 
@@ -196,26 +203,26 @@ Called from the InputManager polling thread at ~1000Hz. This is the primary data
 
 ### Header (16 bytes, all messages)
 
-All packets (client and server) share this header format:
+All packets share this header:
 
 ```
 Byte offset  Size  Field              Notes
-[0..3]       4     Magic              "DSUS" (server->client) or "DSUC" (client->server)
+[0..3]       4     Magic              "DSUS" (server to client) or "DSUC" (client to server)
 [4..5]       2     Protocol version   Little-endian uint16, value 1001
 [6..7]       2     Payload length     Little-endian uint16, excludes header (16 bytes)
 [8..11]      4     CRC32              Little-endian uint32, zeroed before computation
-[12..15]     4     ID                 Server ID (server->client) or Client ID (client->server)
+[12..15]     4     ID                 Server ID (server to client) or Client ID (client to server)
 ```
 
 ```csharp
 private void WriteHeader(byte[] packet, int payloadLength, uint msgType)
 ```
 
-Writes the 16-byte header with `"DSUS"` magic, protocol version, payload length, and server ID. The CRC32 field is left zeroed (filled later by `FinalizeCrc`). Also writes the message type as the first 4 bytes of the payload (at offset `HeaderSize`).
+Writes the 16-byte header with `"DSUS"` magic, protocol version, payload length, and server ID. CRC32 field left zeroed (filled later by `FinalizeCrc`). Also writes the message type at the start of the payload (offset `HeaderSize`).
 
 ### Message Types
 
-#### Version Request (Client -> Server, type 0x100000)
+#### Version Request (Client to Server, type 0x100000)
 
 No additional payload beyond the message type.
 
@@ -227,7 +234,7 @@ Byte offset  Size  Field
 
 Total packet: 20 bytes. Payload length: 4 bytes.
 
-#### Version Response (Server -> Client, type 0x100000)
+#### Version Response (Server to Client, type 0x100000)
 
 ```
 Byte offset  Size  Field
@@ -239,7 +246,7 @@ Byte offset  Size  Field
 
 Total packet: 24 bytes. Payload length: 8 bytes.
 
-#### Controller Info Request (Client -> Server, type 0x100001)
+#### Controller Info Request (Client to Server, type 0x100001)
 
 ```
 Byte offset  Size  Field
@@ -249,17 +256,17 @@ Byte offset  Size  Field
 [24..N]      N     Slot indices (one byte each)
 ```
 
-Validated: `numPorts` must be in `[0, MaxSlots]` and packet must contain enough bytes for all slot indices. Each valid slot triggers a `SendControllerInfo()` response.
+Validated: `numPorts` must be in [0, MaxSlots] and the packet must contain enough bytes for all slot indices. Each valid slot triggers a `SendControllerInfo()` response.
 
-#### Controller Info Response (Server -> Client, type 0x100001)
+#### Controller Info Response (Server to Client, type 0x100001)
 
-One response sent per requested slot.
+One response per requested slot.
 
 ```
 Byte offset  Size  Field              Value
 [0..15]      16    Header             magic="DSUS"
 [16..19]     4     Message type       0x100001
-[20]         1     Slot number        0-3
+[20]         1     Slot number        0–3
 [21]         1     Slot state         0=not connected, 2=connected
 [22]         1     Device model       0=N/A, 2=full gyro
 [23]         1     Connection type    0=N/A
@@ -270,11 +277,11 @@ Byte offset  Size  Field              Value
 
 Total packet: 32 bytes. Payload length: 16 bytes.
 
-**MAC address**: Fake but unique per slot. The last byte is the slot number (0-3), all others are 0x00.
+**MAC address**: Fake but unique per slot. Last byte is the slot number (0–3); all others are 0x00.
 
-**Device model**: Set to 2 (full gyro) when `_slotHasMotion[slot]` is true, 0 otherwise.
+**Device model**: 2 (full gyro) when `_slotHasMotion[slot]` is true, 0 otherwise.
 
-#### Pad Data Request / Subscription (Client -> Server, type 0x100002)
+#### Pad Data Request / Subscription (Client to Server, type 0x100002)
 
 ```
 Byte offset  Size  Field
@@ -296,16 +303,16 @@ Validated: packet must be at least `HeaderSize + 12` (28) bytes.
 | `0x02` | Subscribe by MAC (treated as all-slot subscription) |
 | `0x03` | Both `0x01` and `0x02` (subscribe to specific slot AND all-slot) |
 
-#### Pad Data Response (Server -> Client, type 0x100002)
+#### Pad Data Response (Server to Client, type 0x100002)
 
-The largest message type. Contains controller info header, button state, analog inputs, touch data, and motion sensor data. PadForge is a **motion-only server**: button bitmasks, analog sticks, D-pad, analog buttons, and touch data are all zeroed (sticks centered at 128).
+The largest message type. Contains controller info, button state, analog inputs, touch data, and motion data. PadForge is a **motion-only server** — buttons, sticks, D-pad, and touch are zeroed (sticks centered at 128).
 
 ```
 Byte offset  Size  Field                    Value / Notes
 ─────────── ───── ──────────────────────── ─────────────────────────────────
 [0..15]      16    Header                   magic="DSUS"
 [16..19]     4     Message type             0x100002
-[20]         1     Slot number              0-3
+[20]         1     Slot number              0–3
 [21]         1     Slot state               0=disconnected, 2=connected
 [22]         1     Device model             0=N/A, 2=full gyro
 [23]         1     Connection type          0=N/A
@@ -335,9 +342,9 @@ Byte offset  Size  Field                    Value / Notes
 ```
 
 Total packet: 100 bytes (16 header + 84 payload).
-Payload: 4 bytes message type + 80 bytes data = 84 bytes.
+Payload: 4 bytes message type + 80 bytes data.
 
-**Code offset mapping**: In `BuildPadDataPacket`, the variable `o = HeaderSize + 4` (= 20) is the base offset for data after the message type. The comment-level offsets in the code (`[+0]` slot, `[+48]` timestamp, `[+56]` accelX) are relative to `o`. To get the absolute byte offset in the packet: `o + relative = 20 + relative`. To get the payload offset: `4 + relative`.
+**Code offset mapping**: In `BuildPadDataPacket`, `o = HeaderSize + 4` (= 20) is the base offset after the message type. Code comments use relative offsets (`[+0]` slot, `[+48]` timestamp, `[+56]` accelX). Absolute byte offset = `20 + relative`. Payload offset = `4 + relative`.
 
 | Field | Code relative (`o+N`) | Absolute byte | Payload offset |
 |---|---|---|---|
@@ -352,9 +359,9 @@ Payload: 4 bytes message type + 80 bytes data = 84 bytes.
 | Gyro Yaw | `o + 72` | 92 | +76 |
 | Gyro Roll | `o + 76` | 96 | +80 |
 
-**Motion timestamp**: Written as `Int64` (8 bytes) at `o + 48`, which spans absolute bytes [68..75]. This is a uint64 microsecond timestamp per the cemuhook protocol spec.
+**Motion timestamp**: `Int64` (8 bytes) at `o + 48` (absolute bytes 68–75). Microsecond timestamp per the cemuhook spec.
 
-**Float encoding**: All accelerometer and gyroscope values are IEEE 754 single-precision floats written in little-endian byte order via `BinaryPrimitives.WriteSingleLittleEndian`.
+**Float encoding**: Accelerometer and gyroscope values are IEEE 754 single-precision floats, little-endian, via `BinaryPrimitives.WriteSingleLittleEndian`.
 
 ---
 
@@ -364,7 +371,7 @@ Payload: 4 bytes message type + 80 bytes data = 84 bytes.
 private List<EndPoint> GetSubscribers(int slot)
 ```
 
-Returns a list of endpoints subscribed to the given slot. Called from `BroadcastMotion()` at ~1000Hz per active slot.
+Returns endpoints subscribed to the given slot. Called from `BroadcastMotion()` at ~1000 Hz per active slot.
 
 ### Data Structures
 
@@ -378,21 +385,17 @@ Two subscription dictionaries, both protected by `lock(_subscriptions)`:
 ### Subscriber Resolution Algorithm
 
 1. Acquire `lock(_subscriptions)`.
-2. Compute `timeoutTicks = Stopwatch.Frequency * ClientTimeoutMs / 1000` (5-second timeout in high-resolution ticks).
-3. **Per-slot subscribers**: Iterate `_subscriptions` for entries matching the requested slot:
-   - If `now - timestamp > timeoutTicks`: add to `expired` list for later removal.
-   - Otherwise: add endpoint to result list and `seen` HashSet.
-4. **All-slot subscribers**: Iterate `_allSlotSubscriptions`:
-   - If expired: add to `expiredAll` list.
-   - Otherwise: add endpoint to result if not already in `seen` (prevents duplicates when a client has both per-slot and all-slot subscriptions).
-5. **Prune expired**: Remove all entries from `expired` and `expiredAll` lists from their respective dictionaries.
-6. Release lock and return result list.
+2. Compute `timeoutTicks` from `Stopwatch.Frequency * ClientTimeoutMs / 1000` (5 s in high-resolution ticks).
+3. **Per-slot subscribers**: iterate `_subscriptions` for entries matching the requested slot. Expired entries go to a removal list; active ones go to the result list and a `seen` HashSet.
+4. **All-slot subscribers**: iterate `_allSlotSubscriptions`. Expired entries go to a removal list; active ones go to the result if not already in `seen` (prevents duplicates).
+5. **Prune expired**: remove all expired entries from both dictionaries.
+6. Release lock; return result list.
 
 ### Expiration
 
-Subscriptions expire after `ClientTimeoutMs` (5000 ms). Clients must periodically re-send pad data requests to stay subscribed. Expired entries are pruned lazily during `GetSubscribers()` iteration -- there is no background cleanup thread.
+Subscriptions expire after `ClientTimeoutMs` (5000 ms). Clients must re-send pad data requests to stay subscribed. Expired entries are pruned lazily during `GetSubscribers()` — no background cleanup thread.
 
-Timestamps use `Stopwatch.GetTimestamp()` (high-resolution performance counter) rather than `DateTime.Now` for sub-millisecond precision.
+Timestamps use `Stopwatch.GetTimestamp()` (high-resolution performance counter) for sub-millisecond precision.
 
 ---
 
@@ -417,7 +420,7 @@ private static uint[] GenerateCrc32Table()
 }
 ```
 
-Standard CRC32 with **reflected polynomial** `0xEDB88320` (bit-reversed form of `0x04C11DB7`). The 256-entry lookup table is generated once at static initialization.
+Standard CRC32 with reflected polynomial `0xEDB88320` (bit-reversed `0x04C11DB7`). The 256-entry lookup table is generated once at static initialization.
 
 ### ComputeCrc32()
 
@@ -431,7 +434,7 @@ private static uint ComputeCrc32(byte[] data, int length)
 }
 ```
 
-Standard table-driven CRC32: initialize to `0xFFFFFFFF`, XOR with final `0xFFFFFFFF`. Processes `length` bytes (not the full array length).
+Standard table-driven CRC32: init `0xFFFFFFFF`, final XOR `0xFFFFFFFF`. Processes `length` bytes (not the full array).
 
 ### FinalizeCrc()
 
@@ -439,16 +442,9 @@ Standard table-driven CRC32: initialize to `0xFFFFFFFF`, XOR with final `0xFFFFF
 private static void FinalizeCrc(byte[] packet)
 ```
 
-To compute outgoing CRC:
-1. Zero the CRC field at `packet[8..11]`.
-2. Compute CRC over the entire packet (`packet.Length`).
-3. Write the CRC back to `packet[8..11]` via `BinaryPrimitives.WriteUInt32LittleEndian`.
+**Outgoing**: zero `packet[8..11]`, compute CRC over the entire packet, write result back to `packet[8..11]`.
 
-To verify incoming CRC (in `ProcessPacket`):
-1. Read CRC from `data[8..11]`.
-2. Zero `data[8..11]`.
-3. Compute CRC over `HeaderSize + payloadLength` bytes.
-4. Compare computed CRC against received CRC. Reject if mismatch.
+**Incoming** (in `ProcessPacket`): read CRC from `data[8..11]`, zero those bytes, compute CRC over `HeaderSize + payloadLength` bytes, reject on mismatch.
 
 ---
 
@@ -458,11 +454,11 @@ To verify incoming CRC (in `ProcessPacket`):
 private void ReceiveLoop()
 ```
 
-Background thread with name `"PadForge.DsuServer"` and `IsBackground = true`. Loops `ReceiveFrom()` with a 1024-byte buffer until `_running` is false.
+Background thread (`IsBackground = true`). Loops `ReceiveFrom()` with a 1024-byte buffer until `_running` is false.
 
 ### Packet Validation Pipeline
 
-Each received packet passes through 5 validation stages in `ProcessPacket()`:
+Each received packet passes through 5 validation stages in `ProcessPacket`:
 
 | Stage | Check | Reject Condition |
 |---|---|---|
@@ -516,28 +512,28 @@ graph LR
 
 | Aspect | Mechanism |
 |---|---|
-| `_subscriptions` dictionary | Protected by `lock(_subscriptions)` -- both read (GetSubscribers) and write (HandlePadDataRequest) acquire the same lock |
-| `_running` flag | `volatile bool` -- no lock needed, provides happens-before ordering |
-| `_slotConnected`, `_slotHasMotion` | Written by polling thread (BroadcastMotion), read by receive thread (SendControllerInfo). No lock -- benign race (stale value at worst) |
+| `_subscriptions` dictionary | Protected by `lock(_subscriptions)` — both read (GetSubscribers) and write (HandlePadDataRequest) acquire the same lock |
+| `_running` flag | `volatile bool` — no lock needed, provides happens-before ordering |
+| `_slotConnected`, `_slotHasMotion` | Written by polling thread (BroadcastMotion), read by receive thread (SendControllerInfo). No lock — benign race (stale value at worst) |
 | `_packetCounters` | Accessed only from BroadcastMotion (single caller per slot). No lock needed. |
 
 ---
 
 ## Slot Limits
 
-The DSU protocol supports a maximum of 4 slots (0-3). PadForge supports up to 16 virtual controller slots, but only slots 0-3 participate in DSU broadcasts. Slots 4-15 skip DSU entirely -- `BroadcastMotion` returns immediately when `slot >= MaxSlots`.
+The DSU protocol supports 4 slots (0–3). PadForge supports up to 16 virtual controller slots, but only slots 0–3 participate in DSU broadcasts. Slots 4–15 are skipped — `BroadcastMotion` returns immediately when `slot >= MaxSlots`.
 
 ---
 
 ## Polling Optimization
 
-`BroadcastMotion()` is called at ~1000Hz for every active slot. The method includes several optimizations to minimize overhead when there are no subscribers:
+`BroadcastMotion()` runs at ~1000 Hz per active slot. Optimizations for zero-subscriber overhead:
 
-1. **Guard clause**: Returns immediately on `!_running`, null socket, or out-of-range slot (no lock acquisition).
-2. **Subscriber check before packet build**: `GetSubscribers(slot)` is called first. If the returned list is empty, `BuildPadDataPacket()` is never called (no 100-byte allocation).
-3. **Lazy expiration**: Expired subscriptions are pruned during `GetSubscribers()` iteration rather than via a dedicated timer, avoiding extra thread synchronization.
+1. **Guard clause**: returns immediately on `!_running`, null socket, or out-of-range slot (no lock).
+2. **Subscriber check before build**: `GetSubscribers(slot)` runs first; empty result skips `BuildPadDataPacket()` (no 100-byte allocation).
+3. **Lazy expiration**: expired subscriptions pruned during `GetSubscribers()`, not via a separate timer.
 
-At 1000Hz with 4 active slots and no subscribers, the total overhead is ~4000 dictionary lookups/second (within `lock`), with no memory allocation.
+At 1000 Hz with 4 active slots and no subscribers: ~4000 dictionary lookups/s (under `lock`), zero allocation.
 
 ---
 
@@ -545,9 +541,8 @@ At 1000Hz with 4 active slots and no subscribers, the total overhead is ~4000 di
 
 **Location:** `tools/DsuDiag/`
 
-Standalone DSU client diagnostic tool that connects to the DSU server and displays received motion data per-slot in real-time. Used for debugging axis mapping and verifying protocol compliance.
+Standalone DSU client that displays received motion data per slot in real time. Used for debugging axis mapping and verifying protocol compliance.
 
-Usage:
-1. Start PadForge with DSU server enabled (Settings page, default port 26760).
-2. Run `DsuDiag.exe` -- connects to `localhost:26760`.
-3. Subscribes to all 4 slots and displays accelerometer/gyroscope values in the console.
+1. Enable DSU server in PadForge Settings (default port 26760).
+2. Run `DsuDiag.exe` — connects to `localhost:26760`.
+3. Subscribes to all 4 slots and prints accelerometer/gyroscope values to the console.

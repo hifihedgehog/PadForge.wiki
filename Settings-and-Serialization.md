@@ -1,13 +1,13 @@
 # Settings and Serialization
 
-Developer reference for PadForge's settings persistence layer: XML file format, data models, SettingsManager, and the serialization pipeline.
+Developer reference for PadForge's settings persistence: XML file format, data models, SettingsManager, and serialization pipeline.
 
 **Source files:**
-- `PadForge.App/Services/SettingsService.cs` -- XML load/save, serialization DTOs
-- `PadForge.App/Common/SettingsManager.cs` -- static thread-safe collections and slot management
-- `PadForge.Engine/Data/PadSetting.cs` -- mapping configuration model (all properties)
-- `PadForge.Engine/Data/UserDevice.cs` -- physical device record
-- `PadForge.Engine/Data/UserSetting.cs` -- device-to-slot linkage
+- `PadForge.App/Services/SettingsService.cs` — XML load/save, serialization DTOs
+- `PadForge.App/Common/SettingsManager.cs` — thread-safe collections, slot management
+- `PadForge.Engine/Data/PadSetting.cs` — mapping configuration model
+- `PadForge.Engine/Data/UserDevice.cs` — physical device record
+- `PadForge.Engine/Data/UserSetting.cs` — device-to-slot linkage
 
 ---
 
@@ -29,14 +29,14 @@ Developer reference for PadForge's settings persistence layer: XML file format, 
 
 ## PadForge.xml File Format
 
-The settings file is an XML document with `SettingsFileData` as the root element (serialized as `<PadForgeSettings>`). The file lives next to the executable.
+XML document with `SettingsFileData` as the root element (serialized as `<PadForgeSettings>`). Lives next to the executable.
 
 ### File Discovery
 
-Search order (in `SettingsService.FindSettingsFile()`):
+`SettingsService.FindSettingsFile()` search order:
 
-1. `PadForge.xml` -- preferred for new installs
-2. `Settings.xml` -- generic fallback for legacy installations
+1. `PadForge.xml` — preferred
+2. `Settings.xml` — legacy fallback
 3. If neither exists, creates `PadForge.xml` in the application directory
 
 ### SettingsFileData (Root DTO)
@@ -362,13 +362,13 @@ public class SettingsFileData
 
 ### Key Design Decisions
 
-1. **PadSettings are deduplicated by checksum.** Multiple UserSettings may reference the same `PadSettingChecksum`; only one copy of the PadSetting is serialized. This keeps the file small when multiple devices share identical mappings.
+1. **PadSettings deduplicated by checksum.** Multiple UserSettings may reference the same `PadSettingChecksum`; only one copy is serialized. Keeps the file small when devices share identical mappings.
 
-2. **All PadSetting mapping/numeric properties are string-typed.** This maintains XML serialization consistency with the original x360ce format and allows empty strings to represent "unmapped."
+2. **All PadSetting mapping/numeric properties are string-typed.** Matches the original x360ce XML format. Empty strings represent "unmapped."
 
-3. **Profiles are self-contained snapshots.** Each `ProfileData` stores its own `PadSettings[]`, `Entries[]`, slot topology, vJoy/MIDI configs, and server settings independently from the root-level data. Switching profiles replaces the runtime state wholesale.
+3. **Profiles are self-contained snapshots.** Each `ProfileData` stores its own `PadSettings[]`, `Entries[]`, slot topology, vJoy/MIDI configs, and server settings independently. Switching profiles replaces runtime state wholesale.
 
-4. **Default profile snapshot preservation.** When a named profile is active, `AppSettings.DefaultProfileSnapshot` stores the default profile's complete state so it can be restored on restart without data loss. The root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes` always represent the default profile's state; the active named profile's topology overwrites them at load time.
+4. **Default profile snapshot preservation.** When a named profile is active, `AppSettings.DefaultProfileSnapshot` stores the default profile's state for lossless restoration on restart. Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes` always represent the default profile; the active named profile's topology overwrites them at load time.
 
 ---
 
@@ -378,47 +378,47 @@ public class SettingsFileData
 **Namespace:** `PadForge.Engine.Data`
 **Implements:** `INotifyPropertyChanged`
 
-Represents a single physical input device. Contains both serializable (persisted to XML) properties and runtime-only fields used during the input pipeline.
+Represents a physical input device. Contains serializable (XML-persisted) properties and runtime-only fields for the input pipeline.
 
 ### Serializable Identity Properties
 
 | Property | Type | XML Element | Description |
 |---|---|---|---|
-| `InstanceGuid` | `Guid` | `<InstanceGuid>` | Deterministic GUID derived from the device's file system path. Unique per USB port + device combination. |
-| `InstanceName` | `string` | `<InstanceName>` | Human-readable instance name (e.g., "Xbox Controller"). May differ from ProductName. |
-| `ProductGuid` | `Guid` | `<ProductGuid>` | Product GUID in PIDVID format. Used for fallback matching when instance GUIDs change (e.g., device plugged into a different USB port). |
-| `ProductName` | `string` | `<ProductName>` | Human-readable product name. |
-| `VendorId` | `ushort` | `<VendorId>` | USB Vendor ID (e.g., 1118 for Microsoft). |
+| `InstanceGuid` | `Guid` | `<InstanceGuid>` | Deterministic GUID from device path. Unique per USB port + device. |
+| `InstanceName` | `string` | `<InstanceName>` | Instance name (e.g., "Xbox Controller"). May differ from ProductName. |
+| `ProductGuid` | `Guid` | `<ProductGuid>` | Product GUID (PIDVID format). Fallback when instance GUIDs change (e.g., different USB port). |
+| `ProductName` | `string` | `<ProductName>` | Product name. |
+| `VendorId` | `ushort` | `<VendorId>` | USB Vendor ID (e.g., 1118 = Microsoft). |
 | `ProdId` | `ushort` | `<ProdId>` | USB Product ID. |
-| `DevRevision` | `ushort` | `<DevRevision>` | USB Product Version / Revision. Only populated for joystick devices (from `SdlDeviceWrapper.ProductVersion`). |
+| `DevRevision` | `ushort` | `<DevRevision>` | USB revision. Joystick devices only (from `SdlDeviceWrapper.ProductVersion`). |
 | `DevicePath` | `string` | `<DevicePath>` | File system device path. Used for `InstanceGuid` generation. |
-| `SerialNumber` | `string` | `<SerialNumber>` | Device serial number (e.g., Bluetooth MAC address). Empty if unavailable. |
+| `SerialNumber` | `string` | `<SerialNumber>` | Serial number (e.g., Bluetooth MAC). Empty if unavailable. |
 
 ### Serializable Capability Properties
 
 | Property | Type | XML Element | Description |
 |---|---|---|---|
-| `CapAxeCount` | `int` | `<CapAxeCount>` | Number of axes on the device. |
-| `CapButtonCount` | `int` | `<CapButtonCount>` | Number of buttons (gamepad-mapped count for gamepad devices, which is always 11). |
-| `RawButtonCount` | `int` | `<RawButtonCount>` | Total raw joystick buttons before gamepad remapping. For gamepad devices, this is higher than `CapButtonCount` -- it exposes extra native buttons like DualSense touchpad click or mic button. For non-gamepad devices, equals `CapButtonCount`. |
-| `CapPovCount` | `int` | `<CapPovCount>` | Number of POV hat switches. |
-| `CapType` | `int` | `<CapType>` | Device type constant from `InputDeviceType` (0=Unknown, 1=Mouse, 2=Keyboard, 4=Gamepad, 5=Joystick). |
-| `CapSubType` | `int` | `<CapSubType>` | Device subtype (not available from SDL, always 0). |
-| `CapFlags` | `int` | `<CapFlags>` | Capability flags (not available from SDL, always 0). |
-| `HasGyro` | `bool` | `<HasGyro>` | Whether the device has a gyroscope sensor (e.g., DualSense, Switch Pro Controller). |
-| `HasAccel` | `bool` | `<HasAccel>` | Whether the device has an accelerometer sensor. |
+| `CapAxeCount` | `int` | `<CapAxeCount>` | Axis count. |
+| `CapButtonCount` | `int` | `<CapButtonCount>` | Button count (gamepad-mapped count for gamepads, always 11). |
+| `RawButtonCount` | `int` | `<RawButtonCount>` | Raw joystick button count before gamepad remapping. Higher than `CapButtonCount` on gamepads (exposes extras like DualSense touchpad click). Equals `CapButtonCount` on non-gamepads. |
+| `CapPovCount` | `int` | `<CapPovCount>` | POV hat count. |
+| `CapType` | `int` | `<CapType>` | `InputDeviceType` (0=Unknown, 1=Mouse, 2=Keyboard, 4=Gamepad, 5=Joystick). |
+| `CapSubType` | `int` | `<CapSubType>` | Subtype (SDL unavailable, always 0). |
+| `CapFlags` | `int` | `<CapFlags>` | Capability flags (SDL unavailable, always 0). |
+| `HasGyro` | `bool` | `<HasGyro>` | Has gyroscope (e.g., DualSense, Switch Pro). |
+| `HasAccel` | `bool` | `<HasAccel>` | Has accelerometer. |
 
 ### Serializable Metadata
 
 | Property | Type | XML Element | Description |
 |---|---|---|---|
-| `DateCreated` | `DateTime` | `<DateCreated>` | When this device record was first created (constructor sets to `DateTime.Now`). |
-| `DateUpdated` | `DateTime` | `<DateUpdated>` | When this record was last updated (set by `LoadInstance()` and `LoadCapabilities()`). |
-| `IsEnabled` | `bool` | `<IsEnabled>` | Whether this device is enabled for mapping (default: true). |
-| `IsHidden` | `bool` | `<IsHidden>` | Whether this device is hidden from the UI. Device remains in SettingsManager but is filtered from the device list. |
-| `DisplayName` | `string` | `<DisplayName>` | User-assigned display name. Overrides `InstanceName` in the UI when set. |
-| `HidHideEnabled` | `bool` | `<HidHideEnabled>` | Hide this device from games via HidHide driver (default: false). |
-| `ConsumeInputEnabled` | `bool` | `<ConsumeInputEnabled>` | Suppress mapped inputs via low-level hooks (default: false). Only meaningful for keyboards and mice. |
+| `DateCreated` | `DateTime` | `<DateCreated>` | Record creation time (set in constructor). |
+| `DateUpdated` | `DateTime` | `<DateUpdated>` | Last update time (set by `LoadInstance()`/`LoadCapabilities()`). |
+| `IsEnabled` | `bool` | `<IsEnabled>` | Enabled for mapping (default: true). |
+| `IsHidden` | `bool` | `<IsHidden>` | Hidden from UI. Remains in SettingsManager but filtered from device list. |
+| `DisplayName` | `string` | `<DisplayName>` | User-assigned name. Overrides `InstanceName` in UI when set. |
+| `HidHideEnabled` | `bool` | `<HidHideEnabled>` | Hide from games via HidHide driver (default: false). |
+| `ConsumeInputEnabled` | `bool` | `<ConsumeInputEnabled>` | Suppress mapped inputs via low-level hooks (default: false). Keyboards/mice only. |
 
 ### Input Hiding
 
@@ -433,19 +433,19 @@ Represents a single physical input device. Contains both serializable (persisted
 
 | Property | Type | Description |
 |---|---|---|
-| `Device` | `ISdlInputDevice` | The opened SDL device wrapper. Live handle for state reading and rumble. Set during Step 1, cleared on disconnect. |
-| `IsOnline` | `bool` | Whether the device is physically connected and opened. |
-| `InputState` | `CustomInputState` | Current input state snapshot. Written by background thread (Step 2), read by UI thread. Reference assignment is atomic. |
-| `InputUpdates` | `CustomInputUpdate[]` | Buffered input updates since last poll cycle. |
+| `Device` | `ISdlInputDevice` | Opened SDL device wrapper. Live handle for reads and rumble. Set in Step 1, cleared on disconnect. |
+| `IsOnline` | `bool` | Physically connected and opened. |
+| `InputState` | `CustomInputState` | Current state snapshot. Written by background thread (Step 2), read by UI. Atomic reference assignment. |
+| `InputUpdates` | `CustomInputUpdate[]` | Buffered updates since last poll cycle. |
 | `OldInputState` | `CustomInputState` | Previous state for change detection. |
-| `OrgInputState` | `CustomInputState` | Original state captured at recording start (for recorder delta detection). |
-| `AxeMask` | `int` | Bitmask of present axes (bit N set = axis N exists). |
-| `ActuatorMask` | `int` | Bitmask of force-feedback actuator axes. |
-| `ActuatorCount` | `int` | Total number of force-feedback actuator axes. |
+| `OrgInputState` | `CustomInputState` | State at recording start (for recorder delta detection). |
+| `AxeMask` | `int` | Bitmask of present axes (bit N = axis N exists). |
+| `ActuatorMask` | `int` | Bitmask of FFB actuator axes. |
+| `ActuatorCount` | `int` | FFB actuator axis count. |
 | `SliderMask` | `int` | Bitmask of present sliders. |
-| `DeviceObjects` | `DeviceObjectItem[]` | Axis/button/hat metadata (names, types). Populated during Step 1. |
+| `DeviceObjects` | `DeviceObjectItem[]` | Axis/button/hat metadata. Populated in Step 1. |
 | `DeviceEffects` | `DeviceEffectItem[]` | Rumble capability metadata. |
-| `ForceFeedbackState` | `ForceFeedbackState` | Force feedback / haptic state tracker. Created for devices with rumble or haptic support. |
+| `ForceFeedbackState` | `ForceFeedbackState` | FFB/haptic state tracker. Created for devices with rumble or haptic. |
 
 ### Convenience Properties (`[XmlIgnore]`)
 
@@ -454,8 +454,8 @@ Represents a single physical input device. Contains both serializable (persisted
 | `IsMouse` | `bool` | `CapType == InputDeviceType.Mouse` |
 | `IsKeyboard` | `bool` | `CapType == InputDeviceType.Keyboard` |
 | `HasForceFeedback` | `bool` | `ActuatorCount > 0 \|\| Device.HasRumble \|\| Device.HasHaptic` |
-| `ResolvedName` | `string` | Display name resolution: `DisplayName` > `InstanceName` > `ProductName` > "(Unknown Device)" |
-| `StatusText` | `string` | Status string: "Disabled", "Online", or "Offline" |
+| `ResolvedName` | `string` | `DisplayName` > `InstanceName` > `ProductName` > "(Unknown Device)" |
+| `StatusText` | `string` | "Disabled", "Online", or "Offline" |
 
 ### Loading Methods
 
@@ -463,35 +463,35 @@ Represents a single physical input device. Contains both serializable (persisted
 public void LoadFromSdlDevice(SdlDeviceWrapper wrapper)
 ```
 
-Main entry point for joystick/gamepad devices. Calls `LoadFromDevice()` (shared logic) and additionally sets `DevRevision`.
+Entry point for joystick/gamepad devices. Calls `LoadFromDevice()` and sets `DevRevision`.
 
 ```csharp
 public void LoadFromKeyboardDevice(SdlKeyboardWrapper wrapper)
 public void LoadFromMouseDevice(SdlMouseWrapper wrapper)
 ```
 
-Entry points for keyboard and mouse. Call `LoadFromDevice()` directly.
+Entry points for keyboard and mouse. Call `LoadFromDevice()`.
 
 ```csharp
 private void LoadFromDevice(ISdlInputDevice wrapper)
 ```
 
-Shared logic for all device types:
-1. Calls `LoadInstance()` with identity values (InstanceGuid, Name, ProductGuid)
-2. Calls `LoadCapabilities()` with capability values (axes, buttons, hats, type)
-3. Sets `RawButtonCount = Math.Max(wrapper.RawButtonCount, wrapper.NumButtons)`
-4. Sets sensor flags (`HasGyro`, `HasAccel`)
-5. Populates `VendorId`, `ProdId`, `DevicePath`, `SerialNumber`
-6. Builds `DeviceObjects` and `DeviceEffects`
-7. Computes `AxeMask`, `ActuatorMask`, `SliderMask` from device objects
-8. Creates `ForceFeedbackState` if device has rumble or haptic support
-9. Stores the wrapper as `Device`
+Shared logic:
+1. `LoadInstance()` — identity (InstanceGuid, Name, ProductGuid)
+2. `LoadCapabilities()` — axes, buttons, hats, type
+3. `RawButtonCount = Math.Max(wrapper.RawButtonCount, wrapper.NumButtons)`
+4. Sensor flags (`HasGyro`, `HasAccel`)
+5. `VendorId`, `ProdId`, `DevicePath`, `SerialNumber`
+6. Build `DeviceObjects` and `DeviceEffects`
+7. Compute `AxeMask`, `ActuatorMask`, `SliderMask`
+8. Create `ForceFeedbackState` if rumble/haptic supported
+9. Store wrapper as `Device`
 
 ```csharp
 public void ClearRuntimeState()
 ```
 
-Called on disconnect. Nulls all runtime fields (`Device`, `InputState`, `DeviceObjects`, etc.), sets `IsOnline = false`, raises `NotifyStateChanged()`.
+Called on disconnect. Nulls runtime fields, sets `IsOnline = false`, raises `NotifyStateChanged()`.
 
 ---
 
@@ -501,38 +501,38 @@ Called on disconnect. Nulls all runtime fields (`Device`, `InputState`, `DeviceO
 **Namespace:** `PadForge.Engine.Data`
 **Implements:** `INotifyPropertyChanged`
 
-Links a physical input device (identified by `InstanceGuid`) to a virtual controller slot (identified by `MapTo`) and a mapping configuration (identified by `PadSettingChecksum`). One UserSetting per device-to-slot assignment.
+Links a physical device (`InstanceGuid`) to a virtual controller slot (`MapTo`) and a mapping configuration (`PadSettingChecksum`). One UserSetting per device-to-slot assignment.
 
 ### Serializable Properties
 
 | Property | Type | XML Element | Default | Description |
 |---|---|---|---|---|
-| `InstanceGuid` | `Guid` | `<InstanceGuid>` | `Guid.Empty` | Device instance GUID. Must match `UserDevice.InstanceGuid`. |
-| `InstanceName` | `string` | `<InstanceName>` | `""` | Human-readable name at creation time. Used for display when the device is offline. |
-| `ProductGuid` | `Guid` | `<ProductGuid>` | `Guid.Empty` | Product GUID for fallback matching when instance GUIDs change (e.g., different USB port, BT reconnect). |
-| `ProductName` | `string` | `<ProductName>` | `""` | Human-readable product name. |
-| `MapTo` | `int` | `<MapTo>` | `-1` | Virtual controller slot index (0-15). -1 = unmapped. Fires `PropertyChanged`. |
-| `PadSettingChecksum` | `string` | `<PadSettingChecksum>` | `""` | Checksum that links to a PadSetting record. Multiple UserSettings can share the same checksum. |
-| `IsEnabled` | `bool` | `<IsEnabled>` | `true` | Whether this device-to-slot mapping is active. Disabled mappings are skipped in the pipeline. |
-| `DateCreated` | `DateTime` | `<DateCreated>` | `DateTime.Now` | When this setting was created. |
-| `DateUpdated` | `DateTime` | `<DateUpdated>` | `DateTime.Now` | When this setting was last modified. |
+| `InstanceGuid` | `Guid` | `<InstanceGuid>` | `Guid.Empty` | Must match `UserDevice.InstanceGuid`. |
+| `InstanceName` | `string` | `<InstanceName>` | `""` | Name at creation time. Shown when device is offline. |
+| `ProductGuid` | `Guid` | `<ProductGuid>` | `Guid.Empty` | Fallback matching when instance GUIDs change (e.g., different USB port). |
+| `ProductName` | `string` | `<ProductName>` | `""` | Product name. |
+| `MapTo` | `int` | `<MapTo>` | `-1` | Slot index (0–15). -1 = unmapped. Fires `PropertyChanged`. |
+| `PadSettingChecksum` | `string` | `<PadSettingChecksum>` | `""` | Links to a PadSetting record. Multiple UserSettings can share one checksum. |
+| `IsEnabled` | `bool` | `<IsEnabled>` | `true` | Active mapping. Disabled mappings are skipped. |
+| `DateCreated` | `DateTime` | `<DateCreated>` | `DateTime.Now` | Creation time. |
+| `DateUpdated` | `DateTime` | `<DateUpdated>` | `DateTime.Now` | Last modified time. |
 
 ### Runtime-Only Properties (`[XmlIgnore]`)
 
 | Property | Type | Description |
 |---|---|---|
-| `OutputState` | `Gamepad` | Per-device mapped output state computed in Step 3. Written by background thread, read by Step 4 and UI. |
-| `RawMappedState` | `Gamepad` | Raw mapped state: axis-selected and Y-negated but BEFORE center offset, dead zone, anti-dead zone, linear, and max range processing. Used by the UI preview to apply its own pipeline without double-processing. |
-| `VJoyRawOutputState` | `VJoyRawState` | Per-device raw vJoy output state for custom vJoy configurations. Only populated when the slot uses vJoy with Custom preset. |
-| `MidiRawOutputState` | `MidiRawState` | Per-device MIDI raw output state. Only populated when the slot uses MIDI output type. |
-| `KbmRawOutputState` | `KbmRawState` | Per-device Keyboard+Mouse raw output state. Only populated when the slot uses KeyboardMouse output type. |
-| `_cachedPadSetting` | `PadSetting` (internal) | Cached PadSetting reference. Set by SettingsManager/SettingsService during load. Accessed via `GetPadSetting()` and `SetPadSetting()`. |
+| `OutputState` | `Gamepad` | Mapped output from Step 3. Written by background thread, read by Step 4 and UI. |
+| `RawMappedState` | `Gamepad` | Axis-selected and Y-negated but before dead zone/anti-dead zone/linear/max range. Used by UI preview to avoid double-processing. |
+| `VJoyRawOutputState` | `VJoyRawState` | Raw vJoy output. Populated only for vJoy Custom preset slots. |
+| `MidiRawOutputState` | `MidiRawState` | Raw MIDI output. Populated only for MIDI slots. |
+| `KbmRawOutputState` | `KbmRawState` | Raw KB+M output. Populated only for KeyboardMouse slots. |
+| `_cachedPadSetting` | `PadSetting` (internal) | Cached PadSetting. Set during load, accessed via `GetPadSetting()`/`SetPadSetting()`. |
 
 ### Multi-Slot Assignment Design
 
-Multiple UserSettings can share the same `InstanceGuid` with different `MapTo` values. This enables one physical device to feed multiple virtual controllers simultaneously. Each assignment has its own independent PadSetting (cloned during load to prevent shared-mutation bugs).
+Multiple UserSettings can share the same `InstanceGuid` with different `MapTo` values, letting one physical device feed multiple virtual controllers. Each assignment has an independent PadSetting (cloned during load to prevent shared-mutation bugs).
 
-Example: A DualSense controller assigned to both Player 1 (slot 0) and Player 3 (slot 2) produces two UserSetting entries:
+Example: DualSense assigned to slot 0 and slot 2 produces two entries:
 - `{ InstanceGuid = "abc...", MapTo = 0, PadSettingChecksum = "X1Y2Z3A4" }`
 - `{ InstanceGuid = "abc...", MapTo = 2, PadSettingChecksum = "B5C6D7E8" }`
 
@@ -544,7 +544,7 @@ Example: A DualSense controller assigned to both Player 1 (slot 0) and Player 3 
 **Namespace:** `PadForge.Engine.Data`
 **Partial class**
 
-Contains the complete mapping configuration for a device-to-slot assignment. All mapping properties are **string-typed descriptors** in the format consumed by InputManager Step 3.
+Complete mapping configuration for a device-to-slot assignment. All mapping properties are **string-typed descriptors** consumed by InputManager Step 3.
 
 ### Checksum System
 
@@ -553,14 +553,14 @@ Contains the complete mapping configuration for a device-to-slot assignment. All
 public string PadSettingChecksum { get; set; } = "";
 ```
 
-The checksum is an 8-character uppercase hex string derived from an MD5 hash of all mapping and setting properties. It serves three purposes:
-- **Linking:** UserSettings reference PadSettings by checksum (not by array index or GUID)
-- **Deduplication:** During save, PadSettings with the same checksum are serialized only once
-- **Change detection:** Any change to any property produces a different checksum
+8-character uppercase hex string from an MD5 hash of all mapping/setting properties. Serves three purposes:
+- **Linking:** UserSettings reference PadSettings by checksum (not index or GUID)
+- **Deduplication:** On save, identical checksums serialize only once
+- **Change detection:** Any property change produces a new checksum
 
-#### ComputeChecksum() -- What Is Included
+#### ComputeChecksum() — What Is Included
 
-`ComputeChecksum()` builds a pipe-delimited string from **all** properties that affect the mapping behavior, in a fixed order:
+`ComputeChecksum()` builds a pipe-delimited string from **all** behavior-affecting properties in fixed order:
 
 1. **Button mappings** (11): ButtonA, ButtonB, ButtonX, ButtonY, LeftShoulder, RightShoulder, ButtonBack, ButtonStart, ButtonGuide, LeftThumbButton, RightThumbButton
 2. **D-Pad** (5): DPad, DPadUp, DPadDown, DPadLeft, DPadRight
@@ -571,11 +571,11 @@ The checksum is an 8-character uppercase hex string derived from an MD5 hash of 
 7. **Audio bass rumble** (5): AudioRumbleEnabled, AudioRumbleSensitivity, AudioRumbleCutoffHz, AudioRumbleLeftMotor, AudioRumbleRightMotor
 8. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
 9. **Threshold** (1): AxisToButtonThreshold
-10. **vJoy custom mappings** -- Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
-11. **MIDI custom mappings** -- Same sorted key=value format
-12. **KBM custom mappings** -- Same sorted key=value format
+10. **vJoy custom mappings** — Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
+11. **MIDI custom mappings** — Same sorted key=value format
+12. **KBM custom mappings** — Same sorted key=value format
 
-The pipe-delimited string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes are returned as an 8-character uppercase hex string:
+The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
 ```csharp
 byte[] hash = MD5.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
@@ -586,7 +586,7 @@ return BitConverter.ToString(hash, 0, 4).Replace("-", "").ToUpperInvariant();
 
 #### Deduplication During Save
 
-During `SaveToFile()`, PadSettings are deduplicated by their checksum before serialization. A `HashSet<string>` tracks seen checksums:
+During `SaveToFile()`, PadSettings are deduplicated by checksum via `HashSet<string>`:
 
 ```csharp
 var seen = new HashSet<string>();
@@ -600,26 +600,26 @@ foreach (var us in UserSettings.Items)
 data.PadSettings = uniquePadSettings.ToArray();
 ```
 
-This means the XML file stores N unique PadSetting elements where N <= number of UserSettings. Multiple `<Setting>` elements reference the same `<PadSettingChecksum>` value.
+The XML stores N unique PadSettings where N <= UserSettings count. Multiple `<Setting>` elements can reference the same `<PadSettingChecksum>`.
 
 ### Descriptor Format
 
-All mapping properties use string descriptors understood by the InputManager Step 3 mapping engine:
+All mapping properties use string descriptors parsed by Step 3:
 
 | Format | Example | Description |
 |---|---|---|
 | `"Button N"` | `"Button 0"` | Button at index N |
 | `"Axis N"` | `"Axis 1"` | Full-range axis at index N |
-| `"IAxis N"` | `"IAxis 1"` | Inverted axis (I prefix) |
-| `"HAxis N"` | `"HAxis 2"` | Half-axis, 0-100% range (H prefix) |
-| `"IHAxis N"` | `"IHAxis 2"` | Inverted half-axis (IH prefix) |
+| `"IAxis N"` | `"IAxis 1"` | Inverted axis |
+| `"HAxis N"` | `"HAxis 2"` | Half-axis, 0–100% range |
+| `"IHAxis N"` | `"IHAxis 2"` | Inverted half-axis |
 | `"Slider N"` | `"Slider 0"` | Slider at index N |
 | `"POV N Dir"` | `"POV 0 Up"` | POV hat at index N, direction: Up, Down, Left, Right, UpRight, UpLeft, DownRight, DownLeft |
 | `""` | `""` | Unmapped (empty string) |
 
-Prefix meanings:
-- **I** (Invert): Flips the axis direction. Applied by the recorder's auto-inversion logic.
-- **H** (Half): Maps a full-range axis to a 0-100% range (used for triggers and unidirectional mappings).
+Prefixes:
+- **I** (Invert): Flips axis direction. Applied by recorder auto-inversion.
+- **H** (Half): Maps full-range axis to 0–100% (triggers and unidirectional mappings).
 
 ### Complete PadSetting Property Reference
 
@@ -645,13 +645,13 @@ All `[XmlElement]`, all `string`, all default to `""`:
 
 | Property | Default | Description |
 |---|---|---|
-| `DPad` | `""` | Combined D-Pad mapping. If set to `"POV 0"`, all four directions are auto-extracted by Step 3. |
-| `DPadUp` | `""` | Override: D-Pad up direction |
-| `DPadDown` | `""` | Override: D-Pad down direction |
-| `DPadLeft` | `""` | Override: D-Pad left direction |
-| `DPadRight` | `""` | Override: D-Pad right direction |
+| `DPad` | `""` | Combined D-Pad. `"POV 0"` auto-extracts all four directions in Step 3. |
+| `DPadUp` | `""` | D-Pad up override |
+| `DPadDown` | `""` | D-Pad down override |
+| `DPadLeft` | `""` | D-Pad left override |
+| `DPadRight` | `""` | D-Pad right override |
 
-When individual `DPadUp/Down/Left/Right` properties are set, they override the combined `DPad` property.
+Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 
 #### Trigger Mapping Properties
 
@@ -659,12 +659,12 @@ When individual `DPadUp/Down/Left/Right` properties are set, they override the c
 |---|---|---|
 | `LeftTrigger` | `""` | Left trigger source mapping |
 | `RightTrigger` | `""` | Right trigger source mapping |
-| `LeftTriggerDeadZone` | `"0"` | Dead zone 0-100. Values below this percentage are treated as zero. |
-| `RightTriggerDeadZone` | `"0"` | Dead zone 0-100. |
-| `LeftTriggerAntiDeadZone` | `"0"` | Anti-dead zone 0-100%. Offsets the output range minimum so small physical presses register past the game's built-in dead zone. |
-| `RightTriggerAntiDeadZone` | `"0"` | Anti-dead zone 0-100%. |
-| `LeftTriggerMaxRange` | `"100"` | Max range 1-100%. Caps the output ceiling so full physical press maps to this percentage. |
-| `RightTriggerMaxRange` | `"100"` | Max range 1-100%. |
+| `LeftTriggerDeadZone` | `"0"` | Dead zone (0–100%). Below threshold treated as zero. |
+| `RightTriggerDeadZone` | `"0"` | Dead zone (0–100%). |
+| `LeftTriggerAntiDeadZone` | `"0"` | Anti-dead zone (0–100%). Offsets output minimum past game's built-in dead zone. |
+| `RightTriggerAntiDeadZone` | `"0"` | Anti-dead zone (0–100%). |
+| `LeftTriggerMaxRange` | `"100"` | Max range (1–100%). Full press maps to this ceiling. |
+| `RightTriggerMaxRange` | `"100"` | Max range (1–100%). |
 
 #### Thumbstick Axis Mapping Properties
 
@@ -679,113 +679,113 @@ When individual `DPadUp/Down/Left/Right` properties are set, they override the c
 | `RightThumbAxisXNeg` | `""` | Right stick X negative direction |
 | `RightThumbAxisYNeg` | `""` | Right stick Y negative direction |
 
-The "Neg" variants enable mapping separate physical inputs to opposite directions of a single virtual axis (e.g., mapping two buttons to left/right on a stick).
+"Neg" variants map separate physical inputs to opposite directions of one virtual axis (e.g., two buttons to left/right stick).
 
 #### Dead Zone / Response Curve Properties
 
 | Property | Default | Description |
 |---|---|---|
-| `LeftThumbDeadZoneX` | `"0"` | Left stick dead zone X axis (0-100%) |
-| `LeftThumbDeadZoneY` | `"0"` | Left stick dead zone Y axis (0-100%) |
-| `RightThumbDeadZoneX` | `"0"` | Right stick dead zone X axis (0-100%) |
-| `RightThumbDeadZoneY` | `"0"` | Right stick dead zone Y axis (0-100%) |
-| `LeftThumbAntiDeadZone` | `"0"` | Legacy unified anti-dead zone (migrated to per-axis on load) |
-| `RightThumbAntiDeadZone` | `"0"` | Legacy unified anti-dead zone |
-| `LeftThumbAntiDeadZoneX` | `"0"` | Left stick anti-dead zone X (0-100%) |
-| `LeftThumbAntiDeadZoneY` | `"0"` | Left stick anti-dead zone Y (0-100%) |
-| `RightThumbAntiDeadZoneX` | `"0"` | Right stick anti-dead zone X (0-100%) |
-| `RightThumbAntiDeadZoneY` | `"0"` | Right stick anti-dead zone Y (0-100%) |
-| `LeftThumbLinear` | `"0"` | Left stick linear response curve (0-100). 0 = default curve, 100 = fully linear. |
-| `RightThumbLinear` | `"0"` | Right stick linear response curve (0-100). |
+| `LeftThumbDeadZoneX` | `"0"` | Left stick DZ X (0–100%) |
+| `LeftThumbDeadZoneY` | `"0"` | Left stick DZ Y (0–100%) |
+| `RightThumbDeadZoneX` | `"0"` | Right stick DZ X (0–100%) |
+| `RightThumbDeadZoneY` | `"0"` | Right stick DZ Y (0–100%) |
+| `LeftThumbAntiDeadZone` | `"0"` | Legacy unified ADZ (migrated to per-axis on load) |
+| `RightThumbAntiDeadZone` | `"0"` | Legacy unified ADZ |
+| `LeftThumbAntiDeadZoneX` | `"0"` | Left stick ADZ X (0–100%) |
+| `LeftThumbAntiDeadZoneY` | `"0"` | Left stick ADZ Y (0–100%) |
+| `RightThumbAntiDeadZoneX` | `"0"` | Right stick ADZ X (0–100%) |
+| `RightThumbAntiDeadZoneY` | `"0"` | Right stick ADZ Y (0–100%) |
+| `LeftThumbLinear` | `"0"` | Left stick linearity (0–100). 0 = default curve, 100 = fully linear. |
+| `RightThumbLinear` | `"0"` | Right stick linearity (0–100). |
 
 #### Dead Zone Shape
 
 | Property | Default | Description |
 |---|---|---|
-| `LeftThumbDeadZoneShape` | `"2"` | Left stick dead zone shape (DeadZoneShape enum, see below). Default 2 = ScaledRadial. |
-| `RightThumbDeadZoneShape` | `"2"` | Right stick dead zone shape. |
+| `LeftThumbDeadZoneShape` | `"2"` | Left stick DZ shape (see enum below). Default 2 = ScaledRadial. |
+| `RightThumbDeadZoneShape` | `"2"` | Right stick DZ shape. |
 
 **DeadZoneShape enum** (`PadForge.Engine/Data/DeadZoneShape.cs`):
 
 | Value | Name | Description |
 |---|---|---|
-| 0 | `Axial` | Independent per-axis deadzone (square/cross shape). Legacy behavior. |
-| 1 | `Radial` | Circular/elliptical magnitude check, no output rescaling. |
-| 2 | `ScaledRadial` | Circular/elliptical magnitude check with output rescaling (industry standard). Default. |
-| 3 | `SlopedAxial` | Axis-dependent thresholds: DZ grows on one axis as the other increases. |
-| 4 | `SlopedScaledAxial` | Sloped axis-dependent thresholds with output rescaling. |
-| 5 | `Hybrid` | Scaled Radial followed by Sloped Scaled Axial (best hybrid). |
+| 0 | `Axial` | Per-axis (square). Legacy. |
+| 1 | `Radial` | Circular magnitude, no rescaling. |
+| 2 | `ScaledRadial` | Circular magnitude with rescaling (industry standard). Default. |
+| 3 | `SlopedAxial` | DZ grows on one axis as the other increases. |
+| 4 | `SlopedScaledAxial` | Sloped thresholds with rescaling. |
+| 5 | `Hybrid` | ScaledRadial then SlopedScaledAxial. |
 
 #### Sensitivity Curve Properties
 
 | Property | Default | Description |
 |---|---|---|
-| `LeftThumbSensitivityCurveX` | `"0"` | Left stick X-axis sensitivity curve. Format: `"0,0;0.5,0.2;1,1"` (semicolon-separated input,output control point pairs). `"0"` or `"0,0;1,1"` = linear. |
-| `LeftThumbSensitivityCurveY` | `"0"` | Left stick Y-axis sensitivity curve. |
-| `RightThumbSensitivityCurveX` | `"0"` | Right stick X-axis sensitivity curve. |
-| `RightThumbSensitivityCurveY` | `"0"` | Right stick Y-axis sensitivity curve. |
-| `LeftTriggerSensitivityCurve` | `"0"` | Left trigger sensitivity curve (same format). |
-| `RightTriggerSensitivityCurve` | `"0"` | Right trigger sensitivity curve. |
+| `LeftThumbSensitivityCurveX` | `"0"` | Left stick X curve. Format: `"0,0;0.5,0.2;1,1"` (semicolon-separated control points). `"0"` or `"0,0;1,1"` = linear. |
+| `LeftThumbSensitivityCurveY` | `"0"` | Left stick Y curve. |
+| `RightThumbSensitivityCurveX` | `"0"` | Right stick X curve. |
+| `RightThumbSensitivityCurveY` | `"0"` | Right stick Y curve. |
+| `LeftTriggerSensitivityCurve` | `"0"` | Left trigger curve. |
+| `RightTriggerSensitivityCurve` | `"0"` | Right trigger curve. |
 
 #### Stick Calibration
 
 | Property | Default | Description |
 |---|---|---|
-| `LeftThumbCenterOffsetX` | `"0"` | Left stick X center offset (-100 to 100%). Raw offset value subtracted before dead zone processing. |
+| `LeftThumbCenterOffsetX` | `"0"` | Left stick X center offset (-100–100%). Subtracted before DZ processing. |
 | `LeftThumbCenterOffsetY` | `"0"` | Left stick Y center offset |
 | `RightThumbCenterOffsetX` | `"0"` | Right stick X center offset |
 | `RightThumbCenterOffsetY` | `"0"` | Right stick Y center offset |
-| `LeftThumbMaxRangeX` | `"100"` | Left stick X max range (1-100%). Full physical deflection maps to this output ceiling. |
+| `LeftThumbMaxRangeX` | `"100"` | Left stick X max range (1–100%). Full deflection maps to this ceiling. |
 | `LeftThumbMaxRangeY` | `"100"` | Left stick Y max range |
 | `RightThumbMaxRangeX` | `"100"` | Right stick X max range |
 | `RightThumbMaxRangeY` | `"100"` | Right stick Y max range |
-| `LeftThumbMaxRangeXNeg` | (null) | Left stick X negative direction (left) max range (1-100%). Null = symmetric with positive direction. |
-| `LeftThumbMaxRangeYNeg` | (null) | Left stick Y negative direction (down) max range. Null = symmetric. |
-| `RightThumbMaxRangeXNeg` | (null) | Right stick X negative direction max range. Null = symmetric. |
-| `RightThumbMaxRangeYNeg` | (null) | Right stick Y negative direction max range. Null = symmetric. |
+| `LeftThumbMaxRangeXNeg` | (null) | Left stick X negative max range (1–100%). Null = symmetric. |
+| `LeftThumbMaxRangeYNeg` | (null) | Left stick Y negative max range. Null = symmetric. |
+| `RightThumbMaxRangeXNeg` | (null) | Right stick X negative max range. Null = symmetric. |
+| `RightThumbMaxRangeYNeg` | (null) | Right stick Y negative max range. Null = symmetric. |
 
 #### Force Feedback Properties
 
 | Property | Default | Description |
 |---|---|---|
-| `ForceType` | `"1"` | Force feedback type. 0 = Off, 1 = SDL Rumble. |
-| `ForceOverall` | `"100"` | Overall gain (0-100%). Multiplier applied to both motors. |
-| `ForceSwapMotor` | `"0"` | Swap left/right motors. "0" = no swap, "1" = swap. |
-| `LeftMotorStrength` | `"100"` | Left (low-frequency) motor strength (0-100%). |
-| `RightMotorStrength` | `"100"` | Right (high-frequency) motor strength (0-100%). |
+| `ForceType` | `"1"` | 0 = Off, 1 = SDL Rumble. |
+| `ForceOverall` | `"100"` | Overall gain (0–100%). Multiplier for both motors. |
+| `ForceSwapMotor` | `"0"` | Swap left/right motors. 0 = no, 1 = yes. |
+| `LeftMotorStrength` | `"100"` | Left (low-freq) motor (0–100%). |
+| `RightMotorStrength` | `"100"` | Right (high-freq) motor (0–100%). |
 
 #### Audio Rumble Properties
 
 | Property | Default | Description |
 |---|---|---|
-| `AudioRumbleEnabled` | `"0"` | Enable audio bass rumble. "0" = off, "1" = on. |
-| `AudioRumbleSensitivity` | `"4"` | Bass detection sensitivity (higher = more reactive). |
-| `AudioRumbleCutoffHz` | `"80"` | Low-pass cutoff frequency in Hz for bass extraction. |
-| `AudioRumbleLeftMotor` | `"100"` | Left motor strength percentage for audio rumble (0-100). |
-| `AudioRumbleRightMotor` | `"100"` | Right motor strength percentage for audio rumble (0-100). |
+| `AudioRumbleEnabled` | `"0"` | Audio bass rumble. 0 = off, 1 = on. |
+| `AudioRumbleSensitivity` | `"4"` | Bass sensitivity (higher = more reactive). |
+| `AudioRumbleCutoffHz` | `"80"` | Low-pass cutoff (Hz) for bass extraction. |
+| `AudioRumbleLeftMotor` | `"100"` | Left motor for audio rumble (0–100%). |
+| `AudioRumbleRightMotor` | `"100"` | Right motor for audio rumble (0–100%). |
 
 #### Axis Inversion and Threshold
 
 | Property | Default | Description |
 |---|---|---|
-| `LeftThumbAxisXInvert` | `"0"` | Invert left stick X axis. "0" or "1". |
-| `LeftThumbAxisYInvert` | `"0"` | Invert left stick Y axis. |
-| `RightThumbAxisXInvert` | `"0"` | Invert right stick X axis. |
-| `RightThumbAxisYInvert` | `"0"` | Invert right stick Y axis. |
-| `AxisToButtonThreshold` | `"50"` | Threshold (0-100%) for treating an axis as a button press. Axis must exceed this percentage to register as pressed. |
-| `GameFileName` | `""` | Optional game executable name for game-specific settings. Empty = global. |
+| `LeftThumbAxisXInvert` | `"0"` | Invert left stick X. 0 or 1. |
+| `LeftThumbAxisYInvert` | `"0"` | Invert left stick Y. |
+| `RightThumbAxisXInvert` | `"0"` | Invert right stick X. |
+| `RightThumbAxisYInvert` | `"0"` | Invert right stick Y. |
+| `AxisToButtonThreshold` | `"50"` | Axis-to-button threshold (0–100%). Axis must exceed this to register as pressed. |
+| `GameFileName` | `""` | Game exe name for per-game settings. Empty = global. |
 
 ### Dictionary-Based Mapping Systems
 
-Three mapping types use dictionary-based storage for arbitrary key counts: vJoy, MIDI, and Keyboard+Mouse. All three share the same serialization entry type (`VJoyMappingEntry`) and follow the same pattern: an in-memory `Dictionary<string, string>` backed by a serializable `VJoyMappingEntry[]` array. The dictionary is populated lazily on first access and flushed to the array before serialization.
+vJoy, MIDI, and KB+M use dictionary-based storage for arbitrary key counts. All three share `VJoyMappingEntry` as the serialization type and follow the same pattern: in-memory `Dictionary<string, string>` backed by a serializable `VJoyMappingEntry[]`. Dictionary is lazily populated on first access and flushed to the array before serialization.
 
 #### vJoy Custom Mappings
 
-Custom vJoy configurations support arbitrary axis/button/POV counts. Keys:
-- `VJoyAxis0`, `VJoyAxis0Neg` -- axis mappings (positive and negative directions)
-- `VJoyBtn0`, `VJoyBtn5` -- button mappings
-- `VJoyPov0Up`, `VJoyPov0Down`, `VJoyPov0Left`, `VJoyPov0Right` -- POV directions
-- `VJoyStick{N}DzX`, `VJoyStick{N}DzY`, `VJoyStick{N}AdzX`, etc. -- per-stick dead zone/calibration settings
+Custom vJoy with arbitrary axis/button/POV counts. Keys:
+- `VJoyAxis0`, `VJoyAxis0Neg` — axis mappings (positive and negative directions)
+- `VJoyBtn0`, `VJoyBtn5` — button mappings
+- `VJoyPov0Up`, `VJoyPov0Down`, `VJoyPov0Left`, `VJoyPov0Right` — POV directions
+- `VJoyStick{N}DzX`, `VJoyStick{N}DzY`, `VJoyStick{N}AdzX`, etc. — per-stick dead zone/calibration settings
 
 ```csharp
 [XmlArray("VJoyMappings")]
@@ -795,9 +795,9 @@ public VJoyMappingEntry[] VJoyMappingEntries { get; set; }
 
 #### MIDI Mappings
 
-MIDI output with configurable CC/note ranges. Keys:
-- `MidiCC0`, `MidiCC0Neg` -- CC (Control Change) mappings for axes
-- `MidiNote0`, `MidiNote5` -- Note mappings for buttons
+MIDI output. Keys:
+- `MidiCC0`, `MidiCC0Neg` — CC (Control Change) mappings for axes
+- `MidiNote0`, `MidiNote5` — Note mappings for buttons
 
 ```csharp
 [XmlArray("MidiMappings")]
@@ -808,10 +808,10 @@ public VJoyMappingEntry[] MidiMappingEntries { get; set; }
 #### KBM (Keyboard+Mouse) Mappings
 
 Keyboard+Mouse output. Keys:
-- `KbmKey{VK:X2}` -- keyboard key by virtual key code hex (e.g., `KbmKey41` = VK_A)
-- `KbmMouseX`, `KbmMouseXNeg`, `KbmMouseY`, `KbmMouseYNeg` -- mouse movement axes
-- `KbmMBtn0`..`KbmMBtn4` -- mouse buttons (LMB, RMB, MMB, X1, X2)
-- `KbmScroll`, `KbmScrollNeg` -- mouse scroll wheel
+- `KbmKey{VK:X2}` — keyboard key by VK hex (e.g., `KbmKey41` = VK_A)
+- `KbmMouseX/XNeg/Y/YNeg` — mouse movement axes
+- `KbmMBtn0`–`KbmMBtn4` — mouse buttons (LMB, RMB, MMB, X1, X2)
+- `KbmScroll`, `KbmScrollNeg` — scroll wheel
 
 ```csharp
 [XmlArray("KbmMappings")]
@@ -837,11 +837,11 @@ public class VJoyMappingEntry
 | `void Set{Type}Mapping(string key, string value)` | Set descriptor by key. Empty/null values remove the entry. |
 | `void Flush{Type}Mappings()` | Flush dictionary to the serializable array. Must be called before serialization. |
 
-Where `{Type}` is `VJoy`, `Midi`, or `Kbm`. The dictionary is initialized lazily from the array on first access via `Ensure{Type}Dict()`, which is thread-safe (uses double-checked locking).
+Where `{Type}` is `VJoy`, `Midi`, or `Kbm`. Lazily initialized from the array via `Ensure{Type}Dict()` (double-checked locking).
 
 ### CopyablePropertyNames
 
-The `CopyablePropertyNames` static array defines which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. It includes **all** user-facing configuration properties but excludes identity and metadata fields.
+Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration; excludes identity and metadata.
 
 **Complete list (73 properties):**
 
@@ -860,35 +860,35 @@ The `CopyablePropertyNames` static array defines which properties participate in
 | **Axis inversion** (4) | `LeftThumbAxisXInvert`, `LeftThumbAxisYInvert`, `RightThumbAxisXInvert`, `RightThumbAxisYInvert` |
 | **Threshold** (1) | `AxisToButtonThreshold` |
 
-**Excluded from CopyablePropertyNames:**
-- `PadSettingChecksum` -- identity, recomputed after copy
-- `GameFileName` -- per-game metadata, not part of mapping configuration
-- `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries` -- handled separately via dictionary deep-copy in `CopyFrom()` and JSON serialization in `ToJson()`/`FromJson()`
+**Excluded:**
+- `PadSettingChecksum` — recomputed after copy
+- `GameFileName` — per-game metadata, not part of mapping config
+- `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries` — deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()`/`FromJson()`
 
 **Usage:**
-- `CopyFrom(PadSetting source)` -- Iterates `CopyablePropertyNames` via reflection, copies each string property value, then deep-copies the three mapping arrays
-- `ToJson()` -- Serializes all `CopyablePropertyNames` plus `__VJoyMappings`/`__MidiMappings`/`__KbmMappings` arrays and layout metadata (`__OutputType`, `__IsCustomVJoy`) to a JSON dictionary for clipboard copy
-- `FromJson(string json)` -- Deserializes JSON back into a PadSetting, parsing layout metadata for cross-layout paste support
+- `CopyFrom()` — copies all properties via reflection, then deep-copies mapping arrays
+- `ToJson()` — serializes properties + `__VJoyMappings`/`__MidiMappings`/`__KbmMappings` + layout metadata (`__OutputType`, `__IsCustomVJoy`) for clipboard
+- `FromJson()` — deserializes JSON, extracts layout metadata for cross-layout paste
 
 ### Utility Methods
 
 | Method | Signature | Description |
 |---|---|---|
-| `CloneDeep` | `PadSetting CloneDeep()` | Deep clone. Calls `CopyFrom(this)` on a new instance, then copies `PadSettingChecksum` and `GameFileName`. Dictionary arrays are deep-copied. |
-| `CopyFrom` | `void CopyFrom(PadSetting source)` | Copies all `CopyablePropertyNames` from source using reflection. Flushes source dictionaries, then deep-copies `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries` arrays and invalidates cached dictionaries. |
+| `CloneDeep` | `PadSetting CloneDeep()` | Deep clone via `CopyFrom(this)`, plus `PadSettingChecksum` and `GameFileName`. |
+| `CopyFrom` | `void CopyFrom(PadSetting source)` | Reflection copy of all `CopyablePropertyNames`. Deep-copies mapping arrays, invalidates cached dicts. |
 | `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, ...)` | Cross-layout copy with positional translation (see [Cross-Layout Mapping Translation](#cross-layout-mapping-translation)). |
-| `ToJson` | `string ToJson(VirtualControllerType, bool)` | Serializes to JSON dictionary for clipboard. Includes layout metadata. |
-| `FromJson` | `static PadSetting FromJson(string json, out ...)` | Deserializes JSON to new PadSetting. Returns null on invalid input. Extracts layout metadata. |
-| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors (standard + vJoy + MIDI + KBM dictionaries) while preserving dead zone, force feedback, and other non-mapping configuration. |
-| `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | Returns all non-empty mapping descriptor strings from standard properties, vJoy, and MIDI entries. |
-| `HasAnyMapping` | `bool` (property) | Returns true if at least one mapping property has a non-empty descriptor (checks standard, vJoy, and MIDI). |
+| `ToJson` | `string ToJson(VirtualControllerType, bool)` | JSON for clipboard. Includes layout metadata. |
+| `FromJson` | `static PadSetting FromJson(string json, out ...)` | Deserialize JSON. Returns null on invalid input. Extracts layout metadata. |
+| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors; preserves DZ, FFB, and other config. |
+| `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty descriptors from standard, vJoy, and MIDI. |
+| `HasAnyMapping` | `bool` (property) | True if any mapping property has a non-empty descriptor. |
 
 ### Migration Methods
 
 | Method | Description |
 |---|---|
-| `MigrateAntiDeadZones()` | Migrates legacy unified `LeftThumbAntiDeadZone`/`RightThumbAntiDeadZone` to per-axis X/Y properties. Only migrates when per-axis values are empty/zero and unified value is non-zero. Idempotent. |
-| `MigrateMaxRangeDirections()` | Migrates symmetric max range values to per-direction properties. If `LeftThumbMaxRangeXNeg` is null/empty, copies the value from `LeftThumbMaxRangeX`. Same for all four negative-direction properties. |
+| `MigrateAntiDeadZones()` | Migrates unified ADZ to per-axis X/Y. Only runs when per-axis is empty/zero and unified is non-zero. Idempotent. |
+| `MigrateMaxRangeDirections()` | Copies symmetric max range to per-direction properties when negative-direction is null/empty. |
 
 ---
 
@@ -896,49 +896,47 @@ The `CopyablePropertyNames` static array defines which properties participate in
 
 **File:** `PadForge.App/Services/SettingsService.cs` (inner class)
 
-Application-level settings stored as a single `<AppSettings>` element inside the root.
+Application-level settings stored as a single `<AppSettings>` element.
 
 ### Complete Property Reference
 
 | Property | Type | XML Serialization | Default | Description |
 |---|---|---|---|---|
-| `AutoStartEngine` | `bool` | `[XmlElement]` | `true` | Auto-start the InputManager engine on application launch |
-| `MinimizeToTray` | `bool` | `[XmlElement]` | `false` | Minimize to system tray instead of taskbar |
-| `StartMinimized` | `bool` | `[XmlElement]` | `false` | Start the application minimized |
-| `StartAtLogin` | `bool` | `[XmlElement]` | `false` | Register as a Windows startup application |
-| `EnablePollingOnFocusLoss` | `bool` | `[XmlElement]` | `true` | Continue polling when the application loses focus |
-| `PollingRateMs` | `int` | `[XmlElement]` | `1` | Polling interval in milliseconds (~1000Hz at 1ms) |
-| `ThemeIndex` | `int` | `[XmlElement]` | `0` | UI theme selection index |
-| `Language` | `string` | `[XmlElement]` | `""` | UI language code (e.g., "en", "fr", "ja"). Empty = system default. |
-| `EnableAutoProfileSwitching` | `bool` | `[XmlElement]` | `false` | Enable foreground-based automatic profile switching |
-| `ActiveProfileId` | `string` | `[XmlElement]` | `null` | ID of the currently active named profile (null = default) |
-| `SlotControllerTypes` | `int[]` | `[XmlArray("SlotControllerTypes")][XmlArrayItem("Type")]` | `null` | Per-slot `VirtualControllerType` enum values (0=Xbox360, 1=DualShock4, 2=VJoy, 3=Midi, 4=KeyboardMouse) |
-| `SlotCreated` | `bool[]` | `[XmlArray("SlotCreated")][XmlArrayItem("Created")]` | `null` | Which virtual controller slots are explicitly created |
-| `SlotEnabled` | `bool[]` | `[XmlArray("SlotEnabled")][XmlArrayItem("Enabled")]` | `null` | Which slots are enabled for output |
-| `EnableDsuMotionServer` | `bool` | `[XmlElement]` | `false` | Enable the DSU/Cemuhook motion server |
-| `DsuMotionServerPort` | `int` | `[XmlElement]` | `26760` | DSU server listening port |
-| `EnableWebController` | `bool` | `[XmlElement]` | `false` | Enable the embedded web controller server |
-| `WebControllerPort` | `int` | `[XmlElement]` | `8080` | Web controller HTTP/WebSocket listening port |
-| `Use2DControllerView` | `bool` | `[XmlElement]` | `false` | Use 2D controller visualization instead of 3D |
-| `EnableInputHiding` | `bool` | `[XmlElement]` | `true` | Master switch for all input hiding (HidHide + hooks). When false, no hiding occurs regardless of per-device toggles. |
-| `HidHideWhitelistPaths` | `string[]` | `[XmlArray("HidHideWhitelistPaths")][XmlArrayItem("Path")]` | `null` | Application paths whitelisted in HidHide. Null when empty (no element written to XML). |
-| `VJoyConfigs` | `VJoySlotConfigData[]` | `[XmlArray("VJoyConfigs")][XmlArrayItem("Config")]` | `null` | Per-slot vJoy configuration (preset, axis/button/POV counts) |
-| `MidiConfigs` | `MidiSlotConfigData[]` | `[XmlArray("MidiConfigs")][XmlArrayItem("Config")]` | `null` | Per-slot MIDI configuration (channel, CC/note ranges, velocity) |
-| `DefaultProfileSnapshot` | `ProfileData` | `[XmlElement("DefaultProfileSnapshot")]` | `null` | Full snapshot of the default profile's state. Only populated when a named profile is active; null when the default profile is active (its state is in the global fields). See [Default Profile Snapshot](#default-profile-snapshot-mechanism). |
+| `AutoStartEngine` | `bool` | `[XmlElement]` | `true` | Auto-start engine on launch |
+| `MinimizeToTray` | `bool` | `[XmlElement]` | `false` | Minimize to tray instead of taskbar |
+| `StartMinimized` | `bool` | `[XmlElement]` | `false` | Start minimized |
+| `StartAtLogin` | `bool` | `[XmlElement]` | `false` | Register as startup app |
+| `EnablePollingOnFocusLoss` | `bool` | `[XmlElement]` | `true` | Continue polling on focus loss |
+| `PollingRateMs` | `int` | `[XmlElement]` | `1` | Polling interval in ms (~1000 Hz at 1 ms) |
+| `ThemeIndex` | `int` | `[XmlElement]` | `0` | UI theme index |
+| `Language` | `string` | `[XmlElement]` | `""` | Language code ("en", "fr", "ja"). Empty = system default. |
+| `EnableAutoProfileSwitching` | `bool` | `[XmlElement]` | `false` | Foreground-based auto profile switching |
+| `ActiveProfileId` | `string` | `[XmlElement]` | `null` | Active named profile ID (null = default) |
+| `SlotControllerTypes` | `int[]` | `[XmlArray][XmlArrayItem("Type")]` | `null` | Per-slot `VirtualControllerType` (0=Xbox360, 1=DS4, 2=VJoy, 3=Midi, 4=KBM) |
+| `SlotCreated` | `bool[]` | `[XmlArray][XmlArrayItem("Created")]` | `null` | Which slots are created |
+| `SlotEnabled` | `bool[]` | `[XmlArray][XmlArrayItem("Enabled")]` | `null` | Which slots are enabled |
+| `EnableDsuMotionServer` | `bool` | `[XmlElement]` | `false` | DSU/Cemuhook motion server |
+| `DsuMotionServerPort` | `int` | `[XmlElement]` | `26760` | DSU server port |
+| `EnableWebController` | `bool` | `[XmlElement]` | `false` | Embedded web controller server |
+| `WebControllerPort` | `int` | `[XmlElement]` | `8080` | Web controller port |
+| `Use2DControllerView` | `bool` | `[XmlElement]` | `false` | 2D controller view (instead of 3D) |
+| `EnableInputHiding` | `bool` | `[XmlElement]` | `true` | Master switch for HidHide + hooks. When false, no hiding occurs. |
+| `HidHideWhitelistPaths` | `string[]` | `[XmlArray][XmlArrayItem("Path")]` | `null` | HidHide whitelisted app paths. Null = empty. |
+| `VJoyConfigs` | `VJoySlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot vJoy config (preset, axis/button/POV counts) |
+| `MidiConfigs` | `MidiSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot MIDI config (channel, CC/note ranges, velocity) |
+| `DefaultProfileSnapshot` | `ProfileData` | `[XmlElement]` | `null` | Default profile snapshot. Populated only when a named profile is active. See [Default Profile Snapshot](#default-profile-snapshot-mechanism). |
 
 ### Default Profile Snapshot Mechanism
 
-When a named profile is active at save time, the root-level `SlotCreated`, `SlotEnabled`, `SlotControllerTypes`, `VJoyConfigs`, and `MidiConfigs` fields must still represent the **default** profile's state (not the active named profile's). Without this, switching back to the default profile would lose its original topology.
+Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes`/`VJoyConfigs`/`MidiConfigs` must always represent the **default** profile. Without this, switching back to default would lose its topology.
 
-The mechanism works as follows:
+**Save (`BuildAppSettings()`):**
+- Default active (`ActiveProfileId` null): slot arrays from live state, `DefaultProfileSnapshot` = null.
+- Named profile active: slot arrays from `SettingsManager.PendingDefaultSnapshot`, `DefaultProfileSnapshot` set to that snapshot.
 
-**During Save (`BuildAppSettings()`):**
-- If the default profile is active (`ActiveProfileId` is null): slot arrays come from the live runtime state, `DefaultProfileSnapshot` is null.
-- If a named profile is active: slot arrays come from `SettingsManager.PendingDefaultSnapshot` (the saved default state), and `DefaultProfileSnapshot` is set to that snapshot so it survives restart.
-
-**During Load (`LoadProfiles()`):**
-- If a named profile was active at shutdown: `SettingsManager.PendingDefaultSnapshot` is restored from `appSettings.DefaultProfileSnapshot`. The named profile's topology (`SlotCreated`, `SlotEnabled`, `SlotControllerTypes`, vJoy/MIDI configs) is then applied over the default's loaded values.
-- `InputService.Start()` uses `PendingDefaultSnapshot` to initialize `_defaultProfileSnapshot` correctly.
+**Load (`LoadProfiles()`):**
+- Named profile was active at shutdown: `PendingDefaultSnapshot` restored from `appSettings.DefaultProfileSnapshot`. Named profile's topology applied over default's loaded values.
+- `InputService.Start()` uses `PendingDefaultSnapshot` to initialize `_defaultProfileSnapshot`.
 
 ### VJoySlotConfigData
 
@@ -958,7 +956,7 @@ public class VJoySlotConfigData
 
 **File:** `PadForge.App/ViewModels/MidiSlotConfig.cs`
 
-Serializable DTO for per-slot MIDI configuration. Stored in `<MidiConfigs>` array.
+Per-slot MIDI configuration DTO. Stored in `<MidiConfigs>`.
 
 ```csharp
 public class MidiSlotConfigData
@@ -975,13 +973,13 @@ public class MidiSlotConfigData
 
 | Property | Default | Description |
 |---|---|---|
-| `SlotIndex` | -- | Zero-based pad slot index |
-| `Channel` | `1` | MIDI channel (1-16, displayed as 1-based) |
-| `CcCount` | `6` | Number of CC messages to send (maps to axes) |
-| `StartCc` | `1` | First CC number in the sequential range |
-| `NoteCount` | `11` | Number of notes to send (maps to buttons) |
-| `StartNote` | `60` | First MIDI note number (Middle C) |
-| `Velocity` | `127` | Note-on velocity (0-127) |
+| `SlotIndex` | — | Zero-based pad slot index |
+| `Channel` | `1` | MIDI channel (1–16) |
+| `CcCount` | `6` | CC count (maps to axes) |
+| `StartCc` | `1` | First CC number |
+| `NoteCount` | `11` | Note count (maps to buttons) |
+| `StartNote` | `60` | First note (Middle C) |
+| `Velocity` | `127` | Note-on velocity (0–127) |
 
 ---
 
@@ -989,7 +987,7 @@ public class MidiSlotConfigData
 
 ### MacroData
 
-Serializable DTO for a macro configuration. Stored per pad slot via the `PadIndex` attribute.
+Macro configuration DTO. Stored per pad slot via `PadIndex` attribute.
 
 ```csharp
 public class MacroData
@@ -1024,17 +1022,17 @@ public class MacroData
 | Property | Type | Description |
 |---|---|---|
 | `PadIndex` | `int` (attribute) | Which pad slot this macro belongs to |
-| `TriggerButtons` | `ushort` | Xbox button bitmask for the trigger combo |
-| `TriggerDeviceGuid` | `string` | Device GUID for raw button trigger (N format, no hyphens) |
+| `TriggerButtons` | `ushort` | Xbox button bitmask for trigger combo |
+| `TriggerDeviceGuid` | `string` | Device GUID for raw trigger (N format, no hyphens) |
 | `TriggerRawButtons` | `string` | Comma-separated raw button indices (e.g., "13,14") |
 | `TriggerSource` | `MacroTriggerSource` | `OutputController` or `InputDevice` |
 | `TriggerMode` | `MacroTriggerMode` | `Press`, `Hold`, or `Toggle` |
-| `ConsumeTriggerButtons` | `bool` | Whether trigger buttons are consumed (removed from output) |
+| `ConsumeTriggerButtons` | `bool` | Remove trigger buttons from output |
 | `RepeatMode` | `MacroRepeatMode` | `Once`, `Count`, or `WhileHeld` |
 | `TriggerCustomButtons` | `string` | Hex-encoded vJoy button words (e.g., "00000003,...") |
-| `TriggerAxisTargets` | `string` | Comma-separated axis names for combo trigger (e.g., "LeftStickX,LeftTrigger") |
-| `TriggerAxisThreshold` | `int` | Axis threshold percentage (1-100, default 50). Normalized axis value must exceed this to match. |
-| `TriggerPovs` | `string[]` | POV trigger directions as `"povIndex:centidegrees"` strings (e.g., "0:0" for POV 0 Up). Serialized via `XmlArray`. |
+| `TriggerAxisTargets` | `string` | Comma-separated axis names (e.g., "LeftStickX,LeftTrigger") |
+| `TriggerAxisThreshold` | `int` | Axis threshold (1–100%, default 50). Normalized value must exceed to match. |
+| `TriggerPovs` | `string[]` | POV directions as `"povIndex:centidegrees"` (e.g., "0:0" = POV 0 Up). |
 
 ### ActionData
 
@@ -1063,23 +1061,23 @@ public class ActionData
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `Type` | `MacroActionType` | -- | `Button`, `Key`, `Delay`, `Axis`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseScroll`, `MouseButtonPress`, `MouseButtonRelease`, `LaunchApp` |
+| `Type` | `MacroActionType` | — | `Button`, `Key`, `Delay`, `Axis`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseScroll`, `MouseButtonPress`, `MouseButtonRelease`, `LaunchApp` |
 | `ButtonFlags` | `ushort` | `0` | Xbox button flags to press/release |
 | `CustomButtons` | `string` | `null` | Hex-encoded vJoy button words |
 | `KeyCode` | `int` | `0` | Virtual key code (single key) |
-| `KeyString` | `string` | `null` | Multi-key combo in `{Key1}{Key2}...` format (e.g., `{LShiftKey}{A}`). Takes precedence over `KeyCode`. |
-| `DurationMs` | `int` | `50` | How long to hold this action in milliseconds |
+| `KeyString` | `string` | `null` | Multi-key combo as `{Key1}{Key2}...` (e.g., `{LShiftKey}{A}`). Overrides `KeyCode`. |
+| `DurationMs` | `int` | `50` | Hold duration in ms |
 | `AxisValue` | `short` | `0` | Axis value for axis actions |
-| `AxisTarget` | `MacroAxisTarget` | -- | Which axis to target (e.g., `LeftThumbX`) |
-| `AxisSource` | `MacroAxisSource` | -- | Where to read axis value from: `OutputController` (combined output) or `InputDevice` (physical device) |
-| `SourceDeviceGuid` | `string` | `null` | GUID of the physical device when `AxisSource == InputDevice` (N format, no hyphens) |
-| `SourceDeviceAxisIndex` | `int` | `0` | Axis index on the source device when `AxisSource == InputDevice` |
-| `ProcessName` | `string` | `null` | Process name for AppVolume action (e.g., "firefox", "spotify") |
-| `VolumeLimit` | `int` | `100` | Maximum volume percentage for SystemVolume/AppVolume actions (1-100) |
-| `MouseSensitivity` | `float` | `10` | Pixels/scroll units per frame at full deflection for MouseMove/MouseScroll |
-| `MouseButton` | `MacroMouseButton` | -- | Which mouse button for MouseButtonPress/Release (`Left`, `Right`, `Middle`, `X1`, `X2`) |
-| `InvertAxis` | `bool` | `false` | When true, invert the axis value (0 to 1 becomes 1 to 0) |
-| `ShowVolumeOsd` | `bool` | `true` | When true, show the Windows volume flyout OSD on volume changes |
+| `AxisTarget` | `MacroAxisTarget` | — | Which axis to target (e.g., `LeftThumbX`) |
+| `AxisSource` | `MacroAxisSource` | — | `OutputController` (combined) or `InputDevice` (physical) |
+| `SourceDeviceGuid` | `string` | `null` | Physical device GUID when `AxisSource == InputDevice` (N format) |
+| `SourceDeviceAxisIndex` | `int` | `0` | Axis index on source device |
+| `ProcessName` | `string` | `null` | Process name for AppVolume (e.g., "firefox") |
+| `VolumeLimit` | `int` | `100` | Max volume % for SystemVolume/AppVolume (1–100) |
+| `MouseSensitivity` | `float` | `10` | Pixels/scroll units per frame at full deflection |
+| `MouseButton` | `MacroMouseButton` | — | `Left`, `Right`, `Middle`, `X1`, `X2` |
+| `InvertAxis` | `bool` | `false` | Invert axis value |
+| `ShowVolumeOsd` | `bool` | `true` | Show Windows volume flyout on changes |
 
 ---
 
@@ -1087,7 +1085,7 @@ public class ActionData
 
 **File:** `PadForge.App/Services/SettingsService.cs` (inner class)
 
-Per-application profile. Stores a complete snapshot of device assignments, PadSettings, macros, slot topology, vJoy/MIDI configs, and server settings.
+Per-application profile. Complete snapshot of device assignments, PadSettings, macros, slot topology, vJoy/MIDI configs, and server settings.
 
 ### Complete Property Reference
 
@@ -1131,25 +1129,25 @@ public class ProfileData
 
 | Property | Type | Description |
 |---|---|---|
-| `Id` | `string` (attribute) | Unique profile identifier (GUID without hyphens) |
+| `Id` | `string` (attribute) | GUID without hyphens |
 | `Name` | `string` | Display name |
-| `ExecutableNames` | `string` | Pipe-separated full executable paths for auto-switching (e.g., `C:\Games\game.exe\|D:\Other\game2.exe`) |
-| `Entries` | `ProfileEntry[]` | Device-to-slot assignments within this profile |
-| `PadSettings` | `PadSetting[]` | Deep-cloned PadSettings for this profile's devices (deduplicated by checksum) |
-| `Macros` | `MacroData[]` | Macros for this profile (per-slot via PadIndex) |
-| `SlotCreated` | `bool[]` | Slot topology snapshot. Null on old profiles -- topology skipped. |
+| `ExecutableNames` | `string` | Pipe-separated exe paths for auto-switching |
+| `Entries` | `ProfileEntry[]` | Device-to-slot assignments |
+| `PadSettings` | `PadSetting[]` | Deep-cloned, checksum-deduplicated PadSettings |
+| `Macros` | `MacroData[]` | Per-slot macros (via PadIndex) |
+| `SlotCreated` | `bool[]` | Slot topology. Null on old profiles (topology skipped). |
 | `SlotEnabled` | `bool[]` | Slot enabled states. Null on old profiles. |
 | `SlotControllerTypes` | `int[]` | Per-slot controller types. Null on old profiles. |
-| `VJoyConfigs` | `VJoySlotConfigData[]` | Per-slot vJoy configurations saved with this profile |
-| `MidiConfigs` | `MidiSlotConfigData[]` | Per-slot MIDI configurations saved with this profile |
-| `EnableDsuMotionServer` | `bool` | DSU server state for this profile |
-| `DsuMotionServerPort` | `int` | DSU server port for this profile (default: 26760) |
-| `EnableWebController` | `bool` | Web controller server state for this profile |
-| `WebControllerPort` | `int` | Web controller port for this profile (default: 8080) |
+| `VJoyConfigs` | `VJoySlotConfigData[]` | vJoy configs for this profile |
+| `MidiConfigs` | `MidiSlotConfigData[]` | MIDI configs for this profile |
+| `EnableDsuMotionServer` | `bool` | DSU server state |
+| `DsuMotionServerPort` | `int` | DSU port (default: 26760) |
+| `EnableWebController` | `bool` | Web controller state |
+| `WebControllerPort` | `int` | Web controller port (default: 8080) |
 
 ### ProfileEntry
 
-Links a device to a slot within a profile snapshot:
+Device-to-slot link within a profile:
 
 ```csharp
 public class ProfileEntry
@@ -1161,19 +1159,19 @@ public class ProfileEntry
 }
 ```
 
-`ProductGuid` enables fallback matching when `InstanceGuid` changes (e.g., Bluetooth device reconnects to a different adapter, or device plugged into a different USB port).
+`ProductGuid` enables fallback matching when `InstanceGuid` changes (e.g., BT reconnect, different USB port).
 
 ### Profile Snapshot Mechanism
 
-Profiles are created and updated via the `UpdateActiveProfileSnapshot()` method, which captures a complete snapshot of the current runtime state:
+`UpdateActiveProfileSnapshot()` captures current runtime state:
 
-1. **Entries:** Iterates all `UserSettings.Items`, creating a `ProfileEntry` for each with `InstanceGuid`, `ProductGuid`, `MapTo`, and `PadSettingChecksum`.
-2. **PadSettings:** Collects deep clones (`CloneDeep()`) of each device's PadSetting, deduplicated by checksum using a `HashSet<string>`.
-3. **Slot topology:** Clones `SlotCreated` and `SlotEnabled` arrays, collects `OutputType` from each PadViewModel.
-4. **Type-specific configs:** Snapshots vJoy configs (only for created vJoy slots) and MIDI configs (only for created MIDI slots).
-5. **Server settings:** Captures DSU motion server and web controller enable/port states.
+1. **Entries:** Creates `ProfileEntry` for each UserSetting.
+2. **PadSettings:** Deep clones (`CloneDeep()`), deduplicated by checksum via `HashSet`.
+3. **Slot topology:** Clones `SlotCreated`/`SlotEnabled`, collects `OutputType` per PadViewModel.
+4. **Type configs:** Snapshots vJoy/MIDI configs for created slots.
+5. **Server settings:** DSU and web controller enable/port states.
 
-This snapshot is called during `Save()` after checksums have been recomputed, ensuring the profile always reflects the latest edits.
+Called during `Save()` after checksum recomputation, so profiles always reflect latest edits.
 
 ---
 
@@ -1181,16 +1179,16 @@ This snapshot is called during `Save()` after checksums have been recomputed, en
 
 **File:** `PadForge.App/Common/SettingsManager.cs`
 **Namespace:** `PadForge.Common.Input`
-**Static partial class** (canonical partial in `SettingsManager.cs`; additional partial declarations in `InputManager.Step1.UpdateDevices.cs` for `UserDevices`/`UserSettings` property declarations and the `DeviceCollection`/`SettingsCollection` class definitions)
+**Static partial class** (canonical partial in `SettingsManager.cs`; additional declarations in `InputManager.Step1.UpdateDevices.cs` for `UserDevices`/`UserSettings` and collection class definitions)
 
-Central manager for device records and mapping settings. Shared between the background engine thread and the UI thread.
+Central manager for device records and mapping settings. Shared between engine thread and UI thread.
 
 ### Lifecycle
 
-1. `SettingsService.Initialize()` creates the collections and loads from XML.
-2. `InputManager.Step1` adds/updates UserDevice records as devices connect/disconnect.
+1. `SettingsService.Initialize()` creates collections, loads XML.
+2. `InputManager.Step1` adds/updates UserDevices on connect/disconnect.
 3. `InputService` (UI thread) reads collections to sync ViewModels.
-4. `SettingsService.Save()` serializes collections to XML.
+4. `SettingsService.Save()` serializes to XML.
 
 ### Thread Safety
 
@@ -1207,14 +1205,14 @@ lock (SettingsManager.UserDevices.SyncRoot)
 
 | Property | Type | Description |
 |---|---|---|
-| `UserDevices` | `DeviceCollection` | All known physical devices. Declared in `InputManager.Step1.UpdateDevices.cs`. |
-| `UserSettings` | `SettingsCollection` | All device-to-slot assignments. Declared in `InputManager.Step1.UpdateDevices.cs`. |
-| `Profiles` | `List<ProfileData>` | All saved profiles. Empty list = no profiles configured. |
-| `ActiveProfileId` | `string` | ID of the currently active named profile, or null for the default profile. |
-| `PendingDefaultSnapshot` | `ProfileData` | Snapshot of the default profile's state captured during load, before a named profile's topology is applied. Used by `InputService.Start` to initialize `_defaultProfileSnapshot` on restart. |
-| `EnableAutoProfileSwitching` | `bool` | Whether auto-switching based on foreground application is enabled. |
-| `SlotCreated` | `bool[16]` | Which virtual controller slots have been explicitly created. Persisted to settings. |
-| `SlotEnabled` | `bool[16]` | Which slots are enabled for output. Default: all true. Persisted to settings. |
+| `UserDevices` | `DeviceCollection` | All known physical devices. |
+| `UserSettings` | `SettingsCollection` | All device-to-slot assignments. |
+| `Profiles` | `List<ProfileData>` | Saved profiles. Empty = none. |
+| `ActiveProfileId` | `string` | Active named profile ID, or null for default. |
+| `PendingDefaultSnapshot` | `ProfileData` | Default profile snapshot from load, before named profile applies. Used by `InputService.Start`. |
+| `EnableAutoProfileSwitching` | `bool` | Auto-switch on foreground app change. |
+| `SlotCreated` | `bool[16]` | Which slots are created. Persisted. |
+| `SlotEnabled` | `bool[16]` | Which slots are enabled. Default: all true. Persisted. |
 
 ### Slot Limits
 
@@ -1226,7 +1224,7 @@ lock (SettingsManager.UserDevices.SyncRoot)
 | `MaxMidiSlots` | `MaxPads` (16) | Maximum MIDI virtual controllers |
 | `MaxKeyboardMouseSlots` | `MaxPads` (16) | Maximum Keyboard+Mouse virtual controllers |
 
-All five types share the same global limit of 16. The "Add Controller" button disappears when all 16 slots are in use.
+All types share a global 16-slot limit. "Add Controller" disappears when all 16 are in use.
 
 ### DeviceCollection and SettingsCollection
 
@@ -1261,13 +1259,13 @@ public class SettingsCollection
 
 | Method | Description |
 |---|---|
-| `FindSettingByInstanceGuid(Guid)` | Find first UserSetting for a device. Thread-safe. |
-| `FindSettingByInstanceGuidAndSlot(Guid, int)` | Find UserSetting for a specific device+slot pair. Required for multi-slot devices. Thread-safe. |
-| `AssignDeviceToSlot(Guid, int)` | Creates or returns existing UserSetting. Supports multi-slot: creates a new entry for each additional slot. Does NOT create PadSetting -- caller must do that. Thread-safe. |
-| `UnassignDevice(Guid)` | Removes ALL UserSettings for a device (all slot assignments). Thread-safe. |
-| `ToggleDeviceSlotAssignment(Guid, int)` | If assigned to the slot, removes. If not, creates. Returns `(bool Assigned, UserSetting)`. Thread-safe. |
-| `GetAssignedSlots(Guid)` | Returns sorted list of all slot indices a device is assigned to. Thread-safe. |
-| `GetSettingsForSlot(int)` | Returns snapshot list of all UserSettings mapped to a pad slot. Thread-safe. |
+| `FindSettingByInstanceGuid(Guid)` | First UserSetting for device. Thread-safe. |
+| `FindSettingByInstanceGuidAndSlot(Guid, int)` | UserSetting for device+slot pair. Thread-safe. |
+| `AssignDeviceToSlot(Guid, int)` | Create or return existing. Multi-slot: new entry per additional slot. Does NOT create PadSetting. Thread-safe. |
+| `UnassignDevice(Guid)` | Remove all UserSettings for device. Thread-safe. |
+| `ToggleDeviceSlotAssignment(Guid, int)` | Toggle assignment. Returns `(bool Assigned, UserSetting)`. Thread-safe. |
+| `GetAssignedSlots(Guid)` | Sorted slot indices for device. Thread-safe. |
+| `GetSettingsForSlot(int)` | All UserSettings mapped to a slot. Thread-safe. |
 
 ### Slot Swap
 
@@ -1275,7 +1273,7 @@ public class SettingsCollection
 public static void SwapSlots(int slotA, int slotB)
 ```
 
-Swaps all persisted slot data between two indices:
+Swaps all persisted slot data between two indices.
 1. Swaps `SlotCreated[A]` and `SlotCreated[B]`
 2. Swaps `SlotEnabled[A]` and `SlotEnabled[B]`
 3. Updates all `UserSetting.MapTo` values (A->B, B->A) under lock
@@ -1287,9 +1285,9 @@ public static PadSetting CreateDefaultPadSetting(UserDevice ud,
     VirtualControllerType outputType = VirtualControllerType.Xbox360)
 ```
 
-Creates a default PadSetting with auto-mapped inputs. Only auto-maps when `ud.CapType == InputDeviceType.Gamepad` and `ForceRawJoystickMode` is not enabled. Non-gamepad devices get an empty PadSetting (user must manually record mappings).
+Creates a default PadSetting with auto-mapped inputs. Only auto-maps when `ud.CapType == InputDeviceType.Gamepad` and `ForceRawJoystickMode` is off. Non-gamepads get an empty PadSetting.
 
-**MIDI auto-mapping:** When `outputType == Midi`, maps 6 CCs for axes (`MidiCC0`-`MidiCC5` from `Axis 0`-`Axis 5`) and 11 notes for buttons (`MidiNote0`-`MidiNote10` from `Button 0`-`Button 10`).
+**MIDI auto-mapping:** When `outputType == Midi`, maps 6 CCs (`MidiCC0`–`MidiCC5` from `Axis 0`–`Axis 5`) and 11 notes (`MidiNote0`–`MidiNote10` from `Button 0`–`Button 10`).
 
 **Standardized SDL3 Gamepad Layout (Xbox360/DS4/vJoy):**
 
@@ -1320,7 +1318,7 @@ Default dead zones are set to 0, force feedback to 100%, no motor swap.
 public static void ReAutoMapSlot(int padIndex, VirtualControllerType outputType)
 ```
 
-Re-automaps all devices assigned to a slot for the given output type. Called when switching virtual controller type so mappings match the new layout. Creates a new default PadSetting for each device and updates the UserSetting's checksum.
+Re-automaps all devices assigned to a slot for the given output type. Called when switching VC type. Creates a new default PadSetting per device, updates checksums.
 
 ---
 
@@ -1328,7 +1326,7 @@ Re-automaps all devices assigned to a slot for the given output type. Called whe
 
 ### Save Flow (Detailed)
 
-The save flow is triggered by `SettingsService.MarkDirty()`, which starts a 250ms debounce timer. When the timer fires, it calls `Save()`, which calls `SaveToFile(filePath)`:
+`SettingsService.MarkDirty()` starts a 250 ms debounce timer. On fire, calls `Save()` then `SaveToFile(filePath)`:
 
 ```
 User action (slider drag, mapping change, etc.)
@@ -1383,7 +1381,7 @@ Timer fires -> Save() -> SaveToFile(filePath)
     v  Step 7: IsDirty = false, raise AutoSaved event
 ```
 
-After saving, the `AutoSaved` event is raised so `InputService` can refresh the default profile snapshot.
+After saving, `AutoSaved` fires so `InputService` can refresh the default profile snapshot.
 
 ### Load Flow (Detailed)
 
@@ -1440,13 +1438,13 @@ LoadFromFile(filePath)
     |    - Apply the named profile's vJoy/MIDI configs
 ```
 
-**Critical load order:** `SlotCreated` must be loaded before `OutputType` because setting `OutputType` fires `PropertyChanged`, which triggers `RefreshNavControllerItems()`, which reads `SlotCreated[]`. Loading out of order causes a double-rebuild crash.
+**Critical load order:** `SlotCreated` must load before `OutputType`. Setting `OutputType` fires `PropertyChanged` which calls `RefreshNavControllerItems()` which reads `SlotCreated[]`. Wrong order causes a double-rebuild crash.
 
-**CloneDeep during load is critical:** Without cloning, devices that share a checksum would share the same `PadSetting` object instance. Modifying one device's dead zone would silently corrupt the other device's configuration.
+**CloneDeep during load is critical:** Without cloning, devices sharing a checksum would share one `PadSetting` instance. Changing one device's dead zone would silently corrupt the other's.
 
 ### Autosave Debounce
 
-`SettingsService.MarkDirty()` uses a 250ms debounce `DispatcherTimer`. Multiple rapid changes (e.g., slider drag) batch into a single save:
+250 ms debounce via `DispatcherTimer`. Rapid changes (e.g., slider drag) batch into one save:
 
 ```
 MarkDirty() called  -->  start/restart 250ms timer
@@ -1462,16 +1460,16 @@ Timer fires         -->  Save()  -->  AutoSaved event
 
 **Source file:** `PadForge.Engine/Data/MappingTranslation.cs`
 
-When copying mappings between virtual controllers of different types (e.g., Xbox 360 to DS4, vJoy custom to MIDI, gamepad to KB+M), PadForge translates button/axis property names through a canonical positional system rather than copying raw property names.
+When copying mappings between different VC types (e.g., Xbox 360 to DS4, vJoy to MIDI), PadForge translates property names through a canonical positional system.
 
 ### How It Works
 
-Each controller layout defines a mapping from its layout-specific property names (e.g., `ButtonA`, `VJoyBtn0`, `MidiNote60`, `KbmMBtn0`) to a canonical `MappingSlot(Category, Position)`. The category is one of `Button`, `Axis`, `AxisNeg`, or `DPad`. To translate:
+Each layout maps its property names (e.g., `ButtonA`, `VJoyBtn0`, `MidiNote60`) to a canonical `MappingSlot(Category, Position)` where category is `Button`, `Axis`, `AxisNeg`, or `DPad`. Translation:
 
-1. Look up the source property name in the source layout's table to get a `MappingSlot`.
-2. Look up that `MappingSlot` in the target layout's table to get the target property name.
+1. Source property name -> source layout table -> `MappingSlot`
+2. `MappingSlot` -> target layout table -> target property name
 
-For example, copying from Xbox 360 to vJoy custom: `ButtonA` -> `MappingSlot(Button, 0)` -> `VJoyBtn0`.
+Example: Xbox 360 to vJoy custom: `ButtonA` -> `MappingSlot(Button, 0)` -> `VJoyBtn0`.
 
 ### Layout Groups
 
@@ -1482,9 +1480,9 @@ For example, copying from Xbox 360 to vJoy custom: `ButtonA` -> `MappingSlot(But
 | MIDI | MIDI | `MidiNote0`, `MidiCC0` |
 | KB+M | Keyboard + Mouse | `KbmMBtn0`, `KbmMouseX`, `KbmKey20` |
 
-Xbox 360 and DS4 share the same gamepad property names, so copying between them requires no translation. `IsSameLayout()` detects this and skips the translation step.
+Xbox 360 and DS4 share property names, so `IsSameLayout()` skips translation between them.
 
-This translation is integrated into the copy/paste workflow on the Pad page. When pasting a mapping from a different controller type, the translation runs automatically so that positionally equivalent controls are matched.
+Translation runs automatically during Pad page copy/paste when controller types differ.
 
 ---
 
@@ -1492,7 +1490,7 @@ This translation is integrated into the copy/paste workflow on the Pad page. Whe
 
 ### SlotCreated Array (Pre-Multi-Slot)
 
-Old settings files have no `<SlotCreated>` element (`null` on deserialization). `AutoCreateSlotsFromExistingAssignments()` scans all UserSettings and creates slots for any `MapTo` indices that have device assignments:
+Old files lack `<SlotCreated>` (null on deserialization). `AutoCreateSlotsFromExistingAssignments()` scans UserSettings and creates slots for assigned `MapTo` indices:
 
 ```csharp
 private static void AutoCreateSlotsFromExistingAssignments()
@@ -1511,41 +1509,34 @@ private static void AutoCreateSlotsFromExistingAssignments()
 
 ### Array Size Migration (4-Slot to 16-Slot)
 
-`SlotCreated`, `SlotEnabled`, and `SlotControllerTypes` arrays use `Math.Min(source.Length, target.Length)` copy to handle files saved with a different `MaxPads` value:
+`SlotCreated`/`SlotEnabled`/`SlotControllerTypes` use `Math.Min(source.Length, target.Length)` copy for files saved with a different `MaxPads`:
 
 ```csharp
 int count = Math.Min(appSettings.SlotCreated.Length, SettingsManager.SlotCreated.Length);
 Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 ```
 
-### SlotEnabled Default
+### Null Array Defaults
 
-`null` on old files defaults to all `true` (the default value of `SettingsManager.SlotEnabled[]`).
-
-### SlotControllerTypes Default
-
-`null` on old files defaults to Xbox360 (enum value 0). Uncreated slots are explicitly skipped during type loading to prevent stale values from previous sessions leaking into the engine's `SlotControllerTypes` array.
-
-### VJoyConfigs Default
-
-`null` on old files uses the Xbox360 preset defaults for all slots.
-
-### MidiConfigs Default
-
-`null` on old files uses the default MIDI configuration for all slots (channel 1, 6 CCs starting at CC 1, 11 notes starting at note 60, velocity 127).
+| Array | Null Default |
+|---|---|
+| `SlotEnabled` | All `true` |
+| `SlotControllerTypes` | Xbox360 (0). Uncreated slots skipped to prevent stale values. |
+| `VJoyConfigs` | Xbox360 preset for all slots |
+| `MidiConfigs` | Channel 1, 6 CCs at CC 1, 11 notes at note 60, velocity 127 |
 
 ### Anti-Dead Zone Migration
 
-`PadSetting.MigrateAntiDeadZones()` migrates the legacy unified `LeftThumbAntiDeadZone`/`RightThumbAntiDeadZone` properties to per-axis `LeftThumbAntiDeadZoneX`/`Y` and `RightThumbAntiDeadZoneX`/`Y`. Only migrates when the per-axis values are empty/zero and the unified value is non-zero, ensuring idempotency.
+`MigrateAntiDeadZones()` migrates unified `LeftThumbAntiDeadZone`/`RightThumbAntiDeadZone` to per-axis X/Y. Only runs when per-axis values are empty/zero and unified is non-zero. Idempotent.
 
 ### Max Range Direction Migration
 
-`PadSetting.MigrateMaxRangeDirections()` copies symmetric max range values to per-direction (negative) properties when the negative-direction property is null/empty. For example, if `LeftThumbMaxRangeXNeg` is null, it is set to `LeftThumbMaxRangeX`. This maintains backward compatibility with settings files created before independent per-direction ranges were introduced.
+`MigrateMaxRangeDirections()` copies symmetric max range to negative-direction properties when null/empty (e.g., `LeftThumbMaxRangeXNeg` = `LeftThumbMaxRangeX`). Backward-compatible with pre-independent-range files.
 
 ### Profile Topology
 
-Old profiles without topology data (`SlotCreated == null`) have topology application skipped during profile switch. The slot layout from the previous profile (or default) is preserved.
+Old profiles without topology (`SlotCreated == null`) skip topology application during switch. Previous slot layout is preserved.
 
 ### Orphaned UserSettings
 
-On load, `UserSettings.Items.RemoveAll(us => us.MapTo < 0)` purges entries with `MapTo == -1` that may have been left by older versions of the application.
+On load, `RemoveAll(us => us.MapTo < 0)` purges stale entries with `MapTo == -1` from older versions.

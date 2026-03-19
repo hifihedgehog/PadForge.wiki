@@ -1,6 +1,6 @@
 # XAML Views Reference
 
-All views live in `PadForge.App/Views/` under the `PadForge.Views` namespace (except `MainWindow.xaml` which is in `PadForge.App/`). The app uses [ModernWpfUI](https://github.com/Valkirie/ModernWpfUI) for Windows 10/11 Fluent Design styling.
+All views live in `PadForge.App/Views/` (`PadForge.Views` namespace), except `MainWindow.xaml` in `PadForge.App/`. Styled with [ModernWpfUI](https://github.com/Valkirie/ModernWpfUI) for Fluent Design.
 
 ---
 
@@ -8,7 +8,7 @@ All views live in `PadForge.App/Views/` under the `PadForge.Views` namespace (ex
 
 **Files:** `MainWindow.xaml`, `MainWindow.xaml.cs`
 
-The application shell. Contains the NavigationView sidebar, page content area, status bar, and driver overlay.
+Application shell: NavigationView sidebar, page content area, status bar, and driver overlay.
 
 ### XAML Structure
 
@@ -43,18 +43,18 @@ Two-row `Grid`:
 
 ### Navigation Model
 
-PadForge does **not** use WPF `Frame`-based navigation. All pages are instantiated once in the XAML `Grid` and visibility-swapped:
+No WPF `Frame`-based navigation. All pages are instantiated once and visibility-swapped:
 
 1. `NavView_SelectionChanged` reads the selected item's `Tag` string.
 2. All page containers set to `Visibility.Collapsed`.
 3. The matching page set to `Visibility.Visible`.
-4. For controller slots (tag `"Pad:{index}"`), the PadPage's `DataContext` is set to the corresponding `PadViewModel`.
+4. For controller slots (tag `"Pad:{index}"`), PadPage's `DataContext` is set to the matching `PadViewModel`.
 
-This approach preserves control state (scroll position, selected tabs, text field contents) across navigation since pages are never destroyed.
+This preserves control state (scroll position, selected tabs, text fields) across navigation since pages are never destroyed.
 
 ### Sidebar Construction
 
-The sidebar is built **programmatically** in `BuildNavigationItems()`. Fixed items:
+Built programmatically in `BuildNavigationItems()`. Fixed items:
 
 | Tag | Content | Icon |
 |-----|---------|------|
@@ -64,39 +64,36 @@ The sidebar is built **programmatically** in `BuildNavigationItems()`. Fixed ite
 | `About` | About | `Help` SymbolIcon (footer) |
 | Settings | (built-in) | Built-in gear icon |
 
-Dynamic controller cards are inserted between "Devices" and "Profiles" via `RebuildControllerSection()`. Each card is a `NavigationViewItem` with custom `Content` containing:
+Dynamic controller cards are inserted between "Devices" and "Profiles" via `RebuildControllerSection()`. Each `NavigationViewItem` contains:
 - Power/type glyph (Xbox/DS4/vJoy icon)
 - Slot label ("Controller 1", etc.)
 - Device name subtitle
 - Delete button (visible on hover)
 
-`RebuildControllerSection()` is called when slots are created, deleted, or reordered. It uses a `_rebuildingControllerSection` guard to prevent re-entrancy during NavigationView selection changes.
+Called on slot create, delete, or reorder. Uses a `_rebuildingControllerSection` guard to prevent re-entrancy during selection changes.
 
 ### Sidebar Drag Reordering
 
-Users can drag controller cards to reorder virtual controller slots:
+Drag controller cards to reorder virtual controller slots:
 
 1. `OnCardDragStart` — `PreviewMouseLeftButtonDown` records start position.
-2. `OnNavViewDragMove` — `PreviewMouseMove` checks distance threshold, then `BeginCardDrag()` creates a `CardDragAdorner` (ghost preview) and `InsertionLineAdorner` (drop indicator line).
-3. `UpdateDragPosition` — Updates adorner positions, computes target insertion index.
-4. `EndCardDrag` — `PreviewMouseLeftButtonUp` completes the swap. Calls `SettingsManager.SwapSlots()` and `EnsureTypeGroupOrder()`.
+2. `OnNavViewDragMove` — `PreviewMouseMove` checks threshold, then `BeginCardDrag()` creates a `CardDragAdorner` (ghost preview) and `InsertionLineAdorner` (drop indicator).
+3. `UpdateDragPosition` — Updates adorner positions, computes target index.
+4. `EndCardDrag` — `PreviewMouseLeftButtonUp` completes the swap via `SettingsManager.SwapSlots()` and `EnsureTypeGroupOrder()`.
 
 ### Cross-Panel Device Drag-Drop
 
-Devices can be dragged from the Devices page card list to a sidebar controller card:
-- `DevicesPage` initiates `DragDrop.DoDragDrop()` with `DeviceRowViewModel` as the data payload.
-- Sidebar `NavigationViewItem` handlers (`DragOver`, `Drop`) accept the drop and assign the device to that slot.
+Drag devices from the Devices page to a sidebar controller card:
+- `DevicesPage` initiates `DragDrop.DoDragDrop()` with `DeviceRowViewModel` as payload.
+- Sidebar `NavigationViewItem` handlers (`DragOver`, `Drop`) accept the drop and assign the device.
 
 ### Add Controller Popup
 
-A `Popup` with buttons for Xbox 360, DualShock 4, vJoy, MIDI, and Keyboard+Mouse. Per-type buttons disabled at capacity:
-- Opacity 0.35 and "(max N)" tooltip when limit reached.
-- `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`.
-- All types share the global limit: `MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = MaxMidiSlots = MaxKeyboardMouseSlots = 16`.
+`Popup` with buttons for Xbox 360, DualShock 4, vJoy, MIDI, and Keyboard+Mouse. Per-type buttons disabled at capacity (opacity 0.35, "(max N)" tooltip). `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`. All types share the limit of 16.
 
 ### Status Bar
 
-Bottom `Border` with four columns:
+Bottom `Border`, four columns:
 1. **Status text** — `StatusText` binding, trimmed with `CharacterEllipsis`.
 2. **Device count** — `ConnectedDeviceCount` with "device(s)" suffix.
 3. **Polling frequency** — `PollingFrequency` formatted as `"{0:F0} Hz"`.
@@ -104,26 +101,26 @@ Bottom `Border` with four columns:
 
 ### Driver Overlay
 
-Semi-transparent overlay shown during driver install/uninstall operations:
+Semi-transparent overlay during driver install/uninstall:
 - `ProgressRing` spinner + text message.
-- Blocks all UI interaction (ZIndex=1000, `Grid.RowSpan="2"`).
+- Blocks all UI (ZIndex=1000, `Grid.RowSpan="2"`).
 - Shown/hidden by `RunDriverOperationAsync()`.
 
 ### Composition Root (Code-Behind)
 
-`MainWindow.xaml.cs` is the **service wiring hub** (~2600 lines). Constructor:
+`MainWindow.xaml.cs` is the service wiring hub (~2600 lines). Constructor:
 
-1. Creates `MainViewModel` as root ViewModel; sets `DataContext`.
-2. Sets child `DataContext`: Dashboard, Devices, Settings, Profiles pages.
+1. Creates `MainViewModel` as root; sets `DataContext`.
+2. Sets child `DataContext` on Dashboard, Devices, Settings, Profiles pages.
 3. Creates services: `SettingsService`, `InputService`, `RecorderService`, `DeviceService`.
-4. Wires all ViewModel events to services:
+4. Wires ViewModel events to services:
    - `StartEngineRequested`/`StopEngineRequested` to `InputService.Start()`/`Stop()`.
    - `SaveRequested`/`ReloadRequested`/`ResetRequested` to `SettingsService`.
-   - Driver install/uninstall commands to `DriverInstaller` methods wrapped in `RunDriverOperationAsync`.
+   - Driver install/uninstall to `DriverInstaller` via `RunDriverOperationAsync`.
    - `TestRumbleRequested`/`TestLeftMotorRequested`/`TestRightMotorRequested` per pad.
    - Recording flow events per pad/mapping row.
-   - Profile management events (New, SaveAs, Edit, Load, Delete, RevertToDefault).
-   - Device assignment events via `DeviceService`.
+   - Profile management (New, SaveAs, Edit, Load, Delete, RevertToDefault).
+   - Device assignment via `DeviceService`.
 
 ### Timer Architecture
 
@@ -139,7 +136,7 @@ Semi-transparent overlay shown during driver install/uninstall operations:
 
 **Files:** `DashboardPage.xaml`, `DashboardPage.xaml.cs`
 
-Overview page with engine toggle, slot summary cards, DSU/Web settings, and driver status.
+Engine toggle, slot summary cards, DSU/Web settings, and driver status.
 
 ### Layout Structure
 
@@ -205,7 +202,7 @@ ScrollViewer (Padding="24,16")
 
 ### Power Toggle State Machine
 
-The power icon (`E7E8`) uses multi-condition DataTriggers:
+Power icon (`E7E8`) uses multi-condition DataTriggers:
 
 | Condition | Color | Tooltip |
 |-----------|-------|---------|
@@ -218,7 +215,7 @@ The power icon (`E7E8`) uses multi-condition DataTriggers:
 
 ### Type Switch Buttons
 
-Each slot card has 5 type buttons (Xbox, PS, vJoy, KBM, MIDI). The active type shows at Opacity 1.0; inactive at 0.3. Driver-dependent types (Xbox/DS4 require ViGEm, vJoy requires vJoy) are disabled at 0.15 opacity when the driver is not installed.
+5 type buttons per slot card (Xbox, PS, vJoy, KBM, MIDI). Active type at Opacity 1.0; inactive at 0.3. Driver-dependent types (Xbox/DS4 need ViGEm, vJoy needs vJoy driver) show 0.15 opacity when the driver is missing.
 
 ### UI Automation
 
@@ -247,11 +244,11 @@ Each slot card has 5 type buttons (Xbox, PS, vJoy, KBM, MIDI). The active type s
 
 ### Dashboard Card Drag Reordering
 
-Slot cards support drag to reorder (same adorner system as sidebar). Includes:
-- `CardDragAdorner` — ghost preview rendered from `RenderTargetBitmap` snapshot.
-- `InsertionLineAdorner` — vertical accent-colored line at insertion point.
+Drag to reorder (same adorner system as sidebar):
+- `CardDragAdorner` — ghost preview from `RenderTargetBitmap` snapshot.
+- `InsertionLineAdorner` — accent-colored vertical line at insertion point.
 - **Three zones per card**: left 25% = insert before, middle 50% = swap, right 25% = insert after.
-- **Type-group validation**: cross-type drag is blocked; only same-type reordering allowed.
+- **Type-group validation**: cross-type drag blocked; same-type only.
 - Events: `SlotSwapRequested(PadIndexA, PadIndexB)` and `SlotMoveRequested(SourcePadIndex, TargetVisualPos)`.
 
 ---
@@ -260,7 +257,7 @@ Slot cards support drag to reorder (same adorner system as sidebar). Includes:
 
 **Files:** `PadPage.xaml`, `PadPage.xaml.cs`
 
-Configuration page for a single virtual controller slot. Contains a custom tab strip, optional config bars, and 6 tab panels.
+Per-slot configuration: custom tab strip, optional config bars, and 6 tab panels.
 
 ### Layout Structure
 
@@ -307,16 +304,13 @@ Grid (3 rows)
 
 ### Custom Tab Strip
 
-Horizontal bar of `RadioButton` controls styled via `TabStripButton`. Each RadioButton:
-- Uses `GroupName="PadTab"` for mutual exclusion.
-- Stores the tab index in its `Tag` property (0-5).
-- `Click` handler calls `vm.SelectedConfigTab = idx`.
+Horizontal `RadioButton` bar styled via `TabStripButton`. Each button uses `GroupName="PadTab"` for mutual exclusion, stores the tab index in `Tag` (0-5), and sets `vm.SelectedConfigTab = idx` on click.
 
-A hidden `TabControl` header via custom `ControlTemplate` (only `PART_SelectedContentHost` ContentPresenter) provides the actual content switching. The TabControl's `SelectedIndex` is bound to `SelectedConfigTab`.
+A `TabControl` with hidden header (custom `ControlTemplate` showing only `PART_SelectedContentHost`) provides content switching. `SelectedIndex` is bound to `SelectedConfigTab`.
 
 ### Tab Visibility Rules
 
-Tabs are conditionally hidden based on output type:
+Tabs hidden by output type:
 
 | Tab | Xbox/DS4/vJoy | KB+Mouse | MIDI |
 |-----|---------------|----------|------|
@@ -327,22 +321,22 @@ Tabs are conditionally hidden based on output type:
 | Triggers | Visible | **Hidden** | **Hidden** |
 | Force Feedback | Visible | **Hidden** | **Hidden** |
 
-When a hidden tab was selected, the view auto-switches to the Controller tab (index 0). `SyncTabVisibility()` also hides/shows the motor activity bars (`MotorBarsGrid`).
+If the selected tab is hidden, the view auto-switches to Controller (index 0). `SyncTabVisibility()` also toggles motor activity bars (`MotorBarsGrid`).
 
 ### Controller Tab Type Icon
 
-The Controller tab header displays a dynamic type icon via nested DataTriggers:
+Controller tab header shows a dynamic type icon via nested DataTriggers:
 - `Xbox360` → `XboxControllerIcon` (Image)
 - `DualShock4` → `DS4ControllerIcon` (Image)
 - `VJoy` → `VJoyControllerIcon` (Image)
 - `Midi` → `E8D6` glyph (music note, TextBlock, Image collapsed)
 - `KeyboardMouse` → `E961` glyph (keyboard, TextBlock, Image collapsed)
 
-The `TypeInstanceLabel` binding shows the per-type instance number (e.g., "Xbox 360 1").
+`TypeInstanceLabel` shows the per-type instance number (e.g., "Xbox 360 1").
 
 ### Multi-Device Selector
 
-Inline `ComboBox` in the tab strip, bound to `MappedDevices` with `SelectedMappedDevice`. Each item shows an online status dot (green `#4CAF50` / gray `#888888`) and device `Name`. Visible regardless of device count, positioned between "Macros" and "Mappings" tabs with `TabStripSeparator` arrows.
+Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item shows an online status dot (green `#4CAF50` / gray `#888888`) and device `Name`. Always visible, positioned between "Macros" and "Mappings" tabs with `TabStripSeparator` arrows.
 
 ### UI Automation Properties
 
@@ -420,14 +414,9 @@ Grid (3 rows)
 | DualShock4 | — | 2D | ControllerModel2DView | Yes |
 | DualShock4 | — | 3D | ControllerModelView | Yes |
 
-**`BindActiveModelView()`** wires the active view:
-1. Unbinds all five views (3D, 2D, Schematic, MIDI, KBM).
-2. Subscribes the active view's `ControllerElementRecordRequested` event.
-3. Calls `Bind(vm)` on the active view.
+**`BindActiveModelView()`**: Unbinds all five views, subscribes the active view's `ControllerElementRecordRequested` event, then calls `Bind(vm)`. All views fire `ControllerElementRecordRequested` with a PadSetting target name for click-to-record.
 
-All five views fire `ControllerElementRecordRequested` with a PadSetting target name string for click-to-record.
-
-**Motor Activity Bars** — Horizontal fill bars bound to `LeftMotorDisplay`/`RightMotorDisplay` (0-1 normalized), using `NormToTriggerHeightConverter` with param=240 for pixel width. Clickable for quick motor test (`LeftMotor_Click`/`RightMotor_Click`). Hover dims to 0.7 opacity.
+**Motor Activity Bars** — Horizontal fill bars bound to `LeftMotorDisplay`/`RightMotorDisplay` (0-1 normalized), converted via `NormToTriggerHeightConverter` (param=240). Clickable for motor test. Hover dims to 0.7 opacity.
 
 ### Macros Tab (Tab 1) — Detailed
 
@@ -485,9 +474,9 @@ Grid (3 columns)
 | `MouseButtonPress` / `MouseButtonRelease` | `IsMouseButtonType` | Mouse button ComboBox (Left/Right/Middle/X1/X2) |
 
 **Device Axis Picker (shared by SystemVolume, AppVolume, MouseMove):**
-- Device ComboBox: `DropDownOpened="DeviceAxisPicker_DropDownOpened"` dynamically populates from devices assigned to current slot.
-- Axis index ComboBox: `DropDownOpened="DeviceAxisIndexPicker_DropDownOpened"` populates with `IsAxis` DeviceObjects from selected device.
-- Uses `AxisPickerItem` wrapper class with `InputIndex` and localized `DisplayName`.
+- Device ComboBox: `DropDownOpened` populates from devices assigned to current slot.
+- Axis index ComboBox: `DropDownOpened` populates with `IsAxis` DeviceObjects from selected device.
+- Uses `AxisPickerItem` wrapper with `InputIndex` and localized `DisplayName`.
 
 ### Mappings Tab (Tab 2) — Detailed
 
@@ -514,7 +503,7 @@ Grid (2 rows)
 - Row style: transparent background with blue flash animation (`ColorAnimation` from `#002196F3` to `#602196F3`, 400ms, AutoReverse, Forever) when `IsRecording=True`.
 
 **Source Column ComboBox:**
-- `ItemsSource="{Binding AvailableInputs}"` — populated per mapping row with available physical inputs.
+- `ItemsSource="{Binding AvailableInputs}"` — per-row physical inputs.
 - `SelectedItem="{Binding SelectedInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"`.
 - `DisplayMemberPath="DisplayName"`.
 
@@ -575,11 +564,11 @@ ScrollViewer
 | 5 | Sloped Axial | Yellow wedges (`HasSlopedWedges`) |
 
 **Per-Slider Row Pattern:**
-Each parameter row follows a consistent layout:
+Each parameter row follows this layout:
 ```
 [DzLabel 200px] [Slider 200px] [TextBox 48px] [%] [DigitEdit 52px] [ResetButton]
 ```
-Slider and TextBox both bind to the same property (e.g., `DeadZoneX`) with `Mode=TwoWay`. The digit edit TextBox binds to a separate `*Digit` property for raw axis value display. Reset buttons use per-property commands (e.g., `ResetDeadZoneXCommand`).
+Slider and TextBox both bind to the same property (e.g., `DeadZoneX`) with `Mode=TwoWay`. Digit edit binds to a separate `*Digit` property for raw axis values. Reset buttons use per-property commands (e.g., `ResetDeadZoneXCommand`).
 
 **Independent Axis Range Sliders:**
 - `MaxRangeXNeg` / `MaxRangeX` — Left/Right boundaries for X axis (1-100%).
@@ -604,10 +593,10 @@ ScrollViewer
                   └─ CurveString=SensitivityCurve, DeadZone/MaxRange bindings
 ```
 
-**RangeSlider** — Custom dual-thumb control for setting dead zone floor and max range ceiling in one visual:
-- `LowerValue="{Binding DeadZone}"` — the dead zone threshold.
-- `UpperValue="{Binding MaxRange}"` — the max range ceiling.
-- Visual feedback: the range between thumbs represents the active trigger zone.
+**RangeSlider** — Dual-thumb control for dead zone floor and max range ceiling:
+- `LowerValue="{Binding DeadZone}"` — dead zone threshold.
+- `UpperValue="{Binding MaxRange}"` — max range ceiling.
+- The range between thumbs represents the active trigger zone.
 
 ### Force Feedback Tab (Tab 5) — Detailed
 
@@ -634,11 +623,11 @@ ScrollViewer
           └─ Level meter (ProgressBar 0-1, AudioRumbleLevelMeter)
 ```
 
-All Audio Rumble controls have `IsEnabled="{Binding AudioRumbleEnabled}"` — they are disabled (grayed) when audio rumble is off.
+All Audio Rumble controls bind `IsEnabled="{Binding AudioRumbleEnabled}"` — grayed out when off.
 
 ### vJoy Config Bar
 
-Visible when `OutputType == VJoy`. Horizontal centered `StackPanel`:
+Visible when `OutputType == VJoy`. Centered horizontal `StackPanel`:
 
 | Control | AutomationId | Binding |
 |---------|--------------|---------|
@@ -648,11 +637,11 @@ Visible when `OutputType == VJoy`. Horizontal centered `StackPanel`:
 | POV Count TextBox | `VJoyPovCountBox` | `VJoyConfig.PovCount` |
 | Button Count TextBox | `VJoyButtonCountBox` | `VJoyConfig.ButtonCount` |
 
-Custom spinners are only visible when preset = Custom. `_syncingVJoyConfig` guard prevents recursive updates during programmatic sync. When preset changes, `SettingsManager.ReAutoMapSlot()` is called before setting the preset to ensure correct mapping rows.
+Custom spinners visible only when preset = Custom. `_syncingVJoyConfig` guard prevents recursive updates. On preset change, `SettingsManager.ReAutoMapSlot()` runs before setting the preset to ensure correct mappings.
 
 ### MIDI Config Bar
 
-Visible when `OutputType == Midi`. Horizontal centered `StackPanel`:
+Visible when `OutputType == Midi`. Centered horizontal `StackPanel`:
 
 | Control | Binding | Range |
 |---------|---------|-------|
@@ -663,11 +652,11 @@ Visible when `OutputType == Midi`. Horizontal centered `StackPanel`:
 | Start Note TextBox | `MidiConfig.StartNote` | 0-127 |
 | Velocity TextBox | `MidiConfig.Velocity` | 0-127 |
 
-All fields have tooltips explaining their function. `_syncingMidiConfig` guard prevents recursive updates. When CC/Note counts or start numbers change, `vm.RebuildMappings()` is called to regenerate mapping rows.
+All fields have tooltips. `_syncingMidiConfig` guard prevents recursive updates. When CC/Note counts or start numbers change, `vm.RebuildMappings()` regenerates mapping rows.
 
 ### Copy From Dialog
 
-"Copy From" button opens `CopyFromDialog` to copy mappings from another slot's device.
+Opens `CopyFromDialog` to copy mappings from another slot's device.
 
 ---
 
@@ -675,7 +664,7 @@ All fields have tooltips explaining their function. `_syncingMidiConfig` guard p
 
 **Files:** `DevicesPage.xaml`, `DevicesPage.xaml.cs`
 
-Lists all detected input devices with raw input state visualization.
+All detected input devices with raw input state visualization.
 
 ### Layout Structure
 
@@ -780,8 +769,8 @@ Grid (Margin="24,16")
 ### Selection Highlighting
 
 Custom `ListBoxItem` `ControlTemplate`:
-- `SelectionBar` — 4px wide `Border` with accent brush on left edge, `CornerRadius="2"`.
-- Visibility toggled by `IsSelected` trigger.
+- `SelectionBar` — 4px `Border` with accent brush on left edge, `CornerRadius="2"`.
+- Toggled by `IsSelected` trigger.
 - Content offset 6px right to accommodate the bar.
 
 ### Event Handlers (Code-Behind)
@@ -798,7 +787,7 @@ Custom `ListBoxItem` `ControlTemplate`:
 
 ### Device Drag to Sidebar
 
-Device cards support drag initiation via mouse events. The drag data is a `DataObject` with key `"DeviceInstanceGuid"` and value `device.InstanceGuid`. Dropping on a sidebar controller card assigns the device to that slot.
+Device cards support drag via mouse events. Drag data is a `DataObject` with key `"DeviceInstanceGuid"` and value `device.InstanceGuid`. Drop on a sidebar controller card assigns the device to that slot.
 
 ---
 
@@ -806,18 +795,18 @@ Device cards support drag initiation via mouse events. The drag data is a `DataO
 
 **Files:** `KBMPreviewView.xaml`, `KBMPreviewView.xaml.cs`
 
-Interactive keyboard and mouse preview for Keyboard+Mouse virtual controller slots, shown on the Controller tab of the PadPage.
+Keyboard and mouse preview for Keyboard+Mouse virtual controller slots, shown on the PadPage Controller tab.
 
 ### Layout
 
-Two `Canvas` areas arranged horizontally:
+Two horizontal `Canvas` areas:
 
-- **KeyboardCanvas** — Full QWERTY keyboard layout built programmatically from `KeyboardKeyItem.BuildLayout()`. Each key is a `Border` with a `TextBlock` label, positioned absolutely on the canvas. Keys highlight with accent color when the corresponding virtual key is pressed in the output state.
-- **MouseCanvas** — Stylized mouse graphic with contoured LMB/RMB paths around a scroll wheel pill, a movement circle with deflection dot, scroll direction arrows, and X1/X2 side buttons.
+- **KeyboardCanvas** — QWERTY layout built from `KeyboardKeyItem.BuildLayout()`. Each key is a `Border` + `TextBlock`, absolutely positioned. Keys highlight with accent color when pressed in the output state.
+- **MouseCanvas** — Stylized mouse graphic: contoured LMB/RMB paths, scroll wheel pill, movement circle with deflection dot, scroll arrows, and X1/X2 side buttons.
 
 ### Interaction
 
-All elements are clickable for **click-to-record** mapping — clicking a key or mouse element fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41` for a keyboard key, `KbmMBtn0` for LMB, `KbmMouseX` for horizontal mouse movement). Hover highlights use a blue brush; recording targets use a 400ms flash timer with orange brush.
+All elements are clickable for **click-to-record** — fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41`, `KbmMBtn0`, `KbmMouseX`). Hover highlights use blue; recording targets flash at 400ms with orange.
 
 ### Rendering
 
@@ -829,7 +818,7 @@ Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
 
 ### Tooltip Helper
 
-`MappingLabel()` resolves target setting names to human-readable labels from the current mapping table, falling back to the raw target name. X1/X2 side button `Rectangle` elements are promoted to named fields for flash highlight support.
+`MappingLabel()` resolves target setting names to human-readable labels from the mapping table, falling back to the raw name. X1/X2 side button `Rectangle` elements are promoted to named fields for flash support.
 
 ---
 
@@ -837,18 +826,18 @@ Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
 
 **Files:** `MidiPreviewView.xaml`, `MidiPreviewView.xaml.cs`
 
-MIDI note and CC visualization for MIDI virtual controller slots, shown on the Controller tab of the PadPage.
+MIDI note and CC visualization for MIDI virtual controller slots, shown on the PadPage Controller tab.
 
 ### Layout
 
-A single `Canvas` (`MidiCanvas`) dynamically rebuilt when `MidiSlotConfig` properties change (start note, note count, start CC, CC count):
+Single `Canvas` (`MidiCanvas`), rebuilt when `MidiSlotConfig` properties change (start note, note count, start CC, CC count):
 
-- **CC Sliders section** — Vertical bar sliders, one per CC output. Each has a background rectangle, a fill rectangle that grows from the bottom proportional to the CC value (0-127), and a CC number label below.
-- **Piano Keyboard section** — Musically correct piano layout: white keys placed first (full height, underneath), black keys placed on top (shorter, narrower, higher Z-index) between adjacent white keys. White keys display note name + octave labels (e.g., "C4", "D4"). Note layout follows standard chromatic positions (C, C#, D, D#, E, F, F#, G, G#, A, A#, B).
+- **CC Sliders** — Vertical bars, one per CC. Background rectangle + fill rectangle proportional to value (0-127) + CC number label.
+- **Piano Keyboard** — Standard chromatic layout: white keys full-height underneath, black keys shorter on top (higher Z-index). White keys show note name + octave (e.g., "C4", "D4").
 
 ### Interaction
 
-All CC slider backgrounds and piano keys are clickable for click-to-record (fires `ControllerElementRecordRequested` with `MidiCC{index}` or `MidiNote{index}`). Hover highlights and 400ms flash timer for recording targets, matching the pattern used by other preview views.
+CC sliders and piano keys are clickable for click-to-record (fires `ControllerElementRecordRequested` with `MidiCC{index}` or `MidiNote{index}`). Hover highlights and 400ms flash timer match other preview views.
 
 ### Rendering
 
@@ -858,7 +847,7 @@ Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
 
 ### Layout Rebuild
 
-The entire canvas is rebuilt (cleared and reconstructed) when any `MidiSlotConfig` property changes — this handles dynamic changes to note/CC count and range without partial layout updates.
+The entire canvas is cleared and rebuilt on any `MidiSlotConfig` property change — no partial layout updates.
 
 ---
 
@@ -866,23 +855,23 @@ The entire canvas is rebuilt (cleared and reconstructed) when any `MidiSlotConfi
 
 **Files:** `MousePreviewControl.xaml`, `MousePreviewControl.xaml.cs`
 
-Read-only mouse graphic used on the Devices page detail pane for mouse-type input devices.
+Read-only mouse graphic for mouse-type devices on the Devices page detail pane.
 
 ### Layout
 
-Built once on `Loaded` into a `Canvas` (`MouseCanvas`). Renders the same mouse body shape as `KBMPreviewView` but without click-to-record interaction:
+Built once on `Loaded` into `Canvas` (`MouseCanvas`). Same mouse shape as `KBMPreviewView` but without click-to-record:
 
 - **LMB/RMB** — Contoured `Path` elements flanking the scroll wheel.
-- **Scroll wheel pill** — `Rectangle` with rounded corners between the buttons, plus up/down arrow `Polygon` indicators.
-- **Movement circle** — `Ellipse` with a deflection dot that tracks live mouse delta.
-- **X1/X2 side buttons** — Small `Rectangle` elements on the left edge of the mouse body.
+- **Scroll wheel** — Rounded `Rectangle` between buttons, with up/down arrow `Polygon` indicators.
+- **Movement circle** — `Ellipse` with deflection dot tracking live mouse delta.
+- **X1/X2 side buttons** — Small `Rectangle` elements on the left edge.
 
 ### Rendering
 
-Uses `CompositionTarget.Rendering` (no dirty flag — renders every frame). Reads from the `DevicesViewModel` `DataContext`:
-- Button presses: `RawButtons[0..4].IsPressed` mapped to LMB, MMB, RMB, X1, X2.
-- Movement: `MouseMotionX`/`MouseMotionY` (normalized) mapped to dot deflection within the circle.
-- Scroll: `MouseScrollIntensity` drives arrow fill color, opacity, and scale transform for intensity feedback — arrows grow and brighten proportionally to scroll magnitude.
+Uses `CompositionTarget.Rendering` (no dirty flag — every frame). Reads from `DevicesViewModel`:
+- Buttons: `RawButtons[0..4].IsPressed` mapped to LMB, MMB, RMB, X1, X2.
+- Movement: `MouseMotionX`/`MouseMotionY` (normalized) to dot deflection.
+- Scroll: `MouseScrollIntensity` drives arrow fill, opacity, and scale — arrows grow and brighten with scroll magnitude.
 
 ---
 
@@ -890,7 +879,7 @@ Uses `CompositionTarget.Rendering` (no dirty flag — renders every frame). Read
 
 **Files:** `SettingsPage.xaml`, `SettingsPage.xaml.cs`
 
-Application settings organized in vertical card sections using `CardBorder` style.
+Application settings in vertical `CardBorder` sections.
 
 ### Layout Structure
 
@@ -974,7 +963,7 @@ ScrollViewer (Padding="24,16")
 
 ### Code-Behind
 
-Minimal — constructor only calls `InitializeComponent()`. All logic is in the ViewModel.
+Constructor only; all logic in ViewModel.
 
 ---
 
@@ -1043,7 +1032,7 @@ ScrollViewer (Padding="24,16")
 
 **Files:** `AboutPage.xaml`, `AboutPage.xaml.cs`
 
-Static information page showing application identity, description, technologies, and license.
+Application identity, description, technologies, and license.
 
 ### Layout Structure
 
@@ -1073,7 +1062,7 @@ ScrollViewer (Padding="24,16")
 
 ### Code-Behind
 
-Minimal — constructor only calls `InitializeComponent()`. All text content comes from localized string bindings.
+Constructor only; all text from localized string bindings.
 
 ---
 
@@ -1083,44 +1072,44 @@ Minimal — constructor only calls `InitializeComponent()`. All text content com
 
 **Files:** `CopyFromDialog.xaml`, `CopyFromDialog.xaml.cs`
 
-Modal dialog for copying mappings from another slot's device. Lists all slots with their mapped devices for selection.
+Modal dialog to copy mappings from another slot's device. Lists all slots with mapped devices.
 
 ### ProfileDialog
 
 **Files:** `ProfileDialog.xaml`, `ProfileDialog.xaml.cs`
 
-Modal dialog for creating/editing profiles. Fields: profile name, executable list (comma-separated).
+Modal dialog to create/edit profiles. Fields: profile name, executable list (comma-separated).
 
 ---
 
 ## Value Converters
 
-All converters live in `PadForge.App/Converter/` under the `PadForge.Converters` namespace and are registered as `StaticResource` in `App.xaml`.
+All converters in `PadForge.App/Converter/` (`PadForge.Converters` namespace), registered as `StaticResource` in `App.xaml`.
 
 | Converter | Key | Input | Output | Description |
 |-----------|-----|-------|--------|-------------|
-| `AxisToPercentConverter` | `AxisToPercentConverter` | `ushort` (0-65535) | `double` (0-100) or `string` ("50.0%") | Axis value to percentage. Returns formatted string when target type is `string`. |
-| `BoolToColorConverter` | `BoolToColorConverter` | `bool` | `SolidColorBrush` | `true` = Green `#4CAF50`, `false` = Gray `#9E9E9E`. Brushes are frozen. |
-| `BoolToInstallTextConverter` | `BoolToInstallTextConverter` | `bool` | `string` | Default: "Installed"/"Not Installed". With parameter `"Action"`: "Uninstall"/"Install". |
+| `AxisToPercentConverter` | `AxisToPercentConverter` | `ushort` (0-65535) | `double` (0-100) or `string` ("50.0%") | Axis to percentage. Returns formatted string when target is `string`. |
+| `BoolToColorConverter` | `BoolToColorConverter` | `bool` | `SolidColorBrush` | `true` = Green `#4CAF50`, `false` = Gray `#9E9E9E`. Frozen brushes. |
+| `BoolToInstallTextConverter` | `BoolToInstallTextConverter` | `bool` | `string` | "Installed"/"Not Installed". Parameter `"Action"`: "Uninstall"/"Install". |
 | `BoolToOpacityConverter` | `BoolToOpacityConverter` | `bool` | `double` | `true` = 1.0, `false` = 0.2. Parameter: `"falseVal"` or `"falseVal,trueVal"`. |
 | `BoolToVisibilityConverter` | `BoolToVisibilityConverter` | `bool` | `Visibility` | `true` = Visible, `false` = Collapsed. Parameter `"Invert"` reverses. Supports `ConvertBack`. |
-| `NormToCanvasConverter` | `NormToCanvasConverter` | `double` (0-1) | `double` | Canvas position. Parameter: `"canvasDim"` or `"canvasDim,dotSize"`. Dot default 14px. |
-| `NormToTriggerHeightConverter` | `NormToTriggerHeightConverter` | `double` (0-1) | `double` | Pixel height. Parameter = max size (default 40). Used for trigger bars and motor indicators. |
+| `NormToCanvasConverter` | `NormToCanvasConverter` | `double` (0-1) | `double` | Canvas position. Parameter: `"canvasDim"` or `"canvasDim,dotSize"` (default 14px). |
+| `NormToTriggerHeightConverter` | `NormToTriggerHeightConverter` | `double` (0-1) | `double` | Pixel height. Parameter = max size (default 40). For trigger/motor bars. |
 | `NormToTriggerSlideConverter` | `NormToTriggerSlideConverter` | `double` (0-1) | `double` | Canvas.Top for sliding bar. Parameter: `"containerH,barH"`. 0 = bottom, 1 = top. |
 | `NullToCollapsedConverter` | `NullToCollapsedConverter` | `object` | `Visibility` | Non-null = Visible, null = Collapsed. |
-| `PercentToSizeConverter` | `PercentToSizeConverter` | `int`/`double` (0-100) | `double` | Pixel size from percentage. Parameter = max size. Used for dead zone ring visualization. |
-| `PovToAngleConverter` | `PovToAngleConverter` | `int` (centidegrees) | `double` (degrees) | 0-35999 centidegrees to 0-359.99 degrees. Returns `NaN` for -1 (centered). |
-| `StatusToColorConverter` | `StatusToColorConverter` | `string` | `SolidColorBrush` | "Running"/"Online"/"Connected" = Green, "Stopped"/"Offline"/"Error" = Red, "Warning" = Orange, other = Gray. |
-| `StringToGeometryConverter` | `StringToGeometry` | `string` | `Geometry` | Parses SVG path data string to `Geometry` via `Geometry.Parse()`. |
-| `StringToVisibilityConverter` | `StringToVisibility` | `string` | `Visibility` | Non-null and non-empty = Visible, else Collapsed. |
-| `CrossGeometryConverter` | `CrossGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Generates cross-shaped path geometry for axial dead zone overlay. |
-| `SlopedWedgeGeometryConverter` | `SlopedWedgeGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Generates 4 triangular wedge paths for sloped dead zone overlay. |
+| `PercentToSizeConverter` | `PercentToSizeConverter` | `int`/`double` (0-100) | `double` | Percentage to pixel size. Parameter = max. For dead zone ring. |
+| `PovToAngleConverter` | `PovToAngleConverter` | `int` (centidegrees) | `double` (degrees) | 0-35999 to 0-359.99 degrees. `NaN` for -1 (centered). |
+| `StatusToColorConverter` | `StatusToColorConverter` | `string` | `SolidColorBrush` | "Running"/"Online"/"Connected" = Green, "Stopped"/"Offline"/"Error" = Red, "Warning" = Orange, else Gray. |
+| `StringToGeometryConverter` | `StringToGeometry` | `string` | `Geometry` | SVG path data to `Geometry` via `Geometry.Parse()`. |
+| `StringToVisibilityConverter` | `StringToVisibility` | `string` | `Visibility` | Non-null/non-empty = Visible, else Collapsed. |
+| `CrossGeometryConverter` | `CrossGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Cross-shaped path for axial dead zone overlay. |
+| `SlopedWedgeGeometryConverter` | `SlopedWedgeGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | 4 triangular wedge paths for sloped dead zone overlay. |
 
 ---
 
 ## Resource Dictionaries and Theming
 
-### App.xaml Resource Hierarchy
+### App.xaml Resources
 
 ```xml
 <Application.Resources>
@@ -1144,9 +1133,7 @@ All converters live in `PadForge.App/Converter/` under the `PadForge.Converters`
 
 **File:** `PadForge.App/Resources/ControllerIcons.xaml`
 
-Contains:
-
-**DrawingImage icons** (used in sidebar, dashboard, profiles):
+**DrawingImage icons** (sidebar, dashboard, profiles):
 
 | Key | Source | Description |
 |-----|--------|-------------|
@@ -1156,7 +1143,7 @@ Contains:
 | `MidiControllerIcon` | svgrepo.com | MIDI / music note icon |
 | `GenericControllerIcon` | svgrepo.com (512x512, scaled) | Generic gamepad with D-pad and face buttons |
 
-All icons use `DynamicResource SystemControlForegroundBaseHighBrush` as fill for automatic theme adaptation.
+All icons use `DynamicResource SystemControlForegroundBaseHighBrush` for theme adaptation.
 
 **Shared card styles:**
 
@@ -1173,7 +1160,7 @@ All icons use `DynamicResource SystemControlForegroundBaseHighBrush` as fill for
 - 1 = Light
 - 2 = Dark
 
-Applied via `ThemeManager.Current.ApplicationTheme` in `OnThemeChanged` handler.
+Applied via `ThemeManager.Current.ApplicationTheme` in `OnThemeChanged`.
 
 ### Custom Per-Theme Brushes
 
@@ -1190,7 +1177,7 @@ Defined in `ThemeDictionaries` within `App.xaml`:
 
 ### Card-Based Layout
 
-Settings and driver pages use a consistent card pattern:
+Settings and driver pages use this card pattern:
 
 ```xml
 <Border Style="{StaticResource CardBorder}">
@@ -1208,7 +1195,7 @@ Settings and driver pages use a consistent card pattern:
 
 ### Status Indicator Dots
 
-Used throughout for online/offline and installed/not-installed states:
+Used for online/offline and installed/not-installed states:
 
 ```xml
 <Ellipse Width="8" Height="8"
@@ -1218,17 +1205,17 @@ Used throughout for online/offline and installed/not-installed states:
 
 ### Segoe MDL2 Asset Icons
 
-The app uses `Segoe MDL2 Assets` font for icon glyphs rather than image resources:
+`Segoe MDL2 Assets` font glyphs instead of image resources:
 
 ```xml
 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="20"/>
 ```
 
-Common codes used: `E713` (settings gear), `E790` (personalization), `E9F5` (processing), `E737` (star), `ED1A` (shield), `E7FC` (gamepad), `E8A5` (save), `E9D9` (bug), `E8F1` (group), `E8B9` (photo), `F158` (3D), `E946` (info), `E772` (devices), `E7E8` (power), `E710` (add), `E711` (close), `E72C` (undo), `E76C` (right arrow), `E8D6` (music), `E961` (keyboard), `EC05` (broadcast), `E774` (globe), `ED5D` (driver), `F2B7` (language), `E8D7` (document), `E74C` (checkmark), `F404` (home), `E7BA` (warning).
+Codes used: `E713` settings, `E790` personalization, `E9F5` processing, `E737` star, `ED1A` shield, `E7FC` gamepad, `E8A5` save, `E9D9` bug, `E8F1` group, `E8B9` photo, `F158` 3D, `E946` info, `E772` devices, `E7E8` power, `E710` add, `E711` close, `E72C` undo, `E76C` right arrow, `E8D6` music, `E961` keyboard, `EC05` broadcast, `E774` globe, `ED5D` driver, `F2B7` language, `E8D7` document, `E74C` checkmark, `F404` home, `E7BA` warning.
 
 ### ModernWPF NumberBox
 
-Used for numeric input with inline spin buttons:
+Numeric input with inline spin buttons:
 
 ```xml
 <ui:NumberBox Value="{Binding PollingRateMs, Mode=TwoWay}"
@@ -1238,17 +1225,17 @@ Used for numeric input with inline spin buttons:
 
 ### Localized String Bindings
 
-All user-facing text uses localized string bindings via the static `Strings.Instance` pattern:
+All user-facing text uses localized bindings via `Strings.Instance`:
 
 ```xml
 <TextBlock Text="{Binding Settings_Title, Source={x:Static strings:Strings.Instance}}"/>
 ```
 
-This enables runtime language switching without app restart.
+Enables runtime language switching without restart.
 
 ### MarqueeBehavior for Overflow Text
 
-Long text (device names, GUIDs, paths) uses `MarqueeBehavior.IsEnabled="True"` attached property inside a `ClipToBounds="True"` `Border` for scrolling overflow text.
+Long text (device names, GUIDs, paths) uses `MarqueeBehavior.IsEnabled="True"` inside a `ClipToBounds="True"` `Border` for scrolling overflow.
 
 ---
 
@@ -1256,18 +1243,18 @@ Long text (device names, GUIDs, paths) uses `MarqueeBehavior.IsEnabled="True"` a
 
 ### Bind/Unbind Pattern
 
-All five visualization views (3D, 2D, Schematic, MIDI, KBM) follow the same interface:
+All five visualization views (3D, 2D, Schematic, MIDI, KBM) share this interface:
 
 ```csharp
 public void Bind(PadViewModel vm)    // Subscribe to PropertyChanged, hook rendering, load model
 public void Unbind()                 // Stop flash, unhook rendering, clear VM reference
 ```
 
-This pattern allows PadPage to switch between views cleanly when the output type or user preference changes.
+Lets PadPage switch views cleanly when output type or preference changes.
 
 ### CompositionTarget.Rendering with Dirty Flag
 
-Views use `CompositionTarget.Rendering` for per-frame visual updates, gated by a `_dirty` flag:
+Per-frame visual updates via `CompositionTarget.Rendering`, gated by a `_dirty` flag:
 
 ```csharp
 private bool _dirty;
@@ -1285,11 +1272,11 @@ private void OnVmPropertyChanged(object sender, PropertyChangedEventArgs e)
 }
 ```
 
-This batches multiple ViewModel property changes (button presses, axis movements) into a single visual update per render frame, avoiding redundant work.
+Batches multiple property changes into one visual update per frame, avoiding redundant work.
 
 ### DispatcherTimer Flash Animation
 
-Used for "Map All" recording flow across all visualization views:
+"Map All" recording flow across all views:
 
 ```csharp
 private DispatcherTimer _flashTimer;
@@ -1305,7 +1292,7 @@ private void UpdateFlashTarget(string target)
 
 ### Event Relay Pattern
 
-Code-behind classes raise events that MainWindow.xaml.cs wires to services. This keeps views decoupled from service implementations:
+Code-behind raises events that MainWindow.xaml.cs wires to services, keeping views decoupled:
 
 ```csharp
 // DashboardPage.xaml.cs
@@ -1322,7 +1309,7 @@ DashboardPageView.DeleteSlotRequested += (s, idx) => DeleteSlot(idx);
 
 ### Syncing Guard Pattern
 
-Used to prevent recursive updates when programmatically setting control values:
+Prevents recursive updates when programmatically setting control values:
 
 ```csharp
 private bool _syncingVJoyConfig;

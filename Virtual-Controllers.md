@@ -1,6 +1,6 @@
 # Virtual Controllers
 
-Definitive developer reference for all five `IVirtualController` implementations. Each section covers constructor/initialization, state submission, axis/button mapping with exact formulas, rumble/FFB handling, driver interaction, error handling, and type-specific quirks.
+Developer reference for all five `IVirtualController` implementations: initialization, state submission, axis/button mapping formulas, rumble/FFB, driver interaction, error handling, and type-specific quirks.
 
 ## Architecture Overview
 
@@ -71,7 +71,7 @@ graph TB
 | **Always available** | Requires ViGEmBus | Requires ViGEmBus | Requires vJoy driver | Yes | Requires MIDI Services |
 
 **Source files:**
-- `PadForge.Engine/Common/VirtualControllerTypes.cs` -- interface + enum
+- `PadForge.Engine/Common/VirtualControllerTypes.cs` — interface + enum
 - `PadForge.App/Common/Input/Xbox360VirtualController.cs`
 - `PadForge.App/Common/Input/DS4VirtualController.cs`
 - `PadForge.App/Common/Input/VJoyVirtualController.cs`
@@ -116,7 +116,7 @@ namespace PadForge.Engine
 
 ### Gamepad Struct (Input Contract)
 
-The `Gamepad` struct uses the XInput layout and is the universal input format for Xbox 360, DS4, and vJoy (gamepad mode). Each implementation translates from this common format to its native output format.
+XInput-layout struct used as the universal input format for Xbox 360, DS4, and vJoy (gamepad mode). Each implementation translates this to its native output format.
 
 | Field | Type | Range | Description |
 |---|---|---|---|
@@ -130,16 +130,16 @@ The `Gamepad` struct uses the XInput layout and is the universal input format fo
 
 ### FeedbackPadIndex
 
-Tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates[]` element. Updated by `SwapSlotData` during slot reordering. The callback closure captures `FeedbackPadIndex` (not a copy) so it always reads the current slot index even after swaps.
+Tracks which slot this VC occupies for correct `VibrationStates[]` writes. Updated by `SwapSlotData` during slot reordering. The callback captures the property reference (not a copy), so it always reads the current slot index after swaps.
 
 ### Type-Specific Submit Methods
 
-While all implementations must have `SubmitGamepadState(Gamepad gp)` for interface compliance, some types use alternative submit methods and leave `SubmitGamepadState` as a no-op:
+All implementations have `SubmitGamepadState(Gamepad gp)` for interface compliance, but some types use alternative submit methods and leave it as a no-op:
 
-- **Xbox 360 / DS4 / vJoy (gamepad mode):** `SubmitGamepadState(Gamepad gp)` -- standard path
-- **vJoy (custom config):** `SubmitRawState(VJoyRawState raw)` -- arbitrary axis/button/POV counts
-- **Keyboard+Mouse:** `SubmitKbmState(KbmRawState raw)` -- keys, mouse, scroll
-- **MIDI:** `SubmitMidiRawState(MidiRawState state)` -- CC values and note on/off
+- **Xbox 360 / DS4 / vJoy (gamepad mode):** `SubmitGamepadState(Gamepad gp)` — standard path
+- **vJoy (custom config):** `SubmitRawState(VJoyRawState raw)` — arbitrary axis/button/POV counts
+- **Keyboard+Mouse:** `SubmitKbmState(KbmRawState raw)` — keys, mouse, scroll
+- **MIDI:** `SubmitMidiRawState(MidiRawState state)` — CC values and note on/off
 
 ---
 
@@ -172,25 +172,25 @@ While all implementations must have `SubmitGamepadState(Gamepad gp)` for interfa
 public Xbox360VirtualController(ViGEmClient client)
 ```
 
-Creates an Xbox 360 virtual controller via `client.CreateXbox360Controller()`. The `ViGEmClient` is owned externally (by `InputManager`); multiple controllers share one client. No driver communication occurs at construction -- that happens at `Connect()`.
+Creates an Xbox 360 virtual controller via `client.CreateXbox360Controller()`. The `ViGEmClient` is owned externally by `InputManager`; multiple controllers share one client. No driver communication at construction — that happens at `Connect()`.
 
 ### Connect()
 
-Calls `_controller.Connect()` on the ViGEm bus. After this call, Windows sees a new Xbox 360 controller (visible in Device Manager, joy.cpl, and XInput). Sets `IsConnected = true`. No guard against double-connect -- ViGEm throws if already connected.
+Calls `_controller.Connect()` on the ViGEm bus. Windows then sees a new Xbox 360 controller (Device Manager, joy.cpl, XInput). Sets `IsConnected = true`. No double-connect guard — ViGEm throws if already connected.
 
 ### Disconnect()
 
-Calls `_controller.Disconnect()`. The virtual device is removed from Windows. Sets `IsConnected = false`. No guard against double-disconnect.
+Calls `_controller.Disconnect()`. Removes the virtual device from Windows. Sets `IsConnected = false`. No double-disconnect guard.
 
 ### Dispose()
 
-Guarded by `_disposed`. Calls `Disconnect()` if still connected, then disposes the underlying controller via `(_controller as IDisposable)?.Dispose()`. The cast-to-IDisposable pattern is used because the `IXbox360Controller` interface does not itself extend `IDisposable`.
+Guarded by `_disposed`. Calls `Disconnect()` if connected, then `(_controller as IDisposable)?.Dispose()`. The cast is needed because `IXbox360Controller` does not extend `IDisposable`.
 
 ### SubmitGamepadState(Gamepad gp)
 
-Maps the `Gamepad` struct to Xbox 360 report format and submits via `_controller.SubmitReport()`.
+Maps `Gamepad` to Xbox 360 report format and submits via `_controller.SubmitReport()`.
 
-**Change detection:** Compares the incoming `Gamepad` struct against `_lastState` via `Equals()`. If unchanged, the entire method returns immediately -- no API calls, no `SubmitReport()`. This avoids ~15 per-button/axis API calls plus one IOCTL at 1000 Hz when the controller is idle.
+**Change detection:** Compares incoming `Gamepad` against `_lastState` via `Equals()`. If unchanged, returns immediately — no API calls, no `SubmitReport()`. Avoids ~15 per-button/axis calls plus one IOCTL at 1000 Hz when idle.
 
 **Buttons** (15 buttons, direct bitmask check → per-button `SetButtonState` call):
 
@@ -212,7 +212,7 @@ Maps the `Gamepad` struct to Xbox 360 report format and submits via `_controller
 | `Gamepad.DPAD_LEFT` | `Xbox360Button.Left` | 0x0004 |
 | `Gamepad.DPAD_RIGHT` | `Xbox360Button.Right` | 0x0008 |
 
-**Axes** (signed short, direct passthrough -- no conversion needed):
+**Axes** (signed short, direct passthrough — no conversion needed):
 
 | Gamepad Field | Xbox360Axis | Range |
 |---|---|---|
@@ -221,27 +221,27 @@ Maps the `Gamepad` struct to Xbox 360 report format and submits via `_controller
 | `ThumbRX` | `RightThumbX` | -32768..32767 |
 | `ThumbRY` | `RightThumbY` | -32768..32767 |
 
-**Triggers** (ushort 0-65535 to byte 0-255 via right shift):
+**Triggers** (ushort 0–65535 to byte 0–255 via right shift):
 
 | Gamepad Field | Xbox360Slider | Formula |
 |---|---|---|
 | `LeftTrigger` | `LeftTrigger` | `(byte)(gp.LeftTrigger >> 8)` |
 | `RightTrigger` | `RightTrigger` | `(byte)(gp.RightTrigger >> 8)` |
 
-**Quirk:** The Xbox 360 is the only VC type where axes pass through without any conversion. DS4 must invert Y and rescale to byte; vJoy must rescale to unsigned 0-32767 and invert Y.
+**Quirk:** Xbox 360 is the only VC type where axes pass through without conversion. DS4 inverts Y and rescales to byte; vJoy rescales to unsigned 0–32767 and inverts Y.
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-Sets `FeedbackPadIndex = padIndex`, then subscribes to `_controller.FeedbackReceived` via an event handler lambda:
+Sets `FeedbackPadIndex = padIndex`, then subscribes to `_controller.FeedbackReceived`:
 
-1. Reads `FeedbackPadIndex` (not a captured copy -- always the current slot after swaps).
+1. Reads `FeedbackPadIndex` (not a captured copy — always current slot after swaps).
 2. Bounds-checks `idx >= 0 && idx < vibrationStates.Length`.
-3. Reads `args.LargeMotor` and `args.SmallMotor` (byte 0-255, from ViGEm bus driver).
-4. Scales to ushort: `(ushort)(args.LargeMotor * 257)` and `(ushort)(args.SmallMotor * 257)`. The `* 257` maps byte 0-255 to the full ushort 0-65535 range (255 * 257 = 65535).
+3. Reads `args.LargeMotor` and `args.SmallMotor` (byte 0–255, from ViGEm bus).
+4. Scales to ushort via `* 257` (maps 0–255 to 0–65535; 255 * 257 = 65535).
 5. Writes to `vibrationStates[idx].LeftMotorSpeed` / `.RightMotorSpeed`.
-6. Logs via `RumbleLogger.Log()` only when values actually change (compares old vs new).
+6. Logs via `RumbleLogger.Log()` only when values change.
 
-**Threading:** The callback runs on the ViGEm thread (not the polling thread). The `Vibration` struct fields are `ushort`, and aligned writes are atomic on x86/x64. Step 2 reads these values on the polling thread for rumble forwarding to physical devices via `SDL_RumbleJoystick`.
+**Threading:** Runs on the ViGEm thread. `Vibration` fields are `ushort`; aligned writes are atomic on x86/x64. The polling thread reads these for rumble forwarding via `SDL_RumbleJoystick`.
 
 ---
 
@@ -274,17 +274,17 @@ Sets `FeedbackPadIndex = padIndex`, then subscribes to `_controller.FeedbackRece
 public DS4VirtualController(ViGEmClient client)
 ```
 
-Creates a DualShock 4 virtual controller via `client.CreateDualShock4Controller()`. Same ownership pattern as Xbox360 -- the `ViGEmClient` is external.
+Creates a DS4 virtual controller via `client.CreateDualShock4Controller()`. Same ownership pattern as Xbox360 — `ViGEmClient` is external.
 
 ### Connect() / Disconnect() / Dispose()
 
-Identical pattern to Xbox360VirtualController. `Connect()` calls `_controller.Connect()`, `Disconnect()` calls `_controller.Disconnect()`, `Dispose()` is guarded by `_disposed` and calls `(_controller as IDisposable)?.Dispose()`.
+Same pattern as Xbox360VirtualController.
 
 ### SubmitGamepadState(Gamepad gp)
 
-Maps the `Gamepad` struct to DS4 report format. Key differences from Xbox 360: Y-axis inversion, byte-range axes, hat-switch D-Pad, and additional digital trigger buttons.
+Maps `Gamepad` to DS4 report format. Differences from Xbox 360: Y-axis inversion, byte-range axes, hat-switch D-Pad, and digital trigger buttons.
 
-**Change detection:** Same as Xbox360 -- `Gamepad` struct compared against `_lastState` via `Equals()`. Entire method returns early when unchanged.
+**Change detection:** Same as Xbox360 — returns early when `Gamepad` equals `_lastState`.
 
 #### Button Mapping
 
@@ -324,36 +324,36 @@ Maps the `Gamepad` struct to DS4 report format. Key differences from Xbox 360: Y
 |---|---|
 | `Gamepad.GUIDE` | `DualShock4SpecialButton.Ps` |
 
-**Digital trigger buttons** (DS4-specific -- pressed when analog trigger > 0):
+**Digital trigger buttons** (DS4-specific — pressed when analog trigger > 0):
 
 ```csharp
 _controller.SetButtonState(DualShock4Button.TriggerLeft, gp.LeftTrigger > 0);
 _controller.SetButtonState(DualShock4Button.TriggerRight, gp.RightTrigger > 0);
 ```
 
-Some games (particularly PS4 ports) check the digital L2/R2 buttons in addition to the analog value. These are set whenever the analog trigger is non-zero.
+Some games (especially PS4 ports) check digital L2/R2 in addition to the analog value. Set whenever the analog trigger is non-zero.
 
 #### D-Pad (Hat Switch)
 
-The DS4 uses a hat switch instead of individual D-Pad buttons. `GetDPadDirection()` converts 4 booleans to one of 9 `DualShock4DPadDirection` values:
+DS4 uses a hat switch instead of individual D-Pad buttons. `GetDPadDirection()` converts 4 booleans to one of 9 `DualShock4DPadDirection` values:
 
 ```csharp
 private static DualShock4DPadDirection GetDPadDirection(bool up, bool down, bool left, bool right)
 ```
 
-Priority order: diagonals first (`Northeast`, `Northwest`, `Southeast`, `Southwest`), then cardinals (`North`, `South`, `West`, `East`), then `None`. This matches how physical DS4 controllers report D-Pad state.
+Priority: diagonals first, then cardinals, then `None`. Matches physical DS4 D-Pad behavior.
 
 #### Axis Conversion (Y-Axis Inversion)
 
-DS4 axes use unsigned byte (0-255) with center at 128. Y-axes are inverted relative to the Xbox convention (DS4: 0=up, 255=down; Xbox: positive=up, negative=down).
+DS4 axes use unsigned byte (0–255, center 128). Y-axes are inverted (DS4: 0=up, 255=down; Xbox: positive=up, negative=down).
 
-Two helper methods handle conversion:
+Conversion helpers:
 
 ```csharp
 // X-axis: offset from signed to unsigned, scale to byte
 private static byte ShortToByte(short value) => (byte)((value + 32768) >> 8);
 
-// Y-axis: invert then scale -- 0=up becomes 255=down
+// Y-axis: invert then scale — 0=up becomes 255=down
 private static byte ShortToByteInvertY(short value) => (byte)((32767 - value) >> 8);
 ```
 
@@ -364,7 +364,7 @@ private static byte ShortToByteInvertY(short value) => (byte)((32767 - value) >>
 | `ThumbRX` | `RightThumbX` | `ShortToByte` | `(value + 32768) >> 8` |
 | `ThumbRY` | `RightThumbY` | `ShortToByteInvertY` | `(32767 - value) >> 8` |
 
-**Triggers** (ushort 0-65535 to byte 0-255 -- same formula as Xbox360):
+**Triggers** (ushort 0–65535 to byte 0–255 — same formula as Xbox360):
 
 | Gamepad Field | DualShock4Slider | Formula |
 |---|---|---|
@@ -375,7 +375,7 @@ Finishes with `_controller.SubmitReport()`.
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-Identical implementation to Xbox360. Uses `#pragma warning disable CS0618` because `FeedbackReceived` is marked obsolete in the ViGEm client library but remains the only functional feedback mechanism. The callback pattern, motor scaling (`* 257`), and logging are the same as Xbox360.
+Same as Xbox360. Uses `#pragma warning disable CS0618` because `FeedbackReceived` is marked obsolete in the ViGEm client library but remains the only working feedback mechanism.
 
 ---
 
@@ -383,34 +383,32 @@ Identical implementation to Xbox360. Uses `#pragma warning disable CS0618` becau
 
 **Namespace:** `PadForge.Common.Input`
 **Visibility:** `internal sealed`
-**No NuGet dependency** -- uses direct P/Invoke to `vJoyInterface.dll`
+**No NuGet dependency** — uses direct P/Invoke to `vJoyInterface.dll`
 **Max instances:** 16 (`MaxVJoySlots` in SettingsManager)
 
-This is the most complex implementation. It manages driver-level device nodes, HID report descriptors, registry entries, and force feedback routing in addition to standard gamepad output. The file also contains two companion static classes (`CfgMgr32` and `SetupApiRestart`) that provide device node management P/Invoke.
+The most complex implementation. Manages driver-level device nodes, HID report descriptors, registry entries, and FFB routing alongside standard gamepad output. Also contains two companion static classes (`CfgMgr32` and `SetupApiRestart`) for device node management P/Invoke.
 
 ### Companion Static Classes
 
-**`CfgMgr32`** -- CfgMgr32.dll P/Invoke for direct device node management:
-- `CM_Locate_DevNodeW()` / `CM_Disable_DevNode()` -- used as fallback when SetupAPI DICS_DISABLE fails
+**`CfgMgr32`** — CfgMgr32.dll P/Invoke for direct device node management:
+- `CM_Locate_DevNodeW()` / `CM_Disable_DevNode()` — used as fallback when SetupAPI DICS_DISABLE fails
 
-**`SetupApiRestart`** -- SetupAPI P/Invoke for device node lifecycle:
-- `RestartDevice(instanceId)` -- DICS_PROPCHANGE (same as `devcon.exe restart`)
-- `DisableDevice(instanceId)` -- DICS_DISABLE
-- `EnableDevice(instanceId)` -- DICS_ENABLE
-- `RemoveDevice(instanceId)` -- SetupDiRemoveDevice (forceful removal)
+**`SetupApiRestart`** — SetupAPI P/Invoke for device node lifecycle:
+- `RestartDevice(instanceId)` — DICS_PROPCHANGE (same as `devcon.exe restart`)
+- `DisableDevice(instanceId)` — DICS_DISABLE
+- `EnableDevice(instanceId)` — DICS_ENABLE
+- `RemoveDevice(instanceId)` — SetupDiRemoveDevice (forceful removal)
 
 ### Presentation Lifecycle
 
-vJoy virtual controllers follow the same presentation lifecycle as ViGEm (Xbox 360/DS4): they only appear in joy.cpl when BOTH conditions are true:
+Same as ViGEm (Xbox 360/DS4): controllers only appear in joy.cpl when BOTH conditions are met:
 
 1. A physical device is mapped to the slot
 2. That device is connected and online
 
-When no device is mapped or the mapped device is disconnected, the vJoy controller is not active and not visible to games. This matches ViGEm behavior where virtual controllers only exist when a device is feeding input to them.
-
 ### Virtual Controller Ordering
 
-Virtual controllers are created in ascending slot order to ensure ViGEm assigns sequential indices matching PadForge slot numbers. An initializing indicator is shown in the Dashboard while a controller is being created or reconfigured (e.g., vJoy descriptor change triggering a node restart).
+Created in ascending slot order so ViGEm assigns sequential indices matching PadForge slot numbers. Dashboard shows an initializing indicator during creation or reconfiguration (e.g., descriptor change triggering a node restart).
 
 ### Static Fields
 
@@ -440,7 +438,7 @@ Virtual controllers are created in ascending slot order to ensure ViGEm assigns 
 
 | Field | Type | Description |
 |---|---|---|
-| `_deviceId` | `uint` | vJoy device ID (1-16), readonly |
+| `_deviceId` | `uint` | vJoy device ID (1–16), readonly |
 | `_connected` | `bool` | Whether this controller is connected |
 | `_connectedGeneration` | `int` | Generation at time of `Connect()` |
 | `_reacquireFailCount` | `int` | Consecutive re-acquire failures (resets on success) |
@@ -459,7 +457,7 @@ Virtual controllers are created in ascending slot order to ensure ViGEm assigns 
 |---|---|---|
 | `Type` | `VirtualControllerType` | Always `VirtualControllerType.VJoy` |
 | `IsConnected` | `bool` | Read from `_connected` |
-| `DeviceId` | `uint` | The vJoy device ID (1-16) |
+| `DeviceId` | `uint` | vJoy device ID (1–16) |
 | `FeedbackPadIndex` | `int` | Slot index for FFB callback routing |
 
 ### Constructor
@@ -468,7 +466,7 @@ Virtual controllers are created in ascending slot order to ensure ViGEm assigns 
 public VJoyVirtualController(uint deviceId)
 ```
 
-Validates `deviceId` is in range 1-16. Throws `ArgumentOutOfRangeException` if not. No driver interaction at construction time.
+Validates `deviceId` is in range 1–16. Throws `ArgumentOutOfRangeException` if not. No driver interaction at construction.
 
 ### EnsureDllLoaded()
 
@@ -476,15 +474,15 @@ Validates `deviceId` is in range 1-16. Throws `ArgumentOutOfRangeException` if n
 internal static void EnsureDllLoaded()
 ```
 
-Preloads `vJoyInterface.dll` into the process via `NativeLibrary.TryLoad`. Strategy:
+Preloads `vJoyInterface.dll` via `NativeLibrary.TryLoad`. Search order:
 
-1. If `_dllLoaded` is true, return immediately.
-2. Try `NativeLibrary.TryLoad("vJoyInterface.dll")` (default search paths).
-3. Try `C:\Program Files\vJoy\vJoyInterface.dll`.
-4. Try `C:\Program Files\vJoy\x64\vJoyInterface.dll` (legacy installs with arch subdirectories).
-5. Only sets `_dllLoaded = true` on success. Retries on next call if not found (supports hot-install of vJoy).
+1. If `_dllLoaded`, return immediately.
+2. Default search paths.
+3. `C:\Program Files\vJoy\vJoyInterface.dll`.
+4. `C:\Program Files\vJoy\x64\vJoyInterface.dll` (legacy arch subdirs).
+5. Only sets `_dllLoaded = true` on success. Retries if not found (supports hot-install).
 
-**IMPORTANT:** Do NOT use `NativeLibrary.SetDllImportResolver` -- it hijacks the entire assembly's DLL resolution and would break other P/Invoke calls (xinput1_4.dll, user32.dll, etc.).
+**IMPORTANT:** Do NOT use `NativeLibrary.SetDllImportResolver` — it hijacks the entire assembly's DLL resolution, breaking other P/Invoke calls.
 
 ### ResetState()
 
@@ -500,18 +498,18 @@ Resets all cached static state: `_dllLoaded = false`, `_currentDescriptorCount =
 internal static void DiagLog(string msg)
 ```
 
-Writes timestamped diagnostic messages to `vjoy_diag.log` in the app directory. Only writes when `DiagLogEnabled` is `true`. Format: `[vJoy HH:mm:ss.fff] msg`. Catches all exceptions (fire-and-forget logging).
+Writes timestamped messages to `vjoy_diag.log` when `DiagLogEnabled` is `true`. Format: `[vJoy HH:mm:ss.fff] msg`. Fire-and-forget (catches all exceptions).
 
 ### Connect()
 
 1. Calls `EnsureDllLoaded()`.
-2. Calls `VJoyNative.GetVJDStatus(_deviceId)` -- must return `VJD_STAT_FREE`.
+2. Calls `VJoyNative.GetVJDStatus(_deviceId)` — must return `VJD_STAT_FREE`.
 3. Calls `VJoyNative.AcquireVJD(_deviceId)`.
 4. Calls `VJoyNative.ResetVJD(_deviceId)` to zero all axes/buttons.
 5. Sets `_connected = true`, captures `_connectedGeneration = _generation`, resets `_reacquireFailCount = 0`.
 6. Sends a test frame via `UpdateVJD` with axes at center (16383) and all POV hats centered (`0xFFFF_FFFF`). Logs whether the test succeeded.
 
-Throws `InvalidOperationException` if device is not free or acquisition fails. All steps are logged via `DiagLog`.
+Throws `InvalidOperationException` if device is not free or acquisition fails. All steps logged via `DiagLog`.
 
 ### Disconnect()
 
@@ -522,15 +520,15 @@ Throws `InvalidOperationException` if device is not free or acquisition fails. A
 
 ### Dispose()
 
-Calls `Disconnect()` directly. No separate `_disposed` guard -- `Disconnect()` itself checks `_connected`.
+Calls `Disconnect()` directly. No separate `_disposed` guard — `Disconnect()` itself checks `_connected`.
 
 ### ReAcquireIfNeeded()
 
-Called by Step 5 after `EnsureDevicesAvailable` to ensure existing controllers re-claim their device IDs BEFORE `FindFreeDeviceId()` runs for new controllers. This prevents a race where a new controller steals an ID that a restarted controller was about to reclaim.
+Called by Step 5 after `EnsureDevicesAvailable` so existing controllers re-claim their device IDs BEFORE `FindFreeDeviceId()` runs for new controllers. Prevents a race where a new controller steals an ID being reclaimed.
 
 Flow:
 1. If `_connectedGeneration == _generation` (no restart occurred), returns immediately.
-2. If `_deviceId > CurrentDescriptorCount`, this device ID no longer exists in the registry (scale-down). Disconnects immediately for ID reassignment -- does NOT call `RelinquishVJD` on a non-existent device (would corrupt DLL internal state).
+2. If `_deviceId > CurrentDescriptorCount`, this device ID no longer exists in the registry (scale-down). Disconnects immediately for ID reassignment — does NOT call `RelinquishVJD` on a non-existent device (would corrupt DLL internal state).
 3. Increments `_reacquireFailCount`. After `MaxReacquireRetries` (50) consecutive failures, disconnects permanently so Step 5 can recreate with a fresh controller.
 4. Calls `RelinquishVJD` then `AcquireVJD`. On success: resets the device, updates `_connectedGeneration`, resets fail counter.
 5. On failure: returns silently (retry next polling cycle, ~1ms later).
@@ -541,13 +539,13 @@ Flow:
 public void SubmitGamepadState(Gamepad gp)
 ```
 
-Uses a single `UpdateVJD(rID, ref JoystickPositionV2)` call per frame (1 kernel IOCTL). **NEVER use individual `SetAxis`/`SetBtn`/`SetDiscPov` calls** -- each is a separate kernel IOCTL (~1-2ms), causing 1000Hz to drop to 11Hz with 2 controllers.
+Uses a single `UpdateVJD(rID, ref JoystickPositionV2)` call per frame (1 kernel IOCTL). **NEVER use individual `SetAxis`/`SetBtn`/`SetDiscPov` calls** — each is a separate IOCTL (~1–2ms), dropping 1000 Hz to 11 Hz with 2 controllers.
 
-**Generation check:** If `_connectedGeneration != _generation`, calls `ReAcquireIfNeeded()` which attempts to relinquish and re-acquire the device handle. If re-acquire fails after `MaxReacquireRetries` (50) attempts, disconnects. Returns immediately if not connected or generation still mismatches after re-acquire attempt.
+**Generation check:** If `_connectedGeneration != _generation`, calls `ReAcquireIfNeeded()` to relinquish and re-acquire. Disconnects after `MaxReacquireRetries` (50) failures. Returns immediately if not connected or generation still mismatches.
 
-**Diagnostics:** Logs the first call and every 5000th call via `DiagLog` with axis values, button bitmask, POV value, and submit fail count.
+**Diagnostics:** Logs the first call and every 5000th call with axis values, button bitmask, POV, and fail count.
 
-**Axis conversion** (signed short to vJoy unsigned range 0-32767):
+**Axis conversion** (signed short to vJoy unsigned 0–32767):
 
 ```csharp
 int lx = (gp.ThumbLX + 32768) / 2;
@@ -571,7 +569,7 @@ int rt = gp.RightTrigger * 32767 / 65535;
 | `ThumbRY` | `wAxisYRot` (inverted) |
 | `RightTrigger` | `wAxisZRot` |
 
-**Button bitmask** (11 buttons, positions 0-10): A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide.
+**Button bitmask** (11 buttons, positions 0–10): A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide.
 
 **D-Pad to continuous POV hat** (centidegrees):
 
@@ -591,13 +589,13 @@ Unused POV hats (`bHatsEx1`, `bHatsEx2`, `bHatsEx3`) are set to `0xFFFF_FFFF` (c
 
 ### SubmitRawState(VJoyRawState raw)
 
-Submits a `VJoyRawState` directly, bypassing the `Gamepad` struct. Used for custom vJoy configurations with arbitrary axis/button/POV counts. Like `SubmitGamepadState`, performs generation-check and re-acquire before submission.
+Submits `VJoyRawState` directly, bypassing `Gamepad`. Used for custom vJoy configs with arbitrary axis/button/POV counts. Performs generation-check and re-acquire before submission.
 
 **Axis mapping** (supports up to 8 axes; `raw.Axes` is `short[]`):
 
 Axes are converted from signed short (-32768..32767) to vJoy unsigned (0..32767): `(raw.Axes[i] + 32768) / 2`.
 
-**NOTE:** Unlike `SubmitGamepadState`, raw mode does NOT invert Y-axes -- the caller is responsible for any axis inversion.
+**NOTE:** Unlike `SubmitGamepadState`, raw mode does NOT invert Y-axes — the caller is responsible for any axis inversion.
 
 | Index | JoystickPositionV2 Field | HID Usage |
 |---|---|---|
@@ -610,11 +608,11 @@ Axes are converted from signed short (-32768..32767) to vJoy unsigned (0..32767)
 | 6 | `wSlider` | Slider |
 | 7 | `wDial` | Dial |
 
-Axes beyond index 7 are not currently mapped in `SubmitRawState`. The `JoystickPositionV2` struct supports 16 axes total (see struct definition below), but only 8 are wired in the raw submit path.
+Axes beyond index 7 are unmapped. `JoystickPositionV2` supports 16 axes, but only 8 are wired in the raw submit path.
 
 **Button mapping:** `raw.Buttons` is `uint[]` where each uint is 32 button bits. Maps to `lButtons`, `lButtonsEx1`, `lButtonsEx2`, `lButtonsEx3` (128 buttons total, 4 words max).
 
-**POV mapping:** `raw.Povs` is `int[]`. Value -1 = centered (`0xFFFFFFFF`), else direct centidegree value (0-35900). Maps to `bHats`, `bHatsEx1`, `bHatsEx2`, `bHatsEx3` (4 POVs max).
+**POV mapping:** `raw.Povs` is `int[]`. Value -1 = centered (`0xFFFFFFFF`), else centidegree value (0–35900). Maps to `bHats`, `bHatsEx1`, `bHatsEx2`, `bHatsEx3` (4 POVs max).
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
@@ -623,10 +621,10 @@ Registers this device for FFB routing:
 1. Sets `FeedbackPadIndex = padIndex`.
 2. Under `_ffbLock`, adds `_deviceId -> (padIndex, vibrationStates)` to `_ffbDeviceMap`.
 3. If `_ffbCallbackRegistered` is false, registers `FfbCallback` via `VJoyNative.FfbRegisterGenCB()`.
-4. Stores the delegate in `_ffbCallbackDelegate` to prevent GC from collecting the native callback.
-5. Catches `DllNotFoundException` and general exceptions gracefully (logs via `DiagLog`).
+4. Stores delegate in `_ffbCallbackDelegate` to prevent GC collection.
+5. Catches `DllNotFoundException` and general exceptions (logs via `DiagLog`).
 
-The global callback is shared across all vJoy devices -- it routes by device ID. Only one `FfbRegisterGenCB` call is ever made; subsequent `RegisterFeedbackCallback` calls just add entries to the routing map.
+The global callback is shared across all vJoy devices, routing by device ID. Only one `FfbRegisterGenCB` call is made; subsequent calls just add routing map entries.
 
 ### UpdateFfbPadIndex(int slotA, int slotB)
 
@@ -634,7 +632,7 @@ The global callback is shared across all vJoy devices -- it routes by device ID.
 internal static void UpdateFfbPadIndex(int slotA, int slotB)
 ```
 
-Updates FFB device map entries after a slot swap. Under `_ffbLock`, iterates all entries in `_ffbDeviceMap`: any entry referencing `slotA` is changed to `slotB`, and vice versa. Called by `SwapSlotData` to keep FFB routing consistent after reordering.
+Updates FFB device map after a slot swap. Under `_ffbLock`, swaps `slotA`/`slotB` references in `_ffbDeviceMap`. Called by `SwapSlotData` to keep FFB routing consistent.
 
 ### FFB Architecture
 
@@ -680,7 +678,7 @@ private struct FfbConditionAxis
 }
 ```
 
-Per-axis condition data is stored when `PT_CONDREP` packets arrive. The `IsY` flag distinguishes X-axis (index 0) from Y-axis (index 1) condition reports. vJoy sends one `CONDREP` per axis. The axis index is used to store into `ConditionAxes[0]` (X) or `ConditionAxes[1]` (Y), and `ConditionAxisCount` tracks how many axes have been received.
+Per-axis condition data stored on `PT_CONDREP` packets. `IsY` distinguishes X (index 0) from Y (index 1). vJoy sends one `CONDREP` per axis; `ConditionAxisCount` tracks received axes.
 
 #### FfbCallback(IntPtr data, IntPtr userData)
 
@@ -688,7 +686,7 @@ Per-axis condition data is stored when `PT_CONDREP` packets arrive. The `IsY` fl
 private static void FfbCallback(IntPtr data, IntPtr userData)
 ```
 
-Global callback invoked by `vJoyInterface.dll` on its thread pool. Routes FFB packets by device ID. Handles these packet types:
+Global callback invoked by `vJoyInterface.dll` on its thread pool. Routes FFB packets by device ID.
 
 | Packet Type | Handler | Description |
 |---|---|---|
@@ -698,21 +696,21 @@ Global callback invoked by `vJoyInterface.dll` on its thread pool. Routes FFB pa
 | `PT_RAMPREP` | `Ffb_h_Eff_Ramp` | Set Ramp Force: uses max of abs(Start), abs(End) |
 | `PT_CONDREP` | `Ffb_h_Eff_Cond` | Set Condition (Spring/Damper/Friction/Inertia): uses max of pos/neg coefficients |
 | `PT_EFOPREP` | `Ffb_h_EffOp` | Effect Operation: EFF_START, EFF_SOLO, EFF_STOP |
-| `PT_GAINREP` | `Ffb_h_DevGain` | Device Gain (0-255) |
+| `PT_GAINREP` | `Ffb_h_DevGain` | Device Gain (0–255) |
 | `PT_CTRLREP` | `Ffb_h_DevCtrl` | Device Control: CTRL_STOPALL, CTRL_DEVRST, CTRL_DISACT |
 | `PT_BLKFRREP` | `Ffb_h_EffectBlockIndex` | Block Free: deletes effect |
 
 #### ApplyMotorOutput(uint deviceId, FfbDeviceState devState)
 
-Computes aggregate motor output from all running effects and writes to `VibrationStates[]`. Called after every FFB packet that could affect motor output.
+Computes aggregate motor output from all running effects and writes to `VibrationStates[]`. Called after every FFB packet that could change motor output.
 
 **Directional motor split (polar direction mapping):**
 
 For each running effect with non-zero magnitude:
 
-1. Computes gain-scaled magnitude: `absMag * (effectGain / 255.0)`
-2. For constant force with negative magnitude: flips direction 180 degrees
-3. Converts HID polar direction (0-32767) to degrees: `angleDeg = (direction / 32767.0) * 360.0`
+1. Gain-scaled magnitude: `absMag * (effectGain / 255.0)`
+2. Constant force with negative magnitude: flips direction 180 degrees
+3. HID polar direction (0–32767) to degrees: `angleDeg = (direction / 32767.0) * 360.0`
 4. Splits into left/right motor bias using sine:
    ```
    sinVal = sin(angleRad)
@@ -723,37 +721,37 @@ For each running effect with non-zero magnitude:
 
 **Post-accumulation:**
 
-1. Applies device-level gain: `leftSum *= deviceGain / 255.0`, same for right
-2. Scales from 0-10000 to 0-65535: `(ushort)(sum * 65535.0 / 10000.0)`, clamped to 65535
+1. Applies device-level gain: `leftSum *= deviceGain / 255.0` (same for right)
+2. Scales 0–10000 to 0–65535: `(ushort)(sum * 65535.0 / 10000.0)`, clamped
 3. Writes to `vibrationStates[padIndex].LeftMotorSpeed` / `.RightMotorSpeed`
 
 **Directional data passthrough (for haptic FFB devices):**
 
-Tracks the dominant (strongest) running effect and populates `Vibration.HasDirectionalData`, `.EffectType`, `.SignedMagnitude`, `.Direction`, `.Period`, and `.DeviceGain`. This data is consumed by `ForceFeedbackState` on the input side to drive `SDL_HapticEffect` on devices that support directional force (joysticks, wheels).
+Tracks the dominant running effect and populates `Vibration.HasDirectionalData`, `.EffectType`, `.SignedMagnitude`, `.Direction`, `.Period`, `.DeviceGain`. Consumed by `ForceFeedbackState` to drive `SDL_HapticEffect` on directional devices (joysticks, wheels).
 
 **Condition data passthrough (Spring/Damper/Friction/Inertia):**
 
-For condition effects, populates `Vibration.HasConditionData`, `.ConditionAxes[]`, and `.ConditionAxisCount`. The per-axis data (positive/negative coefficients, center offset, dead band, saturation) is passed through to `ForceFeedbackState.SetConditionHapticForces()`, which translates the HID condition parameters into `SDL_HapticCondition` effects. `NumHapticAxes` on the `ISdlInputDevice` determines whether the device receives 1-axis (wheels) or 2-axis (joysticks) condition data.
+Populates `Vibration.HasConditionData`, `.ConditionAxes[]`, `.ConditionAxisCount`. Per-axis data (coefficients, center offset, dead band, saturation) passes through to `ForceFeedbackState.SetConditionHapticForces()`, which maps to `SDL_HapticCondition`. `NumHapticAxes` determines 1-axis (wheels) vs 2-axis (joysticks) output.
 
-**Logging:** Only logs when motor values actually change (compares old vs new). Logs both to `DiagLog` (file) and `RumbleLogger` (shared rumble diagnostic).
+**Logging:** Only logs when motor values change. Writes to both `DiagLog` (file) and `RumbleLogger` (shared diagnostic).
 
 ### Static Device Management Methods
 
 #### CheckVJoyInstalled() -> bool
 
-Returns true if the vJoy driver is installed and enabled. Calls `EnsureDllLoaded()` then `VJoyNative.vJoyEnabled()`. Catches `DllNotFoundException` and all other exceptions gracefully (returns false).
+Returns true if vJoy is installed and enabled. Calls `EnsureDllLoaded()` then `VJoyNative.vJoyEnabled()`. Catches all exceptions (returns false).
 
 #### FindFreeDeviceId() -> uint
 
-Scans device IDs 1-16, returns the first with `VJD_STAT_FREE` status. Returns 0 if none available. Fast, non-blocking -- safe for the engine thread (no process spawning, no registry access). Catches `DllNotFoundException` gracefully.
+Scans IDs 1–16, returns first with `VJD_STAT_FREE`. Returns 0 if none free. Non-blocking — no process spawning or registry access.
 
 #### AllDevicesReady(int count) -> bool
 
-Private helper that checks all vJoy device IDs 1..count report `VJD_STAT_FREE` status. Used by the wait loop in `EnsureDevicesAvailable` to confirm ALL devices are initialized after a node restart, not just the first one.
+Checks all vJoy IDs 1..count report `VJD_STAT_FREE`. Used by the wait loop in `EnsureDevicesAvailable` to confirm ALL devices are ready after a node restart.
 
 #### IsServiceStuck() -> bool
 
-Checks if the vjoy service is in STOP_PENDING state via `sc.exe query vjoy`. This zombie state occurs when a previous uninstall removed the service before removing device nodes -- only a full system restart clears it.
+Checks if vjoy service is in STOP_PENDING via `sc.exe query vjoy`. This zombie state occurs when a previous uninstall removed the service before its device nodes — only a reboot clears it.
 
 #### CountExistingDevices() -> int
 
@@ -761,13 +759,13 @@ Delegates to `EnumerateVJoyInstanceIds().Count`.
 
 #### EnumerateVJoyInstanceIds() -> List\<string\>
 
-Enumerates vJoy device instance IDs via `pnputil /enum-devices /class HIDClass`. Parses the text output looking for `ROOT\HIDCLASS\*` devices whose description contains "vJoy". Caches results in `_cachedInstanceIds` for fast shutdown. More reliable than `GetVJDStatus` which returns stale data from the DLL's namespace cache.
+Enumerates vJoy instance IDs via `pnputil /enum-devices /class HIDClass`, filtering for `ROOT\HIDCLASS\*` with "vJoy" description. Caches in `_cachedInstanceIds` for fast shutdown. More reliable than `GetVJDStatus` (stale DLL namespace cache).
 
 #### RefreshVJoyDllHandles()
 
-Forces `vJoyInterface.dll` to close its stale internal control device handle (`h0`) and clear its cached device namespace. Does this by finding the DLL's hidden window (class name `"win32app_vJoyInterface_DLL"`) via `FindWindowW` and sending `WM_DEVICECHANGE` / `DBT_DEVICEQUERYREMOVE`. The Brunner fork's `WndProc` responds by closing all handles, clearing namespace cache, and setting `h0 = INVALID_HANDLE_VALUE`. The next API call lazily re-opens `h0` for the current device node. If the window doesn't exist (DLL not initialized yet), returns silently -- no stale state to clear.
+Forces `vJoyInterface.dll` to close its stale `h0` handle and clear its namespace cache. Finds the DLL's hidden window (`"win32app_vJoyInterface_DLL"`) via `FindWindowW` and sends `WM_DEVICECHANGE` / `DBT_DEVICEQUERYREMOVE`. The Brunner fork's `WndProc` closes all handles and sets `h0 = INVALID_HANDLE_VALUE`; the next API call lazily re-opens it. Returns silently if the window does not exist.
 
-**Why this matters:** Without this, `DICS_DISABLE` takes ~5 seconds waiting for the DLL's handle timeout. With it, disable is near-instant.
+Without this, `DICS_DISABLE` takes ~5s waiting for handle timeout. With it, disable is near-instant.
 
 #### EnsureDevicesAvailable(int requiredCount, VJoyDeviceConfig[] perDeviceConfigs) -> bool
 
@@ -776,7 +774,7 @@ public static bool EnsureDevicesAvailable(int requiredCount, VJoyDeviceConfig[] 
 public static bool EnsureDevicesAvailable(int requiredCount = 1)
 ```
 
-Ensures the specified number of vJoy virtual joysticks are available. Architecture: ONE device node + N registry descriptor keys.
+Ensures N vJoy virtual joysticks are available. Architecture: ONE device node + N registry descriptor keys.
 
 **VJoyDeviceConfig struct:**
 
@@ -795,26 +793,26 @@ public struct VJoyDeviceConfig
 
 1. **First call per session:** Runs `EnsureDriverInStore()` (adds vjoy.inf to Windows driver store if missing) and `EnsureFfbRegistryKeys()` (writes OEMForceFeedback DirectInput registry keys).
 2. **Config change detection:** Compares `perDeviceConfigs` against `_lastDeviceConfigs` element-by-element (Axes, Buttons, Povs).
-3. **Fast path:** If `_currentDescriptorCount == requiredCount` and configs match and DLL is loaded, returns immediately. This is the hot path at 1000Hz.
+3. **Fast path:** If `_currentDescriptorCount == requiredCount`, configs match, and DLL is loaded, returns immediately. This is the 1000 Hz hot path.
 4. **Registry update:** Calls `WriteDeviceDescriptors()` which returns true only if actual registry bytes changed.
-5. **requiredCount == 0:** Fully removes the device node via `DisableDeviceNode()` (disable then remove, not just disable -- ensures child PDOs disappear from WMI).
+5. **requiredCount == 0:** Fully removes the device node via `DisableDeviceNode()` (disable then remove, not just disable — ensures child PDOs disappear from WMI).
 6. **No existing node:** Creates one via `CreateVJoyDevices(1)`, waits up to 5s (20 x 250ms) for PnP binding, checking `AllDevicesReady()`.
 7. **Excess nodes (>1):** Removes extras, keeps the first one. Forces descriptor restart.
 8. **Descriptors changed:** Restarts the node via `RestartDeviceNode(countChanged: true)`. Waits up to 5s for all devices to become ready.
 9. Increments `_generation` on any restart so connected controllers know to re-acquire via `ReAcquireIfNeeded`.
 
-**totalVJoyNeeded race fix:** The caller (Step 5) must count using `SlotControllerTypes[i] == VJoy && SlotCreated[i]`, NOT check VC lifecycle state. During `EnsureTypeGroupOrder` bubble sort (UI thread), the polling thread can catch transient state where a vJoy slot's type was swapped mid-sort, causing undercount that deletes needed registry descriptors.
+**totalVJoyNeeded race fix:** Step 5 must count via `SlotControllerTypes[i] == VJoy && SlotCreated[i]`, NOT VC lifecycle state. During `EnsureTypeGroupOrder` bubble sort on the UI thread, the polling thread can see transient state where a vJoy slot's type was swapped mid-sort, causing undercount and registry descriptor deletion.
 
 #### RestartDeviceNode(bool countChanged = true)
 
 **Strategy depends on whether the descriptor count changed:**
 
-- **Content-only change (same device count, `countChanged=false`):** Uses `DICS_PROPCHANGE` to restart the driver stack in-place. This re-reads the HID descriptor from registry without recreating child PDOs. Fastest path.
-- **Count change (`countChanged=true`):** Must fully remove + recreate the device node because HIDCLASS only creates child PDOs during `EvtDeviceAdd` (device node creation). DICS_PROPCHANGE alone would re-read descriptors but NOT create new PDOs.
+- **Content-only (`countChanged=false`):** `DICS_PROPCHANGE` restarts the driver stack in-place, re-reading HID descriptors without recreating child PDOs. Fastest path.
+- **Count change (`countChanged=true`):** Must fully remove + recreate because HIDCLASS only creates child PDOs during `EvtDeviceAdd`. `DICS_PROPCHANGE` alone re-reads descriptors but does NOT create new PDOs.
 
 **Full restart sequence:**
-1. `RelinquishAllDevices()` -- releases all device handles (1-16).
-2. `RefreshVJoyDllHandles()` -- closes DLL's stale `h0` handle.
+1. `RelinquishAllDevices()` — releases all handles (1–16).
+2. `RefreshVJoyDllHandles()` — closes DLL's stale `h0` handle.
 3. Try `SetupApiRestart.DisableDevice()` (DICS_DISABLE). Fallback: `CfgMgr32.CM_Disable_DevNode()`.
 4. Try `SetupApiRestart.RemoveDevice()`. Fallback: `pnputil /remove-device /subtree`. Fallback: `SetupApiRestart.RemoveDevice()` without prior disable.
 5. If all remove attempts fail: try `DICS_PROPCHANGE` as last resort, then re-enable if disabled.
@@ -823,12 +821,12 @@ public struct VJoyDeviceConfig
 
 #### CreateVJoyDevices(int count) -> bool
 
-Creates device nodes using SetupAPI in an elevated PowerShell script. The script is written to a temp file and executed via `powershell.exe -NoProfile -ExecutionPolicy Bypass`. Steps:
+Creates device nodes via an elevated PowerShell script (`-NoProfile -ExecutionPolicy Bypass`):
 
 1. Ensures vjoy.sys service registry key exists (`HKLM\...\services\vjoy`), copies `vjoy.sys` to `System32\drivers\` if needed.
 2. For each device: `SetupDiCreateDeviceInfoList(HIDClass GUID)` -> `SetupDiCreateDeviceInfoW("HIDClass", DICD_GENERATE_ID)` -> set HWID -> `SetupDiCallClassInstaller(DIF_REGISTERDEVICE)`.
 3. **Critical:** DeviceName must be `"HIDClass"` (class name), NOT the hardware ID. Using the HWID would fail silently.
-4. `UpdateDriverForPlugAndPlayDevicesW(hwid, infPath, 0, ...)` with flag 0 (no `INSTALLFLAG_FORCE`). Flag 0 only binds unmatched nodes -- `INSTALLFLAG_FORCE` (1) would re-bind ALL matching devices, creating duplicate HID children and invalidating existing handles.
+4. `UpdateDriverForPlugAndPlayDevicesW(hwid, infPath, 0, ...)` with flag 0 (no `INSTALLFLAG_FORCE`). Flag 0 only binds unmatched nodes — `INSTALLFLAG_FORCE` (1) would re-bind ALL matching devices, creating duplicate HID children and invalidating existing handles.
 5. App runs elevated when vJoy is installed (auto-elevation in App.xaml.cs), so no `Verb="runas"` needed. Timeout: 30 seconds.
 
 Result is written to a temp log file (`OK:N` on success, `FAIL:...` on error).
@@ -840,7 +838,7 @@ Fully removes the vJoy device node. Sequence:
 2. `SetupApiRestart.DisableDevice()`. Fallback: `CfgMgr32.CM_Disable_DevNode()`.
 3. Wait 500ms, then `SetupApiRestart.RemoveDevice()`. Fallback: `pnputil /remove-device`. Fallback: remove without prior disable.
 4. Increments `_generation`, resets `_dllLoaded`.
-5. On successful remove: synchronous `pnputil /scan-devices` to clean up ghost child PDOs. Must be synchronous -- async scan races with ViGEm VC creation on the next polling cycle.
+5. On successful remove: synchronous `pnputil /scan-devices` to clean up ghost child PDOs. Must be synchronous — async scan races with ViGEm VC creation on the next polling cycle.
 
 #### RemoveDeviceNode(string instanceId) -> bool
 
@@ -848,11 +846,11 @@ Removes a single device node via `pnputil /remove-device "{instanceId}" /subtree
 
 #### RemoveAllDeviceNodes() -> bool
 
-Removes ALL vJoy device nodes. Uses `_cachedInstanceIds` when available to skip expensive pnputil enumeration (saves ~5s on shutdown). For each node: tries `SetupApiRestart.RemoveDevice()` first (direct API, no process spawn), falls back to `RemoveDeviceNode()` (pnputil). Resets `_dllLoaded`, `_currentDescriptorCount`, `_cachedInstanceIds`. Fire-and-forget `pnputil /scan-devices` on success.
+Removes ALL vJoy device nodes. Uses `_cachedInstanceIds` when available to skip pnputil enumeration (~5s saving on shutdown). Tries `SetupApiRestart.RemoveDevice()` first, falls back to `RemoveDeviceNode()`. Resets static state. Fire-and-forget `pnputil /scan-devices` on success.
 
 #### RelinquishAllDevices()
 
-Calls `VJoyNative.RelinquishVJD(i)` for all IDs 1-16. Best-effort (catches all exceptions). Must be called before disabling/removing device nodes, otherwise `CM_Disable_DevNode` returns `CR_REMOVE_VETOED` (23) because `vJoyInterface.dll` still holds the device open.
+Calls `RelinquishVJD(i)` for IDs 1–16. Best-effort (catches all exceptions). Must precede disable/remove — otherwise `CM_Disable_DevNode` returns `CR_REMOVE_VETOED` (23) because the DLL still holds the device.
 
 #### WriteDeviceDescriptors(int requiredCount, VJoyDeviceConfig[] perDeviceConfigs) -> bool
 
@@ -865,11 +863,11 @@ Writes HID report descriptors to `HKLM\SYSTEM\CurrentControlSet\services\vjoy\Pa
 4. Each key stores two values: `HidReportDescriptor` (REG_BINARY) + `HidReportDescriptorSize` (REG_DWORD).
 5. Default config when no `perDeviceConfigs` provided: 6 axes, 11 buttons, 1 POV (Xbox 360 layout).
 
-**Why compare before write:** Avoids disturbing live device nodes whose driver has already read the registry. The driver reads descriptors at EvtDeviceAdd time; changing them without a node restart has no effect, but unnecessary writes would make change detection unreliable.
+**Why compare before write:** The driver reads descriptors at EvtDeviceAdd time; changing them without a node restart has no effect, but unnecessary writes break change detection.
 
 #### BuildHidDescriptor(byte reportId, int nAxes, int nButtons, int nPovs) -> byte[]
 
-Builds a HID Report Descriptor matching vJoyConf format. Inputs are clamped: `nAxes` 0-8, `nButtons` 0-128, `nPovs` 0-4.
+Builds a HID Report Descriptor matching vJoyConf format. Inputs clamped: `nAxes` 0–8, `nButtons` 0–128, `nPovs` 0–4.
 
 **Fixed 97-byte report layout:** 1 byte report ID + 16 axes x 4 bytes + 4 POV DWORDs + 128 button bits (16 bytes). Disabled axes/POVs/buttons are constant padding so offsets always match.
 
@@ -888,7 +886,7 @@ Builds a HID Report Descriptor matching vJoyConf format. Inputs are clamped: `nA
 
 Active axes emit `INPUT (Data, Var, Abs)` (0x81, 0x02). Inactive axes emit `INPUT (Cnst, Ary, Abs)` (0x81, 0x01).
 
-**POV hats:** Continuous POV using degree values x 100 (0-35900). Active POVs get Usage 0x39 (Hat Switch) + Data. Remaining slots are constant padding. Total: 4 x 32-bit DWORDs always.
+**POV hats:** Continuous POV using degree values x 100 (0–35900). Active POVs get Usage 0x39 (Hat Switch) + Data. Remaining slots are constant padding. Total: 4 x 32-bit DWORDs.
 
 **Buttons:** Usage Page 0x09 (Button), 1-bit per button, padded to 128 bits total.
 
@@ -898,31 +896,31 @@ See [vJoy Deep Dive](vJoy-Deep-Dive) for full descriptor byte sequences.
 
 #### AppendFfbDescriptor(List\<byte\> d, byte reportId)
 
-Appends the full PID (Physical Interface Device) HID descriptor for force feedback. Transcribed from vJoy-Brunner's `hidReportDescFfb.h`.
+Appends the full PID (Physical Interface Device) HID descriptor for FFB. Transcribed from vJoy-Brunner's `hidReportDescFfb.h`.
 
-**Report ID offset formula:** `baseId + 0x10 * reportId` (1-based). Device 1 gets FFB IDs starting at 0x11, device 2 at 0x21, etc. **CRITICAL:** Must use `0x10 * reportId`, NOT `0x10 * (reportId - 1)`. Using offset 0 causes collision with joystick input report ID 0x01, breaking vjoy.sys device creation entirely.
+**Report ID offset:** `baseId + 0x10 * reportId` (1-based). Device 1 starts at 0x11, device 2 at 0x21. **CRITICAL:** Must use `0x10 * reportId`, NOT `0x10 * (reportId - 1)`. Offset 0 collides with joystick input report ID 0x01, breaking vjoy.sys device creation.
 
 **FFB reports generated:**
-- Set Effect Report (Output) -- effect type, gain, direction, duration, trigger, axes enable
-- Set Envelope Report (Output) -- attack/fade level and time
-- Set Condition Report (Output) -- Spring/Damper/Friction/Inertia parameters per axis
-- Set Periodic Report (Output) -- magnitude, offset, phase, period for sine/square/triangle
-- Set Constant Force Report (Output) -- signed magnitude
-- Set Ramp Force Report (Output) -- start/end force
-- Effect Operation Report (Output) -- start/stop/solo
-- PID Block Free Report (Output) -- delete effect
-- PID State Report (Input) -- effect playing/stalled status
-- Device Control (Output) -- enable/disable/stop all/reset
-- Device Gain Report (Output) -- master gain 0-255
-- Create New Effect Report (Feature) -- allocate effect block
-- PID Block Load Report (Feature) -- report allocation result
-- PID Pool Report (Feature) -- report available memory
+- Set Effect Report (Output) — effect type, gain, direction, duration, trigger, axes enable
+- Set Envelope Report (Output) — attack/fade level and time
+- Set Condition Report (Output) — Spring/Damper/Friction/Inertia parameters per axis
+- Set Periodic Report (Output) — magnitude, offset, phase, period for sine/square/triangle
+- Set Constant Force Report (Output) — signed magnitude
+- Set Ramp Force Report (Output) — start/end force
+- Effect Operation Report (Output) — start/stop/solo
+- PID Block Free Report (Output) — delete effect
+- PID State Report (Input) — effect playing/stalled status
+- Device Control (Output) — enable/disable/stop all/reset
+- Device Gain Report (Output) — master gain 0–255
+- Create New Effect Report (Feature) — allocate effect block
+- PID Block Load Report (Feature) — report allocation result
+- PID Pool Report (Feature) — report available memory
 
 See [vJoy Deep Dive](vJoy-Deep-Dive) for full descriptor format.
 
 #### EnsureDriverInStore()
 
-Ensures the vJoy driver INF is in the Windows driver store via `pnputil /add-driver`. Without it, PnP won't apply `UpperFilters=mshidkmdf` from the INF when binding new device nodes -- vjoy.sys handles IOCTLs but no HID reports reach Windows (joy.cpl shows no output). Checks `pnputil /enum-drivers` first to avoid redundant adds. Called once per session.
+Ensures vjoy.inf is in the driver store via `pnputil /add-driver`. Without it, PnP won't apply `UpperFilters=mshidkmdf` from the INF — vjoy.sys handles IOCTLs but no HID reports reach Windows (joy.cpl shows no output). Checks `pnputil /enum-drivers` first to avoid redundant adds. Called once per session.
 
 #### EnsureFfbRegistryKeys()
 
@@ -935,13 +933,11 @@ Writes OEMForceFeedback registry keys to `HKCU\System\CurrentControlSet\Control\
 
 ### Error Handling and Graceful Degradation
 
-All public entry points (`CheckVJoyInstalled`, `FindFreeDeviceId`, `IsServiceStuck`, `EnsureDevicesAvailable`, `RegisterFeedbackCallback`) catch `DllNotFoundException` and return safe defaults (false/0). This means the app works without vJoy installed -- the vJoy UI is simply hidden.
+All public entry points catch `DllNotFoundException` and return safe defaults (false/0). The app works without vJoy installed — UI is hidden.
 
-The `FfbCallback` catches all exceptions at the top level to prevent unhandled exceptions on the vJoy thread pool from crashing the process. Errors are logged to `Debug.WriteLine`.
+`FfbCallback` catches all exceptions to prevent crashes on the vJoy thread pool. `CreateVJoyDevices` has a 30s timeout; failure returns false for retry next cycle.
 
-`CreateVJoyDevices` uses PowerShell process invocation with 30-second timeout. If the script hangs or fails, the method returns false and the caller can retry on the next polling cycle.
-
-Device node operations (`DisableDeviceNode`, `RestartDeviceNode`, `RemoveDeviceNode`) use multi-fallback strategies: SetupAPI -> CfgMgr32 -> pnputil, to handle different Windows versions and permission scenarios.
+Device node operations use multi-fallback strategies: SetupAPI -> CfgMgr32 -> pnputil.
 
 ### P/Invoke Declarations (VJoyNative)
 
@@ -958,7 +954,7 @@ internal static class VJoyNative
     // State submission (batch)
     bool UpdateVJD(uint rID, ref JoystickPositionV2 pData);
 
-    // State submission (individual -- DO NOT USE, each is a separate IOCTL)
+    // State submission (individual — DO NOT USE, each is a separate IOCTL)
     bool SetAxis(int value, uint rID, uint axis);
     bool SetBtn(bool value, uint rID, byte nBtn);
     bool SetDiscPov(int value, uint rID, byte nPov);
@@ -982,7 +978,7 @@ internal static class VJoyNative
 }
 ```
 
-All functions use `CallingConvention.Cdecl` and `DllImport("vJoyInterface.dll")`. The FFB parser functions return `uint` status codes (0 = success) via the IOCTL path (vJoyInterface.dll opens `GUID_DEVINTERFACE_VJOY` and issues `GET_FFB_DATA` IOCTLs). This works independently of whether COL02 (HID PID collection) is enabled.
+All use `CallingConvention.Cdecl` and `DllImport("vJoyInterface.dll")`. FFB parsers return `uint` status (0 = success) via IOCTL path (`GUID_DEVINTERFACE_VJOY` + `GET_FFB_DATA`). Works independently of COL02 state.
 
 ### JoystickPositionV2 Struct
 
@@ -1032,9 +1028,9 @@ Matches `public.h` `_JOYSTICK_POSITION_V2` struct. Total size: 108 bytes.
 **Max instances:** 16 (`MaxMidiSlots = MaxPads`)
 **Availability:** Requires Windows MIDI Services (Win11 recent builds only). MIDI button hidden when unavailable.
 
-Creates a system-wide virtual MIDI endpoint via Windows MIDI Services. The device appears in DAWs, synths, and any MIDI-aware application as "PadForge MIDI N". Falls back gracefully on systems without Windows MIDI Services installed.
+Creates a system-wide virtual MIDI endpoint via Windows MIDI Services. Appears in DAWs and MIDI applications as "PadForge MIDI N". Falls back gracefully without MIDI Services.
 
-**Type isolation:** MIDI cards cannot switch to Xbox/DS4/VJoy and vice versa. This is enforced in the UI -- the type dropdown is disabled for MIDI slots.
+**Type isolation:** MIDI cards cannot switch to Xbox/DS4/VJoy and vice versa — type dropdown is disabled for MIDI slots.
 
 ### Static Fields
 
@@ -1054,7 +1050,7 @@ Creates a system-wide virtual MIDI endpoint via Windows MIDI Services. The devic
 | `_connected` | `bool` | Whether this controller is connected |
 | `_disposed` | `bool` | Dispose guard |
 | `_padIndex` | `int` | Slot index (readonly) |
-| `_channel` | `int` | MIDI channel 0-15 (readonly, clamped via `Math.Clamp`) |
+| `_channel` | `int` | MIDI channel 0–15 (readonly, clamped via `Math.Clamp`) |
 | `_instanceNum` | `int` | 1-based MIDI-type instance number (readonly) |
 | `_lastCcValues` | `byte[]` | Last sent CC values (change detection, initialized to 64 = center) |
 | `_lastNotes` | `bool[]` | Last sent note states (change detection) |
@@ -1072,10 +1068,10 @@ These are `internal` properties set by the mapping system before `Connect()`. Th
 ### Auto-Mapping
 
 When a recognized gamepad is assigned to a MIDI slot, PadForge auto-maps:
-- **6 axes** to CC slots 0-5 (LX, LY, LT, RX, RY, RT mapped to `MidiCC0`-`MidiCC5`)
-- **11 buttons** to Note slots 0-10 (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide mapped to `MidiNote0`-`MidiNote10`)
+- **6 axes** to CC slots 0–5 (LX, LY, LT, RX, RY, RT -> `MidiCC0`–`MidiCC5`)
+- **11 buttons** to Note slots 0–10 (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide -> `MidiNote0`–`MidiNote10`)
 
-This uses the same gamepad detection as Xbox 360/DS4 auto-mapping (`CapType == InputDeviceType.Gamepad`). Non-gamepad devices get no auto-mapping.
+Same gamepad detection as Xbox 360/DS4 auto-mapping (`CapType == InputDeviceType.Gamepad`). Non-gamepad devices get no auto-mapping.
 
 ### Properties
 
@@ -1083,7 +1079,7 @@ This uses the same gamepad detection as Xbox 360/DS4 auto-mapping (`CapType == I
 |---|---|---|
 | `Type` | `VirtualControllerType` | Always `VirtualControllerType.Midi` |
 | `IsConnected` | `bool` | Read from `_connected` |
-| `FeedbackPadIndex` | `int` | Slot index for feedback routing (unused -- MIDI has no rumble) |
+| `FeedbackPadIndex` | `int` | Slot index for feedback routing (unused — MIDI has no rumble) |
 
 ### Constructor
 
@@ -1091,35 +1087,35 @@ This uses the same gamepad detection as Xbox 360/DS4 auto-mapping (`CapType == I
 public MidiVirtualController(int padIndex, int channel, int instanceNum)
 ```
 
-Stores pad index, clamps channel to 0-15, and stores the 1-based instance number.
+Stores pad index, clamps channel to 0–15, stores 1-based instance number.
 
 ### Connect()
 
-Returns early if already connected. Full initialization sequence:
+Returns early if already connected. Initialization sequence:
 
-1. Creates a `MidiDeclaredEndpointInfo` with name `"PadForge MIDI {instanceNum}"` and product instance ID `"PADFORGE_MIDI_{instanceNum}"`. MIDI 1.0 protocol only.
-2. Creates a `MidiVirtualDeviceCreationConfig` with user-supplied info including a description showing the slot number.
-3. Adds a single `MidiFunctionBlock` (bidirectional, Group 0, `RepresentsMidi10Connection = YesBandwidthUnrestricted`).
-4. Creates `MidiSession.Create(deviceName)`. Throws `InvalidOperationException` if null.
-5. Creates virtual device via `MidiVirtualDeviceManager.CreateVirtualDevice(config)`. Sets `SuppressHandledMessages = true`.
-6. Creates `MidiEndpointConnection` to the virtual device's `DeviceEndpointDeviceId`.
-7. Adds virtual device as message processing plugin via `_connection.AddMessageProcessingPlugin()`.
-8. Opens the connection via `_connection.Open()`. Throws `InvalidOperationException` if false.
+1. Creates `MidiDeclaredEndpointInfo` with name `"PadForge MIDI {instanceNum}"`, product ID `"PADFORGE_MIDI_{instanceNum}"`, MIDI 1.0 protocol.
+2. Creates `MidiVirtualDeviceCreationConfig` with slot description.
+3. Adds a `MidiFunctionBlock` (bidirectional, Group 0, `RepresentsMidi10Connection = YesBandwidthUnrestricted`).
+4. `MidiSession.Create(deviceName)`. Throws if null.
+5. Creates virtual device via `MidiVirtualDeviceManager.CreateVirtualDevice(config)`. `SuppressHandledMessages = true`.
+6. Creates `MidiEndpointConnection` to the device's endpoint ID.
+7. Adds virtual device as message processing plugin.
+8. Opens connection. Throws if false.
 9. Sets `_connected = true`.
-10. Initializes change detection arrays: `_lastCcValues` = `new byte[CcNumbers.Length]` filled with 64 (center for axes); `_lastNotes` = `new bool[NoteNumbers.Length]`.
+10. Initializes `_lastCcValues` (filled with 64) and `_lastNotes`.
 
-**Error handling:** If any step 5-8 fails, cleans up all created resources (disconnects endpoint, disposes session, nulls references) before re-throwing. This prevents leaked MIDI sessions.
+**Error handling:** Steps 5–8 failure triggers full cleanup (disconnect, dispose session, null references) before re-throw. Prevents leaked MIDI sessions.
 
 ### Disconnect()
 
 Returns early if not connected. Sequence:
 
-1. Sets `_connected = false` immediately (prevents further sends during cleanup).
-2. Sends Note Off for any held notes: iterates `_lastNotes`, calls `SendNoteOff(NoteNumbers[i])` for each true entry. Prevents stuck notes in the DAW.
+1. Sets `_connected = false` immediately (prevents sends during cleanup).
+2. Sends Note Off for held notes to prevent stuck notes in DAWs.
 3. Nulls `_lastNotes`.
-4. Disconnects the endpoint: `_session.DisconnectEndpointConnection(_connection.ConnectionId)`. Nulls `_connection`.
+4. Disconnects endpoint, nulls `_connection`.
 5. Nulls `_virtualDevice`.
-6. Disposes `_session` via `_session?.Dispose()`. Nulls `_session`.
+6. Disposes and nulls `_session`.
 
 ### SubmitGamepadState(Gamepad gp)
 
@@ -1127,17 +1123,17 @@ Returns early if not connected. Sequence:
 public void SubmitGamepadState(Gamepad gp)
 ```
 
-Legacy path -- not used for dynamic MIDI. Kept as a no-op for `IVirtualController` interface compliance.
+Legacy path — not used for dynamic MIDI. Kept as a no-op for `IVirtualController` interface compliance.
 
 ### SubmitMidiRawState(MidiRawState state)
 
-Sends MIDI messages from a `MidiRawState` with arbitrary CC and note counts. Returns immediately if `!_connected || _connection == null`. Only sends messages when values change (change detection per CC and per note).
+Sends MIDI messages from `MidiRawState`. Returns immediately if not connected. Only sends on value change.
 
-**CC messages:** Iterates `min(state.CcValues.Length, _lastCcValues.Length, CcNumbers.Length)` slots. For each CC slot where `state.CcValues[i] != _lastCcValues[i]`, sends a MIDI 1.0 Control Change message via `SendCC(CcNumbers[i], state.CcValues[i])` and updates `_lastCcValues[i]`. The triple-min ensures safety when arrays have different lengths (e.g., configuration change mid-stream).
+**CC messages:** Iterates `min(state.CcValues.Length, _lastCcValues.Length, CcNumbers.Length)`. Changed CC values trigger `SendCC()`. Triple-min guards against mid-stream config changes.
 
-**Note messages:** Same triple-min pattern with `state.Notes.Length`, `_lastNotes.Length`, `NoteNumbers.Length`. For each note slot where `state.Notes[i] != _lastNotes[i]`, sends `SendNoteOn(NoteNumbers[i], Velocity)` for true or `SendNoteOff(NoteNumbers[i])` for false, and updates `_lastNotes[i]`.
+**Note messages:** Same triple-min pattern. Changed notes trigger `SendNoteOn()` or `SendNoteOff()`.
 
-**Thread safety:** The `_connection` field is read into a local variable in each `Send*` helper before null-checking and sending. This prevents races where `Disconnect()` nulls `_connection` between the null check and the send call.
+**Thread safety:** `_connection` is read into a local before null-check and send, preventing races with `Disconnect()`.
 
 ### MidiRawState
 
@@ -1145,7 +1141,7 @@ Sends MIDI messages from a `MidiRawState` with arbitrary CC and note counts. Ret
 // In PadForge.Engine/Common/GamepadTypes.cs
 public struct MidiRawState
 {
-    public byte[] CcValues;   // CC values 0-127 per CC slot
+    public byte[] CcValues;   // CC values 0–127 per CC slot
     public bool[] Notes;      // Note on/off per note slot
 
     public static MidiRawState Create(int ccCount, int noteCount);
@@ -1156,7 +1152,7 @@ Dynamic-sized state struct. `Create()` allocates arrays of the specified sizes w
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-No-op -- MIDI has no rumble/force feedback.
+No-op — MIDI has no rumble/force feedback.
 
 ### Dispose()
 
@@ -1176,18 +1172,18 @@ All messages are built as MIDI 1.0 UMP (Universal MIDI Packet) via `MidiMessageB
 
 #### IsAvailable() -> bool
 
-Returns true if Windows MIDI Services is available on this system. Thread-safe with double-checked locking on `_availLock`. Caches result in `_isAvailable` after first check.
+Thread-safe, double-checked locking on `_availLock`. Caches result in `_isAvailable`.
 
-1. Fast path: if `_isAvailable.HasValue`, returns cached value immediately.
-2. Under lock: creates `MidiDesktopAppSdkInitializer.Create()` (static factory method).
-3. Calls `_initializer.InitializeSdkRuntime()`. On failure: disposes, caches false.
-4. Calls `_initializer.EnsureServiceAvailable()`. On failure: disposes, caches false.
-5. On success: keeps `_initializer` alive (must remain alive for SDK lifetime) and caches `true`.
-6. On any exception: caches `false`.
+1. Fast path: if `_isAvailable.HasValue`, returns cached value.
+2. Under lock: creates `MidiDesktopAppSdkInitializer.Create()`.
+3. `InitializeSdkRuntime()` — disposes and caches false on failure.
+4. `EnsureServiceAvailable()` — disposes and caches false on failure.
+5. Success: keeps `_initializer` alive (required for SDK lifetime), caches true.
+6. Any exception: caches false.
 
 #### ResetAvailability()
 
-Resets the cached availability check so the next call to `IsAvailable()` re-evaluates. Under `_availLock`, disposes the existing `_initializer` if present and sets `_isAvailable = null`. Call after installing Windows MIDI Services.
+Resets cached availability so `IsAvailable()` re-evaluates. Disposes `_initializer` if present, sets `_isAvailable = null`. Call after installing MIDI Services.
 
 #### Shutdown(bool skipDispose = false)
 
@@ -1197,7 +1193,7 @@ public static void Shutdown(bool skipDispose = false)
 
 Disposes the SDK initializer. Call on application exit.
 
-**`skipDispose` parameter:** When true, abandons the initializer without calling `Dispose()`. Use before uninstalling MIDI Services -- `Dispose()` calls into the MIDI Services runtime, which triggers a native crash if the service is being removed simultaneously. Under `_availLock`, resets `_isAvailable = null`.
+**`skipDispose`:** When true, abandons the initializer without `Dispose()`. Use before uninstalling MIDI Services — `Dispose()` calls into the runtime and crashes if the service is being removed. Resets `_isAvailable = null`.
 
 ---
 
@@ -1205,10 +1201,10 @@ Disposes the SDK initializer. Call on application exit.
 
 **Namespace:** `PadForge.Common.Input`
 **Visibility:** `internal sealed`
-**No driver required** -- always available on all Windows systems
+**No driver required** — always available on all Windows systems
 **Max instances:** 16 (`MaxPads`)
 
-Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput` API. Maps physical controller inputs (sticks, triggers, buttons) to keyboard key presses, mouse movement, mouse button clicks, and mouse scroll. Unlike other VC types, no virtual device node or driver is involved -- output goes directly to the Windows input queue.
+Translates `KbmRawState` into keyboard and mouse input via Win32 `SendInput`. Maps controller inputs to key presses, mouse movement, clicks, and scroll. No virtual device — output goes directly to the Windows input queue.
 
 ### Fields
 
@@ -1233,7 +1229,7 @@ Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput`
 |---|---|---|
 | `Type` | `VirtualControllerType` | Always `VirtualControllerType.KeyboardMouse` |
 | `IsConnected` | `bool` | Read from `_connected` |
-| `FeedbackPadIndex` | `int` | Slot index (unused -- KBM has no rumble) |
+| `FeedbackPadIndex` | `int` | Slot index (unused — KBM has no rumble) |
 
 ### Constructor
 
@@ -1241,17 +1237,17 @@ Translates `KbmRawState` into keyboard and mouse input via the Win32 `SendInput`
 public KeyboardMouseVirtualController(int padIndex)
 ```
 
-Stores the pad index. No external resources are acquired. No driver interaction.
+Stores pad index. No resources acquired, no driver interaction.
 
 ### Connect()
 
-Returns early if already connected (`if (_connected) return`). Sets `_connected = true` and resets all previous-state tracking fields to zero (`_prevKeys0..3 = 0`, `_prevMouseButtons = 0`). This is a lightweight operation -- no virtual device is created.
+Returns early if connected. Sets `_connected = true` and resets all tracking to zero. Lightweight — no virtual device created.
 
 ### Disconnect()
 
-Returns early if not connected (`if (!_connected) return`). Sets `_connected = false` then calls `ReleaseAll()`.
+Returns early if not connected. Sets `_connected = false` then calls `ReleaseAll()`.
 
-**`ReleaseAll()` (private):** Sends key-up for all currently held keys and button-up for all held mouse buttons by calling `ProcessKeyWord(0, _prevKeysN, baseVk)` for each word (XOR with 0 generates key-up for every set bit) and `ProcessMouseButtons(0)`. Then resets all tracking to zero. This prevents stuck keys/buttons when a controller is disconnected mid-press.
+**`ReleaseAll()`:** Sends key-up for all held keys and button-up for all held mouse buttons (XOR with 0 generates releases for every set bit). Resets tracking to zero. Prevents stuck keys/buttons on disconnect.
 
 ### Dispose()
 
@@ -1263,7 +1259,7 @@ No-op. KBM uses `SubmitKbmState()` instead. Required by the `IVirtualController`
 
 ### SubmitKbmState(KbmRawState raw)
 
-The primary output method. Returns immediately if `!_connected`. Processes three input categories per frame:
+Primary output method. Returns if not connected. Processes four input categories per frame:
 
 **1. Keyboard keys (change detection via XOR):**
 
@@ -1282,7 +1278,7 @@ private void ProcessKeyWord(ulong current, ulong previous, int baseVk)
 }
 ```
 
-Compares each of the 4 ulong words (`raw.Keys0..3`) against the previous frame (`_prevKeys0..3`) via XOR. Only changed bits generate `SendInput` calls (key down or key up). At 1000 Hz with 256 VK codes, this is critical to avoid flooding the input queue.
+Compares 4 ulong words (`raw.Keys0..3`) against previous frame via XOR. Only changed bits generate `SendInput` calls. Critical at 1000 Hz with 256 VK codes.
 
 **2. Mouse buttons (change detection):**
 
@@ -1305,7 +1301,7 @@ float mx = raw.MouseDeltaX / 32767.0f * MouseSensitivity;      // pixels
 float my = -(raw.MouseDeltaY / 32767.0f * MouseSensitivity);    // Y inverted
 ```
 
-`raw.MouseDeltaX` and `raw.MouseDeltaY` (signed short, range -32767 to +32767) are scaled by `MouseSensitivity / 32767.0` and sent as relative pixel movement via `MOUSEEVENTF_MOVE`. Y is negated because raw positive = up but screen Y increases downward. Only sends if either `mx` or `my` is non-zero after float conversion. Deadzone is already applied in Step 3.
+Signed short deltas (-32767 to +32767) scaled and sent as relative pixels via `MOUSEEVENTF_MOVE`. Y negated (raw up = screen down). Only sends if non-zero. Deadzone already applied in Step 3.
 
 **4. Mouse scroll (continuous, no change detection):**
 
@@ -1318,7 +1314,7 @@ SendMouseWheel((int)(scroll * 120));    // 120 = WHEEL_DELTA
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-No-op -- keyboard/mouse has no rumble feedback.
+No-op — keyboard/mouse has no rumble feedback.
 
 ### KbmRawState (from Engine)
 
@@ -1343,7 +1339,7 @@ public struct KbmRawState
 }
 ```
 
-`Combine()` merges two KBM states: keys and mouse buttons are OR'd; mouse deltas and scroll take the largest absolute magnitude. Used when multiple physical devices are mapped to the same KBM slot.
+`Combine()` merges two states: keys and mouse buttons OR'd; deltas take the largest absolute magnitude. Used when multiple devices map to one KBM slot.
 
 ### Win32 SendInput P/Invoke
 
@@ -1355,8 +1351,8 @@ private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
 ```
 
-**Struct alignment (x64 quirk):** The `INPUT` struct uses `LayoutKind.Sequential` with an inner `LayoutKind.Explicit` union (`InputUnion`) containing `MOUSEINPUT` and `KEYBDINPUT` at `FieldOffset(0)`. This lets the CLR handle platform-correct alignment. On x64, the `ULONG_PTR` (`IntPtr`) fields in `MOUSEINPUT`/`KEYBDINPUT` require 8-byte alignment, so the union starts at offset 8 (after `DWORD type` + 4 bytes padding). Using a flat `LayoutKind.Explicit` with hardcoded offsets would break across x86/x64.
+**Struct alignment (x64):** `INPUT` uses `LayoutKind.Sequential` with an inner `Explicit` union at `FieldOffset(0)`. On x64, `ULONG_PTR` fields need 8-byte alignment, so the union starts at offset 8. A flat `Explicit` layout with hardcoded offsets would break across architectures.
 
-**Key scan codes:** `SendKeyboard` populates both `wVk` (virtual key code) and `wScan` (hardware scan code via `MapVirtualKeyW(vk, 0)`). Some applications (particularly games using DirectInput raw input) require the scan code to be present.
+**Key scan codes:** `SendKeyboard` sets both `wVk` and `wScan` (via `MapVirtualKeyW`). Some games using DirectInput raw input require the scan code.
 
-**Individual calls:** Each `SendInput` call submits exactly 1 input event. This is by design -- batching key down + up into a single `SendInput` call would make them appear simultaneous (same timestamp), which breaks some applications. Individual calls also simplify error handling.
+**Individual calls:** Each `SendInput` submits exactly 1 event. Batching key down + up would give identical timestamps, breaking some applications.

@@ -1,6 +1,6 @@
 # Build and Publish
 
-Technical reference for building, publishing, and releasing PadForge.
+Build, publish, and release reference for PadForge.
 
 ---
 
@@ -13,7 +13,7 @@ PadForge.sln
 │   ├── Data/                 PadSetting, UserDevice, UserSetting
 │   └── Properties/           AssemblyInfo.cs
 │
-├── PadForge.App/             WPF Application (net10.0-windows10.0.26100.0)
+├── PadForge.App/             WPF application (net10.0-windows10.0.26100.0)
 │   ├── Common/               SettingsManager, DriverInstaller, InputManager pipeline
 │   ├── Views/                XAML pages and code-behind
 │   ├── ViewModels/           MVVM ViewModels
@@ -27,7 +27,7 @@ PadForge.sln
 │   ├── Resources/            Icons, SDL3 DLL, embedded driver installers, localization
 │   └── Properties/           AssemblyInfo.cs
 │
-├── nuget-local/              Local NuGet package source (MIDI Services SDK)
+├── nuget-local/              Local NuGet source (MIDI Services SDK)
 ├── nuget.config               Registers nuget.org + nuget-local/ as package sources
 │
 └── tools/
@@ -50,9 +50,9 @@ PadForge.sln
 | Windows | 10/11 x64 | WPF + Windows-specific P/Invoke |
 | Visual Studio (optional) | 2022+ | Not required; `dotnet` CLI suffices |
 
-The minimum supported OS version is Windows 10 1809 (build 17763), set via `SupportedOSPlatformVersion` in the App csproj.
+Minimum supported OS: Windows 10 1809 (build 17763), set via `SupportedOSPlatformVersion` in the App csproj.
 
-All native DLLs, driver installers, and model assets are included in the repository. No external downloads needed to build.
+All native DLLs, driver installers, and model assets are included in the repository. No external downloads needed.
 
 ## Build Commands
 
@@ -62,12 +62,9 @@ All native DLLs, driver installers, and model assets are included in the reposit
 dotnet build -c Debug
 ```
 
-Produces a multi-file debug output at:
-```
-PadForge.App/bin/Debug/net10.0-windows10.0.26100.0/win-x64/
-```
+Output: `PadForge.App/bin/Debug/net10.0-windows10.0.26100.0/win-x64/`
 
-Debug builds are suitable for development and debugging with Visual Studio or VS Code, but are **not suitable for deployment** -- the output contains many loose DLLs and requires the .NET runtime to be installed.
+Suitable for development and debugging. **Not deployable** — produces loose DLLs and requires the .NET runtime.
 
 ### Release Build
 
@@ -75,44 +72,33 @@ Debug builds are suitable for development and debugging with Visual Studio or VS
 dotnet build -c Release
 ```
 
-Produces a multi-file release output at:
-```
-PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/
-```
+Output: `PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/`
 
-Like debug builds, this is not a deployable artifact. Use `dotnet publish` for deployment.
+Not deployable. Use `dotnet publish` for deployment.
 
 ### Publish (Portable Deployment)
 
 ```bash
 dotnet publish -c Release
-```
-
-Or, explicitly specifying the project:
-
-```bash
+# or explicitly:
 dotnet publish PadForge.App/PadForge.App.csproj -c Release
 ```
 
-**Output path:**
-```
-PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/
-```
+Output: `PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/`
 
-This directory contains:
-```
-PadForge.exe                     (~102 MB, single-file self-contained)
-SDL3.dll                         (SDL3 native library, content item)
-libusb-1.0.dll                   (WinUSB for Switch 2 Pro Controller, content item)
-gamecontrollerdb_padforge.txt    (custom SDL gamepad mappings, content item)
-LICENSE.txt                      (CC BY-NC-SA 4.0 license)
-```
+| File | Description |
+|------|-------------|
+| `PadForge.exe` | ~102 MB, single-file self-contained |
+| `SDL3.dll` | SDL3 native library (content item) |
+| `libusb-1.0.dll` | WinUSB for Switch 2 Pro Controller (content item) |
+| `gamecontrollerdb_padforge.txt` | Custom SDL gamepad mappings (content item) |
+| `LICENSE.txt` | CC BY-NC-SA 4.0 license |
 
-> **Critical:** Always use `dotnet publish` for deployment, never `dotnet build`. The project is configured for single-file self-contained publish. `dotnet build` produces a non-functional multi-file output that won't run correctly as a portable deployment.
+> **Critical:** Always use `dotnet publish` for deployment, never `dotnet build`. The project is configured for single-file self-contained publish. `dotnet build` produces non-functional multi-file output.
 
 ## Single-File Publish Configuration
 
-The App csproj defines these publish properties in a dedicated `PropertyGroup`:
+The App csproj defines these publish properties:
 
 ```xml
 <!-- Single-file portable publish: dotnet publish -c Release -->
@@ -130,12 +116,12 @@ The App csproj defines these publish properties in a dedicated `PropertyGroup`:
 |----------|-------|--------|
 | `RuntimeIdentifier` | `win-x64` | Targets 64-bit Windows only |
 | `PublishSingleFile` | `true` | Bundles all managed assemblies into one exe |
-| `SelfContained` | `true` | Embeds the .NET 10 runtime (no install required on target) |
-| `IncludeNativeLibrariesForSelfExtract` | `true` | Packs native DLLs into the single file; extracted to a temp directory at runtime |
-| `EnableCompressionInSingleFile` | `true` | Compresses the bundle (reduces exe size significantly) |
-| `DebugType` | `embedded` | Debug symbols embedded directly in assemblies; no separate `.pdb` files. Preserves stack traces for crash diagnostics while keeping deployment to a single file |
+| `SelfContained` | `true` | Embeds .NET 10 runtime (no install needed on target) |
+| `IncludeNativeLibrariesForSelfExtract` | `true` | Packs native DLLs into the exe; extracted to temp dir at runtime |
+| `EnableCompressionInSingleFile` | `true` | Compresses the bundle to reduce exe size |
+| `DebugType` | `embedded` | Embeds debug symbols in assemblies (no `.pdb` files); preserves stack traces for crash diagnostics |
 
-**Note:** `RuntimeIdentifier` is set unconditionally in the csproj (not only during publish). This means `dotnet build` also targets `win-x64` and produces a RID-specific output folder.
+**Note:** `RuntimeIdentifier` is set unconditionally (not only during publish), so `dotnet build` also targets `win-x64` and produces a RID-specific output folder.
 
 ## Project Configuration Details
 
@@ -160,14 +146,16 @@ The App csproj defines these publish properties in a dedicated `PropertyGroup`:
 
 Key settings:
 
-- **`TargetFramework`** -- `net10.0-windows10.0.26100.0` targets .NET 10 with Windows 10 SDK build 26100 (Windows 11 24H2). This enables WinRT APIs and Windows-specific features.
-- **`SupportedOSPlatformVersion`** -- `10.0.17763.0` (Windows 10 1809) is the minimum OS the app can run on.
-- **`WindowsSdkPackageVersion`** -- `10.0.26100.57` pins the exact Windows SDK NuGet package version.
-- **`UseWindowsForms`** -- Enabled solely for `NotifyIcon` system tray support, not for WinForms UI.
-- **`GenerateAssemblyInfo`** -- Disabled in favor of manual `Properties/AssemblyInfo.cs`.
-- **`Nullable`** -- Disabled project-wide (nullable reference types are not used).
+| Property | Value | Purpose |
+|----------|-------|---------|
+| `TargetFramework` | `net10.0-windows10.0.26100.0` | .NET 10 + Windows SDK 26100 (Win 11 24H2). Enables WinRT APIs. |
+| `SupportedOSPlatformVersion` | `10.0.17763.0` | Minimum OS: Windows 10 1809 |
+| `WindowsSdkPackageVersion` | `10.0.26100.57` | Pins Windows SDK NuGet package version |
+| `UseWindowsForms` | `true` | `NotifyIcon` system tray only (not WinForms UI) |
+| `GenerateAssemblyInfo` | `false` | Uses manual `Properties/AssemblyInfo.cs` |
+| `Nullable` | `disable` | Nullable reference types not used |
 
-**WinForms implicit using removal** -- prevents `System.Drawing` / `System.Windows.Forms` ambiguity with WPF types:
+**WinForms implicit using removal** — prevents `System.Drawing` / `System.Windows.Forms` ambiguity with WPF types:
 ```xml
 <ItemGroup>
   <Using Remove="System.Drawing" />
@@ -190,29 +178,20 @@ Key settings:
 </PropertyGroup>
 ```
 
-The Engine targets `net10.0-windows` (no specific SDK version needed). It has **zero NuGet dependencies** -- all SDL3 and system interop is via raw `[DllImport]` P/Invoke.
+The Engine targets `net10.0-windows` (no specific SDK version needed). Zero NuGet dependencies — all SDL3 and system interop uses raw `[DllImport]` P/Invoke.
 
 ### Assembly Versioning
 
-Version is set manually in `Properties/AssemblyInfo.cs` in both projects. Both projects set `GenerateAssemblyInfo` to `false` so MSBuild does not auto-generate assembly attributes.
+Versions are set manually in `Properties/AssemblyInfo.cs` (both projects set `GenerateAssemblyInfo` to `false`).
 
-**PadForge.App** (`PadForge.App/Properties/AssemblyInfo.cs`):
-```csharp
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
-```
+| Project | File | Current Version |
+|---------|------|-----------------|
+| PadForge.App | `PadForge.App/Properties/AssemblyInfo.cs` | 2.1.0.0 |
+| PadForge.Engine | `PadForge.Engine/Properties/AssemblyInfo.cs` | 2.0.0.0 |
 
-**PadForge.Engine** (`PadForge.Engine/Properties/AssemblyInfo.cs`):
-```csharp
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
-```
+App and Engine versions are **independent** — App tracks user-facing releases, Engine tracks breaking API changes. Both AssemblyInfo files also include metadata attributes (`AssemblyTitle`, `AssemblyCompany`, `AssemblyCopyright`, `Guid`, etc.).
 
-The App and Engine versions are **independent**. The App version tracks user-facing releases. The Engine version tracks breaking API changes in the engine library.
-
-Both AssemblyInfo files also include metadata attributes (`AssemblyTitle`, `AssemblyCompany`, `AssemblyCopyright`, `Guid`, etc.) and the App has WPF-specific `ThemeInfo` and `ComVisible` attributes.
-
-**Important:** Do not bump versions unless explicitly preparing a release. GitHub Releases use git tag names (e.g., `v2.0.0-beta3`) as the version identifier, not AssemblyVersion.
+**Important:** Do not bump versions unless preparing a release. GitHub Releases use git tag names (e.g., `v2.0.0-beta3`) as the version identifier, not AssemblyVersion.
 
 ## NuGet Dependencies
 
@@ -233,13 +212,13 @@ No NuGet dependencies. All SDL3 and system interop is via raw P/Invoke.
 
 ### Local NuGet Source (`nuget-local/`)
 
-The Windows MIDI Services SDK package is not available on nuget.org. The `.nupkg` file is stored locally:
+The Windows MIDI Services SDK is not on nuget.org. The `.nupkg` is stored locally:
 
 ```
 nuget-local/Microsoft.Windows.Devices.Midi2.1.0.16-rc.3.7.nupkg
 ```
 
-The solution's `nuget.config` registers this folder as an additional package source:
+`nuget.config` at the solution root registers this folder as a package source:
 
 ```xml
 <configuration>
@@ -250,11 +229,11 @@ The solution's `nuget.config` registers this folder as an additional package sou
 </configuration>
 ```
 
-This ensures `dotnet restore` resolves the MIDI package without manual configuration. The `nuget.config` file must be present alongside `PadForge.sln` for builds to succeed.
+Both `nuget.config` and `nuget-local/` must be present alongside `PadForge.sln` for `dotnet restore` to succeed.
 
 ## Native DLLs (Content Items)
 
-These files are copied alongside `PadForge.exe` in the output. They use `Content` with `CopyToOutputDirectory` and are **not** embedded inside the single-file exe.
+Copied alongside `PadForge.exe` in the output via `Content` + `CopyToOutputDirectory`. **Not** embedded inside the single-file exe.
 
 ### SDL3.dll and libusb-1.0.dll
 
@@ -269,10 +248,10 @@ These files are copied alongside `PadForge.exe` in the output. They use `Content
 </Content>
 ```
 
-- **`Link="SDL3.dll"`** -- Flattens the file to the output root (next to `PadForge.exe`) instead of preserving the `Resources\SDL3\x64\` subdirectory path.
-- **`Condition="Exists(...)"`** -- Makes the build succeed even if the DLL hasn't been placed yet (e.g., fresh clone before downloading SDL3).
+- **`Link="SDL3.dll"`** — Flattens to output root (next to `PadForge.exe`) instead of preserving the subdirectory path.
+- **`Condition="Exists(...)"`** — Build succeeds even if the DLL is absent (e.g., fresh clone).
 - **SDL3.dll** is a **custom fork** built from `SDL3-build/SDL/` with WinUSB support for Switch 2 Pro Controller. See [[SDL3 Integration]] for build instructions.
-- **libusb-1.0.dll** provides WinUSB access required by the SDL3 fork for Switch 2 Pro Controller communication.
+- **libusb-1.0.dll** provides WinUSB access for Switch 2 Pro Controller communication.
 
 Source location: `PadForge.App/Resources/SDL3/x64/`
 
@@ -284,13 +263,13 @@ Source location: `PadForge.App/Resources/SDL3/x64/`
 </Content>
 ```
 
-Custom SDL gamepad mapping database with PadForge-specific controller entries (e.g., DualShock 3 via DsHidMini SDF). SDL3 loads this at runtime for device recognition. Community mappings can be submitted via the GitHub issue template.
+Custom SDL gamepad mapping database with PadForge-specific entries (e.g., DualShock 3 via DsHidMini SDF). Loaded by SDL3 at runtime. Community mappings can be submitted via the GitHub issue template.
 
 Source location: `PadForge.App/gamecontrollerdb_padforge.txt`
 
 ## Embedded Resources
 
-These files are compiled into the assembly and are **not** visible as separate files in the output.
+Compiled into the assembly. **Not** visible as separate files in the output.
 
 ### Driver Installers (EmbeddedResource)
 
@@ -306,7 +285,7 @@ These files are compiled into the assembly and are **not** visible as separate f
 | `HidHide_1.5.230_x64.exe` | HidHide installer | Hides physical controllers from other applications |
 | `vJoyDriver.zip` | vJoy driver archive | Virtual joystick driver (extracted to `C:\Program Files\vJoy\`) |
 
-These are extracted at runtime by `DriverInstaller.cs` when the user clicks Install in Settings. They are **not needed to run PadForge** -- only for optional driver installation.
+Extracted at runtime by `DriverInstaller.cs` when the user clicks Install in Settings. **Not needed to run PadForge** — only for optional driver installation.
 
 ### 3D Model Assets (EmbeddedResource)
 
@@ -315,11 +294,12 @@ These are extracted at runtime by `DriverInstaller.cs` when the user clicks Inst
 <EmbeddedResource Include="3DModels\**\*.obj" />
 ```
 
-OBJ mesh files for 3D controller visualization:
-- `3DModels/XBOX360/` -- 31 OBJ files (Xbox 360 controller parts)
-- `3DModels/DS4/` -- 36 OBJ files (DualShock 4 controller parts)
+OBJ mesh files for 3D controller visualization. Loaded at runtime via `ControllerModelBase.LoadModel()`.
 
-Loaded by `ControllerModelBase.LoadModel()` at runtime via `Assembly.GetManifestResourceStream()`.
+| Directory | Contents |
+|-----------|----------|
+| `3DModels/XBOX360/` | 31 OBJ files (Xbox 360 controller parts) |
+| `3DModels/DS4/` | 36 OBJ files (DualShock 4 controller parts) |
 
 ### Web Controller Assets (EmbeddedResource)
 
@@ -328,14 +308,15 @@ Loaded by `ControllerModelBase.LoadModel()` at runtime via `Assembly.GetManifest
 <EmbeddedResource Include="WebAssets\**\*" />
 ```
 
-HTML/CSS/JS files for the browser-based virtual controller (Phase 5):
-- `WebAssets/index.html` -- Landing page
-- `WebAssets/controller.html` -- Virtual gamepad UI
-- `WebAssets/css/controller.css` -- Gamepad styling
-- `WebAssets/js/controller_client.js` -- WebSocket client logic
-- `WebAssets/js/nipplejs.min.js` -- Virtual joystick library
+HTML/CSS/JS for the browser-based virtual controller. Served by the embedded Kestrel web server at runtime.
 
-Served by the embedded Kestrel web server at runtime.
+| File | Purpose |
+|------|---------|
+| `WebAssets/index.html` | Landing page |
+| `WebAssets/controller.html` | Virtual gamepad UI |
+| `WebAssets/css/controller.css` | Gamepad styling |
+| `WebAssets/js/controller_client.js` | WebSocket client logic |
+| `WebAssets/js/nipplejs.min.js` | Virtual joystick library |
 
 ### Localization Strings (EmbeddedResource)
 
@@ -361,7 +342,7 @@ Resource files for multilingual UI support:
 | `Strings.pt-BR.resx` | Brazilian Portuguese |
 | `Strings.zh-Hans.resx` | Simplified Chinese |
 
-The default `Strings.resx` uses `PublicResXFileCodeGenerator` to produce `Strings.Designer.cs`, providing strongly-typed string access via `Strings.PropertyName`. Satellite `.resx` files follow the standard .NET localization convention and are compiled into satellite assemblies automatically.
+The default `Strings.resx` uses `PublicResXFileCodeGenerator` to produce `Strings.Designer.cs` for strongly-typed access via `Strings.PropertyName`. Satellite `.resx` files follow standard .NET localization conventions and compile into satellite assemblies automatically.
 
 ### 2D Model Assets (Resource)
 
@@ -370,11 +351,7 @@ The default `Strings.resx` uses `PublicResXFileCodeGenerator` to produce `String
 <Resource Include="2DModels\**\*.png" />
 ```
 
-PNG overlay images for 2D controller schematic view:
-- `2DModels/DS4/` -- DualShock 4 parts
-- `2DModels/XBOX360/` -- Xbox 360 parts
-
-These use `Resource` (not `EmbeddedResource`) so they can be loaded as WPF pack URIs (`pack://application:,,,/2DModels/...`).
+PNG overlay images for 2D controller schematic view (`DS4/` and `XBOX360/` parts). Uses `Resource` (not `EmbeddedResource`) so they load as WPF pack URIs (`pack://application:,,,/2DModels/...`).
 
 ### Other Resources
 
@@ -384,13 +361,15 @@ These use `Resource` (not `EmbeddedResource`) so they can be loaded as WPF pack 
 <Content Include="Resources\PadForge.ico" />
 ```
 
-- Controller PNG images used in the mapping UI.
-- `PadForge.ico` is the application icon, referenced via `<ApplicationIcon>` in the csproj.
-- `Resources/ControllerIcons.xaml` contains XAML vector icon definitions (loaded as a resource dictionary).
+| Resource | Purpose |
+|----------|---------|
+| Controller PNGs | Mapping UI images |
+| `PadForge.ico` | Application icon (via `<ApplicationIcon>` in csproj) |
+| `Resources/ControllerIcons.xaml` | XAML vector icon definitions (resource dictionary) |
 
 ## CI/CD (GitHub Actions)
 
-The repository has a GitHub Actions workflow at `.github/workflows/build.yml`.
+Workflow: `.github/workflows/build.yml`
 
 ### Triggers
 
@@ -403,31 +382,29 @@ on:
   workflow_dispatch:
 ```
 
-Builds run on every push/PR to `v2-dev` and can be triggered manually.
+Runs on every push/PR to `v2-dev` and on manual trigger.
 
 ### Build Steps
 
-1. **Checkout** -- `actions/checkout@v4` with `fetch-depth: 0` (full history for commit counting)
-2. **Setup .NET** -- `actions/setup-dotnet@v4` with `dotnet-version: 10.x`
-3. **Publish** -- `dotnet publish PadForge.App/PadForge.App.csproj -c Release`
-4. **Upload artifact** -- Uploads the publish directory as a downloadable artifact named `PadForge_r{COMMIT_COUNT}@{COMMIT_SHORT}`
+1. **Checkout** — `actions/checkout@v4`, `fetch-depth: 0` (full history for commit counting)
+2. **Setup .NET** — `actions/setup-dotnet@v4`, `dotnet-version: 10.x`
+3. **Publish** — `dotnet publish PadForge.App/PadForge.App.csproj -c Release`
+4. **Upload artifact** — publish directory as `PadForge_r{COMMIT_COUNT}@{COMMIT_SHORT}`
 
 ### Automatic Releases (push to v2-dev only)
 
 On push (not PR), the workflow creates two GitHub releases:
 
-- **`archive-v2-dev`** -- Accumulates every build as a separate zip (`PadForge_r{N}@{SHA}.zip`). Each upload uses `--clobber` for the latest, while preserving the archive release tag across builds.
-- **`latest-v2-dev`** -- Recreated from scratch on every push (deletes the old release first). Always contains `PadForge.zip` with the most recent build. This is the "always up to date" download link.
+| Release | Behavior |
+|---------|----------|
+| **`archive-v2-dev`** | Accumulates every build as `PadForge_r{N}@{SHA}.zip`. Uses `--clobber` for latest upload; preserves tag across builds. |
+| **`latest-v2-dev`** | Recreated on every push (old release deleted first). Contains `PadForge.zip` with the most recent build — the "always current" download link. |
 
-Both are marked as `--prerelease`. The archive release cross-links to the latest release in its notes, and vice versa.
+Both are marked `--prerelease` and cross-link to each other in their notes.
 
 ### Artifact Naming
 
-```
-PadForge_r{COMMIT_COUNT}@{7-char COMMIT_SHA}
-```
-
-Example: `PadForge_r342@f35bb36`
+Format: `PadForge_r{COMMIT_COUNT}@{7-char COMMIT_SHA}` (e.g., `PadForge_r342@f35bb36`)
 
 ### Environment Variables
 
@@ -439,11 +416,11 @@ env:
 
 ### Formal Releases
 
-Formal releases (e.g., `v2.0.0`, `v2.1.0-beta1`) are created manually using `gh release create` with a version tag. See the [Release Workflow](#release-workflow) section below.
+Created manually via `gh release create` with a version tag (e.g., `v2.0.0`, `v2.1.0-beta1`). See [Release Workflow](#release-workflow) below.
 
 ## Deployment
 
-PadForge is a portable application -- no installer required.
+PadForge is portable — no installer required.
 
 ### Local Deployment
 
@@ -452,39 +429,34 @@ Copy the publish output to any folder:
 cp PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge.exe C:\PadForge\PadForge.exe
 ```
 
-The following files must be alongside PadForge.exe:
-- `SDL3.dll` -- SDL3 native library
-- `libusb-1.0.dll` -- WinUSB access for Switch 2 Pro Controller
-- `gamecontrollerdb_padforge.txt` -- SDL3 gamepad mapping database (optional, enhances device recognition)
-- `LICENSE.txt` -- License file (CC BY-NC-SA 4.0)
+Required companion files (placed automatically by `dotnet publish`):
 
-These are automatically placed by `dotnet publish`.
+| File | Required | Purpose |
+|------|----------|---------|
+| `SDL3.dll` | Yes | SDL3 native library |
+| `libusb-1.0.dll` | Yes | WinUSB for Switch 2 Pro Controller |
+| `gamecontrollerdb_padforge.txt` | Optional | SDL3 gamepad mappings (enhances device recognition) |
+| `LICENSE.txt` | Yes | CC BY-NC-SA 4.0 license |
 
 ### Development Deploy Scripts
 
-The `tools/` directory includes convenience scripts for rapid iteration:
-
 ```bash
-# Build, publish, and copy to C:\PadForge
-tools/deploy.ps1
-
-# Build, kill running PadForge, deploy, restart
-tools/deploy_and_restart.ps1
+tools/deploy.ps1              # Build, publish, copy to C:\PadForge
+tools/deploy_and_restart.ps1  # Deploy + kill running instance + restart
 ```
 
 ### First Run
 
-On first run, PadForge creates `PadForge.xml` in the same directory as the executable to store all settings, mappings, and profiles.
+PadForge creates `PadForge.xml` alongside the executable to store settings, mappings, and profiles.
 
-If the vJoy driver is installed, PadForge requests administrator privileges on startup (auto-elevation in `App.xaml.cs`).
+If vJoy is installed, PadForge requests administrator privileges on startup (auto-elevation in `App.xaml.cs`).
 
 ## Release Workflow
 
 ### 1. Update Version (if needed)
 
-Edit both AssemblyInfo files:
-- `PadForge.App/Properties/AssemblyInfo.cs` -- `AssemblyVersion` and `AssemblyFileVersion`
-- `PadForge.Engine/Properties/AssemblyInfo.cs` -- only if the Engine API changed
+- `PadForge.App/Properties/AssemblyInfo.cs` — `AssemblyVersion` + `AssemblyFileVersion`
+- `PadForge.Engine/Properties/AssemblyInfo.cs` — only if Engine API changed
 
 ### 2. Build
 
@@ -522,58 +494,19 @@ gh release create vX.Y.Z --title "PadForge vX.Y.Z" --notes "Release notes here"
 gh release upload vX.Y.Z PadForge-vX.Y.Z-win-x64.zip
 ```
 
-Use `--prerelease` for beta/RC releases. Use `--latest` to make it the default download.
+Use `--prerelease` for beta/RC releases. Use `--latest` for the default download.
 
 ## Diagnostic Tools (`tools/`)
 
-The `tools/` directory contains standalone diagnostic utilities and development scripts.
+Standalone diagnostic utilities and development scripts.
 
-### DsuDiag
-
-```bash
-cd tools/DsuDiag
-dotnet run
-```
-
-| Property | Value |
-|----------|-------|
-| Target framework | net8.0 |
-| Dependencies | None |
-| Purpose | Real-time DSU/Cemuhook UDP client displaying received motion data per slot |
-
-Useful for verifying gyro/accelerometer axis mapping against the DSU motion server.
-
-### VJoyTest
-
-```bash
-cd tools/vJoy/Test
-dotnet run -- axes=6 buttons=11 povs=1
-```
-
-| Property | Value |
-|----------|-------|
-| Target framework | net8.0-windows (win-x64) |
-| Dependencies | None (P/Invoke to vJoyInterface.dll) |
-| Purpose | Creates a vJoy device with specified configuration and runs input test with WinMM readback |
-
-### FfbTest
-
-```bash
-cd tools/vJoy/FfbTest
-dotnet run
-```
-
-| Property | Value |
-|----------|-------|
-| Target framework | net8.0 |
-| Dependencies | SharpDX 4.2.0, SharpDX.DirectInput 4.2.0 |
-| Purpose | DirectInput force feedback test tool with interactive menu for ConstantForce and Sine effects |
-
-Uses a message-only window (`HWND_MESSAGE`) for DirectInput Exclusive cooperative level.
+| Tool | Command | Framework | Dependencies | Purpose |
+|------|---------|-----------|--------------|---------|
+| **DsuDiag** | `cd tools/DsuDiag && dotnet run` | net8.0 | None | Real-time DSU/Cemuhook UDP client for verifying gyro/accel axis mapping |
+| **VJoyTest** | `cd tools/vJoy/Test && dotnet run -- axes=6 buttons=11 povs=1` | net8.0-windows (win-x64) | None (P/Invoke) | Creates vJoy device, runs input test with WinMM readback |
+| **FfbTest** | `cd tools/vJoy/FfbTest && dotnet run` | net8.0 | SharpDX 4.2.0, SharpDX.DirectInput 4.2.0 | DirectInput FFB test (ConstantForce + Sine). Uses `HWND_MESSAGE` for Exclusive cooperative level. |
 
 ### Development Scripts
-
-The `tools/` directory also contains PowerShell scripts for development workflows:
 
 | Script | Purpose |
 |--------|---------|
@@ -586,7 +519,7 @@ The `tools/` directory also contains PowerShell scripts for development workflow
 | `cleanup_vjoy.ps1` | Remove orphaned vJoy device nodes |
 | `check_vjoy_state.ps1` | Diagnostic: inspect vJoy driver and device state |
 
-The remaining ~50 scripts are ad-hoc diagnostic and test utilities for vJoy device lifecycle, UI automation testing, and driver debugging.
+The remaining ~50 scripts are ad-hoc utilities for vJoy lifecycle, UI automation testing, and driver debugging.
 
 ## Troubleshooting Build Issues
 
@@ -597,9 +530,9 @@ The remaining ~50 scripts are ad-hoc diagnostic and test utilities for vJoy devi
 | Missing WPF types | Using `dotnet build` instead of `dotnet publish` for deployment | Always use `dotnet publish -c Release` for deployment |
 | `System.Drawing` ambiguity | WinForms implicit usings conflict with WPF | Ensure `<Using Remove="System.Drawing" />` is in csproj |
 | HelixToolkit errors | Package restore failed | Run `dotnet restore` first |
-| Large exe size (~102 MB) | Expected -- self-contained with .NET runtime bundled | `EnableCompressionInSingleFile` is already enabled |
+| Large exe size (~102 MB) | Expected — self-contained with bundled .NET runtime | `EnableCompressionInSingleFile` already enabled |
 | CI build fails | .NET 10 SDK not available in runner | Check `actions/setup-dotnet` version supports .NET 10 preview |
-| vJoy P/Invoke `DllNotFoundException` | vJoy driver not installed | Expected -- app degrades gracefully without vJoy |
+| vJoy P/Invoke `DllNotFoundException` | vJoy driver not installed | Expected — app degrades gracefully without vJoy |
 
 ---
 

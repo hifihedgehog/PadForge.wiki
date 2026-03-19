@@ -1,6 +1,6 @@
 # Settings
 
-The Settings page lets you configure PadForge's language, appearance, input engine behavior, window options, driver management, and settings file. Access it from the sidebar.
+The Settings page configures PadForge's language, appearance, input engine behavior, window options, driver management, and settings file. Access it from the sidebar.
 
 ![Settings](images/settings.jpg)
 
@@ -8,13 +8,12 @@ The Settings page lets you configure PadForge's language, appearance, input engi
 
 ## Language
 
-PadForge supports multiple languages via a built-in language selector at the top of the Settings page.
+PadForge supports multiple languages via a dropdown at the top of the Settings page.
 
-- **Language dropdown** -- Select from the available languages. The list is populated from PadForge's bundled translation files.
-- **Live switching** -- Language changes take effect immediately across the entire UI without restarting the application.
-- **Persistent setting** -- Your language choice is saved and restored on next launch.
+- **Language dropdown** — Select from available languages. Changes apply immediately across the entire UI without a restart.
+- **Persistent** — Your choice is saved and restored on next launch.
 
-Currently supported languages: English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian Portuguese, and Simplified Chinese. Community contributions for new translations are welcome.
+Supported languages: English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian Portuguese, and Simplified Chinese. Community contributions for new translations are welcome.
 
 ---
 
@@ -22,194 +21,194 @@ Currently supported languages: English, German, Spanish, French, Italian, Japane
 
 ### Theme
 
-Choose how PadForge looks:
+| Option | Behavior |
+|--------|----------|
+| **System Default** | Follows your Windows theme. Updates automatically if you change it while PadForge is running. |
+| **Light** | Always light, regardless of Windows setting. |
+| **Dark** | Always dark, regardless of Windows setting. |
 
-| Option | Description |
-|--------|-------------|
-| **System Default** | Follows your Windows theme (light or dark). If you change your Windows theme while PadForge is running, it updates automatically. |
-| **Light** | Always uses the light theme, regardless of your Windows setting. |
-| **Dark** | Always uses the dark theme, regardless of your Windows setting. |
-
-The theme change takes effect immediately -- no restart needed.
+Theme changes take effect immediately.
 
 ### Use 2D Controller View
 
-When enabled, the controller visualization on the slot configuration page defaults to the flat 2D schematic view instead of the 3D model. This is useful if you prefer a simpler layout, if 3D rendering causes performance issues, or if you just find the flat view easier to read. You can also toggle between 2D and 3D on the fly using the view mode button on the Controller tab of any slot page.
+When enabled, the controller visualization on the slot configuration page defaults to the flat 2D schematic instead of the 3D model. Useful if you prefer a simpler layout or if 3D rendering causes performance issues. You can also toggle between 2D and 3D on the fly using the view mode button on any slot's Controller tab.
 
 ---
 
 ## Input Engine
 
-These settings control how the input polling engine operates. The engine is the core loop that reads your physical controllers, applies mappings and dead zones, and writes the result to your virtual controllers.
+These settings control the core polling loop that reads physical controllers, applies mappings and dead zones, and writes results to virtual controllers.
 
 ### Auto-Start Engine on Launch
 
-When enabled, the input engine starts automatically when PadForge opens. When disabled, you must manually start the engine from the [[Dashboard]] by clicking the power button.
+Starts the engine automatically when PadForge opens. When disabled, you must start it manually from the [[Dashboard]] power button.
 
-**When to change this:** Disable it if you want PadForge to open without immediately taking control of your virtual devices -- for example, when troubleshooting a configuration before going live.
+Disable this if you want PadForge to open without immediately activating virtual devices — useful when troubleshooting configuration.
 
 ### Continue Polling When Window Loses Focus
 
-When enabled, PadForge continues reading your controllers and sending output to virtual controllers even when the PadForge window is not in the foreground.
+Keeps PadForge reading and writing controller data even when the window is not in the foreground.
 
-**This should almost always be enabled.** Without it, the moment you switch to a game (or any other window), PadForge stops processing and your virtual controllers go dead. The only reason to disable it is if you are using PadForge purely as a diagnostic tool and want it to pause when you are not looking at it.
+**This should almost always be enabled.** Without it, switching to a game stops all processing and your virtual controllers go dead. Disable only if you use PadForge purely as a diagnostic tool and want it to pause when unfocused.
 
 ### Hide Devices from Games
 
-This is the **master switch** for all input hiding in PadForge. It controls two separate hiding mechanisms at once:
+Master switch for all input hiding in PadForge. Controls two mechanisms:
 
-- **HidHide cloaking** -- uses the HidHide driver to make your physical controllers invisible to games at the OS level.
-- **Input hook suppression** -- suppresses mapped inputs so games do not see them through other input APIs.
+- **HidHide cloaking** — Makes physical controllers invisible to games at the OS level.
+- **Input hook suppression** — Suppresses mapped inputs through other input APIs.
 
-When this master switch is **on** (the default), per-device hiding toggles on the [[Devices]] page are respected. When it is **off**, all hiding and input suppression stops immediately, regardless of what the per-device settings say. This gives you a single kill switch to instantly make all your physical controllers visible to games again -- useful for troubleshooting.
+When **on** (default), per-device hiding toggles on the [[Devices]] page are respected. When **off**, all hiding stops immediately regardless of per-device settings. Acts as a single kill switch to make all physical controllers visible again — useful for troubleshooting.
 
 ### Polling Interval
 
-Controls how often PadForge reads input from your devices, in milliseconds. The default is **1 ms** (approximately 1000 Hz).
+Controls how often PadForge reads input, in milliseconds. Default: **1 ms** (~1000 Hz).
 
-| Value | Approximate Frequency | Best for |
-|-------|----------------------|----------|
-| 1 ms | ~1000 Hz | Competitive/fast-paced gaming -- lowest possible latency (default) |
-| 2 ms | ~500 Hz | Still very responsive, slightly lower CPU usage |
+| Value | Approx. Frequency | Best for |
+|-------|-------------------|----------|
+| 1 ms | ~1000 Hz | Competitive/fast-paced gaming — lowest latency (default) |
+| 2 ms | ~500 Hz | Very responsive, slightly lower CPU usage |
 | 4 ms | ~250 Hz | Good balance for most games |
-| 8 ms | ~125 Hz | Casual gaming, everyday use -- noticeable CPU savings |
-| 16 ms | ~60 Hz | Minimum CPU usage, matches a 60 fps display refresh |
+| 8 ms | ~125 Hz | Casual gaming — noticeable CPU savings |
+| 16 ms | ~60 Hz | Minimum CPU usage, matches 60 fps display refresh |
 
-**Trade-offs to understand:**
+**Trade-offs:**
 
-- **Lower interval = more responsive but more CPU.** At 1 ms, PadForge reads your controller roughly 1000 times per second. This is great for responsiveness -- you get the lowest possible input latency -- but the CPU thread running the polling loop is always active.
-- **Higher interval = less responsive but much less CPU.** At 8 ms or 16 ms, PadForge reads far less frequently. You save CPU time, but input latency increases. For casual or turn-based games, this is perfectly fine.
-- **You probably do not need to change this.** The default 1 ms works well for the vast majority of users. Only raise it if you notice high CPU usage from PadForge or are running on a low-power device (tablet, mini PC, etc.).
+- **Lower interval** = more responsive, higher CPU usage. At 1 ms, the polling thread is always active.
+- **Higher interval** = less responsive, much less CPU. Fine for casual or turn-based games.
+- **Most users do not need to change this.** Raise it only if PadForge causes high CPU usage or you are on a low-power device (tablet, mini PC, etc.).
 
-The polling interval slider accepts values from 1 to 16, in whole milliseconds.
+Slider range: 1–16 ms (whole milliseconds).
 
 ---
 
 ## Window
 
-These three settings work together to control how PadForge behaves as a Windows application. Used in combination, they let you run PadForge as a silent background service.
+These three settings control how PadForge behaves as a Windows application. Together, they enable silent background operation.
 
 ### Minimize to System Tray
 
-When enabled, clicking the minimize button sends PadForge to the system tray (notification area near the clock) instead of the taskbar. Double-click the tray icon to restore the window.
-
-**When to use this:** Enable it if you want PadForge out of the way but easily accessible. It frees up taskbar space while keeping PadForge one double-click away.
+Sends PadForge to the system tray (notification area) instead of the taskbar when minimized. Double-click the tray icon to restore.
 
 ### Start Minimized
 
-When enabled, PadForge starts minimized -- it opens but immediately hides its window. Combined with "Minimize to system tray," PadForge launches silently with only a tray icon.
+PadForge opens but immediately hides its window. Combined with "Minimize to system tray," it launches silently with only a tray icon.
 
 ### Start at Login
 
-When enabled, PadForge launches automatically when you log into Windows. A shortcut is placed in your startup folder.
+Launches PadForge automatically when you log into Windows. A shortcut is placed in your startup folder.
 
-> **Tip:** For a fully hands-off setup, enable all three: **Auto-start engine** (in the Input Engine section above), **Start minimized**, **Minimize to system tray**, and **Start at login**. PadForge will launch at login, start the engine, and run silently in the tray -- your virtual controllers will be ready the moment you open a game.
+> **Tip:** For a fully hands-off setup, enable all four: **Auto-start engine**, **Start minimized**, **Minimize to system tray**, and **Start at login**. PadForge launches at login, starts the engine, and runs silently in the tray — virtual controllers are ready the moment you open a game.
 
 ---
 
 ## Driver Management
 
-The Settings page includes a driver management card for each of the four optional drivers: **HidHide**, **ViGEmBus**, **vJoy**, and **Windows MIDI Services**. Each card shows the same set of elements:
+Each of the four optional drivers — **HidHide**, **ViGEmBus**, **vJoy**, and **Windows MIDI Services** — has a management card showing:
 
-- **Status indicator** -- Green dot for installed, red dot for not installed.
-- **Version** -- The installed driver version, shown below the status when applicable.
-- **Install / Uninstall buttons** -- One-click install or removal.
+- **Status indicator** — Green dot = installed. Red dot = not installed.
+- **Version** — Installed driver version (when applicable).
+- **Install / Uninstall buttons** — One-click install or removal.
 
-### What each driver does and when to install it
+### Driver summary
 
-| Driver | What it does | Install when... | Safe to skip when... |
-|--------|--------------|-----------------|---------------------|
-| **HidHide** | Hides physical controllers from games so they only see PadForge's virtual ones. Prevents double input. | Games are picking up both your physical and virtual controllers. | You only use PadForge for MIDI output or your games do not have double-input issues. |
-| **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers. | You want to output as an Xbox or PlayStation controller (the most common use case). | You only need DirectInput (vJoy), MIDI, or Keyboard+Mouse output. |
-| **vJoy** | Creates custom DirectInput virtual joysticks with configurable axes, buttons, and POV hats. | You need to output to older DirectInput games, flight sims, or software expecting a specific joystick layout. | Xbox or PlayStation output covers all your games. |
-| **Windows MIDI Services** | Enables MIDI virtual controller output. Requires Windows 11 24H2 or later. | You want to send MIDI messages to music software, VJ tools, or creative applications. | You have no interest in MIDI output, or you are on Windows 10 or an older Windows 11 build. |
+| Driver | Purpose | Install when... | Safe to skip when... |
+|--------|---------|-----------------|----------------------|
+| **HidHide** | Hides physical controllers from games. Prevents double input. | Games pick up both physical and virtual controllers. | You only use MIDI output or have no double-input issues. |
+| **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers. | You want Xbox or PlayStation output (most common). | You only need DirectInput, MIDI, or Keyboard+Mouse output. |
+| **vJoy** | Creates custom DirectInput virtual joysticks with configurable axes, buttons, and POV hats. | You need DirectInput output for older games, flight sims, or custom layouts. | Xbox or PlayStation output covers all your games. |
+| **Windows MIDI Services** | Enables MIDI virtual controller output. Requires Windows 11 24H2+. | You want to send MIDI messages to DAWs, synths, or creative apps. | You have no interest in MIDI, or you are on Windows 10 / older Windows 11. |
 
 ### Uninstall safety guards
 
-PadForge prevents you from uninstalling a driver while it is still in use. For example, the ViGEmBus "Uninstall" button is disabled if any virtual controller slot is currently set to Xbox 360 or DualShock 4. Delete or change those slots first, then uninstall.
+PadForge prevents uninstalling a driver while it is in use. For example, the ViGEmBus "Uninstall" button is disabled if any slot is set to Xbox 360 or DualShock 4. Delete or change those slots first, then uninstall.
 
 ### HidHide Whitelisted Applications
 
-When HidHide is installed, a **Whitelisted Applications** section appears below the HidHide driver card. The whitelist controls which programs are allowed to see hidden controllers even when HidHide cloaking is active.
+When HidHide is installed, a **Whitelisted Applications** section appears below its driver card. The whitelist controls which programs can see hidden controllers even while cloaking is active.
 
-PadForge automatically adds itself to the whitelist so it can always read your controllers. You may need to add other programs to the whitelist too:
+PadForge adds itself automatically. You may also need to whitelist:
 
-- **Add...** -- Opens a file browser to select an .exe file. That program will be able to see your physical controllers even while they are hidden from everything else.
-- **Remove** -- Removes the selected entry from the whitelist. Be careful not to remove PadForge itself, or it will lose access to your controllers.
+- Other controller configuration tools
+- Emulators requiring direct hardware access
+- Diagnostic software like joy.cpl
 
-**Common programs to whitelist:** Other controller configuration tools, emulators that need direct hardware access, or diagnostic software like joy.cpl.
+| Button | Action |
+|--------|--------|
+| **Add...** | Opens a file browser to select an .exe. That program will see physical controllers even while hidden. |
+| **Remove** | Removes the selected entry. Do not remove PadForge itself, or it will lose access to your controllers. |
 
 ![Driver management cards](images/settings-drivers.jpg)
 
 ![HidHide whitelist configuration](images/settings-hidhide.jpg)
 
-For detailed information about each driver, see [[Driver Management]].
+For detailed driver information, see [[Driver Management]].
 
 ---
 
 ## Settings File
 
-PadForge stores your entire configuration -- controller slots, mappings, dead zones, profiles, macros, and all preferences -- in a single XML file called `PadForge.xml`.
+PadForge stores all configuration — controller slots, mappings, dead zones, profiles, macros, and preferences — in a single XML file called `PadForge.xml`.
 
 ### File Location
 
-The full path to this file is displayed at the top of the Settings File section. You can use this to back up your configuration, share it with others, or move it to a new machine.
+The full path is displayed at the top of this section. Use it to back up, share, or migrate your configuration.
 
 ### Operations
 
-| Button | What it does | When to use it |
-|--------|-------------|----------------|
-| **Save** | Writes the current configuration to disk immediately. | Use this if you want to force-save right now, or to confirm that your changes have been written. |
-| **Reload** | Discards any in-memory changes and re-reads the settings file from disk. | Use this to undo changes you made since the last save, or to pick up changes made by an external tool. |
-| **Reset to Defaults** | Erases all customizations and restores factory defaults -- mappings, dead zones, profiles, macros, everything. | Use this as a last resort when your configuration is in a broken state and you want a clean start. This cannot be undone. |
-| **Open Folder** | Opens the folder containing the settings file in Windows Explorer. | Use this to quickly find the file for backup or sharing. |
+| Button | Action | When to use |
+|--------|--------|-------------|
+| **Save** | Writes current configuration to disk immediately | Force-save or confirm changes are written |
+| **Reload** | Discards in-memory changes and re-reads from disk | Undo changes since last save, or pick up external edits |
+| **Reset to Defaults** | Erases all customizations and restores factory defaults | Last resort for broken configuration. Cannot be undone. |
+| **Open Folder** | Opens the settings file folder in Explorer | Quick access for backup or sharing |
 
-If there are unsaved changes, an orange **"Unsaved changes"** warning appears below the buttons.
+If unsaved changes exist, an orange **"Unsaved changes"** warning appears below the buttons.
 
 ### Auto-Save Behavior
 
-Most settings are saved automatically. When you toggle a checkbox, switch themes, change the polling interval, or adjust a dead zone, PadForge writes the change to disk within about a quarter second. You do not need to manually click "Save" after every change.
+Most settings auto-save within about a quarter second — toggling a checkbox, switching themes, changing polling interval, or adjusting a dead zone. Manual "Save" clicks are not required after every change.
 
-The **Save** button exists for two reasons:
-1. To let you manually force a save if you want peace of mind that everything is on disk.
-2. To let you batch-save after making many rapid changes.
+The **Save** button exists to:
+1. Force-save for peace of mind.
+2. Batch-save after many rapid changes.
 
 ---
 
 ## MIDI Configuration
 
-When a virtual controller slot is set to the **MIDI** output type, its configuration bar on the slot page provides the following settings:
+When a slot is set to **MIDI** output, its configuration bar provides these settings:
 
 | Setting | Description |
 |---------|-------------|
-| **Channel** | The MIDI channel to use (1--16). |
-| **Velocity** | The velocity value for Note On messages (0--127). Higher values mean louder/stronger notes. |
-| **CC Count** | Number of MIDI Control Change outputs (0--128). Determines how many axes are sent as CC messages. |
-| **Start CC** | Base CC number for axis outputs (0--127). Axis CC numbers count up from this value. |
-| **Note Count** | Number of MIDI note outputs (0--128). Determines how many buttons are sent as Note messages. |
-| **Start Note** | Base note number for button outputs (0--127, where 60 = Middle C). Button notes count up from this value. |
+| **Channel** | MIDI channel (1–16) |
+| **Velocity** | Velocity for Note On messages (0–127). Higher = louder/stronger. |
+| **CC Count** | Number of Control Change outputs (0–128). Determines how many axes send CC messages. |
+| **Start CC** | Base CC number for axis outputs (0–127). Axis CCs count up from this value. |
+| **Note Count** | Number of note outputs (0–128). Determines how many buttons send Note messages. |
+| **Start Note** | Base note number for button outputs (0–127, where 60 = Middle C). Button notes count up from this value. |
 
-PadForge creates its own virtual MIDI device for each slot -- there is no port selection dropdown. These settings are configured per slot, so different MIDI virtual controllers can target different channels and velocities.
+PadForge creates its own virtual MIDI device per slot — no port selection needed. Settings are per-slot, so different MIDI controllers can target different channels and velocities.
 
 ---
 
 ## Diagnostics
 
-The bottom of the Settings page shows version information useful for troubleshooting or bug reports:
+The bottom of the Settings page displays version information for troubleshooting:
 
 | Field | Description |
 |-------|-------------|
-| **App Version** | The PadForge application version |
-| **.NET Runtime** | The .NET runtime version PadForge is using |
-| **SDL Version** | The version of the SDL3 library handling device input |
+| **App Version** | PadForge application version |
+| **.NET Runtime** | .NET runtime version in use |
+| **SDL Version** | SDL3 library version handling device input |
 
-Include these versions when reporting a bug -- they help narrow down compatibility issues.
+Include these versions when reporting bugs.
 
 ---
 
 ## Related Pages
 
-- [[Dashboard]] -- Engine status and quick overview
-- [[Driver Management]] -- Detailed driver install/uninstall information
-- [[Profiles]] -- Per-application settings management
-- [[Troubleshooting]] -- Common problems and solutions
+- [[Dashboard]] — Engine status and quick overview
+- [[Driver Management]] — Detailed driver install/uninstall information
+- [[Profiles]] — Per-application settings management
+- [[Troubleshooting]] — Common problems and solutions

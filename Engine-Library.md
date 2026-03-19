@@ -1,9 +1,15 @@
 # Engine Library
 
-The `PadForge.Engine` assembly is a shared class library containing data types, interfaces, and enums used by both the Engine (input pipeline) and App (UI/ViewModel) assemblies. It has no UI dependencies and targets `net10.0-windows`.
+Shared class library of data types, interfaces, and enums used by both the Engine (input pipeline) and App (UI/ViewModel) assemblies. No UI dependencies. Targets `net10.0-windows`.
 
 **Project file:** `PadForge.Engine/PadForge.Engine.csproj`
-**Namespace:** `PadForge.Engine` (Common types), `PadForge.Engine.Data` (data models), `PadForge.Engine.Common` (InputHookManager), `SDL3` (P/Invoke)
+
+| Namespace | Contents |
+|-----------|----------|
+| `PadForge.Engine` | Common types |
+| `PadForge.Engine.Data` | Data models |
+| `PadForge.Engine.Common` | InputHookManager |
+| `SDL3` | P/Invoke |
 
 ---
 
@@ -49,7 +55,7 @@ The `PadForge.Engine` assembly is a shared class library containing data types, 
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Minimal struct matching the XInput `XINPUT_GAMEPAD` layout. Used as the output of the mapping pipeline (Step 3 -> Step 4 -> Step 5).
+Minimal struct matching the XInput `XINPUT_GAMEPAD` layout. Output of the mapping pipeline (Step 3 &rarr; Step 4 &rarr; Step 5).
 
 ```csharp
 public struct Gamepad
@@ -94,8 +100,8 @@ public struct Gamepad
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `IsButtonPressed` | `bool IsButtonPressed(ushort flag)` | Returns `true` if the specified button flag bit is set in `Buttons` |
-| `SetButton` | `void SetButton(ushort flag, bool pressed)` | Sets or clears a button flag bit using bitwise OR/AND |
+| `IsButtonPressed` | `bool IsButtonPressed(ushort flag)` | `true` if the button flag bit is set in `Buttons` |
+| `SetButton` | `void SetButton(ushort flag, bool pressed)` | Sets or clears a button flag bit via bitwise OR/AND |
 | `Clear` | `void Clear()` | Resets all fields to zero |
 
 ---
@@ -105,7 +111,7 @@ public struct Gamepad
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Raw vJoy output state for custom (non-gamepad) configurations. Bypasses the fixed `Gamepad` struct to support arbitrary axis/button/POV counts.
+Raw vJoy output state for custom (non-gamepad) configurations. Bypasses the fixed `Gamepad` struct to support arbitrary axis, button, and POV counts.
 
 ```csharp
 public struct VJoyRawState
@@ -125,18 +131,18 @@ public struct VJoyRawState
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Create` | `static VJoyRawState Create(int nAxes, int nButtons, int nPovs)` | Factory method. Axes clamped to max 8, buttons to max 128 (stored as `(N+31)/32` uint words), POVs to max 4. All values zeroed. |
-| `SetButton` | `void SetButton(int index, bool pressed)` | Sets a button by 0-based index. Calculates `word = index/32`, `bit = index%32`. No-op if index out of range. |
-| `IsButtonPressed` | `bool IsButtonPressed(int index)` | Returns `true` if the button at the given index is set. Returns `false` if index out of range. |
-| `Clear` | `void Clear()` | Resets axes to 0, buttons to 0, POVs to -1 (centered). |
+| `Create` | `static VJoyRawState Create(int nAxes, int nButtons, int nPovs)` | Factory. Clamps axes to 8, buttons to 128 (stored as `(N+31)/32` uint words), POVs to 4. All zeroed. |
+| `SetButton` | `void SetButton(int index, bool pressed)` | Sets button by 0-based index (`word = index/32`, `bit = index%32`). No-op if out of range. |
+| `IsButtonPressed` | `bool IsButtonPressed(int index)` | `true` if button at index is set. `false` if out of range. |
+| `Clear` | `void Clear()` | Resets axes to 0, buttons to 0, POVs to &minus;1 (centered). |
 
 ### Button Storage
 
-Buttons use a 128-bit bitmask stored as `uint[4]`. Each uint holds 32 buttons.
+Buttons use a 128-bit bitmask stored as `uint[4]` (32 buttons per word).
 
 ### POV Values
 
-POV values are in hundredths of degrees: 0=North, 4500=NE, 9000=East, 13500=SE, 18000=South, 22500=SW, 27000=West, 31500=NW, `0xFFFFFFFF` (-1) = Centered.
+Hundredths of degrees: 0=N, 4500=NE, 9000=E, 13500=SE, 18000=S, 22500=SW, 27000=W, 31500=NW, `0xFFFFFFFF` (&minus;1) = centered.
 
 ---
 
@@ -145,7 +151,7 @@ POV values are in hundredths of degrees: 0=North, 4500=NE, 9000=East, 13500=SE, 
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Raw keyboard + mouse output state for the `KeyboardMouseVirtualController`. Key states are packed into 4 x 64-bit words covering 256 Windows virtual key codes. Mouse axes are signed short range for delta movement per frame.
+Raw keyboard + mouse output state for `KeyboardMouseVirtualController`. Key states packed into 4 &times; 64-bit words covering 256 Windows VK codes. Mouse axes are signed shorts (delta per frame).
 
 ```csharp
 public struct KbmRawState
@@ -181,12 +187,12 @@ public struct KbmRawState
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetKey` | `bool GetKey(byte vk)` | Returns `true` if virtual key code is set. Calculates `word = vk/64`, `bit = vk%64`. |
-| `SetKey` | `void SetKey(byte vk, bool pressed)` | Sets or clears a virtual key code bit. |
-| `GetMouseButton` | `bool GetMouseButton(int index)` | Returns `true` if mouse button bit is set (0=LMB, 1=RMB, 2=MMB, 3=X1, 4=X2). |
+| `GetKey` | `bool GetKey(byte vk)` | `true` if VK code bit is set (`word = vk/64`, `bit = vk%64`). |
+| `SetKey` | `void SetKey(byte vk, bool pressed)` | Sets or clears a VK code bit. |
+| `GetMouseButton` | `bool GetMouseButton(int index)` | `true` if mouse button bit is set (0=LMB, 1=RMB, 2=MMB, 3=X1, 4=X2). |
 | `SetMouseButton` | `void SetMouseButton(int index, bool pressed)` | Sets or clears a mouse button bit. |
-| `Clear` | `void Clear()` | Resets all keys, mouse deltas, scroll, mouse buttons, and pre-deadzone fields to zero. |
-| `Combine` | `static KbmRawState Combine(KbmRawState a, KbmRawState b)` | Merges two KBM states for multi-device assignment. Keys and mouse buttons are OR'd. Mouse deltas and scroll take the largest absolute magnitude. Pre-deadzone fields also use largest magnitude. |
+| `Clear` | `void Clear()` | Zeros all keys, mouse deltas, scroll, mouse buttons, and pre-deadzone fields. |
+| `Combine` | `static KbmRawState Combine(KbmRawState a, KbmRawState b)` | Merges two KBM states. Keys and mouse buttons OR'd. Deltas and scroll use largest absolute magnitude. |
 
 ---
 
@@ -195,7 +201,7 @@ public struct KbmRawState
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Dynamic-sized MIDI output state for `MidiVirtualController`. CC values are 0-127 (MIDI range). Notes are boolean (on/off).
+Dynamic-sized MIDI output state for `MidiVirtualController`. CC values: 0–127 (MIDI range). Notes: boolean (on/off).
 
 ```csharp
 public struct MidiRawState
@@ -213,9 +219,9 @@ public struct MidiRawState
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Create` | `static MidiRawState Create(int ccCount, int noteCount)` | Allocates arrays of specified sizes. CC values initialized to 0. |
-| `Clear` | `void Clear()` | Resets CC values to 64 (center for axes), notes to `false`. |
-| `Combine` | `static MidiRawState Combine(MidiRawState a, MidiRawState b)` | Merges two MIDI states. CCs take the value furthest from center (64); notes are OR'd. |
+| `Create` | `static MidiRawState Create(int ccCount, int noteCount)` | Allocates arrays. CC values initialized to 0. |
+| `Clear` | `void Clear()` | Resets CCs to 64 (center), notes to `false`. |
+| `Combine` | `static MidiRawState Combine(MidiRawState a, MidiRawState b)` | Merges two states. CCs take the value furthest from center (64); notes OR'd. |
 
 ---
 
@@ -242,12 +248,15 @@ public enum VirtualControllerType
 **File:** `PadForge.Engine/Common/VirtualControllerTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Abstraction over virtual controller operations. Concrete implementations live in the App assembly:
-- `Xbox360VirtualController` (ViGEm)
-- `DS4VirtualController` (ViGEm)
-- `VJoyVirtualController` (direct P/Invoke to `vJoyInterface.dll`)
-- `MidiVirtualController` (Windows MIDI Services SDK)
-- `KeyboardMouseVirtualController` (Win32 SendInput)
+Abstraction for virtual controller operations. Implementations (in App assembly):
+
+| Class | Backend |
+|-------|---------|
+| `Xbox360VirtualController` | ViGEm |
+| `DS4VirtualController` | ViGEm |
+| `VJoyVirtualController` | P/Invoke to `vJoyInterface.dll` |
+| `MidiVirtualController` | Windows MIDI Services SDK |
+| `KeyboardMouseVirtualController` | Win32 `SendInput` |
 
 ```csharp
 public interface IVirtualController : IDisposable
@@ -267,13 +276,13 @@ public interface IVirtualController : IDisposable
 
 | Member | Type | Description |
 |--------|------|-------------|
-| `Type` | `VirtualControllerType` | The type of virtual controller |
-| `IsConnected` | `bool` | Whether the virtual controller is currently connected/plugged in |
-| `FeedbackPadIndex` | `int` | Tracks which slot this VC occupies so feedback callbacks write to the correct `VibrationStates` element after a slot reorder via `SwapSlotData` |
-| `Connect()` | `void` | Creates and plugs in the virtual controller |
-| `Disconnect()` | `void` | Unplugs and destroys the virtual controller |
-| `SubmitGamepadState(Gamepad)` | `void` | Sends the current gamepad state to the virtual controller |
-| `RegisterFeedbackCallback(int, Vibration[])` | `void` | Registers a callback that writes rumble feedback to the shared `VibrationStates` array at the given pad index |
+| `Type` | `VirtualControllerType` | Virtual controller type |
+| `IsConnected` | `bool` | Whether the VC is connected |
+| `FeedbackPadIndex` | `int` | Slot index for feedback callbacks into `VibrationStates[]` (updated on `SwapSlotData`) |
+| `Connect()` | `void` | Creates and plugs in the VC |
+| `Disconnect()` | `void` | Unplugs and destroys the VC |
+| `SubmitGamepadState(Gamepad)` | `void` | Sends gamepad state to the VC |
+| `RegisterFeedbackCallback(int, Vibration[])` | `void` | Registers a callback writing rumble to `VibrationStates[]` at the given index |
 
 ---
 
@@ -282,7 +291,7 @@ public interface IVirtualController : IDisposable
 **File:** `PadForge.Engine/Common/CustomInputState.cs`
 **Namespace:** `PadForge.Engine`
 
-API-agnostic snapshot of a device's complete input state at a single point in time.
+API-agnostic snapshot of a device's full input state at one point in time.
 
 ```csharp
 public class CustomInputState
@@ -316,26 +325,26 @@ public class CustomInputState
 
 | Constructor | Description |
 |-------------|-------------|
-| `CustomInputState()` | Creates zeroed arrays with default sizes. POVs initialize to -1 (centered). Gyro and Accel are 3-element float arrays. |
-| `CustomInputState(int[], int[], int[], bool[])` | Copies arrays up to max lengths (snapshot isolation). POVs initialized to -1 before copy. |
+| `CustomInputState()` | Zeroed arrays at default sizes. POVs init to &minus;1 (centered). Gyro/Accel are `float[3]`. |
+| `CustomInputState(int[], int[], int[], bool[])` | Copies arrays up to max lengths (snapshot isolation). POVs init to &minus;1 before copy. |
 
 ### Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays including Gyro and Accel. |
-| `GetAxisMask` | `static void GetAxisMask(DeviceObjectItem[], int, out int, out int, out int)` | Scans device object items to build axis and force-feedback actuator bitmasks. Bit N set = axis/actuator N exists. |
+| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays (including Gyro and Accel). |
+| `GetAxisMask` | `static void GetAxisMask(DeviceObjectItem[], int, out int, out int, out int)` | Scans device objects to build axis and FFB actuator bitmasks. Bit N = axis/actuator N exists. |
 
 ### Value Conventions
 
 | Array | Range | Center | Description |
 |-------|-------|--------|-------------|
-| `Axis` | 0-65535 | 32767 | Indices 0-5 = X, Y, Z, Rx, Ry, Rz. 6-23 = additional |
-| `Sliders` | 0-65535 | 32767 | Overflow or dedicated slider controls |
-| `Povs` | 0-35900 or -1 | -1 | Centidegrees. -1 = centered |
-| `Buttons` | bool | false | 256 max (covers full Windows VK code range) |
-| `Gyro` | float[3] | 0.0 | Radians/second. Only for gyro-capable devices |
-| `Accel` | float[3] | 0.0 | m/s^2. Only for accelerometer-capable devices |
+| `Axis` | 0–65535 | 32767 | 0–5 = X, Y, Z, Rx, Ry, Rz; 6–23 = additional |
+| `Sliders` | 0–65535 | 32767 | Overflow or dedicated slider controls |
+| `Povs` | 0–35900 or &minus;1 | &minus;1 | Centidegrees. &minus;1 = centered |
+| `Buttons` | bool | false | 256 max (covers full Windows VK range) |
+| `Gyro` | float[3] | 0.0 | Radians/s. Gyro-capable devices only |
+| `Accel` | float[3] | 0.0 | m/s&sup2;. Accelerometer-capable devices only |
 
 ---
 
@@ -344,7 +353,7 @@ public class CustomInputState
 **File:** `PadForge.Engine/Common/CustomInputUpdate.cs`
 **Namespace:** `PadForge.Engine`
 
-Represents a single buffered input change between two `CustomInputState` snapshots. Used by the input recorder and update pipeline.
+Single buffered input change between two `CustomInputState` snapshots. Used by the input recorder and update pipeline.
 
 ```csharp
 public struct CustomInputUpdate
@@ -357,13 +366,13 @@ public struct CustomInputUpdate
 }
 ```
 
-### Field Details
+### Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `Type` | `MapType` | The type of input source that changed |
-| `Index` | `int` | Zero-based index within the type's array (e.g., `Axis[0]`, `Buttons[5]`) |
-| `Value` | `int` | New value. Axes/sliders: unsigned 0-65535. POVs: centidegrees or -1. Buttons: 1=pressed, 0=released. |
+| `Type` | `MapType` | Input source type that changed |
+| `Index` | `int` | Zero-based index in the type's array (e.g., `Axis[0]`, `Buttons[5]`) |
+| `Value` | `int` | New value. Axes/sliders: 0–65535. POVs: centidegrees or &minus;1. Buttons: 1/0. |
 
 ---
 
@@ -372,7 +381,7 @@ public struct CustomInputUpdate
 **File:** `PadForge.Engine/Common/CustomInputHelper.cs`
 **Namespace:** `PadForge.Engine`
 
-Static helper class providing constants and utility methods for working with `CustomInputState`.
+Static constants and utility methods for `CustomInputState`.
 
 ### Constants
 
@@ -391,7 +400,7 @@ Static helper class providing constants and utility methods for working with `Cu
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetUpdates` | `static CustomInputUpdate[] GetUpdates(CustomInputState oldState, CustomInputState newState)` | Generates an array of `CustomInputUpdate` items describing every difference between two input states. Compares axes, sliders, POVs, and buttons. Null states treated as all-zero. Returns empty array if no changes. |
+| `GetUpdates` | `static CustomInputUpdate[] GetUpdates(CustomInputState oldState, CustomInputState newState)` | Returns all differences between two states (axes, sliders, POVs, buttons). Null states treated as all-zero. Empty array if unchanged. |
 
 ---
 
@@ -400,7 +409,7 @@ Static helper class providing constants and utility methods for working with `Cu
 **File:** `PadForge.Engine/Common/ISdlInputDevice.cs`
 **Namespace:** `PadForge.Engine`
 
-Common interface for all SDL-based input device wrappers (joystick/gamepad, keyboard, mouse, web controller). Allows the input pipeline (Steps 2-5) to read state from any device type uniformly.
+Common interface for all SDL-based input device wrappers (joystick/gamepad, keyboard, mouse, web controller). Lets the pipeline (Steps 2–5) read state from any device type uniformly.
 
 ```csharp
 public interface ISdlInputDevice : IDisposable
@@ -443,41 +452,41 @@ public interface ISdlInputDevice : IDisposable
 }
 ```
 
-### Property Details
+### Properties
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `SdlInstanceId` | `uint` | SDL instance ID (unique per device connection session). 0 = invalid. |
+| `SdlInstanceId` | `uint` | SDL instance ID (unique per connection session; 0 = invalid) |
 | `Name` | `string` | Human-readable device name |
-| `InstanceGuid` | `Guid` | Deterministic GUID for settings matching (derived from path/serial/VID+PID) |
+| `InstanceGuid` | `Guid` | Deterministic GUID for settings matching (from path/serial/VID+PID) |
 | `ProductGuid` | `Guid` | Product GUID from VID/PID for device family identification |
-| `DevicePath` | `string` | Device file system path (may be empty) |
-| `SerialNumber` | `string` | Serial number (e.g., Bluetooth MAC). May be empty. |
+| `DevicePath` | `string` | Device path (may be empty) |
+| `SerialNumber` | `string` | Serial number, e.g., Bluetooth MAC (may be empty) |
 | `VendorId` | `ushort` | USB Vendor ID |
 | `ProductId` | `ushort` | USB Product ID |
-| `NumAxes` | `int` | Number of axes. 6 for gamepads (LX, LY, LT, RX, RY, RT). |
-| `NumButtons` | `int` | Number of buttons. 11 for gamepads (standard layout). |
-| `RawButtonCount` | `int` | Total raw joystick buttons before gamepad remapping. May exceed `NumButtons`. |
-| `NumHats` | `int` | Number of POV hat switches. 1 for gamepads (D-pad). |
-| `HasRumble` | `bool` | Whether the device supports simple rumble vibration |
-| `HasHaptic` | `bool` | Whether the device has an SDL haptic handle open |
-| `HasGyro` | `bool` | Whether the device has a gyroscope sensor |
-| `HasAccel` | `bool` | Whether the device has an accelerometer sensor |
-| `IsAttached` | `bool` | Whether the device handle is still valid and connected |
+| `NumAxes` | `int` | Axis count (6 for gamepads) |
+| `NumButtons` | `int` | Button count (11 for gamepads) |
+| `RawButtonCount` | `int` | Raw joystick button count before gamepad remapping; may exceed `NumButtons` |
+| `NumHats` | `int` | POV hat count (1 for gamepads) |
+| `HasRumble` | `bool` | Supports simple rumble |
+| `HasHaptic` | `bool` | Has an SDL haptic handle open |
+| `HasGyro` | `bool` | Has gyroscope sensor |
+| `HasAccel` | `bool` | Has accelerometer sensor |
+| `IsAttached` | `bool` | Handle still valid and connected |
 | `HapticStrategy` | `HapticEffectStrategy` | Best haptic strategy chosen at open time |
-| `HapticHandle` | `IntPtr` | SDL haptic device handle (IntPtr.Zero if none) |
-| `HapticFeatures` | `uint` | Bitmask of SDL_HAPTIC_* feature flags |
-| `NumHapticAxes` | `int` | Number of haptic axes (1=wheel, 2+=joystick) |
+| `HapticHandle` | `IntPtr` | SDL haptic handle (`IntPtr.Zero` if none) |
+| `HapticFeatures` | `uint` | Bitmask of `SDL_HAPTIC_*` flags |
+| `NumHapticAxes` | `int` | Haptic axes (1 = wheel, 2+ = joystick) |
 
-### Method Details
+### Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw = false)` | Reads current input state. `forceRaw=true` bypasses SDL gamepad remapping. |
-| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Returns metadata for each axis, hat, and button on the device. |
-| `GetInputDeviceType` | `int GetInputDeviceType()` | Returns an `InputDeviceType` constant classifying the device. |
-| `SetRumble` | `bool SetRumble(ushort low, ushort high, uint durationMs)` | Sends rumble. Default duration `uint.MaxValue` (~49 days). Returns success. |
-| `StopRumble` | `bool StopRumble()` | Stops all rumble (calls `SetRumble(0, 0, 0)`). |
+| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw = false)` | Reads input state. `forceRaw=true` bypasses gamepad remapping. |
+| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Returns metadata for each axis, hat, and button. |
+| `GetInputDeviceType` | `int GetInputDeviceType()` | Returns an `InputDeviceType` constant. |
+| `SetRumble` | `bool SetRumble(ushort low, ushort high, uint durationMs)` | Sends rumble. Default duration `uint.MaxValue` (~49 days). |
+| `StopRumble` | `bool StopRumble()` | Stops all rumble (`SetRumble(0, 0, 0)`). |
 
 ---
 
@@ -486,15 +495,15 @@ public interface ISdlInputDevice : IDisposable
 **File:** `PadForge.Engine/Common/SdlDeviceWrapper.cs`
 **Namespace:** `PadForge.Engine`
 
-Wraps an SDL joystick (and optionally its Gamepad overlay) to provide unified device access: open/close, state polling, rumble, GUID construction, and device object enumeration. Implements `ISdlInputDevice`.
+Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device access: open/close, state polling, rumble, GUID construction, and object enumeration. Implements `ISdlInputDevice`.
 
 ### Properties (beyond ISdlInputDevice)
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `Joystick` | `IntPtr` | `IntPtr.Zero` | Raw SDL joystick handle. Always valid when device is open. |
-| `GameController` | `IntPtr` | `IntPtr.Zero` | SDL Gamepad handle. Zero if not recognized as a gamepad. |
-| `Haptic` | `IntPtr` | `IntPtr.Zero` | SDL haptic device handle. Non-zero when haptic FFB is available. |
+| `Joystick` | `IntPtr` | `IntPtr.Zero` | Raw SDL joystick handle. Always valid when open. |
+| `GameController` | `IntPtr` | `IntPtr.Zero` | SDL Gamepad handle. Zero if not a gamepad. |
+| `Haptic` | `IntPtr` | `IntPtr.Zero` | SDL haptic handle. Non-zero when haptic FFB available. |
 | `ProductVersion` | `ushort` | 0 | USB Product Version |
 | `JoystickType` | `SDL_JoystickType` | `UNKNOWN` | SDL joystick type classification |
 | `IsGameController` | `bool` | (computed) | `true` if opened as an SDL Gamepad |
@@ -503,53 +512,56 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) to provide unified de
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Open` | `bool Open(uint instanceId)` | Opens the SDL device. Tries Gamepad first, falls back to raw Joystick. Populates all properties including haptic, sensors, GUIDs. Returns `true` on success. |
-| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw = false)` | Reads input state. Routes to `GetGamepadState()` (remapped) or `GetJoystickState()` (raw) depending on device type and `forceRaw` flag. |
-| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Builds array of `DeviceObjectItem` describing each axis, hat, and button. First 6 axes get standard GUIDs (X, Y, Z, Rx, Ry, Rz); extras get Slider GUIDs. |
-| `GetInputDeviceType` | `int GetInputDeviceType()` | Maps `SDL_JoystickType` to `InputDeviceType` constant. |
-| `SetRumble` | `bool SetRumble(ushort lowFreq, ushort highFreq, uint durationMs)` | Sends rumble via `SDL_RumbleJoystick`. Returns `false` if no rumble support. |
-| `StopRumble` | `bool StopRumble()` | Calls `SetRumble(0, 0, 0)`. |
+| `Open` | `bool Open(uint instanceId)` | Opens SDL device. Tries Gamepad first, falls back to Joystick. Populates all properties. |
+| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw = false)` | Routes to `GetGamepadState()` (remapped) or `GetJoystickState()` (raw) based on device type and `forceRaw`. |
+| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Builds `DeviceObjectItem[]` for each axis, hat, button. First 6 axes use standard GUIDs; extras use Slider. |
+| `GetInputDeviceType` | `int GetInputDeviceType()` | Maps `SDL_JoystickType` to `InputDeviceType`. |
+| `SetRumble` | `bool SetRumble(ushort lowFreq, ushort highFreq, uint durationMs)` | Sends rumble via `SDL_RumbleJoystick`. `false` if unsupported. |
+| `StopRumble` | `bool StopRumble()` | `SetRumble(0, 0, 0)`. |
 
 ### Static Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `BuildProductGuid` | `static Guid BuildProductGuid(ushort vid, ushort pid)` | Builds a synthetic product GUID from VID and PID. Layout: bytes[0-1]=VID LE, bytes[2-3]=PID LE, bytes[4-15]=0x00. |
-| `BuildInstanceGuid` | `static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid, uint instanceId, string serial = null)` | Builds a deterministic instance GUID. Priority: VID+PID+Serial (best, stable across reboots), device path (good for wired), VID+PID+SDL ID (last resort, session-specific). Uses MD5 hash. |
-| `HatToCentidegrees` | `static int HatToCentidegrees(byte hat)` | Converts SDL hat bitmask to centidegrees (-1 for centered). |
-| `DpadToCentidegrees` | `static int DpadToCentidegrees(bool up, bool down, bool left, bool right)` | Converts 4 D-pad booleans to centidegrees. Supports 8-way diagonals. |
+| `BuildProductGuid` | `static Guid BuildProductGuid(ushort vid, ushort pid)` | Synthetic GUID from VID+PID. bytes[0–1]=VID LE, [2–3]=PID LE, [4–15]=0x00. |
+| `BuildInstanceGuid` | `static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid, uint instanceId, string serial = null)` | Deterministic GUID via MD5. Priority: VID+PID+Serial (stable), device path (wired), VID+PID+SDL ID (session-only). |
+| `HatToCentidegrees` | `static int HatToCentidegrees(byte hat)` | SDL hat bitmask to centidegrees (&minus;1 for centered). |
+| `DpadToCentidegrees` | `static int DpadToCentidegrees(bool up, bool down, bool left, bool right)` | 4 D-pad booleans to centidegrees (supports 8-way diagonals). |
 
 ### Gamepad State Reading
 
-`GetGamepadState()` reads through SDL's gamecontrollerdb mapping layer. Produces a standardized layout:
-- **Axes**: [0]=LX, [1]=LY, [2]=LT, [3]=RX, [4]=RY, [5]=RT
-- **Buttons**: [0]=A, [1]=B, [2]=X, [3]=Y, [4]=LB, [5]=RB, [6]=Back, [7]=Start, [8]=LS, [9]=RS, [10]=Guide
-- **POV[0]**: D-pad synthesized from gamepad D-pad buttons
-- **Sensors**: Gyro and Accel arrays populated if available
+`GetGamepadState()` reads through SDL's gamecontrollerdb mapping layer, producing a standardized layout:
 
-**Guide button suppression**: When Back+Start+Guide are all pressed simultaneously, Guide is suppressed (Windows/XInput synthesizes Guide from this combo).
+| Output | Indices |
+|--------|---------|
+| Axes | [0]=LX, [1]=LY, [2]=LT, [3]=RX, [4]=RY, [5]=RT |
+| Buttons | [0]=A, [1]=B, [2]=X, [3]=Y, [4]=LB, [5]=RB, [6]=Back, [7]=Start, [8]=LS, [9]=RS, [10]=Guide |
+| POV[0] | Synthesized from gamepad D-pad buttons |
+| Sensors | Gyro and Accel populated if available |
 
-**Extra raw buttons**: Raw joystick buttons beyond index 10 are appended (e.g., DualSense touchpad click), but indices already consumed by the gamepad mapping are excluded via `ParseMappedButtonIndices()`.
+**Guide suppression:** When Back+Start+Guide are all pressed, Guide is suppressed (Windows/XInput synthesizes Guide from this combo).
+
+**Extra raw buttons:** Raw joystick buttons beyond index 10 are appended (e.g., DualSense touchpad click), excluding indices consumed by the gamepad mapping (`ParseMappedButtonIndices()`).
 
 ### Joystick State Reading
 
 `GetJoystickState()` reads raw joystick input (no gamepad remapping):
-- Axes: SDL signed (-32768..32767) converted to unsigned (0..65535) by subtracting `short.MinValue`. First `MaxAxis` go to `Axis[]`, overflow to `Sliders[]`.
-- Hats: SDL bitmask converted to centidegrees via `HatToCentidegrees`.
-- Buttons: Uses `RawButtonCount` (not `NumButtons`) for full raw button coverage.
+- **Axes:** SDL signed (&minus;32768..32767) converted to unsigned (0..65535) via `- short.MinValue`. First `MaxAxis` go to `Axis[]`, overflow to `Sliders[]`.
+- **Hats:** SDL bitmask to centidegrees via `HatToCentidegrees`.
+- **Buttons:** Uses `RawButtonCount` (not `NumButtons`) for full raw coverage.
 
 ### HID Product String Fallback
 
-SDL3 may return a raw VID/PID string (e.g., "0x16c0/0x05e1") for devices not in its database. `IsRawVidPidName()` detects this, and `TryGetHidProductString()` queries the Windows HID product string via `CreateFile` + `HidD_GetProductString` P/Invoke.
+SDL3 may return a raw VID/PID string (e.g., "0x16c0/0x05e1") for unknown devices. `IsRawVidPidName()` detects this; `TryGetHidProductString()` queries the HID product string via `CreateFile` + `HidD_GetProductString` P/Invoke.
 
 ### Haptic Open Strategy
 
-`OpenHaptic()` opens `SDL_OpenHapticFromJoystick` and picks the best effect strategy:
-1. **LeftRight** (best match for dual-motor)
-2. **Sine** (periodic fallback)
-3. **Constant** (last resort)
+`OpenHaptic()` opens `SDL_OpenHapticFromJoystick` and selects the best strategy:
+1. **LeftRight** — best for dual-motor
+2. **Sine** — periodic fallback
+3. **Constant** — last resort
 
-For devices that already have simple rumble AND LeftRight haptic support, simple rumble is preferred and haptic is skipped (more reliable for gamepads). Gain is set to 100 if `SDL_HAPTIC_GAIN` is supported.
+Devices with both simple rumble and LeftRight haptic prefer simple rumble (more reliable for gamepads). Gain set to 100 if `SDL_HAPTIC_GAIN` is supported.
 
 ---
 
@@ -575,7 +587,7 @@ public enum HapticEffectStrategy
 **File:** `PadForge.Engine/Common/SdlKeyboardWrapper.cs`
 **Namespace:** `PadForge.Engine`
 
-Wraps a keyboard device for unified input via `ISdlInputDevice`. State is read from Raw Input (per-device) via `RawInputListener`.
+Wraps a keyboard device for unified input via `ISdlInputDevice`. State read from Raw Input (per-device) via `RawInputListener`.
 
 ### Properties
 
@@ -595,11 +607,11 @@ Wraps a keyboard device for unified input via `ISdlInputDevice`. State is read f
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from a Raw Input device enumeration result. Builds GUID from device path. Uses path hash as pseudo SDL instance ID. |
-| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads keyboard state from `RawInputListener.GetKeyboardState`, then merges hooked key state via `InputHookManager.MergeHookedKeyState` (for suppressed keys that never reach Raw Input). |
-| `GetDeviceObjects` | `DeviceObjectItem[]` | Returns 256 button items with `ObjectGuid.Key` GUIDs. Names from `SDL.VirtualKeyName` table. |
-| `GetInputDeviceType` | `int` | Returns `InputDeviceType.Keyboard` (19). |
-| `SetRumble` / `StopRumble` | | Always returns `false`. |
+| `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from Raw Input enumeration. Builds GUID from device path; path hash as pseudo SDL instance ID. |
+| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads from `RawInputListener.GetKeyboardState`, merges hooked state via `InputHookManager.MergeHookedKeyState` (suppressed keys bypass Raw Input). |
+| `GetDeviceObjects` | `DeviceObjectItem[]` | 256 button items with `ObjectGuid.Key` GUIDs. Names from `SDL.VirtualKeyName`. |
+| `GetInputDeviceType` | `int` | `InputDeviceType.Keyboard` (19). |
+| `SetRumble` / `StopRumble` | | Always `false`. |
 
 ---
 
@@ -608,7 +620,7 @@ Wraps a keyboard device for unified input via `ISdlInputDevice`. State is read f
 **File:** `PadForge.Engine/Common/SdlMouseWrapper.cs`
 **Namespace:** `PadForge.Engine`
 
-Wraps a mouse device for unified input via `ISdlInputDevice`. State is read from Raw Input (per-device) via `RawInputListener`.
+Wraps a mouse device for unified input via `ISdlInputDevice`. State read from Raw Input (per-device) via `RawInputListener`.
 
 ### Constants
 
@@ -635,10 +647,10 @@ Wraps a mouse device for unified input via `ISdlInputDevice`. State is read from
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from a Raw Input device enumeration result. |
-| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads mouse delta from `ConsumeMouseDelta`, scroll from `ConsumeMouseScroll`, buttons from `GetMouseButtons` + `InputHookManager.MergeHookedMouseState`. Axes are computed as `AxisCenter + (delta * Scale)` clamped to 0-65535. |
-| `GetDeviceObjects` | `DeviceObjectItem[]` | Returns 3 `RelativeAxis` items (X Motion, Y Motion, Scroll with XAxis/YAxis/ZAxis GUIDs) + 5 `PushButton` items (Left Click, Middle Click, Right Click, X1, X2). |
-| `GetInputDeviceType` | `int` | Returns `InputDeviceType.Mouse` (18). |
+| `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from Raw Input enumeration. |
+| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads deltas via `ConsumeMouseDelta`, scroll via `ConsumeMouseScroll`, buttons via `GetMouseButtons` + `MergeHookedMouseState`. Axes = `AxisCenter + (delta * Scale)` clamped to 0–65535. |
+| `GetDeviceObjects` | `DeviceObjectItem[]` | 3 `RelativeAxis` (X, Y, Scroll) + 5 `PushButton` (L, M, R, X1, X2). |
+| `GetInputDeviceType` | `int` | `InputDeviceType.Mouse` (18). |
 
 ---
 
@@ -647,7 +659,7 @@ Wraps a mouse device for unified input via `ISdlInputDevice`. State is read from
 **File:** `PadForge.Engine/Common/WebControllerDevice.cs`
 **Namespace:** `PadForge.Engine`
 
-Virtual input device representing a browser-connected gamepad. Implements `ISdlInputDevice` so it integrates with the standard input pipeline. State is written by the WebSocket thread and read by the polling thread via volatile reference swaps.
+Virtual input device for a browser-connected gamepad. Implements `ISdlInputDevice` for standard pipeline integration. State written by WebSocket thread, read by polling thread via volatile reference swaps.
 
 ### Constants
 
@@ -661,7 +673,7 @@ Virtual input device representing a browser-connected gamepad. Implements `ISdlI
 
 | Property | Value |
 |----------|-------|
-| Axes | 6 (LX, LY, LT, RX, RY, RT -- 0-65535 range) |
+| Axes | 6 (LX, LY, LT, RX, RY, RT — 0–65535 range) |
 | Buttons | 11 (standard Xbox layout: A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) |
 | POV Hats | 1 |
 | HasRumble | `true` (via browser Vibration API) |
@@ -675,22 +687,22 @@ Virtual input device representing a browser-connected gamepad. Implements `ISdlI
 public WebControllerDevice(string clientId, string displayName)
 ```
 
-Creates a new web controller. `clientId` is a unique identifier from browser localStorage. `InstanceGuid` is derived from the client ID via MD5. `SdlInstanceId` is the hash code of the client ID. Stick axes initialized to center (32767), trigger axes to 0.
+Creates a web controller. `clientId` is a unique browser localStorage identifier. `InstanceGuid` derived from client ID via MD5. `SdlInstanceId` is the client ID hash code. Stick axes init to center (32767), trigger axes to 0.
 
 ### Events
 
 | Event | Signature | Description |
 |-------|-----------|-------------|
-| `RumbleRequested` | `Action<ushort, ushort>` | Fired when `SetRumble` is called. Parameters: (lowFrequency, highFrequency) in 0-65535 range. |
+| `RumbleRequested` | `Action<ushort, ushort>` | Fired on `SetRumble`. Parameters: (lowFreq, highFreq), 0–65535. |
 
 ### State Update Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `UpdateAxis` | `void UpdateAxis(int code, int value)` | Updates an axis value (0=LX, 1=LY, 2=LT, 3=RX, 4=RY, 5=RT). Thread-safe via clone + lock. |
-| `UpdateButton` | `void UpdateButton(int code, bool pressed)` | Updates a button state (0=A through 10=Guide). Thread-safe. |
-| `UpdatePov` | `void UpdatePov(int value)` | Updates POV hat value (centidegrees or -1). Thread-safe. |
-| `SetConnected` | `void SetConnected(bool connected)` | Sets the connection state (volatile write). |
+| `UpdateAxis` | `void UpdateAxis(int code, int value)` | Sets axis (0=LX, 1=LY, 2=LT, 3=RX, 4=RY, 5=RT). Thread-safe. |
+| `UpdateButton` | `void UpdateButton(int code, bool pressed)` | Sets button (0=A through 10=Guide). Thread-safe. |
+| `UpdatePov` | `void UpdatePov(int value)` | Sets POV hat (centidegrees or &minus;1). Thread-safe. |
+| `SetConnected` | `void SetConnected(bool connected)` | Sets connection state (volatile write). |
 
 ---
 
@@ -699,7 +711,7 @@ Creates a new web controller. `clientId` is a unique identifier from browser loc
 **File:** `PadForge.Engine/Common/DeviceObjectItem.cs`
 **Namespace:** `PadForge.Engine`
 
-Describes a single input object (axis, button, hat, slider) on a device. Used by the mapping UI and pipeline.
+Describes a single input object (axis, button, hat, slider) on a device. Used by mapping UI and pipeline.
 
 ```csharp
 public class DeviceObjectItem
@@ -727,15 +739,15 @@ public class DeviceObjectItem
 }
 ```
 
-### Property Details
+### Properties
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `Name` | `string` | `""` | Human-readable name (e.g., "X Axis", "Button 3", "Left Stick X") |
-| `ObjectTypeGuid` | `Guid` | `Guid.Empty` | Well-known GUID from `ObjectGuid` (XAxis, YAxis, Button, etc.) |
-| `ObjectType` | `DeviceObjectTypeFlags` | `All` | Classification flags (AbsoluteAxis, PushButton, etc.) |
+| `Name` | `string` | `""` | Display name (e.g., "X Axis", "Button 3") |
+| `ObjectTypeGuid` | `Guid` | `Guid.Empty` | Well-known GUID from `ObjectGuid` |
+| `ObjectType` | `DeviceObjectTypeFlags` | `All` | Classification flags |
 | `InputIndex` | `int` | `0` | Zero-based index into `CustomInputState` arrays |
-| `Offset` | `int` | `0` | Byte offset (synthetic for SDL, used for mapping compatibility) |
+| `Offset` | `int` | `0` | Byte offset (synthetic for SDL, mapping compatibility) |
 | `Aspect` | `ObjectAspect` | `Position` | Object aspect |
 
 ### Computed Properties
@@ -755,7 +767,7 @@ public class DeviceObjectItem
 **File:** `PadForge.Engine/Common/DeviceEffectItem.cs`
 **Namespace:** `PadForge.Engine`
 
-Describes a force feedback effect supported by a device. Under SDL3, rumble is the primary effect type. Kept for UI display and settings compatibility.
+Describes a force feedback effect supported by a device. Under SDL3, rumble is the primary type. Kept for UI display and settings compatibility.
 
 ### Well-Known Effect GUIDs
 
@@ -781,7 +793,7 @@ Describes a force feedback effect supported by a device. Under SDL3, rumble is t
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `CreateRumbleEffect` | `static DeviceEffectItem CreateRumbleEffect()` | Creates an item representing SDL rumble support (SdlRumble GUID, name "Rumble"). |
+| `CreateRumbleEffect` | `static DeviceEffectItem CreateRumbleEffect()` | Creates an SDL rumble item (SdlRumble GUID, name "Rumble"). |
 
 ---
 
@@ -833,7 +845,7 @@ public enum EffectParameterFlags : int
 
 ### ObjectGuid
 
-Static class providing well-known GUIDs for device object types. Values match DirectInput GUID constants.
+Well-known GUIDs for device object types, matching DirectInput GUID constants.
 
 | Field | GUID | Description |
 |-------|------|-------------|
@@ -851,7 +863,7 @@ Static class providing well-known GUIDs for device object types. Values match Di
 
 ### InputDeviceType
 
-Integer constants matching DirectInput device type values. Used for `UserDevice.CapType`.
+Integer constants matching DirectInput device type values. Used in `UserDevice.CapType`.
 
 | Constant | Value | Description |
 |----------|-------|-------------|
@@ -885,15 +897,15 @@ public enum MapType : int
 **File:** `PadForge.Engine/Common/ForceFeedbackState.cs`
 **Namespace:** `PadForge.Engine`
 
-Manages force feedback (rumble) state for a single device with change detection. Uses change-detection to only send rumble when motor values differ, with `uint.MaxValue` duration (~49 days) to mimic XInput's "set and forget" behavior.
+Per-device force feedback (rumble) state with change detection. Only sends to hardware when motor values differ. Uses `uint.MaxValue` duration (~49 days) to mimic XInput's "set and forget" model.
 
 ### Public Properties
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `LeftMotorSpeed` | `ushort` | Most recent left (low-frequency) motor speed sent to device. 0-65535. Read-only. |
-| `RightMotorSpeed` | `ushort` | Most recent right (high-frequency) motor speed sent to device. 0-65535. Read-only. |
-| `IsActive` | `bool` | Whether force feedback is currently active on the device. Read-only. |
+| `LeftMotorSpeed` | `ushort` | Last sent left (low-freq) motor speed, 0–65535. Read-only. |
+| `RightMotorSpeed` | `ushort` | Last sent right (high-freq) motor speed, 0–65535. Read-only. |
+| `IsActive` | `bool` | Whether FFB is active on the device. Read-only. |
 
 ### Private Fields (Change Detection Cache)
 
@@ -914,18 +926,18 @@ Manages force feedback (rumble) state for a single device with change detection.
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `SetDeviceForces` | `void SetDeviceForces(UserDevice ud, ISdlInputDevice device, PadSetting ps, Vibration v)` | Main entry point. Reads gain settings from PadSetting (`ForceOverall`, `LeftMotorStrength`, `RightMotorStrength`, `ForceSwapMotor`). Routes to Path 1 (directional haptic) when `v.HasDirectionalData || v.HasConditionData` and device has haptic, or Path 2 (scalar rumble) otherwise. Only sends to hardware when values change. |
-| `StopDeviceForces` | `void StopDeviceForces(ISdlInputDevice device)` | Stops all rumble/haptic and resets all cached state. Routes to `StopAndDestroyHapticEffect()` for haptic devices or `StopRumble()` for rumble devices. |
+| `SetDeviceForces` | `void SetDeviceForces(UserDevice ud, ISdlInputDevice device, PadSetting ps, Vibration v)` | Main entry. Reads gain from PadSetting. Routes to directional haptic when `HasDirectionalData` or `HasConditionData` and device supports haptic, or scalar rumble otherwise. Only sends when values change. |
+| `StopDeviceForces` | `void StopDeviceForces(ISdlInputDevice device)` | Stops all rumble/haptic and resets cached state. |
 
 ### Private Methods
 
 | Method | Description |
 |--------|-------------|
-| `SetDirectionalHapticForces(device, v, overallGain)` | Sends directional constant or periodic force. Single-axis (wheels): projects polar direction onto steering axis via `sin(angle)`. Multi-axis (joysticks): full 2D polar. Falls back to scalar if effect type unsupported. |
-| `SetConditionHapticForces(device, v, overallGain)` | Sends condition effects (spring/damper/friction/inertia) with per-axis coefficients. Scales HID ranges (-10000..+10000) to SDL ranges (-32767..+32767). Falls back to scalar if unsupported. |
-| `SetHapticForces(device, left, right)` | Scalar haptic fallback. Translates dual-motor values to SDL haptic effect based on `HapticEffectStrategy` (LeftRight, Sine, or Constant). |
-| `ApplyHapticEffect(device, ref effect)` | Creates effect on first call (`SDL_CreateHapticEffect` + `SDL_RunHapticEffect`), updates in-place on subsequent calls (`SDL_UpdateHapticEffect`). Avoids create/destroy churn. |
-| `StopAndDestroyHapticEffect(device)` | Stops and destroys the active haptic effect. Resets `_hapticEffectId` and `_hapticEffectCreated`. |
+| `SetDirectionalHapticForces(device, v, overallGain)` | Directional constant/periodic force. Single-axis (wheels): projects via `sin(angle)`. Multi-axis: full 2D polar. Falls back to scalar if unsupported. |
+| `SetConditionHapticForces(device, v, overallGain)` | Condition effects (spring/damper/friction/inertia) with per-axis coefficients. Scales HID (&minus;10000..+10000) to SDL (&minus;32767..+32767). |
+| `SetHapticForces(device, left, right)` | Scalar haptic fallback. Translates dual-motor to SDL effect per `HapticEffectStrategy`. |
+| `ApplyHapticEffect(device, ref effect)` | Creates on first call, updates in-place after. Avoids create/destroy churn. |
+| `StopAndDestroyHapticEffect(device)` | Stops and destroys active haptic effect. Resets effect state. |
 
 ### Scalar Haptic Strategy Mapping
 
@@ -942,7 +954,7 @@ Manages force feedback (rumble) state for a single device with change detection.
 **File:** `PadForge.Engine/Common/ForceFeedbackState.cs`
 **Namespace:** `PadForge.Engine`
 
-Static class with FFB effect type constants matching vJoy `FFBEType` enum values. Defined in Engine so both Engine and App can reference them.
+FFB effect type constants matching vJoy `FFBEType` enum. Defined in Engine so both Engine and App can reference them.
 
 | Constant | Value | Description |
 |----------|-------|-------------|
@@ -966,7 +978,7 @@ Static class with FFB effect type constants matching vJoy `FFBEType` enum values
 **File:** `PadForge.Engine/Common/ForceFeedbackState.cs`
 **Namespace:** `PadForge.Engine`
 
-Represents vibration/force feedback state for a virtual controller slot. Carries both scalar motor speeds (for rumble devices) and directional FFB data (for haptic joysticks/wheels).
+Vibration/FFB state for a virtual controller slot. Carries scalar motor speeds (rumble) and directional FFB data (haptic joysticks/wheels).
 
 ```csharp
 public class Vibration
@@ -994,21 +1006,21 @@ public class Vibration
 }
 ```
 
-### Field Details
+### Fields
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `LeftMotorSpeed` | `ushort` | 0 | Left motor (low-frequency, heavy rumble) speed. Set by ViGEm callbacks. |
-| `RightMotorSpeed` | `ushort` | 0 | Right motor (high-frequency, light buzz) speed. Set by ViGEm callbacks. |
-| `HasDirectionalData` | `bool` | `false` | True when directional FFB data is available (vJoy path) |
-| `EffectType` | `uint` | 0 | Primary effect type (see `FfbEffectTypes`) |
-| `SignedMagnitude` | `short` | 0 | -10000 to +10000. Negative = opposite direction for constant force. |
-| `Direction` | `ushort` | 0 | Polar direction in HID units 0-32767 (0=North, ~8192=East, ~16384=South, ~24576=West) |
-| `Period` | `uint` | 0 | Period in ms for periodic effects |
-| `DeviceGain` | `byte` | 255 | Device-level gain 0-255. Applied on top of per-effect gain. |
-| `HasConditionData` | `bool` | `false` | True when per-axis condition data is available |
-| `ConditionAxes` | `ConditionAxisData[]` | `null` | Per-axis condition coefficients. Index 0=X, 1=Y. |
-| `ConditionAxisCount` | `int` | 0 | Number of valid entries (1 for wheels, 2 for joysticks) |
+| `LeftMotorSpeed` | `ushort` | 0 | Left (low-freq) motor speed. Set by ViGEm callbacks. |
+| `RightMotorSpeed` | `ushort` | 0 | Right (high-freq) motor speed. Set by ViGEm callbacks. |
+| `HasDirectionalData` | `bool` | `false` | Directional FFB data available (vJoy path) |
+| `EffectType` | `uint` | 0 | `FfbEffectTypes` constant |
+| `SignedMagnitude` | `short` | 0 | &minus;10000 to +10000. Negative = opposite direction. |
+| `Direction` | `ushort` | 0 | Polar HID units 0–32767 (0=N, ~8192=E, ~16384=S, ~24576=W) |
+| `Period` | `uint` | 0 | Period in ms (periodic effects) |
+| `DeviceGain` | `byte` | 255 | Device-level gain 0–255, on top of per-effect gain |
+| `HasConditionData` | `bool` | `false` | Per-axis condition data available |
+| `ConditionAxes` | `ConditionAxisData[]` | `null` | Per-axis coefficients (0=X, 1=Y) |
+| `ConditionAxisCount` | `int` | 0 | Valid entries (1 = wheel, 2 = joystick) |
 
 ---
 
@@ -1017,17 +1029,17 @@ public class Vibration
 **File:** `PadForge.Engine/Common/ForceFeedbackState.cs`
 **Namespace:** `PadForge.Engine`
 
-Per-axis condition effect parameters for spring/damper/friction/inertia effects.
+Per-axis condition parameters for spring/damper/friction/inertia effects.
 
 ```csharp
 public struct ConditionAxisData
 {
-    public short PositiveCoefficient;    // 0-10000, force when displacement > center
-    public short NegativeCoefficient;    // 0-10000, force when displacement < center
-    public short Offset;                 // -10000 to +10000, center point offset
-    public uint DeadBand;                // 0-10000, dead band around center
-    public uint PositiveSaturation;      // 0-10000
-    public uint NegativeSaturation;      // 0-10000
+    public short PositiveCoefficient;    // 0–10000, force when displacement > center
+    public short NegativeCoefficient;    // 0–10000, force when displacement < center
+    public short Offset;                 // -10000 to +10000, center offset
+    public uint DeadBand;                // 0–10000, dead band around center
+    public uint PositiveSaturation;      // 0–10000
+    public uint NegativeSaturation;      // 0–10000
 }
 ```
 
@@ -1038,7 +1050,7 @@ public struct ConditionAxisData
 **File:** `PadForge.Engine/Common/RumbleLogger.cs`
 **Namespace:** `PadForge.Engine`
 
-Lightweight diagnostic logger for force feedback debugging. Disabled by default. Thread-safe.
+Diagnostic logger for FFB debugging. Disabled by default. Thread-safe.
 
 ```csharp
 public static class RumbleLogger
@@ -1053,9 +1065,9 @@ public static class RumbleLogger
 
 | Member | Description |
 |--------|-------------|
-| `Enabled` | Set to `true` in `InputService.Start()` to activate logging. |
-| `Log(string)` | Writes timestamped message to `rumble_log.txt` next to the executable. Uses `Stopwatch` for high-resolution timing. Thread-safe via `lock`. Only writes when `Enabled` is `true`. Creates log file on first call. |
-| `Close()` | Closes and disposes the log file `StreamWriter`. Call on app shutdown. |
+| `Enabled` | Set `true` in `InputService.Start()` to activate. |
+| `Log(string)` | Writes timestamped message to `rumble_log.txt` beside the executable. `Stopwatch` timing, `lock` for thread safety. Creates file on first call. |
+| `Close()` | Closes the log `StreamWriter`. Call on shutdown. |
 
 ---
 
@@ -1064,7 +1076,7 @@ public static class RumbleLogger
 **File:** `PadForge.Engine/Common/InputHookManager.cs`
 **Namespace:** `PadForge.Engine.Common`
 
-Manages `WH_KEYBOARD_LL` and `WH_MOUSE_LL` low-level Windows hooks for suppressing mapped inputs from keyboards and mice. Only suppresses inputs that are in the active suppression sets.
+Manages `WH_KEYBOARD_LL` and `WH_MOUSE_LL` low-level hooks to suppress mapped keyboard/mouse inputs. Only suppresses inputs in the active suppression sets.
 
 ```csharp
 public class InputHookManager : IDisposable
@@ -1084,18 +1096,18 @@ public class InputHookManager : IDisposable
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Start` | `void Start()` | Creates a dedicated background thread with a `GetMessage` loop and installs both hooks. Blocks (via `ManualResetEventSlim`) until hooks are installed (5s timeout). |
-| `Stop` | `void Stop()` | Posts `WM_QUIT` to the hook thread, joins (2s timeout), clears hooked state arrays. |
-| `SetSuppressedKeys` | `void SetSuppressedKeys(HashSet<int> vkCodes)` | Updates the VK codes to suppress. Clears hooked state for keys removed from suppression set. Uses volatile reference swap for thread safety. |
-| `SetSuppressedMouseButtons` | `void SetSuppressedMouseButtons(HashSet<int> buttons)` | Updates mouse button IDs to suppress (0=Left, 1=Right, 2=Middle, 3=X1, 4=X2). Same volatile reference swap pattern. |
-| `HasAnySuppression` | `bool` (property) | Returns `true` if any keys or mouse buttons are being suppressed. |
-| `MergeHookedKeyState` | `static void MergeHookedKeyState(bool[] dest, int count)` | Merges suppressed-key state into a destination array. For suppressed keys, hook state is authoritative (replaces dest). Called by `SdlKeyboardWrapper.GetCurrentState()`. |
-| `MergeHookedMouseState` | `static void MergeHookedMouseState(bool[] dest, int count)` | Same principle for mouse buttons. Called by `SdlMouseWrapper.GetCurrentState()`. |
+| `Start` | `void Start()` | Creates background thread with `GetMessage` loop, installs both hooks. Blocks until installed (5s timeout). |
+| `Stop` | `void Stop()` | Posts `WM_QUIT` to hook thread, joins (2s timeout), clears state. |
+| `SetSuppressedKeys` | `void SetSuppressedKeys(HashSet<int> vkCodes)` | Updates VK codes to suppress. Clears state for removed keys. Volatile reference swap. |
+| `SetSuppressedMouseButtons` | `void SetSuppressedMouseButtons(HashSet<int> buttons)` | Updates mouse button IDs to suppress (0=L, 1=R, 2=M, 3=X1, 4=X2). Volatile reference swap. |
+| `HasAnySuppression` | `bool` (property) | `true` if any keys or mouse buttons suppressed. |
+| `MergeHookedKeyState` | `static void MergeHookedKeyState(bool[] dest, int count)` | Merges suppressed-key state into dest (hook state is authoritative). Called by `SdlKeyboardWrapper`. |
+| `MergeHookedMouseState` | `static void MergeHookedMouseState(bool[] dest, int count)` | Same for mouse buttons. Called by `SdlMouseWrapper`. |
 
 ### Hook Callbacks
 
-- **Keyboard**: Intercepts `WM_KEYDOWN`, `WM_KEYUP`, `WM_SYSKEYDOWN`, `WM_SYSKEYUP`. Reads `KBDLLHOOKSTRUCT.vkCode`. Returns `(IntPtr)1` to suppress, or `CallNextHookEx` to pass through. Captures key state into `_hookedKeyState[]` before suppressing (WH_KEYBOARD_LL runs in RIT before WM_INPUT is generated).
-- **Mouse**: Intercepts button messages (`WM_LBUTTONDOWN/UP`, `WM_RBUTTONDOWN/UP`, `WM_MBUTTONDOWN/UP`, `WM_XBUTTONDOWN/UP`). Converts message to button ID via `MouseMessageToButtonId()`. Captures button state into `_hookedMouseState[]`.
+- **Keyboard:** Intercepts `WM_KEYDOWN/UP`, `WM_SYSKEYDOWN/UP`. Returns `(IntPtr)1` to suppress, `CallNextHookEx` to pass through. Captures state into `_hookedKeyState[]` before suppressing (LL hook runs before `WM_INPUT`).
+- **Mouse:** Intercepts button messages (`WM_[LR/M/X]BUTTONDOWN/UP`). Converts via `MouseMessageToButtonId()`. Captures into `_hookedMouseState[]`.
 
 ### Button ID Mapping
 
@@ -1127,9 +1139,7 @@ public class InputHookManager : IDisposable
 **File:** `PadForge.Engine/Common/RawInputListener.cs`
 **Namespace:** `PadForge.Engine`
 
-Static class that receives keyboard and mouse input via Windows Raw Input API, even when the application window is not focused (`RIDEV_INPUTSINK`). Creates a hidden message-only window (`HWND_MESSAGE`) on a dedicated background thread.
-
-State is tracked per-device via `RAWINPUT.header.hDevice`, so arcade encoders and other multi-device setups get isolated input.
+Receives keyboard and mouse input via Windows Raw Input API, even when unfocused (`RIDEV_INPUTSINK`). Creates a hidden message-only window (`HWND_MESSAGE`) on a background thread. State tracked per-device via `RAWINPUT.header.hDevice` for multi-device isolation.
 
 ### DeviceInfo Struct
 
@@ -1148,27 +1158,27 @@ public struct DeviceInfo
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `AggregateKeyboardHandle` | `IntPtr` | Sentinel value `new IntPtr(-99)`. Aggregates state from all keyboards. |
-| `AggregateMouseHandle` | `IntPtr` | Sentinel value `new IntPtr(-98)`. Aggregates state from all mice. |
+| `AggregateKeyboardHandle` | `IntPtr` | Sentinel `new IntPtr(-99)`. Aggregates all keyboards. |
+| `AggregateMouseHandle` | `IntPtr` | Sentinel `new IntPtr(-98)`. Aggregates all mice. |
 
 ### Public Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Start` | `static void Start()` | Creates the message-pump thread, registers for Raw Input keyboard and mouse. Blocks until the window is created. |
-| `Stop` | `static void Stop()` | Posts `WM_QUIT` to the message pump thread, joins it. |
-| `EnumerateKeyboards` | `static DeviceInfo[] EnumerateKeyboards()` | Returns all connected keyboard devices via `GetRawInputDeviceList`. |
-| `EnumerateMice` | `static DeviceInfo[] EnumerateMice()` | Returns all connected mouse devices. |
-| `GetKeyboardState` | `static void GetKeyboardState(IntPtr hDevice, bool[] dest, int count)` | Copies per-device keyboard key states into `dest`. Uses aggregate handle for combined output. |
-| `ConsumeMouseDelta` | `static void ConsumeMouseDelta(IntPtr hDevice, out int dx, out int dy)` | Returns and resets accumulated mouse delta for the device. |
-| `ConsumeMouseScroll` | `static int ConsumeMouseScroll(IntPtr hDevice)` | Returns and resets accumulated scroll wheel delta. |
-| `GetMouseButtons` | `static void GetMouseButtons(IntPtr hDevice, bool[] dest)` | Copies per-device mouse button states (5 buttons: L, R, M, X1, X2). |
+| `Start` | `static void Start()` | Creates message-pump thread, registers Raw Input. Blocks until window created. |
+| `Stop` | `static void Stop()` | Posts `WM_QUIT`, joins thread. |
+| `EnumerateKeyboards` | `static DeviceInfo[] EnumerateKeyboards()` | All connected keyboards via `GetRawInputDeviceList`. |
+| `EnumerateMice` | `static DeviceInfo[] EnumerateMice()` | All connected mice. |
+| `GetKeyboardState` | `static void GetKeyboardState(IntPtr hDevice, bool[] dest, int count)` | Copies per-device key states. Aggregate handle for combined output. |
+| `ConsumeMouseDelta` | `static void ConsumeMouseDelta(IntPtr hDevice, out int dx, out int dy)` | Returns and resets accumulated mouse delta. |
+| `ConsumeMouseScroll` | `static int ConsumeMouseScroll(IntPtr hDevice)` | Returns and resets scroll delta. |
+| `GetMouseButtons` | `static void GetMouseButtons(IntPtr hDevice, bool[] dest)` | Copies per-device button states (5: L, R, M, X1, X2). |
 
 ### Input Processing
 
-- **Keyboard** (`WM_INPUT`, `RIM_TYPEKEYBOARD`): Reads `RAWKEYBOARD.VKey`, handles `RI_KEY_E0` extended keys (maps right Ctrl/Alt/Shift to distinct VK codes, NumLock/Insert/Home/etc. to extended versions). Tracks per-device key state in a `ConcurrentDictionary<IntPtr, bool[]>`.
-- **Mouse** (`WM_INPUT`, `RIM_TYPEMOUSE`): Accumulates `lLastX`/`lLastY` deltas. Tracks button up/down via `usButtonFlags`. Captures scroll wheel via `RI_MOUSE_WHEEL`.
-- **Scroll Wheel**: `usButtonData` is a signed `short` representing scroll amount. Accumulated per-device, consumed by `ConsumeMouseScroll`.
+- **Keyboard** (`RIM_TYPEKEYBOARD`): Reads `RAWKEYBOARD.VKey`, handles `RI_KEY_E0` extended keys (right Ctrl/Alt/Shift, NumLock, Insert, Home, etc.). Per-device state in `ConcurrentDictionary<IntPtr, bool[]>`.
+- **Mouse** (`RIM_TYPEMOUSE`): Accumulates `lLastX`/`lLastY` deltas. Tracks buttons via `usButtonFlags`. Scroll via `RI_MOUSE_WHEEL`.
+- **Scroll:** `usButtonData` is a signed `short`. Accumulated per-device, consumed by `ConsumeMouseScroll`.
 
 ---
 
@@ -1177,17 +1187,15 @@ public struct DeviceInfo
 **File:** `PadForge.Engine/Data/PadSetting.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Contains the complete mapping configuration for a device-to-slot assignment. All mapping properties are string-typed descriptors in the format: `"Button N"`, `"Axis N"`, `"IHAxis N"`, `"POV N Dir"`, `"Slider N"`, or `""` (unmapped). The class is declared `partial`.
+Complete mapping configuration for a device-to-slot assignment. All mapping properties are string descriptors: `"Button N"`, `"Axis N"`, `"IHAxis N"`, `"POV N Dir"`, `"Slider N"`, or `""` (unmapped). Declared `partial`.
 
-PadSettings are stored separately from UserSettings and linked via `PadSettingChecksum`. Multiple UserSettings can share the same PadSetting when devices use identical mappings.
-
-Numeric settings (dead zones, gains) are stored as strings for XML serialization consistency.
+Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple UserSettings can share one PadSetting. Numeric settings stored as strings for XML consistency.
 
 ### Identity
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `PadSettingChecksum` | `string` | `[XmlElement]` | `""` | Checksum computed from all mapping/setting properties. Links UserSettings to PadSettings. |
+| `PadSettingChecksum` | `string` | `[XmlElement]` | `""` | Checksum from all mapping/setting properties. Links to UserSettings. |
 
 ### Button Mappings
 
@@ -1209,7 +1217,7 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `DPad` | `string` | `[XmlElement]` | `""` | Combined D-Pad mapping. If set to a POV descriptor (e.g., "POV 0"), all four directions auto-extracted. Individual overrides take priority. |
+| `DPad` | `string` | `[XmlElement]` | `""` | Combined D-Pad mapping. POV descriptor auto-extracts all 4 directions. Individual overrides take priority. |
 | `DPadUp` | `string` | `[XmlElement]` | `""` | |
 | `DPadDown` | `string` | `[XmlElement]` | `""` | |
 | `DPadLeft` | `string` | `[XmlElement]` | `""` | |
@@ -1221,14 +1229,14 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 |----------|------|---------------|---------|-------------|
 | `LeftTrigger` | `string` | `[XmlElement]` | `""` | Mapping descriptor |
 | `RightTrigger` | `string` | `[XmlElement]` | `""` | Mapping descriptor |
-| `LeftTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0-100% |
-| `RightTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0-100% |
-| `LeftTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0-100% |
-| `RightTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0-100% |
-| `LeftTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1-100% |
-| `RightTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1-100% |
-| `LeftTriggerSensitivityCurve` | `string` | `[XmlElement]` | `"0"` | -100 to 100 (0=linear, +100=exponential, -100=logarithmic) |
-| `RightTriggerSensitivityCurve` | `string` | `[XmlElement]` | `"0"` | -100 to 100 |
+| `LeftTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `RightTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `LeftTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `RightTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `LeftTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1–100% |
+| `RightTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1–100% |
+| `LeftTriggerSensitivityCurve` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100 (0=linear, +100=exp, &minus;100=log) |
+| `RightTriggerSensitivityCurve` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100 |
 
 ### Thumbstick Axis Mappings
 
@@ -1238,7 +1246,7 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 | `LeftThumbAxisY` | `string` | `[XmlElement]` | `""` | |
 | `RightThumbAxisX` | `string` | `[XmlElement]` | `""` | |
 | `RightThumbAxisY` | `string` | `[XmlElement]` | `""` | |
-| `LeftThumbAxisXNeg` | `string` | `[XmlElement]` | `""` | Negative-direction (used when buttons map to bidirectional axes) |
+| `LeftThumbAxisXNeg` | `string` | `[XmlElement]` | `""` | Negative direction (buttons mapped to bidirectional axes) |
 | `LeftThumbAxisYNeg` | `string` | `[XmlElement]` | `""` | |
 | `RightThumbAxisXNeg` | `string` | `[XmlElement]` | `""` | |
 | `RightThumbAxisYNeg` | `string` | `[XmlElement]` | `""` | |
@@ -1247,26 +1255,26 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick dead zone X (0-100%) |
+| `LeftThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick dead zone X (0–100%) |
 | `LeftThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick dead zone Y |
 | `RightThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick dead zone X |
 | `RightThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick dead zone Y |
 | `LeftThumbDeadZoneShape` | `string` | `[XmlElement]` | `"2"` | DeadZoneShape enum value. 2 = ScaledRadial. |
 | `RightThumbDeadZoneShape` | `string` | `[XmlElement]` | `"2"` | DeadZoneShape enum value |
-| `LeftThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified (0-100%). Use per-axis X/Y instead. |
+| `LeftThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified (0–100%). Prefer per-axis X/Y. |
 | `RightThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified |
-| `LeftThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick anti-dead zone X (0-100%) |
+| `LeftThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick anti-dead zone X (0–100%) |
 | `LeftThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick anti-dead zone Y |
 | `RightThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick anti-dead zone X |
 | `RightThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick anti-dead zone Y |
-| `LeftThumbLinear` | `string` | `[XmlElement]` | `"0"` | Response curve (0-100%). 0=default, 100=fully linear. |
+| `LeftThumbLinear` | `string` | `[XmlElement]` | `"0"` | Response curve (0–100%). 0=default, 100=fully linear. |
 | `RightThumbLinear` | `string` | `[XmlElement]` | `"0"` | |
 
 ### Sensitivity Curve Settings
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbSensitivityCurveX` | `string` | `[XmlElement]` | `"0"` | -100 to 100 (0=linear, +100=exponential, -100=logarithmic) |
+| `LeftThumbSensitivityCurveX` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100 (0=linear, +100=exp, &minus;100=log) |
 | `LeftThumbSensitivityCurveY` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbSensitivityCurveX` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbSensitivityCurveY` | `string` | `[XmlElement]` | `"0"` | |
@@ -1275,11 +1283,11 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbMaxRangeX` | `string` | `[XmlElement]` | `"100"` | Left stick X max range (1-100%). Symmetric/positive direction. |
+| `LeftThumbMaxRangeX` | `string` | `[XmlElement]` | `"100"` | Left stick X max range (1–100%). Symmetric/positive direction. |
 | `LeftThumbMaxRangeY` | `string` | `[XmlElement]` | `"100"` | |
 | `RightThumbMaxRangeX` | `string` | `[XmlElement]` | `"100"` | |
 | `RightThumbMaxRangeY` | `string` | `[XmlElement]` | `"100"` | |
-| `LeftThumbMaxRangeXNeg` | `string` | `[XmlElement]` | `null` | Left stick X negative (left) direction. Null = inherit symmetric. |
+| `LeftThumbMaxRangeXNeg` | `string` | `[XmlElement]` | `null` | Left stick X negative (left). Null = inherit symmetric. |
 | `LeftThumbMaxRangeYNeg` | `string` | `[XmlElement]` | `null` | Left stick Y negative (down) direction |
 | `RightThumbMaxRangeXNeg` | `string` | `[XmlElement]` | `null` | |
 | `RightThumbMaxRangeYNeg` | `string` | `[XmlElement]` | `null` | |
@@ -1288,7 +1296,7 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbCenterOffsetX` | `string` | `[XmlElement]` | `"0"` | -100 to 100%. Corrects stick drift before dead zone. |
+| `LeftThumbCenterOffsetX` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100%. Corrects stick drift before dead zone. |
 | `LeftThumbCenterOffsetY` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbCenterOffsetX` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbCenterOffsetY` | `string` | `[XmlElement]` | `"0"` | |
@@ -1298,26 +1306,26 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
 | `ForceType` | `string` | `[XmlElement]` | `"1"` | 0=Off, 1=SDL Rumble |
-| `ForceOverall` | `string` | `[XmlElement]` | `"100"` | Overall strength 0-100%. Multiplier for both motors. |
+| `ForceOverall` | `string` | `[XmlElement]` | `"100"` | Overall strength 0–100%. Multiplier for both motors. |
 | `ForceSwapMotor` | `string` | `[XmlElement]` | `"0"` | "0"=no swap, "1"=swap left/right motors |
-| `LeftMotorStrength` | `string` | `[XmlElement]` | `"100"` | Left (low-frequency) motor strength 0-100% |
-| `RightMotorStrength` | `string` | `[XmlElement]` | `"100"` | Right (high-frequency) motor strength 0-100% |
+| `LeftMotorStrength` | `string` | `[XmlElement]` | `"100"` | Left (low-freq) motor strength 0–100% |
+| `RightMotorStrength` | `string` | `[XmlElement]` | `"100"` | Right (high-freq) motor strength 0–100% |
 
 ### Audio Rumble Settings
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
 | `AudioRumbleEnabled` | `string` | `[XmlElement]` | `"0"` | Enable audio bass rumble. "0"=off, "1"=on. |
-| `AudioRumbleSensitivity` | `string` | `[XmlElement]` | `"4"` | Bass detection sensitivity (1-20) |
-| `AudioRumbleCutoffHz` | `string` | `[XmlElement]` | `"80"` | Low-pass cutoff frequency in Hz (40-200) |
-| `AudioRumbleLeftMotor` | `string` | `[XmlElement]` | `"100"` | Left motor strength for audio rumble (0-100%) |
-| `AudioRumbleRightMotor` | `string` | `[XmlElement]` | `"100"` | Right motor strength for audio rumble (0-100%) |
+| `AudioRumbleSensitivity` | `string` | `[XmlElement]` | `"4"` | Bass detection sensitivity (1–20) |
+| `AudioRumbleCutoffHz` | `string` | `[XmlElement]` | `"80"` | Low-pass cutoff Hz (40–200) |
+| `AudioRumbleLeftMotor` | `string` | `[XmlElement]` | `"100"` | Left motor strength for audio rumble (0–100%) |
+| `AudioRumbleRightMotor` | `string` | `[XmlElement]` | `"100"` | Right motor strength for audio rumble (0–100%) |
 
 ### Axis Configuration
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `AxisToButtonThreshold` | `string` | `[XmlElement]` | `"50"` | Threshold 0-100% for treating axis as button press |
+| `AxisToButtonThreshold` | `string` | `[XmlElement]` | `"50"` | Threshold 0–100% for axis-as-button |
 | `LeftThumbAxisXInvert` | `string` | `[XmlElement]` | `"0"` | Invert left stick X. "0" or "1". |
 | `LeftThumbAxisYInvert` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbAxisXInvert` | `string` | `[XmlElement]` | `"0"` | |
@@ -1325,7 +1333,7 @@ Numeric settings (dead zones, gains) are stored as strings for XML serialization
 
 ### vJoy Custom Mappings (Dictionary-based)
 
-For custom vJoy configurations with arbitrary axis/button/POV counts. Keys use target names like `"VJoyAxis0"`, `"VJoyAxis0Neg"`, `"VJoyBtn0"`, `"VJoyPov0Up"`. Values are mapping descriptors.
+For custom vJoy with arbitrary axis/button/POV counts. Keys: `"VJoyAxis0"`, `"VJoyAxis0Neg"`, `"VJoyBtn0"`, `"VJoyPov0Up"`. Values: mapping descriptors.
 
 | Property | Type | Serialization | Description |
 |----------|------|---------------|-------------|
@@ -1375,23 +1383,23 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 
 | Property | Type | Serialization | Description |
 |----------|------|---------------|-------------|
-| `HasAnyMapping` | `bool` | `[XmlIgnore]` | Returns `true` if at least one mapping property has a non-empty descriptor (checks standard, vJoy, and MIDI). |
+| `HasAnyMapping` | `bool` | `[XmlIgnore]` | `true` if any mapping property has a non-empty descriptor. |
 
 ### Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `MigrateAntiDeadZones` | `void MigrateAntiDeadZones()` | Migrates legacy unified anti-dead zone values to per-axis X/Y properties. Call after deserialization. |
-| `MigrateMaxRangeDirections` | `void MigrateMaxRangeDirections()` | Migrates symmetric max range to per-direction properties. If negative-direction is null/empty, copies the symmetric value. |
-| `ComputeChecksum` | `string ComputeChecksum()` | Computes 8-character hex checksum (first 4 bytes of MD5) from all mapping/setting properties. vJoy/MIDI/KBM keys sorted for deterministic output. |
-| `UpdateChecksum` | `void UpdateChecksum()` | Calls `ComputeChecksum()` and stores result in `PadSettingChecksum`. |
-| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors (standard, vJoy, MIDI) while preserving dead zone and FFB settings. |
-| `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | Returns all non-empty mapping descriptor strings from standard, vJoy, and MIDI entries. |
-| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isCustomVJoy)` | Serializes to JSON for clipboard copy/paste. Embeds `__OutputType` and `__IsCustomVJoy` metadata for cross-layout support. Includes `__VJoyMappings`, `__MidiMappings`, `__KbmMappings` arrays if present. |
-| `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON to new PadSetting. Returns null on invalid JSON. |
-| `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same but also extracts source layout metadata. |
-| `CopyFrom` | `void CopyFrom(PadSetting source)` | Copies all copyable properties. Deep-copies vJoy/MIDI/KBM mapping arrays. Invalidates cached dictionaries. |
-| `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, VirtualControllerType srcType, bool srcCustom, VirtualControllerType tgtType, bool tgtCustom)` | Cross-layout copy with positional translation via `MappingTranslation`. Non-mapping settings copied directly; mapping properties translated by canonical position. |
+| `MigrateAntiDeadZones` | `void MigrateAntiDeadZones()` | Migrates legacy unified anti-dead zone to per-axis X/Y. Call after deserialization. |
+| `MigrateMaxRangeDirections` | `void MigrateMaxRangeDirections()` | Copies symmetric max range to null/empty negative-direction properties. |
+| `ComputeChecksum` | `string ComputeChecksum()` | 8-char hex checksum (first 4 bytes of MD5) from all properties. Keys sorted for determinism. |
+| `UpdateChecksum` | `void UpdateChecksum()` | Computes and stores checksum in `PadSettingChecksum`. |
+| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves dead zone and FFB settings. |
+| `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty mapping descriptor strings. |
+| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isCustomVJoy)` | JSON for clipboard. Embeds `__OutputType`, `__IsCustomVJoy` metadata and mapping arrays. |
+| `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON. Returns null on invalid. |
+| `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also extracts source layout metadata. |
+| `CopyFrom` | `void CopyFrom(PadSetting source)` | Copies all properties. Deep-copies mapping arrays. |
+| `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, VirtualControllerType srcType, bool srcCustom, VirtualControllerType tgtType, bool tgtCustom)` | Cross-layout copy via `MappingTranslation`. Translates mapping properties by canonical position. |
 | `CloneDeep` | `PadSetting CloneDeep()` | Deep copy including checksum and `GameFileName`. |
 
 ---
@@ -1401,7 +1409,7 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 **File:** `PadForge.Engine/Data/PadSetting.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Key-value entry for vJoy/MIDI/KBM mapping persistence in XML. Used by all three dictionary-based mapping systems.
+Key-value entry for vJoy/MIDI/KBM mapping XML persistence. Shared by all three dictionary-based systems.
 
 ```csharp
 public class VJoyMappingEntry
@@ -1418,18 +1426,18 @@ public class VJoyMappingEntry
 **File:** `PadForge.Engine/Data/UserSetting.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Links a physical input device to a virtual controller slot and a mapping configuration. One UserSetting per device-to-slot assignment. Implements `INotifyPropertyChanged`.
+Links a physical device to a virtual controller slot and mapping. One per device-to-slot assignment. Implements `INotifyPropertyChanged`.
 
 ### Serialized Properties
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `InstanceGuid` | `Guid` | `[XmlElement]` | | Instance GUID of the physical device |
-| `InstanceName` | `string` | `[XmlElement]` | `""` | Human-readable instance name (for offline display) |
-| `ProductGuid` | `Guid` | `[XmlElement]` | | Product GUID for matching when instance GUIDs change |
-| `ProductName` | `string` | `[XmlElement]` | `""` | Human-readable product name |
-| `MapTo` | `int` | `[XmlElement]` | `-1` | Virtual controller slot index (0-15). -1 = unmapped. Raises `PropertyChanged` on set. |
-| `PadSettingChecksum` | `string` | `[XmlElement]` | `""` | Links to a `PadSetting` record |
+| `InstanceGuid` | `Guid` | `[XmlElement]` | | Physical device instance GUID |
+| `InstanceName` | `string` | `[XmlElement]` | `""` | Instance name (for offline display) |
+| `ProductGuid` | `Guid` | `[XmlElement]` | | Product GUID for matching across sessions |
+| `ProductName` | `string` | `[XmlElement]` | `""` | Product name |
+| `MapTo` | `int` | `[XmlElement]` | `-1` | VC slot index (0–15). &minus;1 = unmapped. Raises `PropertyChanged`. |
+| `PadSettingChecksum` | `string` | `[XmlElement]` | `""` | Links to a `PadSetting` |
 | `IsEnabled` | `bool` | `[XmlElement]` | `true` | Whether this mapping is enabled. Disabled = skipped in pipeline. |
 | `DateCreated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Creation timestamp |
 | `DateUpdated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Last modification timestamp |
@@ -1438,8 +1446,8 @@ Links a physical input device to a virtual controller slot and a mapping configu
 
 | Property | Type | Serialization | Description |
 |----------|------|---------------|-------------|
-| `OutputState` | `Gamepad` | `[XmlIgnore]` | Mapped gamepad output state from Step 3. Written by background thread. |
-| `RawMappedState` | `Gamepad` | `[XmlIgnore]` | Raw mapped state: axis-selected and Y-negated but BEFORE center offset, dead zone, anti-dead zone, linear, and max range. Used by UI preview. |
+| `OutputState` | `Gamepad` | `[XmlIgnore]` | Mapped output from Step 3. Written by background thread. |
+| `RawMappedState` | `Gamepad` | `[XmlIgnore]` | Pre-processing state (axis-selected, Y-negated, before DZ/ADZ/linear/range). For UI preview. |
 | `VJoyRawOutputState` | `VJoyRawState` | `[XmlIgnore]` | Mapped vJoy raw output for custom vJoy slots. |
 | `MidiRawOutputState` | `MidiRawState` | `[XmlIgnore]` | Mapped MIDI raw output for MIDI slots. |
 | `KbmRawOutputState` | `KbmRawState` | `[XmlIgnore]` | Mapped KBM raw output for KeyboardMouse slots. |
@@ -1449,8 +1457,8 @@ Links a physical input device to a virtual controller slot and a mapping configu
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetPadSetting` | `PadSetting GetPadSetting()` | Returns the cached PadSetting. |
-| `SetPadSetting` | `void SetPadSetting(PadSetting ps)` | Sets the cached PadSetting. Called by SettingsManager during load/sync. |
+| `GetPadSetting` | `PadSetting GetPadSetting()` | Returns cached PadSetting. |
+| `SetPadSetting` | `void SetPadSetting(PadSetting ps)` | Sets cached PadSetting. Called by SettingsManager on load/sync. |
 
 ---
 
@@ -1459,16 +1467,16 @@ Links a physical input device to a virtual controller slot and a mapping configu
 **File:** `PadForge.Engine/Data/UserDevice.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Data model for a single physical input device. Contains both serializable (settings-persisted) properties and runtime-only fields used during the input pipeline. Partial class. Implements `INotifyPropertyChanged`.
+Data model for a physical input device. Serializable properties (settings-persisted) and runtime-only fields (pipeline). Partial class. Implements `INotifyPropertyChanged`.
 
 ### Serialized Identity Properties
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `InstanceGuid` | `Guid` | `[XmlElement]` | | Unique device instance GUID (deterministic from device path) |
-| `InstanceName` | `string` | `[XmlElement]` | `""` | Human-readable instance name (e.g., "Xbox Controller") |
-| `ProductGuid` | `Guid` | `[XmlElement]` | | Product GUID in PIDVID format |
-| `ProductName` | `string` | `[XmlElement]` | `""` | Human-readable product name |
+| `InstanceGuid` | `Guid` | `[XmlElement]` | | Deterministic GUID from device path |
+| `InstanceName` | `string` | `[XmlElement]` | `""` | Instance name (e.g., "Xbox Controller") |
+| `ProductGuid` | `Guid` | `[XmlElement]` | | Product GUID (PIDVID format) |
+| `ProductName` | `string` | `[XmlElement]` | `""` | Product name |
 | `VendorId` | `ushort` | `[XmlElement]` | 0 | USB Vendor ID |
 | `ProdId` | `ushort` | `[XmlElement]` | 0 | USB Product ID |
 | `DevRevision` | `ushort` | `[XmlElement]` | 0 | USB Product Version / Revision |
@@ -1480,12 +1488,12 @@ Data model for a single physical input device. Contains both serializable (setti
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
 | `CapAxeCount` | `int` | `[XmlElement]` | 0 | Number of axes |
-| `CapButtonCount` | `int` | `[XmlElement]` | 0 | Number of buttons (gamepad-mapped count for gamepad devices) |
-| `RawButtonCount` | `int` | `[XmlElement]` | 0 | Total raw joystick buttons before gamepad remapping |
+| `CapButtonCount` | `int` | `[XmlElement]` | 0 | Button count (gamepad-mapped for gamepads) |
+| `RawButtonCount` | `int` | `[XmlElement]` | 0 | Raw button count before gamepad remapping |
 | `CapPovCount` | `int` | `[XmlElement]` | 0 | Number of POV hat switches |
 | `CapType` | `int` | `[XmlElement]` | 0 | `InputDeviceType` constant |
-| `HasGyro` | `bool` | `[XmlElement]` | `false` | Gyroscope sensor support |
-| `HasAccel` | `bool` | `[XmlElement]` | `false` | Accelerometer sensor support |
+| `HasGyro` | `bool` | `[XmlElement]` | `false` | Gyroscope support |
+| `HasAccel` | `bool` | `[XmlElement]` | `false` | Accelerometer support |
 
 ### Serialized Metadata
 
@@ -1495,27 +1503,27 @@ Data model for a single physical input device. Contains both serializable (setti
 | `DateUpdated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Last update timestamp |
 | `IsEnabled` | `bool` | `[XmlElement]` | `true` | Whether device is enabled for mapping |
 | `IsHidden` | `bool` | `[XmlElement]` | `false` | Whether device is hidden from UI |
-| `DisplayName` | `string` | `[XmlElement]` | `""` | User-assigned display name (overrides InstanceName if set) |
-| `HidHideEnabled` | `bool` | `[XmlElement]` | `false` | Whether device is hidden from games via HidHide when assigned |
-| `ConsumeInputEnabled` | `bool` | `[XmlElement]` | `false` | Whether mapped KB/mouse inputs are suppressed via hooks |
-| `ForceRawJoystickMode` | `bool` | `[XmlElement]` | `false` | Bypass SDL gamepad remapping, read raw joystick indices |
-| `HidHideInstanceIds` | `List<string>` | `[XmlArray] [XmlArrayItem("Id")]` | `new()` | Cached HID instance IDs for HidHide blacklisting (persisted for offline devices) |
+| `DisplayName` | `string` | `[XmlElement]` | `""` | User-assigned name (overrides InstanceName) |
+| `HidHideEnabled` | `bool` | `[XmlElement]` | `false` | Hide device from games via HidHide when assigned |
+| `ConsumeInputEnabled` | `bool` | `[XmlElement]` | `false` | Suppress mapped KB/mouse inputs via hooks |
+| `ForceRawJoystickMode` | `bool` | `[XmlElement]` | `false` | Bypass SDL gamepad remapping |
+| `HidHideInstanceIds` | `List<string>` | `[XmlArray] [XmlArrayItem("Id")]` | `new()` | Cached HID instance IDs for HidHide (persisted for offline devices) |
 
 ### Runtime-Only Fields (Not Serialized)
 
 | Property | Type | Serialization | Description |
 |----------|------|---------------|-------------|
-| `Device` | `ISdlInputDevice` | `[XmlIgnore]` | Live device handle for state reading and rumble. Set in Step 1. |
-| `IsOnline` | `bool` | `[XmlIgnore]` | Whether device is currently connected and opened. |
-| `InputState` | `CustomInputState` | `[XmlIgnore]` | Current input state snapshot. Written by Step 2. Atomic reference. |
-| `InputUpdates` | `CustomInputUpdate[]` | `[XmlIgnore]` | Buffered input changes since last poll cycle. |
-| `InputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of current `InputState`. |
-| `OldInputState` | `CustomInputState` | `[XmlIgnore]` | Previous input state for change detection. |
+| `Device` | `ISdlInputDevice` | `[XmlIgnore]` | Live device handle. Set in Step 1. |
+| `IsOnline` | `bool` | `[XmlIgnore]` | Connected and opened. |
+| `InputState` | `CustomInputState` | `[XmlIgnore]` | Current state snapshot (Step 2, atomic ref). |
+| `InputUpdates` | `CustomInputUpdate[]` | `[XmlIgnore]` | Buffered changes since last poll. |
+| `InputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `InputState`. |
+| `OldInputState` | `CustomInputState` | `[XmlIgnore]` | Previous state for change detection. |
 | `OldInputUpdates` | `CustomInputUpdate[]` | `[XmlIgnore]` | Previous buffered updates. |
-| `OldInputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of previous `OldInputState`. |
-| `ActuatorCount` | `int` | `[XmlIgnore]` | Total number of FFB actuator axes. |
-| `DeviceObjects` | `DeviceObjectItem[]` | `[XmlIgnore]` | Device object metadata populated in Step 1. |
-| `ForceFeedbackState` | `ForceFeedbackState` | `[XmlIgnore]` | Per-device force feedback state tracker. |
+| `OldInputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `OldInputState`. |
+| `ActuatorCount` | `int` | `[XmlIgnore]` | FFB actuator axis count. |
+| `DeviceObjects` | `DeviceObjectItem[]` | `[XmlIgnore]` | Object metadata (Step 1). |
+| `ForceFeedbackState` | `ForceFeedbackState` | `[XmlIgnore]` | Per-device FFB state. |
 
 ### Computed Convenience Properties
 
@@ -1531,13 +1539,13 @@ Data model for a single physical input device. Contains both serializable (setti
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `LoadInstance` | `void LoadInstance(Guid instanceGuid, string instanceName, Guid productGuid, string productName)` | Populates identity properties. |
-| `LoadCapabilities` | `void LoadCapabilities(int axeCount, int buttonCount, int povCount, int type)` | Populates capability properties. |
-| `LoadFromSdlDevice` | `void LoadFromSdlDevice(SdlDeviceWrapper wrapper)` | Convenience method: calls `LoadFromDevice` + sets `DevRevision`. |
-| `LoadFromKeyboardDevice` | `void LoadFromKeyboardDevice(SdlKeyboardWrapper wrapper)` | Populates from keyboard wrapper. |
-| `LoadFromMouseDevice` | `void LoadFromMouseDevice(SdlMouseWrapper wrapper)` | Populates from mouse wrapper. |
-| `LoadFromWebDevice` | `void LoadFromWebDevice(WebControllerDevice wrapper)` | Populates from web controller. |
-| `ClearRuntimeState` | `void ClearRuntimeState()` | Clears Device, IsOnline, InputState, DeviceObjects, ForceFeedbackState. Preserves serializable properties. |
+| `LoadInstance` | `void LoadInstance(...)` | Sets identity properties. |
+| `LoadCapabilities` | `void LoadCapabilities(...)` | Sets capability properties. |
+| `LoadFromSdlDevice` | `void LoadFromSdlDevice(SdlDeviceWrapper)` | Loads from SDL wrapper + `DevRevision`. |
+| `LoadFromKeyboardDevice` | `void LoadFromKeyboardDevice(SdlKeyboardWrapper)` | Loads from keyboard wrapper. |
+| `LoadFromMouseDevice` | `void LoadFromMouseDevice(SdlMouseWrapper)` | Loads from mouse wrapper. |
+| `LoadFromWebDevice` | `void LoadFromWebDevice(WebControllerDevice)` | Loads from web controller. |
+| `ClearRuntimeState` | `void ClearRuntimeState()` | Clears runtime fields. Preserves serialized properties. |
 | `NotifyStateChanged` | `void NotifyStateChanged()` | Raises `PropertyChanged` for `IsOnline`, `StatusText`, `InputState`. |
 | `ToString` | `string` | Returns `"{ResolvedName} [{InstanceGuid:N}]"`. |
 
@@ -1548,7 +1556,7 @@ Data model for a single physical input device. Contains both serializable (setti
 **File:** `PadForge.Engine/Data/DeadZoneShape.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Deadzone algorithm for thumbstick axes.
+Dead zone algorithm for thumbstick axes.
 
 ```csharp
 public enum DeadZoneShape
@@ -1569,7 +1577,7 @@ public enum DeadZoneShape
 **File:** `PadForge.Engine/Data/MappingTranslation.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Static class that translates mapping property names between different virtual controller layouts using positional equivalence.
+Translates mapping property names between virtual controller layouts using positional equivalence.
 
 ### Key Types
 
@@ -1578,22 +1586,22 @@ public enum ControlCategory { Button, Axis, AxisNeg, DPad }
 public record MappingSlot(ControlCategory Category, int Position);
 ```
 
-A `MappingSlot` represents a canonical position within a control category (e.g., "3rd button", "1st axis negative"). Translation works by converting a source property name to a `MappingSlot`, then converting that slot to the target layout's property name.
+`MappingSlot` represents a canonical position (e.g., "3rd button", "1st axis negative"). Translation converts source property name to `MappingSlot`, then to the target layout's property name.
 
 ### Public Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetPosition` | `static MappingSlot GetPosition(string propertyName, VirtualControllerType type, bool isCustomVJoy)` | Maps a layout-specific property name to its canonical `MappingSlot` |
-| `GetPropertyName` | `static string GetPropertyName(MappingSlot slot, VirtualControllerType type, bool isCustomVJoy)` | Maps a canonical `MappingSlot` to a layout-specific property name |
-| `IsSameLayout` | `static bool IsSameLayout(VirtualControllerType srcType, bool srcIsCustomVJoy, VirtualControllerType tgtType, bool tgtIsCustomVJoy)` | Returns `true` if source and target use the same property names (no translation needed) |
-| `GetLayoutLabel` | `static string GetLayoutLabel(VirtualControllerType type, bool isCustomVJoy)` | Returns display label (e.g., "Xbox 360", "DualShock 4", "vJoy", "MIDI", "KB+M") |
+| `GetPosition` | `static MappingSlot GetPosition(string propertyName, VirtualControllerType type, bool isCustomVJoy)` | Property name to canonical `MappingSlot` |
+| `GetPropertyName` | `static string GetPropertyName(MappingSlot slot, VirtualControllerType type, bool isCustomVJoy)` | Canonical `MappingSlot` to property name |
+| `IsSameLayout` | `static bool IsSameLayout(...)` | `true` if source and target share property names |
+| `GetLayoutLabel` | `static string GetLayoutLabel(VirtualControllerType type, bool isCustomVJoy)` | Display label (e.g., "Xbox 360", "vJoy", "MIDI", "KB+M") |
 
 ### Supported Layouts
 
 | Layout | Property Name Examples | Notes |
 |--------|----------------------|-------|
-| **Gamepad** (Xbox 360 / DS4 / vJoy gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Xbox 360 and DS4 share the same property names. Maps: A=Btn0, B=Btn1, X=Btn2, Y=Btn3, LB=Btn4, RB=Btn5, Back=Btn6, Start=Btn7, LS=Btn8, RS=Btn9, Guide=Btn10. Axes: LX=0, LY=1, LT=2, RX=3, RY=4, RT=5. |
+| **Gamepad** (Xbox 360 / DS4 / vJoy preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Xbox 360 and DS4 share property names. Buttons: A=0..Guide=10. Axes: LX=0..RT=5. |
 | **vJoy Custom** | `VJoyBtn0`, `VJoyAxis2`, `VJoyAxis2Neg`, `VJoyPov0Up` | Indexed by position. POV 0 only maps to D-Pad. |
 | **MIDI** | `MidiNote0`, `MidiCC3`, `MidiCC3Neg` | No D-Pad support (returns `null`). |
 | **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmMouseXNeg`, `KbmKey20`, `KbmScroll` | Mouse buttons 0-4, keyboard VK codes, 3 mouse axes. D-Pad mapped to arrow keys. |
@@ -1615,7 +1623,7 @@ private enum LayoutKind { Gamepad, VJoyCustom, Midi, Kbm }
 **File:** `PadForge.Engine/Common/SDL3Minimal.cs`
 **Namespace:** `SDL3`
 
-Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and haptic support. Only the functions actually used by PadForge are declared. Native library: `"SDL3"`.
+Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and haptic. Only functions used by PadForge are declared. Native library: `"SDL3"`.
 
 ### Init Flags
 

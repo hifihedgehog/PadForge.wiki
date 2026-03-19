@@ -1,103 +1,102 @@
 # Profiles
 
-Profiles let PadForge automatically switch your entire controller configuration when you switch between games or applications. Instead of manually reconfiguring mappings every time you launch a different game, you set up a profile once and PadForge handles the rest.
+Profiles switch your entire controller configuration automatically when you change games. Set up a profile once — PadForge handles the rest.
 
 ![Profiles](images/profiles.jpg)
 
 ---
 
-## What Is a Profile?
+## What a Profile Stores
 
-A profile is a complete snapshot of everything PadForge needs to reproduce a specific controller setup. When you load or auto-switch to a profile, PadForge restores the full configuration in one step. Specifically, each profile stores:
+Each profile captures a complete snapshot of your controller setup:
 
-- **Virtual controller topology** -- which slots are created, which are enabled, and what type each slot is (Xbox 360, DualShock 4, vJoy, MIDI, or Keyboard+Mouse)
-- **Button and axis mappings** -- every per-device mapping for every virtual controller slot ([[Button and Axis Mappings]])
-- **Dead zones** -- per-axis [[Stick Dead Zones]] and per-trigger [[Trigger Dead Zones]] values
-- **Force feedback settings** -- [[Force Feedback]] configuration for each slot
-- **Macros** -- all [[Macros]] definitions including triggers, actions, and conditions
-- **vJoy configurations** -- per-slot axis count, button count, and POV settings for vJoy slots
+| Setting | Details |
+|---------|---------|
+| **Virtual controller topology** | Created slots, enabled slots, and each slot's type (Xbox 360, DualShock 4, vJoy, MIDI, or Keyboard+Mouse) |
+| **Button and axis mappings** | Every per-device mapping for every slot ([[Button and Axis Mappings]]) |
+| **Dead zones** | Per-axis [[Stick Dead Zones]] and per-trigger [[Trigger Dead Zones]] |
+| **Force feedback** | [[Force Feedback]] configuration per slot |
+| **Macros** | All [[Macros]] definitions — triggers, actions, and conditions |
+| **vJoy configurations** | Per-slot axis count, button count, and POV settings |
 
-When PadForge switches profiles, **all of these settings change at once**. Your physical devices remain detected and connected -- only the virtual controller configuration changes.
+When PadForge switches profiles, **all of these settings change at once**. Physical devices stay connected — only the virtual controller configuration changes.
 
 ---
 
 ## The Default Profile
 
-The **Default** profile is your baseline -- the configuration PadForge uses whenever no other profile matches. It is always present in the profile list and cannot be deleted or renamed.
+The **Default** profile serves as your baseline configuration. PadForge loads it on startup and returns to it when no other profile matches. It cannot be deleted or renamed.
 
-Think of it as your "general purpose" setup. For example, if you mainly play platformers with a standard Xbox layout, make that your Default. Then create game-specific profiles only for the games that need something different.
+Set up Default as your general-purpose layout (e.g., standard Xbox for platformers). Create game-specific profiles only for games that need something different.
 
-When PadForge starts, it loads the Default profile. If you have auto-switching enabled and switch to a game that has no matching profile, PadForge returns to the Default.
-
-**Important:** Changes you make to your controller configuration on any other page (Dashboard, Mappings, Macros, etc.) are always saved to whichever profile is currently active. If "Default" is active, those changes update the Default profile. If a named profile is active, changes update that profile instead.
+> **Important:** Changes made on any page (Dashboard, Mappings, Macros, etc.) save to whichever profile is currently active.
 
 ---
 
-## How Auto-Switching Works
+## Auto-Switching
 
-1. You create profiles and associate each one with one or more game executables.
-2. PadForge monitors which window is in the foreground (approximately 30 times per second).
-3. When a matching application gains focus, PadForge automatically switches to that profile's settings.
-4. When you switch to an application with no matching profile (your desktop, a web browser, etc.), PadForge reverts to the Default profile.
+Auto-switching monitors the foreground window (~30 times per second) and switches profiles to match:
 
-The switch is seamless -- PadForge saves the outgoing profile's state, then applies the incoming profile's entire configuration. There is no interruption to your controller connection.
+1. You associate each profile with one or more game executables.
+2. When a matching application gains focus, PadForge applies that profile.
+3. When you switch to an unmatched application (desktop, browser, etc.), PadForge reverts to Default.
 
-### Enabling Auto-Switching
+The switch saves the outgoing profile's state, then applies the incoming profile — no interruption to your controller connection.
 
-On the **Profiles** page, check **Auto-switch profiles based on foreground application**. When this is unchecked, PadForge stays on whatever profile is currently active regardless of which application is in the foreground.
+**Enable it:** On the **Profiles** page, check **Auto-switch profiles based on foreground application**.
 
 ---
 
 ## Creating a Profile
 
-1. Navigate to the **Profiles** page from the sidebar.
-2. Click **New** to create an empty profile, or **Save As** to clone your current configuration into a new profile.
-3. Enter a name for the profile (e.g., "Racing Games", "Elden Ring", "Flight Sim").
-4. Click **Browse...** to add the game executables this profile should activate for. You can select multiple files at once.
+1. Go to the **Profiles** page in the sidebar.
+2. Click **New** (empty profile) or **Save As** (clone current configuration).
+3. Enter a name (e.g., "Racing Games", "Elden Ring", "Flight Sim").
+4. Click **Browse...** to add game executables. You can select multiple files at once.
 
-### Recommended Approach: Save As
+### Recommended: Save As
 
-The fastest way to create a useful profile:
+The fastest approach:
 
-1. First, configure PadForge exactly the way you want it for a particular game -- set up your mappings, dead zones, macros, and virtual controller slots.
-2. Go to the Profiles page and click **Save As**.
-3. Name the profile after the game (e.g., "Forza Horizon").
-4. Click **Browse...** and navigate to the game's executable (e.g., `C:\Program Files\Forza\ForzaHorizon5.exe`).
+1. Configure PadForge exactly how you want it for a game — mappings, dead zones, macros, slots.
+2. Go to Profiles and click **Save As**.
+3. Name the profile after the game.
+4. Click **Browse...** and select the game's executable.
 
-This captures your entire working configuration as a profile, ready for auto-switching.
+This captures your entire working configuration, ready for auto-switching.
 
 ---
 
 ## Executable Matching
 
-Each profile can be associated with one or more game executables. When the foreground window belongs to a process matching any of the listed executables, that profile activates.
+Each profile can match one or more game executables. When the foreground window belongs to a matching process, that profile activates.
 
-- Executables are added via the **Browse...** file dialog and stored as **full paths** (e.g., `C:\Program Files\Steam\steamapps\common\Elden Ring\eldenring.exe`).
-- You can add **multiple executables** per profile to match several games with the same profile.
-- Matching is **case-insensitive** -- `EldenRing.exe` matches `eldenring.exe`.
-- Use the **Remove** button to remove a selected executable from the list.
+- Added via the **Browse...** file dialog; stored as full paths
+- Multiple executables per profile supported — useful for sharing one profile across several games
+- **Case-insensitive** — `EldenRing.exe` matches `eldenring.exe`
+- Use the **Remove** button to delete a selected executable from the list
 
-### Advanced: Pipe-Separated Format
+### Pipe-Separated Format
 
-Internally, executables for a profile are stored as a single pipe-separated (`|`) string of full paths. For example:
+Internally, executables are stored as a pipe-separated (`|`) string of full paths:
 
 `C:\Games\game1.exe|D:\Steam\game2.exe|E:\Epic\game3.exe`
 
-This is visible if you edit PadForge.xml directly. Each path is matched against the foreground window's process executable path using a case-insensitive full-path comparison.
+This is visible if you edit PadForge.xml directly. Each path is matched against the foreground process path using a case-insensitive full-path comparison.
 
 ---
 
 ## Topology Display
 
-Each profile in the list shows a topology summary with badges indicating how many virtual controllers of each type are configured:
+Each profile in the list shows badges indicating virtual controller counts by type:
 
-- **Xbox badge** with count (e.g., "2") -- Number of Xbox 360 slots
-- **DS4 badge** with count -- Number of DualShock 4 slots
-- **vJoy badge** with count -- Number of vJoy slots
-- **MIDI badge** with count -- Number of MIDI slots
-- **Keyboard+Mouse badge** with count -- Number of Keyboard+Mouse slots
+- **Xbox** badge — Xbox 360 slot count
+- **DS4** badge — DualShock 4 slot count
+- **vJoy** badge — vJoy slot count
+- **MIDI** badge — MIDI slot count
+- **Keyboard+Mouse** badge — Keyboard+Mouse slot count
 
-This gives you a quick visual overview of what each profile contains without having to load it.
+This gives a quick visual overview of each profile's contents without loading it.
 
 ---
 
@@ -105,49 +104,40 @@ This gives you a quick visual overview of what each profile contains without hav
 
 | Action | How |
 |--------|-----|
-| **New** | Click **New** to create an empty profile with no controller slots |
-| **Save As** | Click **Save As** to clone your current configuration (all slots, mappings, macros) into a new profile |
-| **Edit** | Select a profile and click **Edit** to rename it or modify its executable list |
-| **Load** | Select a profile and click **Load** to apply its settings (double-click also loads) |
-| **Delete** | Select a profile and click **Delete** (the Default profile cannot be deleted) |
+| **New** | Creates an empty profile with no controller slots |
+| **Save As** | Clones your current configuration (all slots, mappings, macros) into a new profile |
+| **Edit** | Rename the selected profile or modify its executable list |
+| **Load** | Apply the selected profile's settings (double-click also loads) |
+| **Delete** | Remove the selected profile (Default cannot be deleted) |
 
 ---
 
 ## Practical Examples
 
-### Example 1: Racing Game with Custom Dead Zones
-
-You play Forza Horizon 5 and want wider trigger dead zones and a specific stick curve for precise steering. Create a profile called "Forza," set your dead zones and mappings the way you like, then associate it with `ForzaHorizon5.exe`. When you launch Forza, PadForge automatically switches. When you Alt-Tab to your desktop, it switches back to Default.
-
-### Example 2: Flight Sim with vJoy
-
-Microsoft Flight Simulator expects a joystick, not an Xbox controller. Create a profile called "MSFS" that uses a vJoy slot instead of Xbox 360, map your physical controller's axes to the flight stick axes, and associate it with `FlightSimulator.exe`. Your normal games still use the Default Xbox 360 profile.
-
-### Example 3: Emulators Sharing a Profile
-
-You use Dolphin, Cemu, and Ryujinx, and all of them use the same controller configuration. Create one profile called "Emulators" and add all three executables (`Dolphin.exe`, `Cemu.exe`, `Ryujinx.exe`). All three emulators will activate the same profile.
-
-### Example 4: Macros Only for One Game
-
-You have a complex macro setup for an MMO that maps the D-pad to keyboard shortcuts. Create a profile with those macros and associate it with the MMO executable. Your Default profile has no macros, so they only activate when that specific game is in the foreground.
+| Scenario | Setup |
+|----------|-------|
+| **Racing game with custom dead zones** | Create a "Forza" profile with wider trigger dead zones and a specific stick curve. Associate with `ForzaHorizon5.exe`. Auto-switches on launch; reverts on Alt-Tab. |
+| **Flight sim with vJoy** | Create an "MSFS" profile using a vJoy slot instead of Xbox 360. Map axes to flight stick axes. Associate with `FlightSimulator.exe`. Normal games keep the Default Xbox 360 profile. |
+| **Emulators sharing one profile** | Create an "Emulators" profile and add `Dolphin.exe`, `Cemu.exe`, and `Ryujinx.exe`. All three activate the same configuration. |
+| **Macros for one game only** | Create a profile with D-pad-to-keyboard macros for an MMO. Associate with the MMO executable. Default has no macros, so they only activate when that game is in focus. |
 
 ---
 
 ## Tips
 
-- **Set up your Default profile first** with your general-purpose controller configuration. Then create game-specific profiles that only change what needs to be different.
-- **Use Save As** from a working configuration to avoid starting from scratch. It is much faster than building a profile from an empty state.
-- **Test auto-switching** by Alt-Tabbing between applications and watching the active profile indicator on the Profiles page.
-- **Macros are per-profile**, so you can have game-specific macro setups that only activate when that game is running.
-- **Profile switching preserves your physical device connections.** Only the virtual controller configuration changes -- your physical controllers stay connected and assigned.
-- **Profiles are saved to PadForge.xml** alongside all other settings. Back up this file to preserve your profiles.
+- **Set up Default first** with your general-purpose configuration. Create game-specific profiles only for differences.
+- **Use Save As** from a working configuration — much faster than building from scratch.
+- **Test auto-switching** by Alt-Tabbing between applications and watching the active profile indicator.
+- **Macros are per-profile** — game-specific macro setups only activate when that game runs.
+- **Physical device connections persist.** Only virtual controller configuration changes during a switch.
+- **Back up PadForge.xml** to preserve your profiles.
 
 ---
 
 ## Related Pages
 
-- [[Dashboard]] -- See which profile is currently active
-- [[Controller Slots]] -- Profile switching updates all slot configurations
-- [[Settings]] -- Enable auto-profile switching globally
-- [[Button and Axis Mappings]] -- Mappings stored per-profile
-- [[Macros]] -- Macros stored per-profile
+- [[Dashboard]] — Shows the currently active profile
+- [[Controller Slots]] — Profile switching updates all slot configurations
+- [[Settings]] — Enable auto-profile switching globally
+- [[Button and Axis Mappings]] — Mappings stored per-profile
+- [[Macros]] — Macros stored per-profile

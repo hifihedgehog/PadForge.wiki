@@ -1,6 +1,6 @@
 # 3D Model System
 
-The 3D controller visualization uses [HelixToolkit.WPF](https://github.com/helix-toolkit/helix-toolkit) to render interactive Xbox 360 and DualShock 4 controller models from Wavefront OBJ meshes. Adapted from [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) (CC BY-NC-SA 4.0).
+Renders interactive Xbox 360 and DualShock 4 controller models from Wavefront OBJ meshes using [HelixToolkit.WPF](https://github.com/helix-toolkit/helix-toolkit). Adapted from [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) (CC BY-NC-SA 4.0).
 
 **Namespace:** `PadForge.Models3D` (model classes), `PadForge.Views` (view)
 
@@ -21,7 +21,7 @@ ControllerModelView (UserControl)
     +-- CompositionTarget.Rendering  (per-frame visual updates)
 ```
 
-The model classes own the geometry and materials. The view class owns the viewport, input handling, and animation logic. They are connected via `ControllerModelView.EnsureModel()` which instantiates the correct model class and assigns it to `ModelVisual3D.Content`.
+Model classes own geometry and materials. The view class owns the viewport, input handling, and animation. `ControllerModelView.EnsureModel()` instantiates the correct model class and assigns it to `ModelVisual3D.Content`.
 
 ---
 
@@ -29,7 +29,7 @@ The model classes own the geometry and materials. The view class owns the viewpo
 
 **File:** `PadForge.App/Models3D/ControllerModelBase.cs`
 
-Abstract base class for 3D controller models. Each concrete subclass represents a controller type with its own meshes, colors, and rotation points.
+Abstract base class. Each subclass defines its own meshes, colors, and rotation points.
 
 ```csharp
 public abstract class ControllerModelBase : IDisposable
@@ -39,17 +39,17 @@ public abstract class ControllerModelBase : IDisposable
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `ButtonMap` | `Dictionary<string, List<Model3DGroup>>` | PadSetting property name to list of Model3DGroups for highlighting. Multiple groups per button support button + overlay meshes highlighting together. |
-| `ClickMap` | `Dictionary<Model3DGroup, string>` | Model3DGroup to PadSetting name for hit-test click-to-record. Reverse lookup of ButtonMap. |
-| `DefaultMaterials` | `Dictionary<Model3DGroup, Material>` | Original material per model group. Restored after highlight/flash. |
-| `HighlightMaterials` | `Dictionary<Model3DGroup, Material>` | Accent-colored material per model group. Applied when button is pressed or flash is active. |
+| `ButtonMap` | `Dictionary<string, List<Model3DGroup>>` | PadSetting name to Model3DGroups for highlighting (supports multi-mesh buttons like button + overlay). |
+| `ClickMap` | `Dictionary<Model3DGroup, string>` | Model3DGroup to PadSetting name for hit-test click-to-record. Reverse of ButtonMap. |
+| `DefaultMaterials` | `Dictionary<Model3DGroup, Material>` | Original material per group. Restored after highlight/flash. |
+| `HighlightMaterials` | `Dictionary<Model3DGroup, Material>` | Accent-colored material per group. Applied on press or flash. |
 
 ### Scene Graph
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `model3DGroup` | `Model3DGroup` | Root scene group. All child meshes added here. Assigned to `ModelVisual3D.Content`. |
-| `ModelName` | `string` | Model identifier: `"XBOX360"` or `"DS4"`. Used for embedded resource path resolution. |
+| `model3DGroup` | `Model3DGroup` | Root scene group containing all child meshes. Assigned to `ModelVisual3D.Content`. |
+| `ModelName` | `string` | `"XBOX360"` or `"DS4"`. Used for embedded resource path resolution. |
 
 ### Common Geometry Groups
 
@@ -69,18 +69,18 @@ public abstract class ControllerModelBase : IDisposable
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `JoystickRotationPointCenterLeftMillimeter` | `Vector3D` | Pivot point for left stick tilt animation |
-| `JoystickRotationPointCenterRightMillimeter` | `Vector3D` | Pivot point for right stick tilt animation |
-| `JoystickMaxAngleDeg` | `float` | Maximum stick tilt angle in degrees |
-| `ShoulderTriggerRotationPointCenterLeftMillimeter` | `Vector3D` | Pivot point for left trigger rotation |
-| `ShoulderTriggerRotationPointCenterRightMillimeter` | `Vector3D` | Pivot point for right trigger rotation |
-| `TriggerMaxAngleDeg` | `float` | Maximum trigger depression angle in degrees |
-| `UpwardVisibilityRotationAxisLeft/Right` | `Vector3D` | Rotation axis for shoulder visibility correction |
-| `UpwardVisibilityRotationPointLeft/Right` | `Vector3D` | Rotation origin for shoulder visibility correction |
+| `JoystickRotationPointCenterLeftMillimeter` | `Vector3D` | Left stick tilt pivot |
+| `JoystickRotationPointCenterRightMillimeter` | `Vector3D` | Right stick tilt pivot |
+| `JoystickMaxAngleDeg` | `float` | Max stick tilt angle (degrees) |
+| `ShoulderTriggerRotationPointCenterLeftMillimeter` | `Vector3D` | Left trigger rotation pivot |
+| `ShoulderTriggerRotationPointCenterRightMillimeter` | `Vector3D` | Right trigger rotation pivot |
+| `TriggerMaxAngleDeg` | `float` | Max trigger depression angle (degrees) |
+| `UpwardVisibilityRotationAxisLeft/Right` | `Vector3D` | Shoulder visibility correction axis |
+| `UpwardVisibilityRotationPointLeft/Right` | `Vector3D` | Shoulder visibility correction origin |
 
 ### ButtonFileMap
 
-Static dictionary mapping Handheld Companion `.obj` filenames to PadSetting property names. HC uses `ButtonFlags` enum names as filenames; PadForge uses PadSetting property names for the recording system.
+Maps Handheld Companion `.obj` filenames (using `ButtonFlags` enum names) to PadSetting property names (used by the recording system).
 
 ```csharp
 protected static readonly Dictionary<string, string> ButtonFileMap = new()
@@ -109,16 +109,16 @@ protected static readonly Dictionary<string, string> ButtonFileMap = new()
 protected ControllerModelBase(string modelName)
 ```
 
-The model loading flow proceeds in a specific order because some steps depend on earlier ones:
+Steps are order-dependent:
 
-1. **Set ModelName** — determines the embedded resource path prefix (`"XBOX360"` or `"DS4"`).
-2. **Load common geometry** via `LoadModel()`: MainBody, stick rings (`Joystick-Left-Ring.obj`, `Joystick-Right-Ring.obj`), motors (`MotorLeft.obj`, `MotorRight.obj`), triggers (`Shoulder-Left-Trigger.obj`, `Shoulder-Right-Trigger.obj`).
-3. **Register trigger ClickMap entries**: `LeftShoulderTrigger` -> `"LeftTrigger"`, `RightShoulderTrigger` -> `"RightTrigger"`. Triggers are in ClickMap (not ButtonMap) because they are continuous axes, not toggle buttons.
-4. **Iterate ButtonFileMap**: For each entry, calls `TryLoadModel()` to load the OBJ. If found, calls `RegisterButton()` to add to both `ButtonMap` and `ClickMap`. Special-cases: `LeftStickClick.obj` and `RightStickClick.obj` also set the `LeftThumb`/`RightThumb` references for joystick tilt animation.
-5. **Add all parts to `model3DGroup.Children`** — this root group is what gets assigned to `ModelVisual3D.Content`.
-6. **Subclass constructor continues** — loads model-specific extra meshes (e.g., face button overlays for Xbox 360, symbol meshes for DS4), assigns colored materials, then calls `DrawAccentHighlights()` last to generate highlight materials.
+1. **Set ModelName** — determines the resource path prefix (`"XBOX360"` or `"DS4"`).
+2. **Load common geometry** via `LoadModel()`: MainBody, stick rings, motors, triggers.
+3. **Register trigger ClickMap entries**: `LeftShoulderTrigger` -> `"LeftTrigger"`, `RightShoulderTrigger` -> `"RightTrigger"`. Triggers use ClickMap (not ButtonMap) because they are continuous axes, not toggle buttons.
+4. **Iterate ButtonFileMap**: Calls `TryLoadModel()` per entry, then `RegisterButton()` to populate both `ButtonMap` and `ClickMap`. Special cases: `LeftStickClick.obj` and `RightStickClick.obj` also set `LeftThumb`/`RightThumb` references for tilt animation.
+5. **Add all parts to `model3DGroup.Children`** — assigned to `ModelVisual3D.Content`.
+6. **Subclass constructor continues** — loads extra meshes (face button overlays, symbol meshes), assigns colored materials, calls `DrawAccentHighlights()` last.
 
-**Note:** Stick rings are NOT in ClickMap. The view handles stick ring clicks via `IsStickRingHit()` with quadrant-based axis detection, because ring clicks need to determine the axis direction from the click position (quadrant detection), not just identify which button was clicked.
+**Note:** Stick rings are NOT in ClickMap. The view handles ring clicks via `IsStickRingHit()` with quadrant-based axis detection, since ring clicks must determine axis direction from click position.
 
 ### RegisterButton
 
@@ -126,7 +126,7 @@ The model loading flow proceeds in a specific order because some steps depend on
 protected void RegisterButton(string padSettingName, Model3DGroup group)
 ```
 
-Adds `group` to `ButtonMap[padSettingName]` (creates list if needed) and adds `ClickMap[group] = padSettingName`. This bidirectional mapping enables both highlighting (ButtonMap: name -> groups) and click detection (ClickMap: group -> name).
+Adds `group` to `ButtonMap[padSettingName]` (creates list if needed) and sets `ClickMap[group] = padSettingName`. This bidirectional mapping enables highlighting (name -> groups) and click detection (group -> name).
 
 ### DrawAccentHighlights
 
@@ -134,7 +134,7 @@ Adds `group` to `ButtonMap[padSettingName]` (creates list if needed) and adds `C
 protected virtual void DrawAccentHighlights()
 ```
 
-Creates accent-colored `DiffuseMaterial` for all children using the app's `AccentButtonBackground` resource from ModernWpfUI. Falls back to `#2196F3` blue if the resource is unavailable. Called at the end of each subclass constructor.
+Creates accent-colored `DiffuseMaterial` for all children using the app's `AccentButtonBackground` resource (ModernWpfUI). Falls back to `#2196F3` blue. Called at the end of each subclass constructor.
 
 ### Embedded Resource Loading
 
@@ -143,9 +143,9 @@ protected Model3DGroup LoadModel(string filename)     // Throws FileNotFoundExce
 protected Model3DGroup TryLoadModel(string filename)  // Returns null on failure
 ```
 
-Loads `.obj` meshes from embedded resources via HelixToolkit's `ObjReader`. Searches the assembly's manifest resource names by **suffix** (`.{ModelName}.{filename}`) to handle MSBuild digit-prefix mangling.
+Loads `.obj` meshes from embedded resources via HelixToolkit's `ObjReader`. Searches manifest resource names by **suffix** (`.{ModelName}.{filename}`) to handle MSBuild digit-prefix mangling.
 
-**MSBuild mangling:** The `3DModels` folder becomes `_3DModels` in resource names because MSBuild prefixes folder names starting with a digit. Suffix matching avoids needing to know the exact prefix.
+**MSBuild mangling:** `3DModels` becomes `_3DModels` in resource names because MSBuild prefixes digit-leading folder names. Suffix matching avoids hard-coding the prefix.
 
 ```csharp
 string suffix = $".{ModelName}.{filename}";
@@ -162,7 +162,7 @@ protected virtual void Dispose(bool disposing)
 ~ControllerModelBase()
 ```
 
-Clears all dictionaries and `model3DGroup.Children`. Implements standard dispose pattern with destructor finalizer. Called by `ControllerModelView.EnsureModel()` when switching between model types.
+Clears all dictionaries and `model3DGroup.Children`. Standard dispose pattern with finalizer. Called by `EnsureModel()` when switching model types.
 
 ---
 
@@ -202,7 +202,7 @@ Calls `base("XBOX360")`.
 | `ColorPlasticBlue` | `#6ac4f6` | X button |
 | `ColorPlasticYellow` | `#faa51f` | Y button |
 
-Face button overlays (`B1Button`-`B4Button`) use transparent variants with `Alpha = 150` to allow the base button color to show through while providing a colored tint.
+Face button overlays (`B1Button`–`B4Button`) use transparent variants (`Alpha = 150`) so the base button color shows through.
 
 ### Rotation Points
 
@@ -217,13 +217,13 @@ Face button overlays (`B1Button`-`B4Button`) use transparent variants with `Alph
 
 ### Material Assignment Order
 
-1. Face button overlays (`B1Button`-`B4Button`) get transparent color materials and are registered into `ButtonMap` alongside the base button meshes so they highlight together.
+1. Face button overlays (`B1Button`–`B4Button`) get transparent color materials and register into `ButtonMap` alongside base meshes for joint highlighting.
 2. `SpecialLED` gets green transparent material.
-3. Base face buttons (`B1.obj`-`B4.obj`) get opaque color materials.
+3. Base face buttons (`B1.obj`–`B4.obj`) get opaque color materials.
 4. Guide button gets silver material.
 5. White parts: `MainBody`, `LeftMotor`, `RightMotor`, `LeftShoulderBottom`, `RightShoulderBottom`.
-6. All remaining parts default to black.
-7. `DrawAccentHighlights()` called last to generate highlight materials from accent brush.
+6. Remaining parts default to black.
+7. `DrawAccentHighlights()` called last.
 
 ---
 
@@ -265,7 +265,7 @@ Calls `base("DS4")`.
 
 ### Face Button Symbols
 
-DS4 loads separate symbol meshes (`B1-Symbol.obj`, `B2-Symbol.obj`, `B3-Symbol.obj`, `B4-Symbol.obj`) via `TryLoadModel()`. Each symbol is added to the same `ButtonMap` entry as the base button mesh so they highlight together. Symbol meshes get their PlayStation-specific colored materials; base button meshes default to black.
+DS4 loads separate symbol meshes (`B1-Symbol.obj` through `B4-Symbol.obj`) via `TryLoadModel()`. Each symbol shares its `ButtonMap` entry with the base button mesh for joint highlighting. Symbol meshes get PlayStation-specific colors; base meshes default to black.
 
 ### Rotation Points
 
@@ -342,7 +342,7 @@ All OBJ files are embedded as `EmbeddedResource` in the project file:
 
 **File:** `PadForge.App/Views/ControllerModelView.xaml`, `ControllerModelView.xaml.cs`
 
-WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~1438 lines of code-behind.
+WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization (~1438 lines code-behind).
 
 ### XAML Structure
 
@@ -361,7 +361,7 @@ WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. ~
 </helix:HelixViewport3D>
 ```
 
-**All** built-in HelixToolkit camera controls are disabled, including zoom. All interaction (rotation, zoom, pan) is handled by custom event handlers to avoid conflicts between HelixToolkit's CameraController and PadForge's click-to-map and touch gesture handling.
+All built-in HelixToolkit camera controls are disabled. Rotation, zoom, and pan are handled by custom event handlers to avoid conflicts with PadForge's click-to-map and touch gesture handling.
 
 ### Events
 
@@ -376,33 +376,33 @@ Fired when the user clicks a mappable 3D element. The string argument is the Pad
 | Field | Type | Description |
 |-------|------|-------------|
 | `_vm` | `PadViewModel` | Bound ViewModel |
-| `_currentModel` | `ControllerModelBase` | Active 3D model instance |
+| `_currentModel` | `ControllerModelBase` | Active 3D model |
 | `_dirty` | `bool` | Render-frame update flag |
-| `_triggerAngleLeft/Right` | `float` | Current trigger rotation angles (for change detection) |
-| `_flashTimer` | `DispatcherTimer` | Map All flash animation timer (400ms) |
+| `_triggerAngleLeft/Right` | `float` | Current trigger angles (change detection) |
+| `_flashTimer` | `DispatcherTimer` | Map All flash timer (400 ms) |
 | `_flashTarget` | `string` | PadSetting name being flashed |
-| `_flashOn` | `bool` | Current flash toggle state |
-| `_arrowVisual` | `ModelVisual3D` | Directional arrow overlay for axis recording |
-| `_quadrantRingVisual` | `ModelVisual3D` | Stick ring quadrant highlight overlay |
-| `_quadrantRingMaterial` | `DiffuseMaterial` | Material for quadrant ring (alpha toggled for flash) |
-| `_hoverGroup` | `Model3DGroup` | Currently hovered button/trigger group |
-| `_hoverStickRing` | `Model3DGroup` | Currently hovered stick ring |
-| `_hoverQuadrant` | `string` | Current hover quadrant axis string |
+| `_flashOn` | `bool` | Flash toggle state |
+| `_arrowVisual` | `ModelVisual3D` | Directional arrow for axis recording |
+| `_quadrantRingVisual` | `ModelVisual3D` | Stick ring quadrant highlight |
+| `_quadrantRingMaterial` | `DiffuseMaterial` | Quadrant ring material (alpha toggled for flash) |
+| `_hoverGroup` | `Model3DGroup` | Hovered button/trigger group |
+| `_hoverStickRing` | `Model3DGroup` | Hovered stick ring |
+| `_hoverQuadrant` | `string` | Hover quadrant axis string |
 | `_hoverQuadrantVisual` | `ModelVisual3D` | Quadrant wedge overlay for hover |
-| `_isLeftDragging` | `bool` | Left-mouse drag active flag (rotation) |
-| `_leftDragStart` | `Point` | Left-button down position (for drag threshold detection) |
-| `_isRightDragging` | `bool` | Right-mouse drag active flag (panning) |
+| `_isLeftDragging` | `bool` | Left-drag active (rotation) |
+| `_leftDragStart` | `Point` | Left-button down position (drag threshold) |
+| `_isRightDragging` | `bool` | Right-drag active (panning) |
 | `_rightDragLast` | `Point` | Last mouse position during drag |
-| `_modelYaw` | `double` | Accumulated yaw rotation (degrees, around Z axis) |
-| `_modelPitch` | `double` | Accumulated pitch rotation (degrees, around X axis, clamped -60..60) |
-| `_touchDragId` | `int?` | Active touch device ID for rotation (first finger) |
-| `_touchSecondId` | `int?` | Second touch device ID for pinch-to-zoom |
-| `_touchSecondLast` | `Point` | Last position of second touch point |
-| `_pinchStartDist` | `double` | Distance between two fingers at pinch start |
-| `_pinchMidpoint` | `Point` | Midpoint of two fingers for panning |
-| `_modelRotation` | `Transform3DGroup` | Persistent rotation transform on ModelVisual3D |
-| `_yawRotation` | `AxisAngleRotation3D` | Yaw component: axis (0,0,1) |
-| `_pitchRotation` | `AxisAngleRotation3D` | Pitch component: axis (1,0,0) |
+| `_modelYaw` | `double` | Yaw rotation (degrees, Z axis) |
+| `_modelPitch` | `double` | Pitch rotation (degrees, X axis, clamped &minus;60–60) |
+| `_touchDragId` | `int?` | First touch ID (rotation) |
+| `_touchSecondId` | `int?` | Second touch ID (pinch-to-zoom) |
+| `_touchSecondLast` | `Point` | Last second-touch position |
+| `_pinchStartDist` | `double` | Inter-finger distance at pinch start |
+| `_pinchMidpoint` | `Point` | Two-finger midpoint for panning |
+| `_modelRotation` | `Transform3DGroup` | Persistent rotation on ModelVisual3D |
+| `_yawRotation` | `AxisAngleRotation3D` | Yaw: axis (0,0,1) |
+| `_pitchRotation` | `AxisAngleRotation3D` | Pitch: axis (1,0,0) |
 
 ### ViewModel Binding
 
@@ -411,7 +411,7 @@ public void Bind(PadViewModel vm)
 public void Unbind()
 ```
 
-`Bind` subscribes to `PropertyChanged`, hooks `CompositionTarget.Rendering`, and calls `EnsureModel()`. Property changes to `OutputType` trigger `EnsureModel()` to switch models. Changes to `CurrentRecordingTarget` trigger flash animation and arrow overlay updates. All other property changes set the `_dirty` flag.
+`Bind` subscribes to `PropertyChanged`, hooks `CompositionTarget.Rendering`, and calls `EnsureModel()`. `OutputType` changes trigger `EnsureModel()` to switch models. `CurrentRecordingTarget` changes trigger flash animation and arrow overlays. All other changes set `_dirty`.
 
 ### Model Lifecycle
 
@@ -419,16 +419,15 @@ public void Unbind()
 private void EnsureModel()
 ```
 
-Determines the needed model from `OutputType` and `VJoyConfig.Preset`:
-- `DualShock4` -> `"DS4"`
-- `VJoy` with `Preset == DualShock4` -> `"DS4"`
+Selects model from `OutputType` and `VJoyConfig.Preset`:
+- `DualShock4` or `VJoy` with `Preset == DualShock4` -> `"DS4"`
 - All others -> `"XBOX360"`
 
-If the current model matches, returns immediately. Otherwise disposes the old model and creates a new `ControllerModelXbox360` or `ControllerModelDS4`, assigning to `ModelVisual3D.Content`.
+Returns immediately if the current model matches. Otherwise disposes the old model, creates the new one, and assigns to `ModelVisual3D.Content`.
 
 ### Render-Frame Update Pipeline
 
-`CompositionTarget.Rendering` handler (~60fps), gated by `_dirty` flag:
+`CompositionTarget.Rendering` handler (~60 fps), gated by `_dirty` flag:
 
 ```
 OnRendering()
@@ -436,13 +435,13 @@ OnRendering()
     +-> _dirty check (skip if clean)
     |
     +-> HighlightButtons()       -- swap materials for 15 buttons
-    +-> UpdateJoystick() x 2     -- tilt left/right stick meshes
-    +-> UpdateTrigger() x 2      -- rotate left/right trigger meshes
+    +-> UpdateJoystick() x2      -- tilt left/right stick meshes
+    +-> UpdateTrigger() x2       -- rotate left/right trigger meshes
 ```
 
 #### HighlightButtons()
 
-Iterates `ButtonProperties` array (15 button names), reads corresponding `PadViewModel` bool via `GetButtonState()`, and swaps between `DefaultMaterials` and `HighlightMaterials`:
+Iterates the 15-element `ButtonProperties` array, reads each `PadViewModel` bool via `GetButtonState()`, and swaps between `DefaultMaterials` and `HighlightMaterials`:
 
 ```csharp
 private static readonly string[] ButtonProperties =
@@ -455,7 +454,7 @@ private static readonly string[] ButtonProperties =
 };
 ```
 
-For each button, iterates all `Model3DGroup` entries in `ButtonMap` (supports multi-mesh buttons like Xbox face button + overlay). Only modifies `GeometryModel3D` children with `DiffuseMaterial`.
+For each button, iterates all `Model3DGroup` entries in `ButtonMap` (multi-mesh support). Only modifies `GeometryModel3D` children with `DiffuseMaterial`.
 
 #### UpdateJoystick()
 
@@ -466,9 +465,9 @@ private void UpdateJoystick(
     Vector3D rotationPoint, float maxAngleDeg)
 ```
 
-1. Normalizes raw values (`short.MaxValue`) to -1..1 range.
-2. **Gradient highlight**: If stick is deflected, blends between default and highlight materials based on deflection magnitude via `GradientHighlight()`.
-3. **Rotation**: Creates `AxisAngleRotation3D` transforms for X (around Z axis) and Y (around X axis), centered at `rotationPoint`. Both ring and thumb meshes get the same `Transform3DGroup`.
+1. Normalizes raw values (`short.MaxValue`) to &minus;1–1 range.
+2. **Gradient highlight**: Blends default/highlight materials by deflection magnitude via `GradientHighlight()`.
+3. **Rotation**: `AxisAngleRotation3D` for X (around Z) and Y (around X), centered at `rotationPoint`. Both ring and thumb meshes share the same `Transform3DGroup`.
 
 #### UpdateTrigger()
 
@@ -481,9 +480,9 @@ private void UpdateTrigger(
     ref float prevAngle)
 ```
 
-1. **Gradient color**: Blends between default and highlight materials based on trigger value (0-1).
-2. **Rotation**: Applies `AxisAngleRotation3D` around X axis, centered at `rotationPoint`. Max angle: `-maxAngleDeg * value`.
-3. **Change detection**: Skips rotation update if angle delta < 0.01 degrees.
+1. **Gradient color**: Blends default/highlight materials by trigger value (0–1).
+2. **Rotation**: `AxisAngleRotation3D` around X axis at `rotationPoint`. Max angle: `-maxAngleDeg * value`.
+3. **Change detection**: Skips update if angle delta < 0.01 degrees.
 
 #### GradientHighlight()
 
@@ -491,38 +490,35 @@ private void UpdateTrigger(
 private static DiffuseMaterial GradientHighlight(Material default, Material highlight, float factor)
 ```
 
-ARGB linear interpolation between default and highlight material colors. Creates a new `DiffuseMaterial` per call (no caching — called at render rate only when values change).
+ARGB linear interpolation between default and highlight colors. Creates a new `DiffuseMaterial` per call (no caching; only called when values change).
 
 ### Model Rotation and Panning
 
-Turntable-style rotation (left-click drag) and camera panning (right-click drag) implemented via Preview events (fires before HelixToolkit's built-in camera controls):
+Turntable rotation (left-drag) and camera panning (right-drag) via Preview (tunneling) events, which fire before HelixToolkit's built-in handlers and mark `e.Handled = true` to prevent double-processing.
 
-| Event | Handler | Action |
-|-------|---------|--------|
-| `PreviewMouseLeftButtonDown` | `Viewport_PreviewMouseLeftButtonDown` | Records start position, captures mouse for rotation drag |
-| `PreviewMouseLeftButtonUp` | `Viewport_PreviewMouseLeftButtonUp` | If drag < 5px threshold → hit-test for click-to-record; otherwise end drag |
-| `PreviewMouseRightButtonDown` | `Viewport_MouseRightButtonDown` | Captures mouse, stores starting position for panning |
-| `PreviewMouseRightButtonUp` | `Viewport_MouseRightButtonUp` | Releases capture |
-| `PreviewMouseMove` | `Viewport_PreviewMouseMove` | Left-drag: rotation; right-drag: camera panning; no button: hover highlighting |
-| `PreviewMouseWheel` | `Viewport_PreviewMouseWheel` | Zooms camera along look direction |
-| `PreviewTouchDown` | `Viewport_PreviewTouchDown` | First finger: captures for rotation. Second finger: starts pinch-to-zoom + pan. |
-| `PreviewTouchMove` | `Viewport_PreviewTouchMove` | One finger: rotation. Two fingers: pinch-to-zoom + midpoint-based panning. |
-| `PreviewTouchUp` | `Viewport_PreviewTouchUp` | Releases touch, demotes second finger to first if needed |
-| `PreviewStylusSystemGesture` | inline lambda | Blocks WPF system gestures (press-and-hold right-click, flicks) |
-| `ManipulationStarting` | inline lambda | Cancels any WPF manipulation that HelixToolkit may re-enable |
+| Event | Action |
+|-------|--------|
+| `PreviewMouseLeftButtonDown` | Record start position, capture mouse for rotation |
+| `PreviewMouseLeftButtonUp` | Drag < 5 px -> hit-test for click-to-record; otherwise end drag |
+| `PreviewMouseRightButtonDown` | Capture mouse, store start position for panning |
+| `PreviewMouseRightButtonUp` | Release capture |
+| `PreviewMouseMove` | Left-drag: rotate; right-drag: pan; no button: hover highlight |
+| `PreviewMouseWheel` | Zoom camera along look direction |
+| `PreviewTouchDown` | First finger: rotation. Second finger: pinch-to-zoom + pan. |
+| `PreviewTouchMove` | One finger: rotation. Two fingers: pinch-to-zoom + midpoint pan. |
+| `PreviewTouchUp` | Release touch; demote second finger to first if needed |
+| `PreviewStylusSystemGesture` | Block WPF press-and-hold / flick gestures |
+| `ManipulationStarting` | Cancel WPF manipulation HelixToolkit may re-enable |
 
-Rotation is applied to a persistent `Transform3DGroup` on `ModelVisual3D.Transform` (not on the camera), containing two `RotateTransform3D` children:
-- Yaw: axis `(0,0,1)`, angle = `_modelYaw`
-- Pitch: axis `(1,0,0)`, angle = `_modelPitch` (clamped to -60..+60 degrees)
+Rotation is applied to `ModelVisual3D.Transform` (not the camera), keeping lighting screen-relative:
+- **Yaw**: axis `(0,0,1)`, angle = `_modelYaw`
+- **Pitch**: axis `(1,0,0)`, angle = `_modelPitch` (clamped &minus;60–+60 degrees)
+- **Sensitivity**: 0.5 degrees per pixel. "Reset View" sets both to 0.
 
-Sensitivity: `0.5` degrees per pixel of mouse/touch movement. "Reset View" button sets both to 0.
-
-**Touch gesture details:**
-- **Single finger**: Treated as rotation (same as left-click drag). Captured via `_touchDragId`.
-- **Second finger**: Enables pinch-to-zoom and panning simultaneously. Zoom is applied by comparing the current inter-finger distance against `_pinchStartDist` and moving the camera along its look direction. Panning tracks the midpoint of both fingers and moves the camera perpendicular to its look direction.
-- **Stylus suppression**: WPF's press-and-hold gesture (which synthesizes a right-click) and flick gestures are blocked via `PreviewStylusSystemGesture` to prevent them from interfering with touch rotation.
-
-**Why Preview events?** HelixToolkit's `HelixViewport3D` has built-in camera manipulation that consumes mouse events. Using `Preview` (tunneling) events lets PadForge intercept before HelixToolkit, marking them as `e.Handled = true` to prevent the toolkit from also processing them.
+**Touch details:**
+- **Single finger**: Rotation (same as left-drag), captured via `_touchDragId`.
+- **Second finger**: Pinch-to-zoom (inter-finger distance vs `_pinchStartDist`, camera moves along look direction) + pan (midpoint tracking, camera moves perpendicular).
+- **Stylus suppression**: WPF press-and-hold (synthesized right-click) and flick gestures blocked via `PreviewStylusSystemGesture`.
 
 ### Click-to-Record Hit Testing
 
@@ -530,10 +526,10 @@ Sensitivity: `0.5` degrees per pixel of mouse/touch movement. "Reset View" butto
 private void Viewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
 ```
 
-1. Calls `Viewport3DHelper.FindHits()` on the 3D viewport at the click position.
+1. `Viewport3DHelper.FindHits()` at click position.
 2. For each hit `GeometryModel3D`:
-   - **Stick ring check**: `IsStickRingHit()` checks if the geometry belongs to `LeftThumbRing` or `RightThumbRing`. If yes, delegates to `DetermineAxisFromQuadrant()`.
-   - **ClickMap check**: Walks `ClickMap` entries to find which `Model3DGroup` contains the hit geometry.
+   - **Stick ring**: `IsStickRingHit()` checks `LeftThumbRing`/`RightThumbRing`, delegates to `DetermineAxisFromQuadrant()`.
+   - **ClickMap**: Walks entries to find the containing `Model3DGroup`.
 3. Fires `ControllerElementRecordRequested` with the PadSetting target name.
 
 ### Quadrant Detection (Stick Rings)
@@ -542,26 +538,26 @@ private void Viewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
 private bool IsStickRingHit(GeometryModel3D hitGeo, Point3D hitPos, out string axis)
 ```
 
-Checks if the hit geometry belongs to a stick ring, then calls:
+Checks if hit geometry belongs to a stick ring, then calls:
 
 ```csharp
 private static string DetermineAxisFromQuadrant(
     Point3D hitPos, Vector3D center, string xAxis, string yAxis)
 ```
 
-Uses the 3D hit position relative to the joystick rotation center:
-- **Dominant X axis** (`|deltaX| > |deltaZ|`): Returns `xAxis` or `xAxis + "Neg"` based on deltaX sign.
-- **Dominant Z axis**: Returns `yAxis` or `yAxis + "Neg"` based on deltaZ sign.
-- **Y-axis inversion**: Model Z-up corresponds to stick up. `deltaZ >= 0` (up in model) maps to `yAxis + "Neg"` because Step 3's NegateAxis inverts the Y output. This way, pushing the stick up in-game maps to the positive direction.
+Uses hit position relative to joystick rotation center:
+- **Dominant X** (`|deltaX| > |deltaZ|`): Returns `xAxis` or `xAxis + "Neg"` by deltaX sign.
+- **Dominant Z**: Returns `yAxis` or `yAxis + "Neg"` by deltaZ sign.
+- **Y-axis inversion**: Model Z-up = stick up. `deltaZ >= 0` maps to `yAxis + "Neg"` because Step 3's NegateAxis inverts Y output, so stick-up in-game maps to the positive direction.
 
 ### Hover Highlighting
 
-`Viewport_MouseMove` performs hit-testing at the cursor position on every mouse move:
+`Viewport_MouseMove` hit-tests at the cursor on every move:
 
-- **Buttons/triggers**: `ApplyHoverHighlight()` applies the highlight material. `RestoreHoverGroup()` restores the default material (skipping if the group is currently being flash-animated).
-- **Stick rings**: `ShowHoverQuadrant()` creates a semi-transparent quadrant wedge overlay from the ring's actual mesh triangles, clipped to the appropriate quadrant.
+- **Buttons/triggers**: `ApplyHoverHighlight()` sets highlight material. `RestoreHoverGroup()` restores default (skipped during flash animation).
+- **Stick rings**: `ShowHoverQuadrant()` creates a semi-transparent wedge overlay from the ring's mesh triangles, clipped to the target quadrant.
 - `ClearHover()` removes all hover state and resets the cursor.
-- `Viewport_MouseLeave` also clears hover state (and releases any dangling right-drag).
+- `Viewport_MouseLeave` also clears hover (and releases dangling right-drag).
 
 ### Flash Animation (Map All)
 
@@ -569,11 +565,11 @@ Uses the 3D hit position relative to the joystick rotation center:
 private void UpdateFlashTarget(string target)
 ```
 
-Started when `CurrentRecordingTarget` changes. A `DispatcherTimer` at 400ms toggles between highlight and default materials:
+Starts when `CurrentRecordingTarget` changes. A `DispatcherTimer` at 400 ms toggles highlight/default materials:
 
 - **Buttons/triggers**: Swaps materials via `ResolveFlashGroups()`.
-- **Stick axes**: Shows `ShowQuadrantRingOverlay()` for the target quadrant and `ShowArrowForTarget()` for directional guidance. `FlashQuadrantRing()` toggles the overlay's alpha between 200 and 0.
-- Flash stops when `CurrentRecordingTarget` becomes null.
+- **Stick axes**: `ShowQuadrantRingOverlay()` for the target quadrant + `ShowArrowForTarget()` for direction. `FlashQuadrantRing()` toggles overlay alpha between 200 and 0.
+- Stops when `CurrentRecordingTarget` becomes null.
 
 ### Arrow Overlay
 
@@ -582,10 +578,10 @@ private void ShowArrowForTarget(string target)
 private void RemoveArrow()
 ```
 
-Creates a 3D arrow (`ModelVisual3D`) using `CreateFlatArrow()`:
-- Arrow is a flat box (shaft) + triangular prism (head).
-- Positioned at the stick center, offset forward (Y = center.Y - 25) for visibility.
-- Direction determined by target: `LeftThumbAxisX` = right arrow, `LeftThumbAxisXNeg` = left arrow, etc.
+Creates a 3D arrow (`ModelVisual3D`) via `CreateFlatArrow()`:
+- Flat box (shaft) + triangular prism (head).
+- Positioned at stick center, offset forward (Y = center.Y &minus; 25) for visibility.
+- Direction from target: `LeftThumbAxisX` = right, `LeftThumbAxisXNeg` = left, etc.
 - Uses the app's accent color.
 
 ### Quadrant Ring Overlay
@@ -596,36 +592,25 @@ private MeshGeometry3D BuildClippedQuadrantMesh(
     Model3DGroup ring, Vector3D center, bool isX, bool isNeg)
 ```
 
-Builds a highlight overlay from the stick ring's actual mesh triangles:
-1. Defines two half-planes at +/-45 degrees to isolate one quadrant.
-2. **Sutherland-Hodgman clipping**: Clips each source triangle against both half-planes using `ClipPolygonByHalfPlane()`.
-3. **Torus-outward offset**: `OffsetTorusOutward()` pushes clipped vertices 0.4mm outward along the tube's radial direction to prevent z-fighting. Computes the nearest point on the torus center circle and offsets along the tube normal.
+Builds a highlight overlay from the ring's mesh triangles:
+1. Two half-planes at +/&minus;45 degrees isolate one quadrant.
+2. **Sutherland-Hodgman clipping**: Clips each triangle against both half-planes via `ClipPolygonByHalfPlane()`.
+3. **Torus-outward offset**: `OffsetTorusOutward()` pushes vertices 0.4 mm outward along the tube's radial direction to prevent z-fighting (computes nearest point on torus center circle, offsets along tube normal).
 4. Triangulates clipped polygons as fans.
 
 ---
 
 ## Material System
 
-The 3D models use WPF `DiffuseMaterial` with `SolidColorBrush` for coloring. There are three categories of materials:
+All models use WPF `DiffuseMaterial` with `SolidColorBrush`. Three categories:
 
-### Default Materials
+| Category | Source | Storage | Usage |
+|----------|--------|---------|-------|
+| **Default** | Static `Color` fields per subclass (e.g., `ColorPlasticWhite`). Xbox 360 face overlays use `Alpha = 150`. | `DefaultMaterials[group]` | Restored after highlight/flash |
+| **Highlight** | `DrawAccentHighlights()` reads `AccentButtonBackground` (ModernWpfUI), falls back to `#2196F3`. | `HighlightMaterials[group]` | Applied on press or flash |
+| **Gradient** | `GradientHighlight()` ARGB-interpolates default/highlight per call. | None (created per call) | Sticks and triggers (proportional) |
 
-Each model part gets a default `DiffuseMaterial` assigned during construction. Colors are defined as static `Color` fields in each model subclass (e.g., `ColorPlasticWhite`, `ColorPlasticBlack`). For face button overlays on Xbox 360, transparent variants use `Alpha = 150` to allow the base button color to show through.
-
-Default materials are stored in `DefaultMaterials[group]` for restoration after highlighting.
-
-### Highlight Materials
-
-`DrawAccentHighlights()` generates accent-colored materials by reading the app's `AccentButtonBackground` resource from ModernWpfUI. For each `GeometryModel3D` child of every `Model3DGroup` in `ButtonMap`, it creates a matching `DiffuseMaterial` using the accent color. Falls back to `#2196F3` blue if the resource is unavailable.
-
-Highlight materials are stored in `HighlightMaterials[group]` and applied when a button is pressed or during flash animation.
-
-### Gradient Materials
-
-For sticks and triggers, `GradientHighlight()` creates intermediate materials by ARGB-interpolating between the default and highlight colors. A new `DiffuseMaterial` is created per call. This is acceptable because:
-- The dirty flag ensures updates only run once per render frame.
-- WPF3D material objects are lightweight (no GPU resources until rendered).
-- Gradient updates only occur when stick/trigger values actually change.
+Gradient materials are not cached — the dirty flag limits updates to one per render frame, WPF3D materials are lightweight, and gradients only update when values change.
 
 ---
 
@@ -633,55 +618,55 @@ For sticks and triggers, `GradientHighlight()` creates intermediate materials by
 
 ### Model Space
 
-The OBJ meshes use a coordinate system where:
-- **X axis**: Left-right (negative = left from front view, positive = right)
-- **Y axis**: Forward-backward (camera's view axis)
-- **Z axis**: Up-down (positive = up)
+Standard WPF3D right-handed coordinates:
 
-This is the standard WPF3D right-handed coordinate system.
+| Axis | Direction |
+|------|-----------|
+| X | Left (negative) / Right (positive) |
+| Y | Forward-backward (camera view axis) |
+| Z | Up (positive) / Down (negative) |
 
 ### Camera Setup
 
-The default camera is a `PerspectiveCamera` with:
-- `Position="0,-159,122"` — behind and above the controller
-- `LookDirection="0,0.793,-0.609"` — looking forward and slightly down
-- `UpDirection="0,0,1"` — Z-up
-- `FieldOfView="50"` — moderate perspective
+`PerspectiveCamera`: Position `(0, -159, 122)` (behind and above), LookDirection `(0, 0.793, -0.609)` (forward + slightly down), Z-up, 50-degree FOV.
 
 ### Model Rotation Transform
 
-Rotation is applied to the `ModelVisual3D.Transform` (not the camera). This keeps the lighting fixed relative to the screen while the model rotates.
+Applied to `ModelVisual3D.Transform` (not the camera) so lighting stays screen-relative.
 
-The transform group contains two `RotateTransform3D` children applied in order:
-1. **Yaw** (`AxisAngleRotation3D` around Z axis): Horizontal rotation from left-drag
-2. **Pitch** (`AxisAngleRotation3D` around X axis): Vertical tilt from left-drag, clamped to [-60, +60] degrees
+| Transform | Axis | Source | Clamp |
+|-----------|------|--------|-------|
+| Yaw | Z (0,0,1) | Left-drag horizontal | None |
+| Pitch | X (1,0,0) | Left-drag vertical | &minus;60–+60 degrees |
 
 ### Joystick Tilt Transform
 
-Sticks are animated by applying a `Transform3DGroup` to both the ring and thumb meshes:
-1. **X tilt**: `AxisAngleRotation3D` around Z axis, angle proportional to stick X deflection. Centered at `JoystickRotationPointCenter{Left/Right}Millimeter`.
-2. **Y tilt**: `AxisAngleRotation3D` around X axis, angle proportional to stick Y deflection. Same center point.
+`Transform3DGroup` on both ring and thumb meshes:
+1. **X tilt**: Around Z axis, proportional to stick X, centered at `JoystickRotationPointCenter{Left/Right}Millimeter`.
+2. **Y tilt**: Around X axis, proportional to stick Y, same center.
 
-Both rotations are capped at `JoystickMaxAngleDeg` (19 degrees for both Xbox 360 and DS4).
+Both capped at `JoystickMaxAngleDeg` (19 degrees for Xbox 360 and DS4).
 
 ### Trigger Rotation Transform
 
-Triggers rotate around the X axis at their pivot point (`ShoulderTriggerRotationPointCenter{Left/Right}Millimeter`). The rotation angle is `-TriggerMaxAngleDeg * value` (negative to rotate downward when pressed). Change detection skips the rotation update if the angle delta is less than 0.01 degrees.
+Rotates around X axis at `ShoulderTriggerRotationPointCenter{Left/Right}Millimeter`. Angle: `-TriggerMaxAngleDeg * value` (negative = downward). Skips update if angle delta < 0.01 degrees.
 
 ---
 
 ## Lighting
 
-The scene uses two light sources defined in the XAML:
-- `SunLight`: HelixToolkit's built-in sun light (ambient + directional, fixed in world space)
-- `DirectionalHeadLight`: A camera-relative directional light at brightness 0.35, which moves with the camera to prevent dark spots when the model is rotated
+Two light sources in XAML:
+- **`SunLight`**: HelixToolkit built-in (ambient + directional, world-space).
+- **`DirectionalHeadLight`**: Camera-relative at brightness 0.35, prevents dark spots during rotation.
 
 ---
 
 ## Performance Considerations
 
-- **Dirty flag batching**: Multiple ViewModel property changes (15 button states + 4 axes + 2 triggers per frame) are coalesced into a single render-frame update. This prevents redundant material swaps.
-- **Change detection on triggers**: `UpdateTrigger()` skips rotation update if angle delta < 0.01 degrees.
-- **No material caching in GradientHighlight**: Creates a new `DiffuseMaterial` per call. Acceptable because stick/trigger gradient updates only happen when values actually change (dirty flag), and WPF3D material objects are lightweight.
-- **Embedded resources loaded once**: `ControllerModelBase` loads all OBJ meshes in the constructor. Models are cached by `EnsureModel()` — only disposed and recreated when switching between Xbox 360 and DS4.
-- **Preview events for rotation**: Using tunneling events prevents double-processing by HelixToolkit and PadForge.
+| Technique | Detail |
+|-----------|--------|
+| **Dirty flag batching** | 15 buttons + 4 axes + 2 triggers coalesced into one render-frame update. |
+| **Trigger change detection** | Skips rotation if angle delta < 0.01 degrees. |
+| **No gradient caching** | New `DiffuseMaterial` per call; acceptable since dirty flag limits frequency and WPF3D materials are lightweight. |
+| **One-time mesh loading** | OBJ meshes loaded in constructor; `EnsureModel()` only recreates on Xbox 360/DS4 switch. |
+| **Preview events** | Tunneling events prevent double-processing by HelixToolkit and PadForge. |

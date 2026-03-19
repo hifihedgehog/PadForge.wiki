@@ -2,131 +2,118 @@
 
 ## Quick Start (2 Minutes)
 
-1. Go to the [Releases page](https://github.com/hifihedgehog/PadForge/releases) and download `PadForge-v{version}-win-x64.zip`.
+1. Download `PadForge-v{version}-win-x64.zip` from the [Releases page](https://github.com/hifihedgehog/PadForge/releases).
 2. Extract the zip to any folder (e.g., `C:\PadForge\`).
 3. Run `PadForge.exe`.
-4. On the Dashboard, go to **[[Settings]]** and click **Install** next to **ViGEmBus** (this installs the driver that creates virtual Xbox 360 and DualShock 4 controllers).
-5. Back on the Dashboard, click **Add Controller** and choose **Xbox 360** to create your first virtual controller slot.
-6. Connect a physical controller. It appears on the **Devices** page. Click the slot badge on the device card to assign it to your virtual controller.
-7. Done. Your physical controller is now mapped through PadForge to a virtual Xbox 360 controller that games see as a standard gamepad.
+4. Go to **[[Settings]]** and click **Install** next to **ViGEmBus** to enable virtual Xbox 360 and DualShock 4 controllers.
+5. On the Dashboard, click **Add Controller** and choose **Xbox 360**.
+6. Connect a physical controller. It appears on the **Devices** page — click the slot badge on its card to assign it.
+7. Done. Games now see a virtual Xbox 360 controller.
 
 ---
 
 ## Requirements
 
-- **Windows 10 or 11** (x64)
-- **.NET 10 Desktop Runtime** -- this is bundled inside PadForge, so you do not need to install it separately
+| Requirement | Details |
+|-------------|---------|
+| **OS** | Windows 10 or 11 (x64) |
+| **Runtime** | .NET 10 Desktop Runtime (bundled — no separate install needed) |
+| **Format** | Portable single-file executable — no installer, extract and run |
 
-PadForge is a **single-file portable executable**. There is no installer. Just extract the zip and run the exe. You can place it anywhere on your system.
-
----
-
-## Download
-
-1. Go to the [Releases page](https://github.com/hifihedgehog/PadForge/releases).
-2. Download the latest `PadForge-v{version}-win-x64.zip`.
-3. Extract the zip to any folder you like (e.g., `C:\PadForge\` or your Desktop).
-4. Run `PadForge.exe`.
-
-PadForge stores its settings in a `PadForge.xml` file in the same folder as the executable. To move PadForge to a different location, just move the entire folder (including `PadForge.xml` if it exists) to keep your settings.
+PadForge stores settings in `PadForge.xml` in the same folder as the executable. To relocate PadForge, move the entire folder.
 
 ---
 
 ## First Launch
 
-On its very first launch, PadForge opens the **Dashboard** page. At this point, no optional drivers are installed, so you cannot create virtual controllers yet. Here is what to do:
+On first launch, PadForge opens the **Dashboard** with no drivers installed. Follow these steps:
 
-1. **Install ViGEmBus** -- Go to **[[Settings]]** (in the sidebar) and click **Install** next to ViGEmBus. This is the most important driver -- it is required for Xbox 360 and DualShock 4 virtual controller output. A UAC (User Account Control) prompt will appear for the driver installation.
-2. **Create a virtual controller** -- Back on the Dashboard, click **Add Controller**. A popup lets you choose the controller type (Xbox 360, DualShock 4, etc.). Pick one and it appears in the sidebar.
-3. **Check your devices** -- Go to the **Devices** page. PadForge automatically detects all connected physical controllers (Xbox, PlayStation, Switch, generic USB gamepads, etc.).
-4. **Assign a device** -- On the Devices page, click the slot badge on a device card to assign that physical controller to your virtual controller slot. Once assigned, your physical controller's input flows through PadForge and comes out as the virtual controller type you chose.
+1. **Install ViGEmBus** — Go to **[[Settings]]** and click **Install** next to ViGEmBus. Approve the UAC prompt. This enables Xbox 360 and DualShock 4 output.
+2. **Create a virtual controller** — On the Dashboard, click **Add Controller** and pick a type (Xbox 360, DualShock 4, etc.).
+3. **Check your devices** — Go to the **Devices** page. PadForge auto-detects all connected controllers (Xbox, PlayStation, Switch, generic USB gamepads, etc.).
+4. **Assign a device** — Click the slot badge on a device card to route that physical controller through PadForge's virtual controller.
 
-That is all you need for basic operation. Games will see the virtual controller as a standard gamepad.
+Games now see the virtual controller as a standard gamepad.
 
 ---
 
 ## Optional Drivers
 
-PadForge can install and uninstall all of its optional drivers directly from the **[[Settings]]** page. You do not need to download anything manually.
+Install and uninstall all drivers from the **[[Settings]]** page — no external downloads needed.
 
-### ViGEmBus -- Virtual Xbox 360 and DualShock 4
-
-| | |
-|---|---|
-| **What it does** | Creates virtual Xbox 360 and DualShock 4 controllers that Windows and games recognize as real gamepads |
-| **When you need it** | Almost always. This is the primary output method for most users. Install this first. |
-| **When you can skip it** | Only if you exclusively use vJoy, MIDI, or Keyboard+Mouse output |
-
-ViGEmBus is the most commonly needed driver. Without it, you cannot create Xbox 360 or DualShock 4 virtual controller slots.
-
-### vJoy -- Virtual DirectInput Joystick
+### ViGEmBus — Virtual Xbox 360 and DualShock 4
 
 | | |
 |---|---|
-| **What it does** | Creates virtual DirectInput joysticks with configurable button counts, axis counts, and force feedback support |
-| **When you need it** | When a game or application requires a DirectInput joystick rather than an XInput gamepad (common for flight simulators, racing sims, and older PC games) |
-| **When you can skip it** | If all your games work with Xbox 360 or DualShock 4 output |
+| **Purpose** | Creates virtual Xbox 360 and DualShock 4 controllers recognized by Windows and games as real gamepads |
+| **Install when** | Almost always — this is the primary output method for most users |
+| **Skip when** | You exclusively use vJoy, MIDI, or Keyboard+Mouse output |
 
-vJoy is a specialized driver for DirectInput applications. Most modern games use XInput (Xbox controllers), so you typically only need vJoy for specific use cases.
-
-### HidHide -- Controller Hiding
+### vJoy — Virtual DirectInput Joystick
 
 | | |
 |---|---|
-| **What it does** | Hides your physical controllers from games so they only see PadForge's virtual controllers |
-| **When you need it** | When games detect both your physical controller and PadForge's virtual controller, causing double input (every button press registers twice) |
-| **When you can skip it** | If you are not experiencing double input issues |
+| **Purpose** | Creates virtual DirectInput joysticks with configurable buttons, axes, and force feedback |
+| **Install when** | Games require DirectInput (flight sims, racing sims, older PC games) |
+| **Skip when** | All your games work with Xbox 360 or DualShock 4 output |
 
-HidHide solves the "double input" problem. Without it, some games see both your real controller and PadForge's virtual controller and respond to both, causing doubled button presses and erratic behavior.
-
-### Windows MIDI Services -- MIDI Output
+### HidHide — Controller Hiding
 
 | | |
 |---|---|
-| **What it does** | Provides the infrastructure for PadForge to create virtual MIDI devices |
-| **When you need it** | When you want to use a game controller to send MIDI messages to music software (DAWs, synthesizers, VJ software) |
-| **When you can skip it** | If you do not use MIDI output. Most users do not need this. |
+| **Purpose** | Hides physical controllers from games so they only see PadForge's virtual controllers |
+| **Install when** | Games detect both physical and virtual controllers, causing double input |
+| **Skip when** | You have no double input issues |
 
-Windows MIDI Services is only available on Windows 11 (recent builds). The install button downloads the latest version from Microsoft's GitHub repository.
+### Windows MIDI Services — MIDI Output
 
-### Keyboard+Mouse -- No Driver Needed
+| | |
+|---|---|
+| **Purpose** | Enables PadForge to create virtual MIDI devices for music software |
+| **Install when** | You want to send MIDI messages to DAWs, synthesizers, or VJ software |
+| **Skip when** | You do not use MIDI output (most users) |
 
-The **Keyboard+Mouse** virtual controller type does not require any driver installation. It is always available and lets you map controller inputs to keyboard keys and mouse movements.
+Requires Windows 11 24H2 (build 26100) or later. The Install button is disabled on older versions.
+
+### Keyboard+Mouse — No Driver Needed
+
+Always available. Maps controller inputs to keyboard keys and mouse movements without any driver.
 
 ---
 
 ## Auto-Elevation (Administrator Privileges)
 
-PadForge normally runs without administrator privileges. However, if the **vJoy driver is installed**, PadForge automatically requests elevation (a UAC prompt) on startup. This is necessary because vJoy device node management requires administrator access to create and configure virtual joystick devices.
+PadForge normally runs without admin privileges. If the **vJoy driver is installed**, PadForge auto-requests elevation (UAC prompt) on startup because vJoy device node management requires admin access.
 
-Here is what happens:
-1. PadForge starts and detects that vJoy is installed (by checking for the vJoy driver files in `C:\Program Files\vJoy\`).
-2. PadForge relaunches itself with a UAC prompt asking for administrator privileges.
-3. If you **accept** the UAC prompt, PadForge runs elevated and vJoy works normally.
-4. If you **decline** the UAC prompt, PadForge continues running without elevation. Xbox 360, DualShock 4, MIDI, and Keyboard+Mouse output all work normally, but vJoy virtual controllers will not function correctly.
-
-If you do not have vJoy installed, no UAC prompt appears and PadForge runs with standard user privileges.
+| Scenario | Behavior |
+|----------|----------|
+| **Accept UAC** | PadForge runs elevated; vJoy works normally |
+| **Decline UAC** | PadForge runs without elevation; Xbox 360, DS4, MIDI, and Keyboard+Mouse work, but vJoy does not |
+| **vJoy not installed** | No UAC prompt; PadForge runs with standard privileges |
 
 ---
 
 ## Start at Login
 
-Enable **Settings > Window > Start at login** to have PadForge launch automatically when you sign in to Windows.
+Enable **Settings > Window > Start at login** to launch PadForge automatically on sign-in.
 
-For a fully silent background experience, enable all three options:
-- **Start at login** -- launches PadForge on sign-in
-- **Start minimized** -- skips showing the main window
-- **Minimize to system tray** -- keeps PadForge in the notification area instead of the taskbar
+For a fully silent background experience, enable all three:
 
-With all three enabled, PadForge runs in the background with only a system tray icon, processing controller input without any visible window.
+| Option | Effect |
+|--------|--------|
+| **Start at login** | Launches PadForge on sign-in |
+| **Start minimized** | Skips showing the main window |
+| **Minimize to system tray** | Keeps PadForge in the notification area instead of the taskbar |
+
+With all three enabled, PadForge runs in the background with only a system tray icon.
 
 ---
 
 ## Uninstalling
 
-PadForge has no installer, so there is no formal uninstall process. To remove it:
+PadForge has no installer, so removal is straightforward:
 
-1. If you installed optional drivers, go to **[[Settings]]** and click **Uninstall** next to each driver you installed (ViGEmBus, vJoy, HidHide, Windows MIDI Services).
+1. Go to **[[Settings]]** and click **Uninstall** next to each installed driver (ViGEmBus, vJoy, HidHide, Windows MIDI Services).
 2. Close PadForge.
 3. Delete the PadForge folder.
 
@@ -134,8 +121,8 @@ PadForge has no installer, so there is no formal uninstall process. To remove it
 
 ## Related Pages
 
-- [[Settings]] -- Install and manage optional drivers
-- [[Dashboard]] -- Main control panel after first launch
-- [[Devices]] -- View detected physical controllers
-- [[Controller Slots]] -- Create and configure virtual controllers
-- [[Driver Management]] -- Detailed driver information
+- [[Settings]] — Install and manage optional drivers
+- [[Dashboard]] — Main control panel after first launch
+- [[Devices]] — View detected physical controllers
+- [[Controller Slots]] — Create and configure virtual controllers
+- [[Driver Management]] — Detailed driver information

@@ -1,299 +1,219 @@
 # Driver Management
 
-PadForge uses optional drivers to create virtual controllers and hide physical devices. You can install and manage every driver directly from the **Settings** page — no need to download separate installers or visit external websites. PadForge bundles the driver installers inside itself and handles the entire process for you.
+PadForge installs and manages all optional drivers directly from the **Settings** page. No separate downloads or external installers needed — everything is bundled.
 
 ![Driver management cards](images/settings-drivers.jpg)
 
 ---
 
-## How Drivers Work in PadForge
-
-PadForge reads your physical controllers (gamepads, joysticks, steering wheels, etc.) and translates their input into virtual controllers that games can see. Different virtual controller types require different drivers to create those virtual devices at the operating system level.
-
-Think of drivers as translators between PadForge and Windows. Without the right driver installed, PadForge cannot create certain types of virtual controllers — but it will still work for any type that does not need that driver.
-
----
-
 ## Overview
 
-Three optional drivers and one optional service extend PadForge's capabilities:
+| Driver / Service | Purpose | Required For |
+|-----------------|---------|--------------|
+| **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers recognized as real gamepads | Xbox 360 and DS4 output |
+| **vJoy** | Creates virtual DirectInput joysticks with configurable buttons, axes, POV hats, and force feedback | vJoy (DirectInput) output |
+| **HidHide** | Hides physical controllers from games so only virtual ones are visible — prevents double input | Preventing double input |
+| **Windows MIDI Services** | Creates virtual MIDI devices for controlling music software via gamepad | MIDI output |
 
-| Driver / Service | Purpose in Plain Language | Required For |
-|-----------------|--------------------------|--------------|
-| **ViGEmBus** | Lets PadForge create virtual Xbox 360 and DualShock 4 controllers that Windows and games treat as real, plugged-in gamepads | Xbox 360 and DS4 output types |
-| **vJoy** | Lets PadForge create virtual DirectInput joysticks with customizable buttons, axes, POV hats, and force feedback — useful for flight sims, racing games, and apps that do not support Xbox controllers | vJoy (DirectInput) output type |
-| **HidHide** | Hides your real physical controller from games so they only see the virtual one, preventing "double input" where every button press registers twice | Preventing double input (optional but highly recommended) |
-| **Windows MIDI Services** | Lets PadForge create a virtual MIDI device so you can use a gamepad to control music software, DAWs, and synthesizers | MIDI output type |
-
-The **Keyboard+Mouse** output type requires no driver and is always available on every Windows system.
+**Keyboard+Mouse** output requires no driver and is always available.
 
 ---
 
-## Understanding the Status Indicators
+## Status Indicators
 
-Each driver card on the Settings page shows a small colored dot next to its status:
+Each driver card on the Settings page shows a colored dot:
 
-- **Green dot** with text **"Installed"** — The driver is installed and ready to use. You can create virtual controllers of that type.
-- **Red dot** with text **"Not Installed"** — The driver is not present on your system. You need to install it before you can use that controller type.
+| Indicator | Meaning |
+|-----------|---------|
+| **Green** — "Installed" | Driver is ready. Version number shown below. |
+| **Red** — "Not Installed" | Driver must be installed before you can use that output type. |
 
-Below the status dot, a version number is displayed when the driver is installed (for example, "1.22.0" for ViGEmBus). This helps you confirm which version you have and can be useful for troubleshooting.
-
-The [[Dashboard]] page also shows a condensed driver status summary so you can check at a glance without opening Settings.
+The [[Dashboard]] also shows a condensed driver status summary.
 
 ---
 
-## What Happens If a Driver Is Not Installed
+## Behavior When Drivers Are Missing
 
-PadForge is designed to work gracefully even when drivers are missing. Here is what changes for each:
+PadForge runs without errors regardless of which drivers are installed. Missing drivers disable only the features that need them.
 
-| Missing Driver | What Happens |
-|---------------|-------------|
-| **ViGEmBus not installed** | The Xbox 360 and DualShock 4 buttons in the "Add Controller" popup are dimmed and cannot be clicked. Their tooltips explain that ViGEmBus is required. Existing Xbox 360/DS4 slots show a warning indicator on the Dashboard. All other output types continue to work normally. |
-| **vJoy not installed** | The vJoy button in the "Add Controller" popup is dimmed. All other output types work normally. PadForge does not request administrator privileges on startup (see [Auto-Elevation](#auto-elevation) below). |
-| **HidHide not installed** | The "Hide from games" toggle on the Devices page has no effect. Games may see both your physical and virtual controllers simultaneously (double input). You can still use PadForge — you may just need to manually select the correct controller in your game's settings. |
-| **MIDI Services not installed** | The MIDI button in the "Add Controller" popup is dimmed (or hidden entirely on unsupported Windows versions). All other output types work normally. |
-
-In all cases, PadForge starts and runs without errors. It simply disables the features that require the missing driver.
+| Missing Driver | Effect |
+|---------------|--------|
+| **ViGEmBus** | Xbox 360 and DS4 buttons dimmed in "Add Controller" popup. All other types work. |
+| **vJoy** | vJoy button dimmed. No admin elevation on startup. All other types work. |
+| **HidHide** | "Hide from games" toggle has no effect. Games may see both physical and virtual controllers. |
+| **MIDI Services** | MIDI button dimmed (or hidden on unsupported Windows versions). All other types work. |
 
 ---
 
 ## Auto-Elevation (Administrator Privileges)
 
-Some drivers require PadForge to run with administrator (elevated) privileges for day-to-day operation. Here is when and why you will see a UAC (User Account Control) prompt:
+### Driver Install / Uninstall
 
-### When Installing or Uninstalling Any Driver
+Every driver operation requires a one-time UAC prompt. This is standard Windows behavior for system driver changes.
 
-Every driver installation and uninstallation requires a one-time UAC prompt. This is normal — Windows requires administrator approval to add or remove system drivers. You will see a prompt that says something like "Do you want to allow this app to make changes to your device?" Click **Yes** to proceed.
+### vJoy Startup Elevation
 
-### When vJoy Is Installed (Automatic Startup Elevation)
+vJoy requires ongoing admin access for device node management. When PadForge detects vJoy is installed, it automatically relaunches with elevated privileges on every startup.
 
-The vJoy driver is unique: PadForge needs ongoing administrator access to create and remove vJoy virtual device nodes while the application is running. Because of this, when PadForge detects that the vJoy driver is installed, it automatically relaunches itself with elevated privileges on every startup.
+- **Accept UAC:** PadForge runs elevated; vJoy works normally.
+- **Decline UAC:** PadForge opens without elevation. Xbox 360, DS4, Keyboard+Mouse, and MIDI still work. vJoy does not.
+- **Uninstall vJoy:** PadForge stops requesting admin on next launch.
 
-**What this means for you:**
-- You will see a UAC prompt each time you launch PadForge (as long as vJoy is installed).
-- If you click **No** (decline the UAC prompt), PadForge will still open, but vJoy virtual controllers will not work properly. All other output types (Xbox 360, DS4, Keyboard+Mouse, MIDI) will continue to work normally.
-- If you uninstall the vJoy driver, PadForge will stop asking for administrator privileges on the next launch.
+### Without vJoy
 
-### When No Special Drivers Are Installed
-
-If you only use ViGEmBus, HidHide, and/or MIDI Services (without vJoy), PadForge runs as a normal application without needing administrator privileges on startup. You will only see UAC prompts when you explicitly install or uninstall a driver from Settings.
+If you use only ViGEmBus, HidHide, and/or MIDI Services, PadForge runs as a normal application — UAC prompts appear only during explicit install/uninstall operations.
 
 ---
 
 ## ViGEmBus
 
-### What Is ViGEmBus?
+Creates virtual Xbox 360 and DualShock 4 controllers that Windows and games treat identically to real hardware. The most commonly needed driver.
 
-ViGEmBus (Virtual Gamepad Emulation Bus) is an open-source Windows driver that creates virtual Xbox 360 and DualShock 4 controllers. When ViGEmBus is installed and PadForge creates a virtual Xbox 360 or DS4 controller, Windows treats it identically to a real, physically connected gamepad. Games, Steam, and any other software see it as genuine hardware — no special configuration needed in the game.
-
-This is the most commonly used driver in PadForge. Most users will want to install it.
-
-### When Do You Need It?
-
-Install ViGEmBus if you want to:
-
-- Create **Xbox 360** virtual controllers (the most widely compatible output type for PC games)
-- Create **DualShock 4** virtual controllers (needed for games with PlayStation-specific features like touchpad, light bar, or motion controls via DSU/Cemuhook)
-- Remap one type of controller to another (for example, use a PlayStation controller but have games see an Xbox controller)
+**Install when you want to:**
+- Create Xbox 360 virtual controllers (the most widely compatible output for PC games)
+- Create DualShock 4 virtual controllers (for touchpad, light bar, or motion via DSU)
+- Remap one controller type to another (e.g., PlayStation input appearing as Xbox output)
 
 ### Installing
 
-1. Open **Settings** from the sidebar.
-2. Scroll to the **ViGEmBus Driver** card.
-3. Click the **Install** button.
-4. A UAC prompt appears — click **Yes** to approve.
-5. A brief installer window runs in the background. When finished, the status dot turns green and shows **"Installed"** with the version number.
-
-The installation takes a few seconds. No system restart is required — you can immediately create Xbox 360 and DS4 virtual controllers.
+1. Open **Settings** > scroll to **ViGEmBus Driver** > click **Install** > approve UAC.
+2. Status dot turns green. No restart required — create Xbox 360 / DS4 slots immediately.
 
 ### Uninstalling
 
-1. First, **delete all Xbox 360 and DS4 virtual controller slots** from the Dashboard. The Uninstall button is intentionally disabled while any of these slots exist, to prevent removing the driver out from under an active virtual controller.
-2. Open **Settings** and scroll to the **ViGEmBus Driver** card.
-3. Click **Uninstall** and approve the UAC prompt.
-4. The status dot turns red and shows **"Not Installed"**.
-
-> **When would you want to uninstall?** Typically only if you are switching to a different virtual controller solution, troubleshooting driver conflicts, or cleaning up your system. Most users should leave ViGEmBus installed.
+1. Delete all Xbox 360 and DS4 slots from the Dashboard first. The Uninstall button stays disabled while any exist.
+2. Open **Settings** > scroll to **ViGEmBus Driver** > click **Uninstall** > approve UAC.
 
 ---
 
 ## vJoy
 
-### What Is vJoy?
+Creates virtual DirectInput joysticks with fully customizable axes, buttons, POV hats, and PID force feedback. Games using the older DirectInput API (flight sims, racing sims, older titles) recognize vJoy devices as standard joysticks.
 
-vJoy is a virtual joystick driver that creates DirectInput game controllers. Unlike ViGEmBus (which emulates specific real hardware), vJoy controllers are fully customizable — PadForge can configure them with the exact number of axes, buttons, POV hats, and force feedback capabilities that your game or application needs.
+**Install when you want to:**
+- Use PadForge with flight sims (DCS World, IL-2 Sturmovik, MSFS in DirectInput mode)
+- Use PadForge with racing games expecting DirectInput joystick/wheel input
+- Work with applications that only support DirectInput
+- Use force feedback through DirectInput
+- Use more than 11 buttons (up to 128), extra analog sticks, or multiple POV hats
 
-Games that use the older DirectInput API (common in flight simulators, racing games, and older titles) recognize vJoy devices as standard joysticks.
-
-### When Do You Need It?
-
-Install vJoy if you want to:
-
-- Use PadForge with **flight simulators** (DCS World, IL-2 Sturmovik, Microsoft Flight Simulator in DirectInput mode)
-- Use PadForge with **racing games** that expect joystick/wheel input via DirectInput
-- Work with **applications that only support DirectInput** and do not recognize Xbox/XInput controllers
-- Take advantage of **force feedback** through DirectInput (vJoy supports full PID force feedback)
-- Use more than 11 buttons (up to 128), more than 2 analog sticks, or multiple POV hats
-
-If your games all support Xbox controllers, you probably do not need vJoy — ViGEmBus is simpler and more straightforward.
+If all your games support Xbox controllers, ViGEmBus is simpler.
 
 ### Installing
 
-1. Open **Settings** from the sidebar.
-2. Scroll to the **vJoy Driver** card.
-3. Click **Install** and approve the UAC prompt.
-4. The driver files are extracted and installed automatically. The status dot turns green.
-5. **Important:** After installation, PadForge will restart itself and ask for administrator privileges (see [Auto-Elevation](#when-vjoy-is-installed-automatic-startup-elevation) above). Approve the UAC prompt to enable full vJoy functionality.
-
-No system restart is required. You can create vJoy virtual controllers immediately after installation.
+1. Open **Settings** > scroll to **vJoy Driver** > click **Install** > approve UAC.
+2. Status dot turns green. PadForge restarts and requests admin privileges (approve the UAC prompt).
+3. No system restart required. Create vJoy slots immediately.
 
 ### Uninstalling
 
-1. **Delete all vJoy virtual controller slots** from the Dashboard first. The Uninstall button is disabled while vJoy slots exist.
-2. Open **Settings** and scroll to the **vJoy Driver** card.
-3. Click **Uninstall** and approve the UAC prompt.
-4. The status dot turns red. After you restart PadForge, it will no longer ask for administrator privileges on startup.
-
-> **When would you want to uninstall?** If you no longer need DirectInput output, or if you want PadForge to stop requesting administrator privileges at every launch.
+1. Delete all vJoy slots from the Dashboard first.
+2. Open **Settings** > scroll to **vJoy Driver** > click **Uninstall** > approve UAC.
+3. After restart, PadForge no longer requests admin privileges.
 
 ---
 
 ## HidHide
 
-### What Is HidHide?
+Hides physical controllers from applications so games see only PadForge's virtual controllers. Solves the "double input" problem — where every button press registers twice because games detect both the real and virtual controller.
 
-HidHide is a driver that selectively hides physical controllers from applications. It solves a common problem: when PadForge creates a virtual controller and maps your physical controller to it, games can see **both** controllers at the same time. This causes "double input" — every button press registers twice, menus scroll too fast, and character movement becomes erratic.
+**Install when you experience:**
+- Button presses registering twice
+- Menus scrolling at double speed
+- Jerky or doubled character movement
+- Games showing two controllers when only one is connected
+- Games auto-selecting the wrong controller
 
-HidHide lets PadForge tell Windows: "Hide this physical controller from all applications except PadForge." The game only sees the virtual controller, while PadForge can still read the physical one.
-
-### When Do You Need It?
-
-Install HidHide if you experience any of these symptoms:
-
-- Every button press registers twice in games
-- Menus scroll at double speed
-- Character movement feels jerky or doubled
-- Your game's controller settings show two controllers when you only have one
-- A game auto-selects the wrong controller
-
-Even if you are not experiencing these issues yet, installing HidHide is recommended as a preventive measure. Not all games handle multiple controllers well.
+Even without symptoms, installing HidHide is recommended as prevention.
 
 ### How PadForge Uses HidHide
 
-PadForge manages HidHide automatically — you do **not** need the separate HidHide Configuration Client application. Here is how it works:
+PadForge manages HidHide automatically — no separate Configuration Client needed.
 
-1. **Per-device hiding**: On the [[Devices]] page, each detected controller has a **"Hide from games"** toggle. Turn it on for any device you want to hide.
-2. **Automatic whitelist**: PadForge adds itself to the HidHide whitelist so it can still read your hidden controllers. It removes this entry when PadForge exits.
-3. **Engine-aware**: Hiding only takes effect while the PadForge engine is running. When you stop the engine (or close PadForge), your physical controllers automatically reappear to all applications.
-4. **Global master switch**: The Settings page has an **"Enable device hiding"** checkbox under Input Engine that acts as a master on/off switch for all hiding.
+| Feature | Details |
+|---------|---------|
+| **Per-device hiding** | Toggle **"Hide from games"** on each device card on the [[Devices]] page |
+| **Automatic whitelist** | PadForge adds itself to the whitelist so it can still read hidden controllers; removes the entry on exit |
+| **Engine-aware** | Hiding only takes effect while the engine runs. Stop the engine or close PadForge — controllers reappear. |
+| **Master switch** | **Settings > Input Engine > Enable device hiding** acts as a global on/off |
 
 ### Whitelist Management
 
-If you use other controller utilities alongside PadForge (such as DS4Windows, Steam Input, or other remapping tools), those applications also need to see your hidden controllers. The Settings page includes a **"Whitelisted Applications"** section where you can:
+If you use other controller utilities (DS4Windows, Steam Input, etc.) alongside PadForge, add them to the whitelist so they can see hidden controllers:
 
-- Click **Add...** to browse for an executable and add it to the whitelist
-- Select an entry and click **Remove** to take it off the whitelist
-
-Any application on the whitelist can see hidden controllers, just like PadForge can.
+- Click **Add...** to browse for an executable
+- Select an entry and click **Remove** to revoke access
 
 ### Installing
 
-1. Open **Settings** from the sidebar.
-2. Scroll to the **HidHide Driver** card.
-3. Click **Install** and approve the UAC prompt.
-4. The status dot turns green.
-5. **A system restart may be required** for HidHide to take full effect. If hiding does not seem to work after installation, restart your computer.
+1. Open **Settings** > scroll to **HidHide Driver** > click **Install** > approve UAC.
+2. A system restart may be required for full effect. Restart if hiding does not work immediately.
 
 ### Uninstalling
 
-1. **Disable "Hide from games" on all devices** on the Devices page first. The Uninstall button is intentionally disabled while any device has hiding enabled.
-2. Open **Settings** and scroll to the **HidHide Driver** card.
-3. Click **Uninstall** and approve the UAC prompt.
-4. All physical controllers immediately become visible to all applications again.
-
-> **When would you want to uninstall?** Only if you are troubleshooting driver issues or no longer use PadForge. Most users should keep HidHide installed.
+1. Disable **"Hide from games"** on all devices first. The Uninstall button stays disabled while any device has hiding enabled.
+2. Open **Settings** > scroll to **HidHide Driver** > click **Uninstall** > approve UAC.
+3. All physical controllers immediately become visible to all applications.
 
 ---
 
 ## Windows MIDI Services
 
-### What Is Windows MIDI Services?
+Creates a system-wide virtual MIDI endpoint ("PadForge MIDI") that any music software can receive from. Turns a gamepad into a MIDI controller — no loopMIDI or other third-party tools needed.
 
-Windows MIDI Services is a modern MIDI platform from Microsoft that replaces the legacy Windows MIDI API. PadForge uses it to create a virtual MIDI device — a system-wide MIDI output endpoint named "PadForge MIDI" — that any music software can receive messages from. This lets you turn a gamepad into a MIDI controller.
+**Install when you want to:**
+- Control a DAW (Ableton Live, FL Studio, Reaper, etc.) via gamepad
+- Trigger MIDI notes from controller buttons during live performance
+- Send MIDI CC messages from analog sticks and triggers to synth parameters
+- Drive VJ or lighting applications that accept MIDI input
 
-### When Do You Need It?
+### OS Requirement
 
-Install Windows MIDI Services if you want to:
-
-- **Control a DAW** (Ableton Live, FL Studio, Reaper, etc.) using a gamepad
-- **Trigger MIDI notes** from controller buttons during live performance
-- **Send MIDI CC messages** from analog sticks and triggers to control synthesizer parameters
-- **VJ or light control** applications that accept MIDI input
-- Use PadForge with **any application** that accepts standard MIDI input
-
-### Operating System Requirement
-
-Windows MIDI Services requires **Windows 11 version 24H2 (build 26100) or later**. On older versions of Windows (including Windows 10 and earlier Windows 11 builds), the Install button is disabled and its tooltip explains the OS requirement. All other PadForge features continue to work normally.
+Requires **Windows 11 24H2 (build 26100) or later**. On older versions, the Install button is disabled with a tooltip explaining the requirement.
 
 ### Installing
 
-1. Open **Settings** from the sidebar.
-2. Scroll to the **Windows MIDI Services** card.
-3. Click **Install**.
-4. PadForge downloads the installer from GitHub (approximately 210 MB). A progress overlay appears during the download.
-5. Once downloaded, the installer runs automatically in the background.
-6. The status dot turns green when installation is complete.
-
-The download only happens once. If you need to reinstall later, PadForge downloads a fresh copy to ensure you get the latest version.
+1. Open **Settings** > scroll to **Windows MIDI Services** > click **Install**.
+2. PadForge downloads the installer from GitHub (~210 MB). A progress overlay appears.
+3. The installer runs automatically. Status dot turns green on completion.
 
 ### Uninstalling
 
-1. **Remove or change all MIDI virtual controller slots** on the Dashboard first. The Uninstall button is disabled while any MIDI slot exists.
-2. Open **Settings** and scroll to the **Windows MIDI Services** card.
-3. Click **Uninstall**. The uninstall runs in the background.
-4. The status dot turns red.
-
-> **When would you want to uninstall?** If you no longer need MIDI output, or if you need to reinstall a newer version of Windows MIDI Services.
+1. Remove or change all MIDI slots from the Dashboard first.
+2. Open **Settings** > scroll to **Windows MIDI Services** > click **Uninstall**.
 
 ---
 
-## Driver Compatibility Matrix
+## Compatibility Matrix
 
 | Driver / Service | Windows 10 (x64) | Windows 11 (x64) | Windows 11 24H2+ (x64) | ARM64 | x86 (32-bit) |
 |-----------------|:-:|:-:|:-:|:-:|:-:|
 | **ViGEmBus** 1.22.0 | Yes | Yes | Yes | Yes | Yes |
 | **vJoy** | Yes | Yes | Yes | No | No |
-| **HidHide** 1.5.230 | Yes (x64 only) | Yes (x64 only) | Yes (x64 only) | No | No |
+| **HidHide** 1.5.230 | Yes | Yes | Yes | No | No |
 | **Windows MIDI Services** | No | No | Yes | No | No |
 | **Keyboard+Mouse** (no driver) | Yes | Yes | Yes | Yes | Yes |
 
-**Notes:**
-- **ViGEmBus** ships with x64, x86, and ARM64 installers bundled together. PadForge automatically selects the correct one for your system.
-- **vJoy** and **HidHide** are x64-only kernel drivers. They do not work on ARM64 Windows (such as Snapdragon-based laptops) or 32-bit Windows.
-- **Windows MIDI Services** is only available on Windows 11 version 24H2 (build 26100) and later. The Install button is automatically disabled on older versions.
-- **Keyboard+Mouse** output uses standard Windows APIs and works everywhere with no driver needed.
-- **PadForge itself** targets Windows 10 (build 26100 SDK), so the application runs on Windows 10 and all Windows 11 versions. Individual driver availability varies as shown above.
+- **ViGEmBus** bundles x64, x86, and ARM64 installers — PadForge selects the correct one automatically.
+- **vJoy** and **HidHide** are x64-only kernel drivers. They do not work on ARM64 (Snapdragon-based laptops) or 32-bit Windows.
+- **Windows MIDI Services** requires Windows 11 24H2 (build 26100)+. The Install button auto-disables on older versions.
+- **Keyboard+Mouse** uses standard Windows APIs — works everywhere with no driver.
+- **PadForge itself** runs on Windows 10 and all Windows 11 versions.
 
 ---
 
-## Uninstall Guards (Safety Checks)
+## Uninstall Guards
 
-PadForge prevents you from accidentally removing a driver that is currently in use:
+PadForge prevents removing a driver that is currently in use:
 
-| Driver | Uninstall is blocked when... |
-|--------|------------------------------|
-| **ViGEmBus** | Any Xbox 360 or DS4 virtual controller slot exists on the Dashboard |
-| **vJoy** | Any vJoy virtual controller slot exists on the Dashboard |
-| **HidHide** | Any device on the Devices page has "Hide from games" enabled |
-| **MIDI Services** | Any MIDI virtual controller slot exists on the Dashboard |
+| Driver | Uninstall blocked when... |
+|--------|--------------------------|
+| **ViGEmBus** | Any Xbox 360 or DS4 slot exists on the Dashboard |
+| **vJoy** | Any vJoy slot exists on the Dashboard |
+| **HidHide** | Any device has "Hide from games" enabled |
+| **MIDI Services** | Any MIDI slot exists on the Dashboard |
 
-To uninstall, first remove the slots or disable the feature, then the Uninstall button becomes available. This protects you from pulling a driver out from under an active virtual controller, which could cause games to lose input mid-session.
-
----
-
-## Driver Status on Dashboard
-
-The [[Dashboard]] page shows a summary of all driver and service statuses in the **Drivers** section. This gives you a quick way to check which are installed without navigating to Settings. If a critical driver (like ViGEmBus) is missing and you have slots that require it, the Dashboard shows a warning indicator.
+Remove the slots or disable the feature first — then the Uninstall button becomes available. This prevents pulling a driver from under an active virtual controller mid-session.
 
 ---
 
@@ -301,43 +221,42 @@ The [[Dashboard]] page shows a summary of all driver and service statuses in the
 
 ### Installation Issues
 
-| Problem | Cause | Solution |
-|---------|-------|----------|
-| Clicking Install does nothing | You cancelled the UAC prompt, or it appeared behind another window | Look for the UAC dialog in the taskbar. Click **Yes** to approve the installation. PadForge cannot install drivers without administrator approval. |
-| Install appears to succeed but status still shows red | The installer may have failed silently | Try clicking Install again. If it still fails, restart your computer and try once more. |
-| ViGEmBus install fails with an error | A previous version may be partially installed | Open Windows Settings > Apps > Installed apps, search for "ViGEm", uninstall any existing entries, restart, then try installing from PadForge again. |
-| vJoy install fails | Leftover registry entries from a previous vJoy installation (e.g., from vJoyConf or Inno Setup) | PadForge's installer automatically cleans up old installations, but in rare cases you may need to restart your computer before retrying. |
-| MIDI Services download fails | No internet connection, or GitHub is unreachable | Check your internet connection and try again. PadForge needs to download approximately 210 MB from GitHub. |
-| MIDI Services Install button is disabled | Your Windows version is too old | Windows MIDI Services requires Windows 11 24H2 (build 26100) or later. Check your Windows version in Settings > System > About. |
+| Problem | Solution |
+|---------|----------|
+| Clicking Install does nothing | The UAC prompt may be behind another window. Check the taskbar and click **Yes**. |
+| Status stays red after install | Try again. If it still fails, restart your computer and retry. |
+| ViGEmBus install fails | A partial previous install may exist. Go to Windows Settings > Apps, search "ViGEm", uninstall existing entries, restart, then reinstall from PadForge. |
+| vJoy install fails | Leftover registry entries from a previous installation. PadForge cleans these automatically, but a restart before retrying may be needed in rare cases. |
+| MIDI Services download fails | Check your internet connection. PadForge downloads ~210 MB from GitHub. |
+| MIDI Install button disabled | Windows 11 24H2 (build 26100)+ required. Check your version in Settings > System > About. |
 
 ### Runtime Issues
 
-| Problem | Cause | Solution |
-|---------|-------|----------|
-| Xbox 360 / DS4 type buttons are dimmed in the Add Controller popup | ViGEmBus is not installed | Install ViGEmBus from the Settings page. |
-| vJoy type button is dimmed | vJoy driver is not installed | Install vJoy from the Settings page. |
-| MIDI type button is dimmed or missing | Windows MIDI Services is not installed, or your Windows version does not support it | Install MIDI Services from Settings (requires Windows 11 24H2+). |
-| PadForge asks for admin rights every time it starts | vJoy is installed | This is expected behavior. vJoy requires administrator privileges. See [Auto-Elevation](#when-vjoy-is-installed-automatic-startup-elevation). If you do not need vJoy, uninstalling it will stop the UAC prompts. |
-| Games see double input (every press registers twice) | HidHide is not installed, or the device does not have "Hide from games" enabled | Install HidHide from Settings, then go to the Devices page and enable **"Hide from games"** on your physical controller. |
-| Games still see double input even after enabling HidHide | The game cached the device list at startup | **Restart the game** after enabling hiding. Some games only detect controllers at launch. If that does not help, try restarting your computer (especially after first-time HidHide installation). |
-| Driver shows installed but virtual controllers do not work | Driver may be in a bad state | Try uninstalling and reinstalling the driver from Settings. If that does not work, restart your computer between the uninstall and reinstall. |
-| vJoy controllers are not appearing in joy.cpl / game | PadForge may not be running elevated | Make sure you approved the UAC prompt when PadForge launched. If you declined it, close PadForge and reopen it, clicking **Yes** on the UAC prompt this time. |
-| Keyboard+Mouse type is dimmed | This should not happen — it requires no driver | Try restarting PadForge. If the issue persists, reset your settings from the Settings page. |
+| Problem | Solution |
+|---------|----------|
+| Xbox 360 / DS4 buttons dimmed in Add Controller | Install ViGEmBus from Settings. |
+| vJoy button dimmed | Install vJoy from Settings. |
+| MIDI button dimmed or missing | Install MIDI Services (requires Windows 11 24H2+). |
+| UAC prompt on every launch | Expected when vJoy is installed. Uninstall vJoy to stop the prompts. |
+| Double input (every press registers twice) | Install HidHide, then enable **"Hide from games"** on your physical controller on the Devices page. |
+| Double input persists after enabling HidHide | Restart the game — some games only detect controllers at launch. If still broken, restart your computer (especially after first-time HidHide install). |
+| Driver shows installed but VCs do not work | Uninstall and reinstall the driver. If that fails, restart between uninstall and reinstall. |
+| vJoy controllers missing from joy.cpl / game | Approve the UAC prompt when PadForge launches. If you declined, close and reopen PadForge, clicking **Yes**. |
 
 ### Driver Conflicts
 
 | Problem | Solution |
 |---------|----------|
-| Another application's virtual controllers disappeared after installing ViGEmBus | ViGEmBus is shared across applications. Uninstalling or upgrading it can affect other tools (like DS4Windows or BetterJoy). Coordinate with those applications or reinstall them after changing ViGEmBus. |
-| vJoy conflicts with a standalone vJoy installation (e.g., from vJoyConf) | PadForge manages its own vJoy installation. Having a separate vJoy installed alongside can cause conflicts. Uninstall the standalone vJoy before using PadForge's built-in installer. |
-| HidHide is hiding controllers from other applications | Add those applications to the HidHide whitelist in Settings (see [Whitelist Management](#whitelist-management)). |
-| Antivirus flags a driver installer | ViGEmBus, vJoy, and HidHide are open-source, Microsoft-signed kernel drivers. Some antivirus software may flag driver installations by default. You may need to add an exception or temporarily pause real-time scanning during installation. |
+| Another app's virtual controllers vanished after ViGEmBus change | ViGEmBus is shared. Changing it can affect DS4Windows, BetterJoy, etc. Reinstall those applications afterward. |
+| Conflict with standalone vJoy installation | Uninstall the standalone vJoy before using PadForge's built-in installer. |
+| HidHide hides controllers from other apps | Add those apps to the whitelist in Settings (see [Whitelist Management](#whitelist-management)). |
+| Antivirus flags a driver installer | ViGEmBus, vJoy, and HidHide are open-source, Microsoft-signed kernel drivers. Add an exception or pause real-time scanning during installation. |
 
 ---
 
 ## Related Pages
 
-- [[Settings]] — Access driver management from the Settings page
+- [[Settings]] — Access driver management
 - [[Dashboard]] — Quick driver status overview
 - [[Controller Slots]] — Driver requirements per controller type
 - [[Troubleshooting]] — More help with driver issues

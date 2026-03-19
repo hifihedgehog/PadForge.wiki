@@ -1,6 +1,6 @@
 # Driver Installation Internals
 
-PadForge manages installation, detection, and uninstallation of three drivers and one service: ViGEmBus (virtual Xbox 360/DS4 controllers), HidHide (device hiding), vJoy (virtual joystick), and Windows MIDI Services (virtual MIDI output). All installation logic lives in a single static class with embedded installer resources.
+PadForge installs, detects, and uninstalls four drivers/services: ViGEmBus (virtual Xbox 360/DS4), HidHide (device hiding), vJoy (virtual joystick), and Windows MIDI Services (virtual MIDI output). All logic lives in one static class with embedded installer resources.
 
 **File:** `PadForge.App/Common/DriverInstaller.cs`
 **Namespace:** `PadForge.Common`
@@ -52,63 +52,16 @@ Declared in `PadForge.App.csproj`:
 
 ## Shared Helpers
 
-These private methods are reused across all driver install/uninstall flows.
+Private methods reused across all install/uninstall flows.
 
-### ExtractEmbeddedResource()
-
-```csharp
-private static string ExtractEmbeddedResource(string resourceFileName, string tempDir)
-```
-
-1. Calls `Assembly.GetExecutingAssembly()` to access embedded resources.
-2. Searches `GetManifestResourceNames()` for a match using `IndexOf` (case-insensitive substring match).
-3. Creates `tempDir` if it does not exist.
-4. Streams the resource to `{tempDir}\{resourceFileName}` via `GetManifestResourceStream`.
-5. Returns the full path to the extracted file.
-6. Throws `FileNotFoundException` if the resource name is not found (error message lists all available resource names for debugging).
-
-### ExtractInstallerBundle()
-
-```csharp
-private static string ExtractInstallerBundle(string exePath, string tempDir)
-```
-
-Runs the WiX bootstrapper with `/extract "{extractDir}"` to unpack the MSI and supporting files into `{tempDir}\Extracted\`. Deletes and recreates the extraction directory if it already exists. Uses `UseShellExecute = false` and `CreateNoWindow = true`. Waits up to 60 seconds. Returns the extraction directory path.
-
-### FindMsi()
-
-```csharp
-private static string FindMsi(string extractDir, string primaryName, string fallbackPattern)
-```
-
-Searches the extracted bundle for an MSI file using `Directory.GetFiles` with `SearchOption.AllDirectories`:
-1. Tries exact name first (e.g., `ViGEmBus.x64.msi`).
-2. Falls back to glob pattern (e.g., `ViGEmBus*.msi`).
-3. Throws `FileNotFoundException` if neither match yields results.
-
-### RunElevated()
-
-```csharp
-private static void RunElevated(string fileName, string arguments)
-```
-
-Starts a process with `Verb = "runas"` and `UseShellExecute = true` (triggers UAC prompt). `WindowStyle = ProcessWindowStyle.Hidden`. Waits up to 180 seconds (3 minutes). Used by ViGEmBus, HidHide, and vJoy install (PowerShell script).
-
-### RunMsiElevated()
-
-```csharp
-private static void RunMsiElevated(string arguments)
-```
-
-Convenience wrapper: `RunElevated("msiexec.exe", arguments)`.
-
-### CleanupTempDir()
-
-```csharp
-private static void CleanupTempDir(string tempDir)
-```
-
-Deletes temp directory recursively via `Directory.Delete(tempDir, true)`, ignoring all exceptions. Called in `finally` blocks to guarantee cleanup.
+| Method | Signature | Behavior |
+|---|---|---|
+| `ExtractEmbeddedResource` | `(string resourceFileName, string tempDir)` | Finds resource via case-insensitive `IndexOf` on `GetManifestResourceNames()`, streams to `{tempDir}\{resourceFileName}`. Throws `FileNotFoundException` (listing all resource names) if not found. |
+| `ExtractInstallerBundle` | `(string exePath, string tempDir)` | Runs WiX bootstrapper with `/extract` to unpack MSI into `{tempDir}\Extracted\`. Recreates directory if it exists. 60s timeout. |
+| `FindMsi` | `(string extractDir, string primaryName, string fallbackPattern)` | Searches recursively for MSI: exact name first, then glob fallback. Throws `FileNotFoundException` if neither matches. |
+| `RunElevated` | `(string fileName, string arguments)` | Launches process with `Verb = "runas"` (UAC prompt), hidden window, 180s timeout. Used by ViGEmBus, HidHide, and vJoy install. |
+| `RunMsiElevated` | `(string arguments)` | Wrapper: `RunElevated("msiexec.exe", arguments)`. |
+| `CleanupTempDir` | `(string tempDir)` | Recursive delete, swallows all exceptions. Called in `finally` blocks. |
 
 ---
 
@@ -133,12 +86,7 @@ flowchart TD
     E --> F[Cleanup temp directory]
 ```
 
-**Flow:**
-1. Extracts embedded `ViGEmBus_1.22.0_x64_x86_arm64.exe` to `%TEMP%\PadForge_ViGEmBus\`.
-2. Runs the bootstrapper with `/extract` to unpack the MSI and supporting files.
-3. Finds the MSI: `ViGEmBus.x64.msi` on 64-bit OS, `ViGEmBus.msi` fallback, then `ViGEmBus*.msi` glob.
-4. Runs `msiexec /i "{msiPath}" /qb /norestart` with UAC elevation (`Verb = "runas"`).
-5. Cleans up temp directory in `finally` block.
+**Flow:** Extract embedded bootstrapper to `%TEMP%\PadForge_ViGEmBus\`, run `/extract` to unpack MSI, find MSI (`ViGEmBus.x64.msi` on 64-bit, `ViGEmBus.msi` fallback, `ViGEmBus*.msi` glob), run `msiexec /i` with UAC elevation, clean up temp directory in `finally`.
 
 ### UninstallViGEmBus()
 
@@ -146,7 +94,7 @@ flowchart TD
 public static void UninstallViGEmBus()
 ```
 
-Same extraction flow as install, then runs `msiexec /x "{msiPath}" /qb /norestart` with elevation. Temp directory cleaned up in `finally` block.
+Same extraction flow as install, then runs `msiexec /x` with elevation. Temp cleanup in `finally`.
 
 ### GetViGEmVersion()
 
@@ -154,7 +102,7 @@ Same extraction flow as install, then runs `msiexec /x "{msiPath}" /qb /norestar
 public static string GetViGEmVersion()
 ```
 
-Scans `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` (both `RegistryView.Registry64` and `RegistryView.Registry32` views) for entries containing `"ViGEm"` in `DisplayName` (case-insensitive `IndexOf`). Returns `DisplayVersion` value, or `null` if not found.
+Scans `HKLM\...\Uninstall` (both Registry64 and Registry32 views) for `"ViGEm"` in `DisplayName` (case-insensitive). Returns `DisplayVersion`, or `null` if not found.
 
 ---
 
@@ -166,7 +114,7 @@ Scans `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` (both `Registry
 public static void InstallHidHide()
 ```
 
-Same pattern as ViGEmBus: extract embedded `HidHide_1.5.230_x64.exe` bootstrapper, extract MSI (`HidHide.msi` primary, `HidHide*.msi` fallback), run `msiexec /i` with elevation.
+Same pattern as ViGEmBus: extract embedded bootstrapper, extract MSI (`HidHide.msi` primary, `HidHide*.msi` fallback), run `msiexec /i` with elevation.
 
 ### UninstallHidHide()
 
@@ -174,7 +122,7 @@ Same pattern as ViGEmBus: extract embedded `HidHide_1.5.230_x64.exe` bootstrappe
 public static void UninstallHidHide()
 ```
 
-Extract and run `msiexec /x` with elevation. Same extraction flow as install.
+Same extraction flow, then `msiexec /x` with elevation.
 
 ### Detection: IsHidHideInstalled() / GetHidHideVersion()
 
@@ -183,23 +131,13 @@ public static bool IsHidHideInstalled()
 public static string GetHidHideVersion()
 ```
 
-Both delegate to `TryGetHidHideMsiInfo()`:
-
-```csharp
-private static bool TryGetHidHideMsiInfo(out string displayVersion, out string productCode)
-```
-
-Scans registry Uninstall keys (both Registry64 and Registry32 views) for entries where `DisplayName` contains `"HidHide"` or `"HID Hide"` (case-insensitive). Extracts:
-- `DisplayVersion` for version display.
-- The subkey name as `productCode` (GUID format `{...}`) for uninstall operations.
-
-`GetHidHideVersion()` returns `"Installed"` as a fallback when `DisplayVersion` is null/empty.
+Both delegate to `TryGetHidHideMsiInfo()`, which scans Uninstall keys (both Registry64 and Registry32) for `"HidHide"` or `"HID Hide"` in `DisplayName` (case-insensitive). Returns `DisplayVersion` and subkey name as `productCode` (GUID). `GetHidHideVersion()` falls back to `"Installed"` when `DisplayVersion` is null/empty.
 
 ---
 
 ## vJoy
 
-vJoy installation is significantly more complex than ViGEmBus/HidHide because it bypasses the Inno Setup installer entirely and uses direct driver store + SetupAPI device creation.
+vJoy installation bypasses the Inno Setup installer entirely, using direct driver store + SetupAPI device creation.
 
 ### InstallVJoy()
 
@@ -207,7 +145,7 @@ vJoy installation is significantly more complex than ViGEmBus/HidHide because it
 public static void InstallVJoy()
 ```
 
-Everything runs in a single elevated PowerShell script (one UAC prompt).
+Runs everything in a single elevated PowerShell script (one UAC prompt).
 
 ```mermaid
 flowchart TD
@@ -231,9 +169,9 @@ flowchart TD
 
 #### Step 1: Pre-install Cleanup
 
-**Critical ordering**: Device nodes MUST be removed FIRST so the driver can unload. Reversing this order (stopping service before removing nodes) causes the service to get stuck in `STOP_PENDING` (irrecoverable without reboot).
+**Critical ordering**: Device nodes MUST be removed first so the driver can unload. Stopping the service before removing nodes causes `STOP_PENDING` (irrecoverable without reboot).
 
-The generated PowerShell script executes:
+The generated PowerShell script:
 
 ```powershell
 # 1. Remove all device nodes (0000..0015)
@@ -278,7 +216,7 @@ pnputil /add-driver 'C:\Program Files\vJoy\vjoy.inf' /install
 
 #### Step 4: Create Device Node via SetupAPI
 
-The PowerShell script uses `Add-Type` to define inline C# P/Invoke declarations for SetupAPI and newdev.dll:
+The PowerShell script uses `Add-Type` to define inline C# P/Invoke for SetupAPI and newdev.dll:
 
 ```csharp
 public static class PF_SetupApi
@@ -332,7 +270,7 @@ public static class PF_SetupApi
 }
 ```
 
-Device creation sequence in the PowerShell script:
+Device creation sequence:
 
 | Step | API Call | Parameters | Error Handling |
 |---|---|---|---|
@@ -343,13 +281,11 @@ Device creation sequence in the PowerShell script:
 | 5 | `SetupDiDestroyDeviceInfoList` | Frees device info set | Always called |
 | 6 | `UpdateDriverForPlugAndPlayDevicesW` | `HardwareId = root\VID_1234&PID_BEAD&REV_0222`, `FullInfPath = C:\Program Files\vJoy\vjoy.inf`, `InstallFlags = 1` | Log + `exit 1` |
 
-**Critical**: `DeviceName` parameter in step 2 must be the class name `"HIDClass"`, NOT the hardware ID. Backslashes in `DeviceName` cause `ERROR_INVALID_DEVINST_NAME` (0xE0000205).
+**Critical**: `DeviceName` in step 2 must be the class name `"HIDClass"`, not the hardware ID. Backslashes cause `ERROR_INVALID_DEVINST_NAME` (0xE0000205).
 
-This creates a `ROOT\HIDCLASS\0000` device node. PnP matches the OEM `.inf` and loads `vjoy.sys`.
+This creates a `ROOT\HIDCLASS\0000` device node. PnP matches the OEM `.inf` and loads `vjoy.sys`. Install uses `InstallFlags = 1` (`INSTALLFLAG_FORCE`); runtime `CreateVJoyDevices` uses `0` to skip re-binding.
 
-The install script uses `InstallFlags = 1` (`INSTALLFLAG_FORCE`) to bind the driver, while the runtime `CreateVJoyDevices` uses `InstallFlags = 0` to avoid re-binding already-bound devices.
-
-**Logging**: Every step writes timestamped entries to `%TEMP%\PadForge_vjoy_install.log`. The final line is `"OK"` on success or `"FAIL: ..."` / `"EXCEPTION: ..."` on failure.
+**Logging**: Timestamped entries to `%TEMP%\PadForge_vjoy_install.log`. Final line: `"OK"`, `"FAIL: ..."`, or `"EXCEPTION: ..."`.
 
 ### UninstallVJoy()
 
@@ -357,7 +293,7 @@ The install script uses `InstallFlags = 1` (`INSTALLFLAG_FORCE`) to bind the dri
 public static void UninstallVJoy()
 ```
 
-Runs an elevated batch script (`.cmd`):
+Runs an elevated batch script:
 
 ```mermaid
 flowchart TD
@@ -383,22 +319,20 @@ flowchart TD
     D --> E[Delete script file]
 ```
 
-**Detailed uninstall steps:**
+**Uninstall steps:**
 
-1. **Remove device nodes FIRST** (for i = 0000..0015): `pnputil /remove-device "ROOT\HIDCLASS\{i:D4}" /subtree`
-2. Wait 2 seconds for driver to unload.
-3. Stop service: `sc stop vjoy`
-4. Wait 2 seconds.
-5. Delete service: `sc delete vjoy`
-6. **Fallback**: If `sc delete` failed (e.g., `STOP_PENDING`), directly remove service registry keys from ALL ControlSets via `reg delete`:
-   - `HKLM\SYSTEM\CurrentControlSet\Services\vjoy`
-   - `HKLM\SYSTEM\ControlSet001\Services\vjoy`
-   - `HKLM\SYSTEM\ControlSet002\Services\vjoy`
-   - `HKLM\SYSTEM\ControlSet003\Services\vjoy`
-7. Remove driver from store: `pnputil /delete-driver {oemInf} /uninstall /force` (one per stale OEM inf).
-8. Delete install directory (`C:\Program Files\vJoy\`) and stale driver binary (`%SystemRoot%\System32\drivers\vjoy.sys`).
-9. Remove legacy Inno Setup uninstall registry entries via PowerShell one-liner that scans both `HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` and `WOW6432Node` for entries with `DisplayName -like '*vJoy*'`.
-10. Call `CleanVJoyRegistryArtifacts()` for final registry cleanup (runs in-process, no elevation needed since method uses `Registry.LocalMachine` APIs which succeed under elevation).
+| Step | Action | Detail |
+|---|---|---|
+| 1 | Remove device nodes (0000–0015) | `pnputil /remove-device /subtree` |
+| 2 | Wait 2s | Driver unload |
+| 3 | Stop service | `sc stop vjoy` |
+| 4 | Wait 2s | |
+| 5 | Delete service | `sc delete vjoy` |
+| 6 | Fallback | If `sc delete` fails (e.g. `STOP_PENDING`), delete service registry keys from all ControlSets via `reg delete` |
+| 7 | Remove driver from store | `pnputil /delete-driver {oemInf} /uninstall /force` per stale OEM inf |
+| 8 | Delete files | `C:\Program Files\vJoy\` and `%SystemRoot%\System32\drivers\vjoy.sys` |
+| 9 | Remove legacy entries | PowerShell one-liner scanning Uninstall + WOW6432Node for `*vJoy*` |
+| 10 | Final registry cleanup | `CleanVJoyRegistryArtifacts()` (in-process, no extra elevation) |
 
 ### Registry Cleanup
 
@@ -408,7 +342,7 @@ flowchart TD
 private static void CleanVJoyRegistryArtifacts()
 ```
 
-Removes registry keys that can cause the vJoy installer to hang on reinstall. All deletions use `throwOnMissingSubKey: false` and catch exceptions per-key (best-effort cleanup).
+Removes registry keys that can cause the vJoy installer to hang on reinstall. All deletions are best-effort (`throwOnMissingSubKey: false`, per-key exception handling).
 
 **HKLM paths deleted:**
 
@@ -439,16 +373,7 @@ Then calls `CleanVJoyDeviceClassEntries()`.
 private static void CleanVJoyDeviceClassEntries()
 ```
 
-Removes vJoy device entries from the shared HID device class key:
-
-`HKLM\SYSTEM\ControlSet001\Control\Class\{781ef630-72b2-11d2-b852-00c04fad5101}`
-
-Algorithm:
-1. Open the class key read-only.
-2. Enumerate all subkeys (e.g., `0000`, `0001`, ...).
-3. For each subkey, read the `"Class"` registry value.
-4. If `Class` equals `"vjoy"` (case-insensitive via `StringComparison.OrdinalIgnoreCase`), delete that subkey tree.
-5. All operations are best-effort (exceptions caught silently).
+Removes vJoy entries from the shared HID device class key (`HKLM\SYSTEM\ControlSet001\Control\Class\{781ef630-72b2-11d2-b852-00c04fad5101}`). Enumerates subkeys (`0000`, `0001`, ...), deletes any where `Class` equals `"vjoy"` (case-insensitive). Best-effort; exceptions caught silently.
 
 ### FindVJoyOemInfs()
 
@@ -456,18 +381,7 @@ Algorithm:
 private static string[] FindVJoyOemInfs()
 ```
 
-Called before install/uninstall to find stale driver store entries.
-
-1. Runs `pnputil.exe /enum-drivers` with `RedirectStandardOutput = true`, `CreateNoWindow = true`.
-2. Reads all output, waits up to 30 seconds.
-3. Parses line-by-line using a state machine:
-   - Detects `"Published Name : oemXX.inf"` lines (prefix match `"Published"` + contains `":"`).
-   - Saves the OEM inf name as `currentOem`.
-   - Scans subsequent lines in the same block for `"shaul"` or `"vjoy"` (case-insensitive).
-   - If found, marks the block as a vJoy entry (`isVJoyBlock = true`).
-   - On encountering the next `"Published Name"` line, saves the previous match (if any) and starts a new block.
-   - Handles the last block after the loop ends.
-4. Returns array of `oem*.inf` names. Returns empty array on any exception.
+Called before install/uninstall to find stale driver store entries. Runs `pnputil /enum-drivers` (30s timeout), parses output with a state machine that tracks `"Published Name : oemXX.inf"` lines and scans each block for `"shaul"` or `"vjoy"` (case-insensitive). Returns matching `oem*.inf` names, or empty array on error.
 
 ### Detection: IsVJoyInstalled() / GetVJoyVersion()
 
@@ -478,20 +392,16 @@ public static string GetVJoyVersion()
 
 Two detection paths:
 
-1. **Primary**: Check for `vjoy.sys` in `C:\Program Files\vJoy\`. If present, read `FileVersionInfo.GetVersionInfo()` for the version. Returns `"Installed"` if version info is empty.
-2. **Fallback**: Scan registry Uninstall keys for `"vJoy"` in `DisplayName` via `GetVJoyVersionFromRegistry()` (detects legacy Inno Setup installs).
-
-```csharp
-private static string GetVJoyVersionFromRegistry()
-```
-
-Scans both `RegistryView.Registry64` and `RegistryView.Registry32` views of `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`. Returns `DisplayVersion` or `"Installed"` (fallback), or `null` if not found.
+| Path | Method | Detail |
+|---|---|---|
+| Primary | Check `C:\Program Files\vJoy\vjoy.sys` | `FileVersionInfo.GetVersionInfo()`. Falls back to `"Installed"` if version info empty. |
+| Fallback | `GetVJoyVersionFromRegistry()` | Scans Uninstall keys (Registry64 + Registry32) for `"vJoy"` in `DisplayName`. Detects legacy Inno Setup installs. |
 
 ---
 
 ## Windows MIDI Services
 
-Unlike the other drivers, Windows MIDI Services is NOT embedded -- the installer is ~210 MB and must be downloaded from GitHub at install time.
+Unlike the other drivers, Windows MIDI Services is not embedded—the installer is ~210 MB and must be downloaded from GitHub at install time.
 
 ### InstallMidiServicesAsync()
 
@@ -511,11 +421,11 @@ flowchart TD
     H[Cleanup temp directory]
 ```
 
-**Why `/releases` instead of `/releases/latest`**: The `microsoft/MIDI` repository only publishes pre-releases. The `/releases/latest` endpoint returns 404 for repos without a non-pre-release. The full `/releases` endpoint returns all releases as an array; the first entry is the most recent.
+**Why `/releases` not `/releases/latest`**: The `microsoft/MIDI` repo only publishes pre-releases. `/releases/latest` returns 404 without a stable release; `/releases` returns all releases (first = most recent).
 
-**Why no `runas`**: PadForge is already elevated when vJoy is installed (auto-elevation in `App.xaml.cs`). Launching the installer with `Verb = "runas"` causes a `Win32Exception` on some systems because the process is already elevated. Instead, it runs directly with `UseShellExecute = false` and `CreateNoWindow = true`.
+**Why no `runas`**: PadForge is already elevated (auto-elevation in `App.xaml.cs`). Using `Verb = "runas"` when already elevated throws `Win32Exception` on some systems.
 
-**Post-install**: Calls `MidiVirtualController.ResetAvailability()` so the cached availability check re-evaluates (the MIDI SDK DLLs are now present).
+**Post-install**: Calls `MidiVirtualController.ResetAvailability()` so the cached SDK check re-evaluates.
 
 ### FindMidiServicesDownloadUrl()
 
@@ -523,16 +433,9 @@ flowchart TD
 private static async Task<string> FindMidiServicesDownloadUrl(HttpClient http)
 ```
 
-Parses the GitHub releases JSON response to find the download URL for the SDK Runtime x64 installer.
+Parses the GitHub releases JSON to find the SDK Runtime x64 installer URL. Uses simple string search (no JSON library): finds `"browser_download_url"` occurrences, extracts URLs, matches on `"SDK.Runtime"` + `"x64"` + `.exe` (case-insensitive). Returns first match; throws `InvalidOperationException` if none found.
 
-**Algorithm** (simple string search, no JSON library dependency):
-1. Search for `"browser_download_url"` occurrences in the JSON string.
-2. For each occurrence, extract the URL between `"http` and the closing `"`.
-3. Check if the URL contains `"SDK.Runtime"` AND `"x64"` AND ends with `".exe"` (all case-insensitive).
-4. Return the first matching URL.
-5. Throw `InvalidOperationException` if no matching asset is found.
-
-**Asset name pattern**: `Windows.MIDI.Services.SDK.Runtime.and.Tools.*-x64.exe`
+**Asset pattern**: `Windows.MIDI.Services.SDK.Runtime.and.Tools.*-x64.exe`
 
 ### UninstallMidiServices()
 
@@ -540,15 +443,7 @@ Parses the GitHub releases JSON response to find the download URL for the SDK Ru
 public static void UninstallMidiServices()
 ```
 
-1. Calls `FindMidiServicesUninstallString()` to get the registry `UninstallString`.
-2. Parses the uninstall command:
-   - If quoted: extracts path between first two `"` characters, remainder is existing args.
-   - If unquoted: splits at first space.
-3. Appends `/quiet /norestart` to existing arguments.
-4. Launches the uninstaller with `UseShellExecute = false`, `CreateNoWindow = true`.
-5. Waits up to 5 minutes (`300_000` ms).
-
-**No fire-and-forget**: Despite the MIDI Services SDK DLLs being loaded in-process, the method waits for the uninstaller to finish (up to 5 minutes). The comment in the source notes this can cause issues if the backing service is removed mid-session.
+Gets `UninstallString` from registry via `FindMidiServicesUninstallString()`, parses quoted/unquoted paths, appends `/quiet /norestart`, launches hidden. Waits up to 5 minutes. Not fire-and-forget—waits even though MIDI SDK DLLs may be loaded in-process (removing the backing service mid-session can cause issues).
 
 ### FindMidiServicesUninstallString()
 
@@ -556,7 +451,7 @@ public static void UninstallMidiServices()
 private static string FindMidiServicesUninstallString()
 ```
 
-Scans both Registry64 and Registry32 views of `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` for an entry where `DisplayName` equals `"Windows MIDI Services Runtime and Tools"` (exact match, case-insensitive via `StringComparison.OrdinalIgnoreCase`). Returns the `UninstallString` value, or `null` if not found.
+Scans Uninstall keys (Registry64 + Registry32) for `DisplayName` exactly matching `"Windows MIDI Services Runtime and Tools"` (case-insensitive). Returns `UninstallString`, or `null` if not found.
 
 ### IsMidiServicesInstalled()
 
@@ -564,13 +459,13 @@ Scans both Registry64 and Registry32 views of `HKLM\SOFTWARE\Microsoft\Windows\C
 public static bool IsMidiServicesInstalled()
 ```
 
-Returns `true` if `FindMidiServicesUninstallString()` returns a non-null value. This checks the registry for the WiX Burn bootstrapper bundle entry, NOT the SDK runtime availability (that is `MidiVirtualController.IsAvailable()`).
+Returns `true` if `FindMidiServicesUninstallString()` is non-null. Checks registry for the WiX Burn bootstrapper entry, not SDK runtime availability (that is `MidiVirtualController.IsAvailable()`).
 
 ---
 
 ## Uninstall Guards
 
-The Settings page UI disables uninstall buttons when the corresponding driver/service is actively in use. This prevents removing a driver while virtual controllers depend on it.
+The Settings page disables uninstall buttons when a driver/service is in use, preventing removal while virtual controllers depend on it.
 
 | Driver | Guard Condition | Delegate |
 |---|---|---|
@@ -579,13 +474,13 @@ The Settings page UI disables uninstall buttons when the corresponding driver/se
 | MIDI Services | Any created slot uses MIDI | `HasAnyMidiSlots` |
 | HidHide | Any device has HidHide hiding enabled | `HasAnyHidHideDevices` |
 
-Guards are implemented as `Func<bool>` delegates on `SettingsViewModel`, injected by `MainWindow.xaml.cs`. `RefreshDriverGuards()` re-evaluates all uninstall command `CanExecute` states after slot creation, deletion, or type changes.
+Guards are `Func<bool>` delegates on `SettingsViewModel`, injected by `MainWindow.xaml.cs`. `RefreshDriverGuards()` re-evaluates `CanExecute` after slot creation, deletion, or type changes.
 
 ---
 
 ## vJoy Single-Node Architecture
 
-**Critical design constraint**: vjoy.sys reads ALL `DeviceNN` registry keys from EVERY device node and concatenates them into one HID report descriptor. With N device nodes and N registry keys, each node creates N HID collections, resulting in N^2 total controllers visible in `joy.cpl`.
+**Critical constraint**: vjoy.sys reads ALL `DeviceNN` registry keys from EVERY device node, concatenating them into one HID report descriptor. N nodes with N keys each = N^2 controllers in `joy.cpl`.
 
 | Nodes | Registry Keys | Collections per Node | Total Controllers | Correct? |
 |---|---|---|---|---|
@@ -593,15 +488,13 @@ Guards are implemented as `Func<bool>` delegates on `SettingsViewModel`, injecte
 | 2 | 2 | 2 | 4 (2 phantom) | No |
 | 3 | 3 | 3 | 9 (6 phantom) | No |
 
-**Solution**: Always exactly 1 `ROOT\HIDCLASS` device node. The number of virtual joysticks is controlled by `DeviceNN` registry keys (`Device01`..`Device{N}`), not by the number of device nodes. When scaling up/down: update registry keys, then restart the node via remove+create.
-
-This architecture is enforced by `VJoyVirtualController.EnsureDevicesAvailable()` (in `PadForge.App/Common/Input/VJoyVirtualController.cs`), not by DriverInstaller itself.
+**Solution**: Always exactly 1 `ROOT\HIDCLASS` device node. Joystick count is controlled by `DeviceNN` registry keys (`Device01`–`Device{N}`), not device nodes. Scaling: update registry keys, then restart the node via remove+create. Enforced by `VJoyVirtualController.EnsureDevicesAvailable()`, not by DriverInstaller.
 
 ---
 
 ## vJoy Device Lifecycle (Runtime)
 
-While DriverInstaller handles the initial driver install/uninstall, runtime device management is handled by `VJoyVirtualController`. The following methods manage the device node lifecycle during normal operation:
+Runtime device management is handled by `VJoyVirtualController`, not DriverInstaller.
 
 ### EnsureDevicesAvailable()
 
@@ -610,7 +503,7 @@ public static bool EnsureDevicesAvailable(int requiredCount, VJoyDeviceConfig[] 
 public static bool EnsureDevicesAvailable(int requiredCount = 1)
 ```
 
-Both delegate to `EnsureDevicesAvailableCore()`. Called from the polling thread at ~1000Hz, so includes a fast path to avoid expensive operations on every call.
+Both delegate to `EnsureDevicesAvailableCore()`. Called at ~1000Hz from the polling thread, so fast-path optimization is critical.
 
 ```mermaid
 flowchart TD
@@ -647,9 +540,9 @@ flowchart TD
     M -->|No| N[return false]
 ```
 
-**Fast path**: When `_currentDescriptorCount == requiredCount` and configs haven't changed and the DLL is loaded, returns immediately without any pnputil enumeration or registry writes. This is critical because the method is called at 1000Hz from the polling thread.
+**Fast path**: When count unchanged, configs match, and DLL loaded, returns immediately—no pnputil or registry access.
 
-**Config change detection**: Compares per-device configs (Axes, Buttons, Povs) element-by-element against `_lastDeviceConfigs`. Clones the config array after each call to prevent aliasing.
+**Config change detection**: Compares per-device configs (Axes, Buttons, Povs) element-by-element against `_lastDeviceConfigs`. Clones after each call to prevent aliasing.
 
 ### WriteDeviceDescriptors()
 
@@ -657,16 +550,13 @@ flowchart TD
 private static bool WriteDeviceDescriptors(int requiredCount, VJoyDeviceConfig[] perDeviceConfigs)
 ```
 
-Writes HID report descriptors to registry at `HKLM\SYSTEM\CurrentControlSet\services\vjoy\Parameters\`.
+Writes HID report descriptors to `HKLM\SYSTEM\CurrentControlSet\services\vjoy\Parameters\`.
 
-1. Opens the `Parameters` key for writing.
-2. **Deletes excess keys**: Enumerates existing `DeviceNN` subkeys, deletes any where `NN > requiredCount`.
-3. **Writes descriptors**: For each device `i` (1..`requiredCount`):
-   - Uses per-device config if available (`perDeviceConfigs[i-1]`), otherwise defaults to Xbox 360 layout (6 axes, 11 buttons, 1 POV).
-   - Calls `BuildHidDescriptor(reportId, axes, buttons, povs)` to generate the binary descriptor.
-   - **Change detection**: Reads existing `HidReportDescriptor` (REG_BINARY) and compares byte-by-byte. Only writes if the descriptor differs (avoids disturbing live devices whose driver has already read the registry).
-   - Writes both `HidReportDescriptor` (REG_BINARY) and `HidReportDescriptorSize` (REG_DWORD).
-4. Returns `true` if any registry keys were actually modified (written or deleted).
+1. Deletes excess `DeviceNN` subkeys where `NN > requiredCount`.
+2. For each device 1–`requiredCount`: uses per-device config if available, otherwise defaults to Xbox 360 layout (6 axes, 11 buttons, 1 POV). Builds binary descriptor via `BuildHidDescriptor()`.
+3. **Change detection**: Compares existing `HidReportDescriptor` byte-by-byte. Only writes if different (avoids disturbing live devices).
+4. Writes `HidReportDescriptor` (REG_BINARY) + `HidReportDescriptorSize` (REG_DWORD).
+5. Returns `true` if any keys were modified.
 
 ### CreateVJoyDevices()
 
@@ -674,7 +564,7 @@ Writes HID report descriptors to registry at `HKLM\SYSTEM\CurrentControlSet\serv
 internal static bool CreateVJoyDevices(int count = 1)
 ```
 
-Creates device nodes via a PowerShell script using the same SetupAPI P/Invoke pattern as the install flow. Key differences from `InstallVJoy()`:
+Creates device nodes via PowerShell SetupAPI P/Invoke (same pattern as install). Key differences from `InstallVJoy()`:
 
 | Aspect | InstallVJoy | CreateVJoyDevices |
 |---|---|---|
@@ -684,7 +574,7 @@ Creates device nodes via a PowerShell script using the same SetupAPI P/Invoke pa
 | Driver file copy | Extracted from ZIP | Copies `vjoy.sys` to `System32\drivers\` if missing |
 | Pre-cleanup | Full cleanup of existing install | None |
 
-The script also ensures the vjoy service registry key exists (creates it if missing with `Type=1`, `Start=3`, `ErrorControl=0`, `ImagePath=System32\DRIVERS\vjoy.sys`).
+Also ensures the vjoy service registry key exists (creates if missing: `Type=1`, `Start=3`, `ErrorControl=0`, `ImagePath=System32\DRIVERS\vjoy.sys`).
 
 ### RestartDeviceNode()
 
@@ -692,23 +582,28 @@ The script also ensures the vjoy service registry key exists (creates it if miss
 private static void RestartDeviceNode(bool countChanged = true)
 ```
 
-Restarts the single vJoy device node so the driver re-reads registry descriptors. Strategy depends on whether the descriptor **count** changed:
+Restarts the vJoy device node so the driver re-reads registry descriptors. Strategy depends on change type:
 
-- **Content-only change** (`countChanged = false`): Uses `DICS_PROPCHANGE` to restart the driver stack in-place. This re-reads the HID descriptor from registry without recreating child PDOs. Falls through to full restart if `DICS_PROPCHANGE` fails.
-- **Count change** (`countChanged = true`): Must fully remove + recreate the device node because HIDCLASS only creates child PDOs during `EvtDeviceAdd` (device node creation). `DICS_PROPCHANGE` (stop/start) re-reads descriptors but does NOT create or destroy child PDOs.
+| Change Type | `countChanged` | Strategy |
+|---|---|---|
+| Content only | `false` | `DICS_PROPCHANGE` (in-place restart, re-reads descriptors). Falls through to full restart on failure. |
+| Count change | `true` | Full remove + recreate. HIDCLASS only creates child PDOs during `EvtDeviceAdd`, so `DICS_PROPCHANGE` cannot add/remove PDOs. |
 
-**Full restart cascade** (tried in order until one succeeds):
-1. `SetupApiRestart.DisableDevice()` (DICS_DISABLE)
-2. `CfgMgr32.CM_Disable_DevNode()` (fallback for Win11 26200+)
-3. `SetupApiRestart.RemoveDevice()` (after disable)
-4. `pnputil /remove-device` (fallback)
-5. `SetupApiRestart.RemoveDevice()` without prior disable (last resort)
-6. `DICS_PROPCHANGE` fallback (won't change PDO count but re-reads descriptors)
-7. `DICS_ENABLE` re-enable if we disabled but couldn't remove
+**Full restart cascade** (tried in order):
 
-After successful remove, creates a fresh device node via `CreateVJoyDevices(1)` and waits up to 5 seconds for PnP to bind.
+| Priority | Method | Note |
+|---|---|---|
+| 1 | `SetupApiRestart.DisableDevice()` | DICS_DISABLE |
+| 2 | `CfgMgr32.CM_Disable_DevNode()` | Fallback for Win11 26200+ |
+| 3 | `SetupApiRestart.RemoveDevice()` | After disable |
+| 4 | `pnputil /remove-device` | Fallback |
+| 5 | `SetupApiRestart.RemoveDevice()` | Without prior disable (last resort) |
+| 6 | `DICS_PROPCHANGE` | Won't change PDO count but re-reads descriptors |
+| 7 | `DICS_ENABLE` | Re-enable if disabled but couldn't remove |
 
-**Generation tracking**: `_generation` is incremented on every restart or removal. Connected controllers use `ReAcquireIfNeeded()` to detect stale handles (generation mismatch) and re-acquire their device IDs.
+After successful remove, creates a fresh node via `CreateVJoyDevices(1)` and waits up to 5s for PnP to bind.
+
+**Generation tracking**: `_generation` increments on every restart/removal. Controllers use `ReAcquireIfNeeded()` to detect stale handles and re-acquire device IDs.
 
 ### DisableDeviceNode()
 
@@ -716,13 +611,16 @@ After successful remove, creates a fresh device node via `CreateVJoyDevices(1)` 
 internal static void DisableDeviceNode()
 ```
 
-Fully removes the vJoy device node (not just disable). Called when `requiredCount == 0` (all vJoy slots inactive).
+Fully removes the vJoy device node (not just disable). Called when `requiredCount == 0`.
 
-Pre-requisites before any node operation:
-1. `RelinquishAllDevices()` -- releases all vJoy device IDs (1-16) so the driver releases its handles. Without this, `CM_Disable_DevNode` returns `CR_REMOVE_VETOED` (23).
-2. `RefreshVJoyDllHandles()` -- sends `WM_DEVICECHANGE / DBT_DEVICEQUERYREMOVE` to vJoyInterface.dll's hidden window (`"win32app_vJoyInterface_DLL"` class) to close its stale internal control device handle (h0) and clear its cached device namespace. Without this, DICS_DISABLE takes ~5 seconds waiting for the handle to time out.
+**Pre-requisites:**
 
-After successful removal, runs `pnputil /scan-devices` **synchronously** to clean up ghost child PDOs. Must be synchronous to prevent racing with ViGEm VC creation on the next polling cycle.
+| Step | Method | Why |
+|---|---|---|
+| 1 | `RelinquishAllDevices()` | Releases device IDs 1–16. Without this, `CM_Disable_DevNode` returns `CR_REMOVE_VETOED` (23). |
+| 2 | `RefreshVJoyDllHandles()` | Sends `WM_DEVICECHANGE / DBT_DEVICEQUERYREMOVE` to vJoyInterface.dll's hidden window to close stale handles. Without this, DICS_DISABLE takes ~5s. |
+
+After removal, runs `pnputil /scan-devices` synchronously to clean up ghost child PDOs (must be synchronous to prevent racing with ViGEm VC creation).
 
 ### CountExistingDevices()
 
@@ -730,7 +628,7 @@ After successful removal, runs `pnputil /scan-devices` **synchronously** to clea
 public static int CountExistingDevices()
 ```
 
-Delegates to `EnumerateVJoyInstanceIds()`, which runs `pnputil /enum-devices /class HIDClass` and parses the output for `ROOT\HIDCLASS\*` entries whose description contains `"vJoy"`. Does NOT use `GetVJDStatus` (which returns stale data from the DLL's cached state). Caches results in `_cachedInstanceIds` for fast access during shutdown.
+Delegates to `EnumerateVJoyInstanceIds()`: runs `pnputil /enum-devices /class HIDClass`, parses for `ROOT\HIDCLASS\*` entries containing `"vJoy"`. Does not use `GetVJDStatus` (returns stale data). Caches results in `_cachedInstanceIds` for fast shutdown access.
 
 ---
 
@@ -739,7 +637,7 @@ Delegates to `EnumerateVJoyInstanceIds()`, which runs `pnputil /enum-devices /cl
 **File:** `PadForge.App/Common/HidHideController.cs`
 **Namespace:** `PadForge.Common`
 
-While `DriverInstaller` handles HidHide install/uninstall, runtime device management (blacklisting, whitelisting, cloaking) is handled by `HidHideController`. This static class communicates directly with the HidHide control device (`\\.\HidHide`) via P/Invoke IOCTLs.
+Runtime device management (blacklisting, whitelisting, cloaking) communicates directly with the HidHide control device (`\\.\HidHide`) via P/Invoke IOCTLs.
 
 ### IOCTL Codes
 
@@ -754,7 +652,7 @@ While `DriverInstaller` handles HidHide install/uninstall, runtime device manage
 
 ### Buffer Format
 
-GET/SET list operations use the **Multi-SZ** format: null-separated UTF-16 strings with a double-null terminator. SET operations **replace** the entire list (not append).
+GET/SET list operations use **Multi-SZ** format: null-separated UTF-16 strings with double-null terminator. SET replaces the entire list (not append).
 
 ### Public API
 
@@ -775,25 +673,21 @@ static string DevicePathToInstanceId(string p)  // \\?\HID#... -> HID\VID_...\..
 
 ### Managed Device Tracking
 
-`_managedDeviceIds` (internal `HashSet<string>`) tracks which device instance IDs PadForge has added to the blacklist. `RemoveManagedDevices()` removes only these entries, leaving entries added by other tools (e.g., the HidHide Configuration Client) untouched.
+`_managedDeviceIds` (`HashSet<string>`) tracks device IDs PadForge added to the blacklist. `RemoveManagedDevices()` removes only these entries, leaving entries from other tools untouched.
 
 ### DOS Device Path Conversion
 
-The whitelist requires paths in DOS device format (`\Device\HarddiskVolumeN\path\to\app.exe`), not regular paths (`C:\path\to\app.exe`). `ToDosDevicePath()` uses `QueryDosDeviceW` to convert drive letters to volume device names.
+Whitelist requires DOS device paths (`\Device\HarddiskVolumeN\...`), not regular paths (`C:\...`). `ToDosDevicePath()` converts via `QueryDosDeviceW`.
 
 ### Device Instance ID Conversion
 
-`DevicePathToInstanceId()` converts SDL/Windows device paths (`\\?\HID#VID_054C&PID_0CE6#...{guid}`) to PnP device instance IDs (`HID\VID_054C&PID_0CE6\...`) for the blacklist:
-
-1. Strip `\\?\` prefix
-2. Remove trailing GUID suffix (`{...}`)
-3. Replace `#` with `\`
+`DevicePathToInstanceId()` converts device paths (`\\?\HID#VID_054C&PID_0CE6#...{guid}`) to PnP instance IDs (`HID\VID_054C&PID_0CE6\...`): strip `\\?\` prefix, remove trailing GUID `{...}`, replace `#` with `\`.
 
 ---
 
 ## Elevation Strategy
 
-PadForge auto-elevates when vJoy is installed (handled in `App.xaml.cs`). This means:
+PadForge auto-elevates when vJoy is installed (`App.xaml.cs`):
 
 | Scenario | Elevation Method | UAC Prompts |
 |---|---|---|
@@ -819,7 +713,7 @@ PadForge auto-elevates when vJoy is installed (handled in `App.xaml.cs`). This m
 | vJoy device create log | `%TEMP%\PadForge_vjoy_create_device.log` |
 | MIDI Services | `%TEMP%\PadForge_MidiServices\` |
 
-All temp directories are cleaned up after each operation via `CleanupTempDir()` in `finally` blocks.
+All cleaned up after each operation via `CleanupTempDir()` in `finally` blocks.
 
 ---
 
@@ -827,22 +721,24 @@ All temp directories are cleaned up after each operation via `CleanupTempDir()` 
 
 ### General Strategy
 
-All install/uninstall methods use `try/finally` blocks for cleanup:
-- Temp directories are always deleted, even on failure.
-- Script files are deleted after execution (`try { File.Delete(scriptPath); } catch { }`).
-- Log files are deleted after reading results.
+All methods use `try/finally` for cleanup: temp directories always deleted, script files deleted after execution, log files deleted after reading.
 
-### vJoy-Specific Error Handling
+### vJoy-Specific
 
-The vJoy install/uninstall scripts use `$ErrorActionPreference = 'Continue'` so individual step failures do not abort the entire script. Each critical step logs its result:
+vJoy scripts use `$ErrorActionPreference = 'Continue'` so individual failures do not abort the script.
 
-- Install script: Every SetupAPI call checks the return value, logs `"FAIL: ..."` with the Win32 error code, and exits with code 1.
-- Uninstall script: Every command redirects stderr to null (`>nul 2>&1`) and continues regardless of failure (best-effort cleanup).
-- `CleanVJoyRegistryArtifacts()`: Every registry deletion catches exceptions individually (never aborts on a single missing key).
+| Script | Error Strategy |
+|---|---|
+| Install | Every SetupAPI call checks return value, logs `"FAIL: ..."` with Win32 error, exits code 1 |
+| Uninstall | Redirects stderr to null, continues regardless (best-effort) |
+| `CleanVJoyRegistryArtifacts()` | Per-key exception handling; never aborts on a missing key |
 
 ### No Rollback
 
-There is no explicit rollback mechanism. If a driver install fails partway through:
-- ViGEmBus/HidHide: MSI installer handles its own rollback.
-- vJoy: Pre-install cleanup removes the previous installation first, so a failed install leaves the system in a "not installed" state rather than a corrupted state. Re-running install will start fresh.
-- MIDI Services: WiX Burn bootstrapper handles its own rollback.
+No explicit rollback. On partial failure:
+
+| Driver | Behavior |
+|---|---|
+| ViGEmBus / HidHide | MSI installer handles rollback |
+| vJoy | Pre-install cleanup removes previous install first, so failure leaves "not installed" state. Re-running starts fresh. |
+| MIDI Services | WiX Burn bootstrapper handles rollback |
