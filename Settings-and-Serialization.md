@@ -485,10 +485,10 @@ The "Neg" variants enable mapping separate physical inputs to opposite direction
 | `LeftThumbMaxRangeY` | `string` | `"100"` | Left stick Y max range |
 | `RightThumbMaxRangeX` | `string` | `"100"` | Right stick X max range |
 | `RightThumbMaxRangeY` | `string` | `"100"` | Right stick Y max range |
-| `LeftThumbMaxRangeXNeg` | `string` | `"100"` | Left stick X negative direction max range (1-100%) |
-| `LeftThumbMaxRangeYNeg` | `string` | `"100"` | Left stick Y negative direction max range |
-| `RightThumbMaxRangeXNeg` | `string` | `"100"` | Right stick X negative direction max range |
-| `RightThumbMaxRangeYNeg` | `string` | `"100"` | Right stick Y negative direction max range |
+| `LeftThumbMaxRangeXNeg` | `string` | (nullable) | Left stick X negative direction max range (1-100%). Null = symmetric with positive. |
+| `LeftThumbMaxRangeYNeg` | `string` | (nullable) | Left stick Y negative direction max range. Null = symmetric with positive. |
+| `RightThumbMaxRangeXNeg` | `string` | (nullable) | Right stick X negative direction max range. Null = symmetric with positive. |
+| `RightThumbMaxRangeYNeg` | `string` | (nullable) | Right stick Y negative direction max range. Null = symmetric with positive. |
 
 ### Force Feedback Properties
 
@@ -1136,7 +1136,7 @@ private static void AutoCreateSlotsFromExistingAssignments()
     foreach (var us in settings.Items)
     {
         int idx = us.MapTo;
-        if (idx >= 0 && idx < InputManager.MaxPads)
+        if (idx >= 0 && idx < InputManager.MaxPads) // MaxPads = 16
         {
             SettingsManager.SlotCreated[idx] = true;
             SettingsManager.SlotEnabled[idx] = true;

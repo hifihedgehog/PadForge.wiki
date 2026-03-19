@@ -628,7 +628,7 @@ private void UpdateFlashTarget(string target)
 private void ApplyFlashState(bool highlight)
 ```
 
-Flash timer at **170ms** (~3Hz), faster than the 2D overlay's 400ms to make the schematic more visually responsive.
+Flash timer at **400ms**, same interval as the 2D overlay and other views.
 
 Strips `"Neg"` suffix for matching, then checks each widget list:
 
@@ -800,6 +800,6 @@ The key differences:
 | Technology | HelixToolkit.WPF | Canvas + BitmapImage | Canvas + WPF Shapes | Canvas + WPF Shapes/Paths |
 | Rotation | Right-drag turntable | None | None | None |
 | Quadrant detection | 3D ray-cast + position | 2D mouse position | 2D mouse position | 2D mouse position |
-| Flash rate | 400ms | 400ms | 170ms | 400ms |
+| Flash rate | 400ms | 400ms | 400ms | 400ms |
 | Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom vJoy | KeyboardMouse |
 | Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) |

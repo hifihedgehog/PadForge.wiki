@@ -120,7 +120,7 @@ public class NavControllerItemViewModel : ObservableObject
     public string Tag { get; }                   // "Pad1".."Pad16"
     public int SlotNumber { get; set; }          // 1-based global number
     public string InstanceLabel { get; set; }    // Per-type instance number
-    public string IconKey { get; set; }          // "XboxControllerIcon"/"DS4ControllerIcon"/"VJoyControllerIcon"/"MidiControllerIcon"
+    public string IconKey { get; set; }          // "XboxControllerIcon"/"DS4ControllerIcon"/"VJoyControllerIcon"/"MidiControllerIcon"/"KeyboardMouseControllerIcon"
     public bool IsEnabled { get; set; }
     public int ConnectedDeviceCount { get; set; }
 }
@@ -238,7 +238,7 @@ public partial class PadViewModel : ViewModelBase
 | Property | Type | Description |
 |----------|------|-------------|
 | `PadIndex` | `int` | Zero-based pad slot index (0-15). |
-| `SlotNumber` | `int` (computed) | One-based slot number. |
+| `SlotNumber` | `int` | One-based slot number. Settable property with backing field (`_slotNumber`), initialized to `padIndex + 1` in constructor and updated by `RefreshNavControllerItems()`. |
 | `SlotLabel` | `string` | Display label (e.g., `"Virtual Controller 1"`). |
 | `TypeInstanceLabel` | `string` | Per-type instance number label. |
 
@@ -247,7 +247,7 @@ public partial class PadViewModel : ViewModelBase
 | Property | Type | Description |
 |----------|------|-------------|
 | `OutputType` | `VirtualControllerType` | Virtual controller output type. Setting triggers `ResetDeadZoneSettings()`, `RebuildMappings()`, `RebuildStickConfigs()`, `RebuildTriggerConfigs()`, `SyncMacroButtonStyle()`. |
-| `OutputTypeIndex` | `int` | Int binding for ComboBox (0=Xbox, 1=DS4, 2=VJoy, 3=Midi). |
+| `OutputTypeIndex` | `int` | Int binding for ComboBox (0=Xbox, 1=DS4, 2=VJoy, 3=Midi, 4=KeyboardMouse). Maps directly to `VirtualControllerType` enum values. |
 
 ### vJoy Configuration
 

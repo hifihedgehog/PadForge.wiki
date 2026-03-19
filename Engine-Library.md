@@ -52,22 +52,6 @@ public struct Gamepad
 
 ---
 
-## XInputState
-
-**File:** `PadForge.Engine/Common/GamepadTypes.cs`
-
-```csharp
-public struct XInputState
-{
-    public uint PacketNumber;
-    public Gamepad Gamepad;
-}
-```
-
-Matches the `XINPUT_STATE` struct layout (packet number + Gamepad).
-
----
-
 ## VJoyRawState
 
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
@@ -137,7 +121,7 @@ public struct MidiRawState
 }
 ```
 
-`Create()` allocates arrays of the specified sizes with CC values initialized to 64 (center for axes).
+`Create()` allocates arrays of the specified sizes with CC values initialized to 0. `Clear()` resets CC values to 64 (center for axes).
 
 ---
 
@@ -279,12 +263,6 @@ public static void GetAxisMask(
 
 Scans device object items to build axis and force-feedback actuator bitmasks. Bit N set = axis/actuator N exists.
 
-```csharp
-public static int GetSlidersMask(DeviceObjectItem[] items, int numSliders)
-```
-
-Scans device object items to build a slider bitmask.
-
 ### Value Conventions
 
 | Array | Range | Center | Description |
@@ -421,7 +399,7 @@ public class DeviceObjectItem
 | `ObjectType` | `DeviceObjectTypeFlags` | `All` | Classification flags |
 | `InputIndex` | `int` | `0` | Zero-based index into `CustomInputState` arrays |
 | `Offset` | `int` | `0` | Byte offset for legacy mapping compatibility |
-| `Aspect` | `ObjectAspect` | `Position` | Position, Velocity, Acceleration, or Force |
+| `Aspect` | `ObjectAspect` | `Position` | Object aspect (only Position is defined) |
 
 ### Computed Properties
 
@@ -468,10 +446,7 @@ public enum DeviceObjectTypeFlags : int
 [Flags]
 public enum ObjectAspect : int
 {
-    Position = 0x100,
-    Velocity = 0x200,
-    Acceleration = 0x300,
-    Force = 0x400
+    Position = 0x100
 }
 ```
 
@@ -481,21 +456,7 @@ public enum ObjectAspect : int
 [Flags]
 public enum EffectParameterFlags : int
 {
-    None = 0,
-    Duration = 1,
-    SamplePeriod = 2,
-    Gain = 4,
-    TriggerButton = 8,
-    TriggerRepeatInterval = 16,
-    Axes = 32,
-    Direction = 64,
-    Envelope = 128,
-    TypeSpecificParameters = 256,
-    StartDelay = 512,
-    AllParameters = 0x3FF,
-    Start = 0x20000000,
-    NoRestart = 0x40000000,
-    NoDownload = unchecked((int)0x80000000)
+    None = 0
 }
 ```
 

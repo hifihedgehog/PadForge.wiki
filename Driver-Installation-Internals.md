@@ -288,7 +288,7 @@ Finds the MIDI Services uninstall string from the registry (`FindMidiServicesUni
 public static bool IsMidiServicesInstalled()
 ```
 
-Delegates to `MidiVirtualController.IsAvailable()`, which initializes the Windows MIDI Services SDK and checks if the service is running. Result is cached after first check.
+Checks the registry for a Windows MIDI Services uninstall entry via `FindMidiServicesUninstallString()`. Returns true if the uninstall string is found, indicating MIDI Services is installed. This is separate from `MidiVirtualController.IsAvailable()`, which checks SDK runtime availability.
 
 ---
 

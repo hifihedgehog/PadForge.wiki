@@ -32,7 +32,7 @@ When a device is selected, the top of the right panel shows identifying informat
 | Field | Description |
 |-------|-------------|
 | **GUID** | The device instance GUID. Uses a ticker marquee animation to scroll the text if it overflows the available width. |
-| **Instance Path** | The HidHide device instance path. Only shown when available (devices that support HidHide). Also uses ticker marquee scrolling for long paths. |
+| **HidHide Instance Path** | The device instance path used by HidHide for blacklisting. Only shown when available (devices that support HidHide). Also uses ticker marquee scrolling for long paths. |
 
 Both fields use a marquee-style scrolling animation so the full value is always readable even when the panel is narrow.
 

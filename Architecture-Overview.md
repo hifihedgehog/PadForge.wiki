@@ -2,6 +2,70 @@
 
 This page describes the high-level architecture of the PadForge codebase: solution structure, project layout, design philosophy, threading model, dependencies, and build system.
 
+```mermaid
+graph TB
+    subgraph "Presentation Layer — PadForge.App"
+        UI[WPF Views<br/>Dashboard · Pad · Devices · Settings]
+        VM[ViewModels<br/>PadViewModel · DashboardViewModel · SettingsViewModel]
+    end
+
+    subgraph "Services Layer — PadForge.App"
+        IS[InputService<br/>Engine lifecycle · UI sync · auto-save]
+        SS[SettingsService<br/>XML load/save · profiles]
+        DS[DeviceService<br/>Device list · HidHide]
+    end
+
+    subgraph "Engine — PadForge.App/Common/Input"
+        IM[InputManager<br/>Polling loop · Steps 1-6]
+        ABD[AudioBassDetector<br/>WASAPI loopback · IIR filter]
+    end
+
+    subgraph "Virtual Controllers"
+        X360[Xbox 360<br/>ViGEm]
+        DS4C[DualShock 4<br/>ViGEm]
+        VJ[vJoy<br/>DirectInput]
+        KBM[Keyboard+Mouse<br/>SendInput]
+        MIDI[MIDI<br/>Windows MIDI Services]
+    end
+
+    subgraph "Data Layer — PadForge.Engine"
+        PS[PadSetting · UserSetting<br/>Gamepad · Vibration]
+        SDL[SdlDeviceWrapper<br/>SDL3 P/Invoke]
+    end
+
+    subgraph "External Systems"
+        SDL3[SDL3.dll]
+        VGM[ViGEmBus Driver]
+        VJD[vJoy Driver]
+        HH[HidHide Driver]
+        WASAPI[Windows Audio<br/>WASAPI Loopback]
+    end
+
+    UI --> VM
+    VM --> IS
+    VM --> SS
+    IS --> IM
+    IS --> ABD
+    IS --> DS
+    IM --> X360
+    IM --> DS4C
+    IM --> VJ
+    IM --> KBM
+    IM --> MIDI
+    IM --> SDL
+    ABD --> WASAPI
+    SDL --> SDL3
+    X360 --> VGM
+    DS4C --> VGM
+    VJ --> VJD
+    DS --> HH
+
+    style UI fill:#e1f5fe
+    style IM fill:#f3e5f5
+    style PS fill:#e8f5e9
+    style SDL3 fill:#fff3e0
+```
+
 ---
 
 ## Solution Structure
@@ -35,6 +99,7 @@ PadForge.App/
     MarqueeBehavior.cs                # WPF attached behavior for scrolling/marquee text animation
     SettingsManager.cs                # XML serialization, slot management, PadSetting defaults, profile CRUD
     StartupHelper.cs                  # Run-at-startup registry helper (HKCU\...\Run)
+    CurveLut.cs                       # Sensitivity curve lookup table generation (per-axis response curves)
     VirtualKey.cs                     # Windows VK code → display name lookup table
 
     Input/
@@ -113,6 +178,7 @@ PadForge.App/
     XBOX360/                          # Xbox 360 OBJ mesh files
 
   Controls/
+    CurveEditor.xaml(.cs)             # Custom sensitivity curve editor control (interactive Bezier/linear curve)
     RangeSlider.cs                    # Custom dual-thumb range slider control (dead zone min/max)
 
   Converter/
@@ -467,7 +533,7 @@ Because `CultureChanged` uses weak references for instance handlers, ViewModels 
 
 ## Slot System
 
-PadForge supports up to **16 virtual controller slots** (`MaxPads = 16`). All five output types share this global limit (`MaxXbox360Slots = MaxDS4Slots = MaxVJoySlots = MaxMidiSlots = MaxKeyboardMouseSlots = 16`). There is no per-type cap.
+PadForge supports up to **16 virtual controller slots** (`MaxPads = 16`). Most output types derive their limit from `MaxPads` (`MaxXbox360Slots = MaxDS4Slots = MaxMidiSlots = MaxKeyboardMouseSlots = MaxPads`). The exception is `MaxVJoySlots = 16`, which is hardcoded to the vJoy driver limit rather than derived from `MaxPads`.
 
 The "Add Controller" button disappears when all 16 slots are in use.
 

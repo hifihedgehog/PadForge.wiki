@@ -110,9 +110,15 @@ Debug symbols are embedded directly in the assemblies. No separate `.pdb` files 
 ### Version Management
 
 Version is set manually in `Properties/AssemblyInfo.cs` (both projects):
+
+**PadForge.App:**
+```csharp
+[assembly: AssemblyVersion("2.1.0.0")]
+```
+
+**PadForge.Engine:**
 ```csharp
 [assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
 ```
 
 `GenerateAssemblyInfo` is `false` in both projects to use these manual files instead of auto-generated attributes.
@@ -126,6 +132,7 @@ Version is set manually in `Properties/AssemblyInfo.cs` (both projects):
 | **CommunityToolkit.Mvvm** | 8.2.2 | MVVM: ObservableObject, RelayCommand |
 | **Nefarius.ViGEm.Client** | 1.21.256 | ViGEm virtual controller client API |
 | **NAudio.Wasapi** | 2.2.1 | WASAPI loopback audio capture for bass rumble detection |
+| **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | Windows MIDI Services SDK for virtual MIDI device creation (from local NuGet source `nuget-local/`) |
 
 PadForge.Engine has zero NuGet dependencies — all SDL3 and system interop is via raw P/Invoke.
 

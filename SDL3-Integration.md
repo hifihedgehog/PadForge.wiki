@@ -259,6 +259,7 @@ SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC | SDL_INIT_VIDEO
 | `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS` | `"1"` | Enables input reading when PadForge does not have focus |
 | `SDL_HINT_JOYSTICK_XINPUT` | `"1"` | Enables Xbox controller enumeration through XInput backend |
 | `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2` | `"1"` | Enables HIDAPI driver for Nintendo Switch 2 Pro Controller (custom fork) |
+| `SDL_HINT_VIDEO_ALLOW_SCREENSAVER` | `"1"` | Allows screensaver/sleep to activate even while SDL video subsystem is active (required for keyboard/mouse support) |
 | `SDL_HINT_JOYSTICK_RAWINPUT` | **NOT SET** | **Must not be set.** Setting RAWINPUT conflicts with XInput enumeration and prevents Xbox controllers from appearing (discovered via Cemu comparison) |
 
 The RAWINPUT hint is a critical "do not touch" — SDL3's raw input backend for joysticks interferes with its XInput backend, causing Xbox controllers to disappear from enumeration entirely.
@@ -439,8 +440,8 @@ private void OpenHaptic()
 
 1. Open haptic from joystick: `SDL_OpenHapticFromJoystick(Joystick)`
 2. Query features: `SDL_GetHapticFeatures(haptic)`
-3. **For devices with simple rumble + LeftRight haptic:** skip haptic (simple rumble is more reliable for gamepads)
-4. **For other devices:** pick best strategy:
+3. **For devices with BOTH `HasRumble` AND `SDL_HAPTIC_LEFTRIGHT`:** simple rumble via `SDL_RumbleJoystick` is preferred and haptic is skipped entirely (the haptic handle is closed immediately). Simple rumble is more reliable for gamepads than haptic LeftRight effects.
+4. **For other devices (no simple rumble, or haptic without LeftRight):** pick best strategy:
 
 | Priority | Feature Flag | Strategy |
 |----------|-------------|----------|

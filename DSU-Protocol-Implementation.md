@@ -208,13 +208,13 @@ Offset (payload)  Size  Field
 [+32..39]         8     Analog buttons
 [+40..45]         6     Touch 1 data (active, id, x16, y16)
 [+46..51]         6     Touch 2 data
-[+52..59]         8     Motion timestamp (uint64, microseconds)
-[+60..63]         4     Accel X (float, little-endian)
-[+64..67]         4     Accel Y (float)
-[+68..71]         4     Accel Z (float)
-[+72..75]         4     Gyro Pitch (float)
-[+76..79]         4     Gyro Yaw (float)
-[+80..83]         4     Gyro Roll (float)
+[+52..55]         4     Motion timestamp low (uint32, microseconds)
+[+56..59]         4     Accel X (float, little-endian)
+[+60..63]         4     Accel Y (float)
+[+64..67]         4     Accel Z (float)
+[+68..71]         4     Gyro Pitch (float)
+[+72..75]         4     Gyro Yaw (float)
+[+76..79]         4     Gyro Roll (float)
 ```
 
 Total payload: 84 bytes (4 bytes message type + 80 bytes data).

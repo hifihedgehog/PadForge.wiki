@@ -2,6 +2,35 @@
 
 Developer reference for all five `IVirtualController` implementations.
 
+```mermaid
+graph TB
+    IVC[IVirtualController<br/>interface]
+
+    X360[Xbox360VirtualController<br/>ViGEm Xbox 360]
+    DS4[DS4VirtualController<br/>ViGEm DualShock 4]
+    VJ[VJoyVirtualController<br/>vJoy DirectInput]
+    KBM[KeyboardMouseVirtualController<br/>Win32 SendInput]
+    MIDI[MidiVirtualController<br/>Windows MIDI Services]
+
+    IVC --> X360
+    IVC --> DS4
+    IVC --> VJ
+    IVC --> KBM
+    IVC --> MIDI
+
+    X360 -->|SubmitGamepadState| VGM[ViGEmBus<br/>Kernel Driver]
+    DS4 -->|SubmitGamepadState| VGM
+    VJ -->|UpdateVJD| VJD[vJoy<br/>Kernel Driver]
+    KBM -->|SendInput| WIN[Windows<br/>Input Queue]
+    MIDI -->|SendMessageInstantaneous| WMS[Windows<br/>MIDI Services]
+
+    style IVC fill:#fff3e0
+    style VGM fill:#e8f5e9
+    style VJD fill:#e8f5e9
+    style WIN fill:#e1f5fe
+    style WMS fill:#f3e5f5
+```
+
 **Source files:**
 - `PadForge.Engine/Common/VirtualControllerTypes.cs` — interface + enum
 - `PadForge.App/Common/Input/Xbox360VirtualController.cs`

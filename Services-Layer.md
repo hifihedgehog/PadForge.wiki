@@ -2,6 +2,39 @@
 
 This page documents the seven service classes that bridge the **PadForge.Engine** background processing with the **WPF UI layer**. All services live in `PadForge.App/Services/` and operate primarily on the WPF dispatcher thread unless otherwise noted.
 
+```mermaid
+graph TB
+    MW[MainWindow]
+    IS[InputService]
+    SS[SettingsService]
+    DS[DeviceService]
+    RS[RecorderService]
+    IM[InputManager<br/>Polling Thread]
+    DSU[DsuMotionServer<br/>UDP Thread]
+    WCS[WebControllerServer<br/>HTTP Thread]
+    ABD[AudioBassDetector<br/>WASAPI Thread]
+
+    MW --> IS
+    MW --> SS
+    MW --> DS
+    MW --> RS
+    IS --> IM
+    IS --> DSU
+    IS --> WCS
+    IS --> ABD
+    SS -->|Load/Save XML| IS
+    DS -->|Device events| IS
+
+    IS -->|30Hz UI timer| MW
+    IM -->|870Hz polling| IS
+
+    style IS fill:#f3e5f5
+    style IM fill:#e1f5fe
+    style DSU fill:#e8f5e9
+    style WCS fill:#e8f5e9
+    style ABD fill:#fff3e0
+```
+
 ---
 
 ## Table of Contents
@@ -104,18 +137,17 @@ public void Start()
 Creates and starts the InputManager and UI timer. Full startup sequence:
 
 1. `InputManager.CleanupStaleVigemDevices()` — removes leftover ViGEm USB device nodes
-2. `VJoyVirtualController.RemoveAllDeviceNodes()` — removes leftover vJoy nodes (skipped if `_preservedVJoyNodes` is true)
-3. Creates `InputManager` with configured polling interval
-4. Copies controller types and vJoy configs to engine arrays
-5. Calls `PreInitializeVigemCounts()` so the device filter catches ViGEm VCs on first UpdateDevices cycle
-6. Subscribes to engine events: `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`
-7. Subscribes to `Settings.PropertyChanged` and `Dashboard.PropertyChanged`
-8. Creates `ForegroundMonitorService`, subscribes to `ProfileSwitchRequired`
-9. Captures default profile snapshot via `SnapshotCurrentProfile()`
-10. Calls `_inputManager.Start()` to begin the background polling thread
-11. Starts DSU server if enabled
-12. Calls `ApplyDeviceHiding()` to apply HidHide blacklist and low-level hooks
-13. Creates and starts the 30Hz `DispatcherTimer`
+2. Creates `InputManager` with configured polling interval (vJoy node cleanup is NOT done here — Step 5's `EnsureDevicesAvailable` handles it)
+3. Copies controller types and vJoy configs to engine arrays
+4. Calls `PreInitializeVigemCounts()` so the device filter catches ViGEm VCs on first UpdateDevices cycle
+5. Subscribes to engine events: `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`
+6. Subscribes to `Settings.PropertyChanged` and `Dashboard.PropertyChanged`
+7. Creates `ForegroundMonitorService`, subscribes to `ProfileSwitchRequired`
+8. Captures default profile snapshot via `SnapshotCurrentProfile()`
+9. Calls `_inputManager.Start()` to begin the background polling thread
+10. Starts DSU server if enabled
+11. Calls `ApplyDeviceHiding()` to apply HidHide blacklist and low-level hooks
+12. Creates and starts the 30Hz `DispatcherTimer`
 
 #### Stop
 
@@ -128,12 +160,14 @@ Shuts down everything in reverse order:
 1. Stops UI timer
 2. Unsubscribes from settings/dashboard property changes
 3. Disposes foreground monitor
-4. Calls `RemoveDeviceHiding()` to clean up HidHide blacklist and hooks
-5. Stops DSU server
-6. Stops and disposes InputManager (passes `preserveVJoyNodes`)
-6. Resets all dashboard/status ViewModel properties
-7. Marks all device rows offline
-8. If `!preserveVJoyNodes`, removes vJoy device nodes (with 3-second timeout)
+4. Stops DSU server
+5. Stops web controller server
+6. Stops audio bass detector
+7. Calls `RemoveDeviceHiding()` to clean up HidHide blacklist and hooks
+8. Stops and disposes InputManager (passes `preserveVJoyNodes`)
+9. Resets all dashboard/status ViewModel properties
+10. Marks all device rows offline
+11. If `!preserveVJoyNodes`, removes vJoy device nodes (with 3-second timeout)
 
 The `preserveVJoyNodes` parameter is used during engine restart (Stop+Start) to avoid unnecessary device node teardown/recreation — the vJoy DLL's internal handles remain valid and `EnsureDevicesAvailable` re-enables the node.
 

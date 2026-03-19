@@ -2,7 +2,37 @@
 
 The input pipeline is the core of PadForge. It runs at ~1000Hz on a dedicated background thread and processes physical device input through six steps to produce virtual controller output.
 
-The pipeline is implemented as a `partial class InputManager` split across seven files:
+```mermaid
+graph LR
+    S1[Step 1<br/>UpdateDevices<br/>SDL enumerate]
+    S2[Step 2<br/>UpdateInputStates<br/>SDL read + FFB]
+    MS[Motion<br/>Snapshots]
+    DSU[DSU<br/>Broadcast]
+    S3[Step 3<br/>UpdateOutputStates<br/>Map to Gamepad]
+    S4[Step 4<br/>CombineOutputStates<br/>Multi-device merge]
+    S4b[Step 4b<br/>EvaluateMacros<br/>Button/axis/volume]
+    S5[Step 5<br/>UpdateVirtualDevices<br/>ViGEm · vJoy · KBM · MIDI]
+    S6[Step 6<br/>RetrieveOutputStates<br/>Copy for UI]
+
+    S1 --> S2
+    S2 --> MS
+    MS --> DSU
+    DSU --> S3
+    S3 --> S4
+    S4 --> S4b
+    S4b --> S5
+    S5 --> S6
+
+    style S1 fill:#e1f5fe
+    style S2 fill:#e1f5fe
+    style S3 fill:#f3e5f5
+    style S4 fill:#f3e5f5
+    style S4b fill:#fff3e0
+    style S5 fill:#e8f5e9
+    style S6 fill:#e8f5e9
+```
+
+The pipeline is implemented as a `partial class InputManager` split across eight files:
 
 | File | Step | Purpose |
 |---|---|---|

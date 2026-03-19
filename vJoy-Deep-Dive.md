@@ -26,11 +26,11 @@ With N device nodes and N registry keys:
 
 PadForge always maintains exactly 1 `ROOT\HIDCLASS` device node. The number of virtual joysticks is controlled solely by the number of `DeviceNN` registry keys:
 
-- **Scale up:** Add DeviceNN keys, restart the node (disable/enable).
+- **Scale up:** Add DeviceNN keys, restart the node.
 - **Scale down:** Remove excess DeviceNN keys, restart the node.
-- **All inactive:** Disable the node (not remove). All HID children disappear from joy.cpl, but the node remains in PnP for fast re-enable.
+- **All inactive:** Fully remove the node via `SetupDiRemoveDevice`. All HID children (including VJOYRAWPDO) are completely removed from the PnP tree, so they disappear from both joy.cpl and WMI/CIM queries. On next `EnsureDevicesAvailable(N>0)`, the `existingNodes==0` path creates a fresh node.
 
-The node is never removed during normal operation. Removing and recreating nodes causes stale DLL handle problems (vJoyInterface.dll caches device handles internally and cannot reconnect after node removal without a process restart).
+The stale-DLL-handle concern (vJoyInterface.dll caching device handles internally) is resolved by the modified vJoyInterface.dll, which clears `StatNS_global` on PnP QUERYREMOVE notifications. This allows transparent handle re-acquisition after device node recreation.
 
 ### Former Red Herrings
 
@@ -426,13 +426,16 @@ Parses `pnputil /enum-devices /class HIDClass` output. Each block contains "Inst
 ### RestartDeviceNode
 
 ```csharp
-private static void RestartDeviceNode()
+private static void RestartDeviceNode(bool countChanged = true)
 ```
 
-1. `pnputil /disable-device "{instanceId}"` — disables the node.
-2. `Thread.Sleep(200)` — brief pause for driver cleanup.
-3. `pnputil /enable-device "{instanceId}"` — re-enables with fresh descriptors.
-4. Increments `_generation` so all connected controllers re-acquire.
+Uses one of two strategies depending on whether the HID descriptor count changed:
+
+**Content-only change (`countChanged=false`):** Uses `DICS_PROPCHANGE` via SetupAPI to restart the driver stack in-place. This re-reads HID descriptor contents from the registry without recreating child PDOs. Fast path — avoids full node removal/recreation.
+
+**Count change (`countChanged=true`):** Must fully remove the device node via `SetupDiRemoveDevice` and then recreate it with `CreateVJoyDevices(1)`. This is necessary because HID descriptors (which define button/axis/POV counts) are only parsed by the HID class driver during `EvtDeviceAdd` (device node creation). `DICS_PROPCHANGE` restarts the driver stack in-place but does NOT re-parse HID descriptors, so changes to the number of devices or their button/axis/POV counts would have no effect without a full remove+recreate.
+
+Both paths increment `_generation` so all connected controllers re-acquire their device handles.
 
 ### DisableDeviceNode
 
@@ -440,7 +443,7 @@ private static void RestartDeviceNode()
 internal static void DisableDeviceNode()
 ```
 
-Disables without re-enabling. Used when all vJoy slots become inactive (`requiredCount == 0`). HID children disappear from joy.cpl, but the node remains in PnP for fast re-enable. Increments `_generation`.
+Fully removes the device node when all vJoy slots become inactive (`requiredCount == 0`). Despite its legacy name, this method performs a complete removal via `SetupDiRemoveDevice` (not just disabling). The node and all its HID children (VJOYRAWPDO) are completely removed from the PnP tree, disappearing from both joy.cpl and WMI/CIM queries. A `pnputil /scan-devices` call follows to clean up ghost child PDOs. Increments `_generation`.
 
 ---
 
