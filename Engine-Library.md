@@ -1429,12 +1429,6 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 | `SetKbmMapping` | `void SetKbmMapping(string key, string value)` | Sets a KBM mapping value. |
 | `FlushKbmMappings` | `void FlushKbmMappings()` | Flushes dictionary to array. |
 
-### Game-Specific Override
-
-| Property | Type | Serialization | Default | Description |
-|----------|------|---------------|---------|-------------|
-| `GameFileName` | `string` | `[XmlElement]` | `""` | Optional game executable name. Empty = global (applies to all games). |
-
 ### Computed Properties
 
 | Property | Type | Serialization | Description |
@@ -1456,7 +1450,7 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 | `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also extracts source layout metadata. |
 | `CopyFrom` | `void CopyFrom(PadSetting source)` | Copies all properties. Deep-copies mapping arrays. |
 | `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, VirtualControllerType srcType, bool srcCustom, VirtualControllerType tgtType, bool tgtCustom)` | Cross-layout copy via `MappingTranslation`. Translates mapping properties by canonical position. |
-| `CloneDeep` | `PadSetting CloneDeep()` | Deep copy including checksum and `GameFileName`. |
+| `CloneDeep` | `PadSetting CloneDeep()` | Deep copy including checksum. |
 
 ---
 

@@ -254,7 +254,6 @@ public class SettingsFileData
       <RightThumbAxisYInvert>0</RightThumbAxisYInvert>
       <!-- Other -->
       <AxisToButtonThreshold>50</AxisToButtonThreshold>
-      <GameFileName></GameFileName>
       <!-- Dictionary-based mappings (only present when non-empty) -->
       <VJoyMappings>
         <Map Key="VJoyAxis0" Value="Axis 0" />
@@ -618,7 +617,7 @@ byte[] hash = MD5.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
 return BitConverter.ToString(hash, 0, 4).Replace("-", "").ToUpperInvariant();
 ```
 
-**Not included** in the checksum: `PadSettingChecksum` itself, `GameFileName`.
+**Not included** in the checksum: `PadSettingChecksum` itself.
 
 #### Deduplication During Save
 
@@ -809,7 +808,6 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | `RightThumbAxisXInvert` | `"0"` | Invert right stick X. |
 | `RightThumbAxisYInvert` | `"0"` | Invert right stick Y. |
 | `AxisToButtonThreshold` | `"50"` | Axis-to-button threshold (0–100%). Axis must exceed this to register as pressed. |
-| `GameFileName` | `""` | Game exe name for per-game settings. Empty = global. |
 
 ### Dictionary-Based Mapping Systems
 
@@ -898,7 +896,6 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 
 **Excluded:**
 - `PadSettingChecksum` — recomputed after copy
-- `GameFileName` — per-game metadata, not part of mapping config
 - `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries` — deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()`/`FromJson()`
 
 **Usage:**
@@ -910,7 +907,7 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 
 | Method | Signature | Description |
 |---|---|---|
-| `CloneDeep` | `PadSetting CloneDeep()` | Deep clone via `CopyFrom(this)`, plus `PadSettingChecksum` and `GameFileName`. |
+| `CloneDeep` | `PadSetting CloneDeep()` | Deep clone via `CopyFrom(this)`, plus `PadSettingChecksum`. |
 | `CopyFrom` | `void CopyFrom(PadSetting source)` | Reflection copy of all `CopyablePropertyNames`. Deep-copies mapping arrays, invalidates cached dicts. |
 | `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, ...)` | Cross-layout copy with positional translation (see [Cross-Layout Mapping Translation](#cross-layout-mapping-translation)). |
 | `ToJson` | `string ToJson(VirtualControllerType, bool)` | JSON for clipboard. Includes layout metadata. |

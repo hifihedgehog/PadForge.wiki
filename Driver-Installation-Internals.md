@@ -677,8 +677,6 @@ GET/SET list operations use **Multi-SZ** format: null-separated UTF-16 strings w
 static bool IsAvailable()                                   // Can open \\.\HidHide
 static List<string> GetBlacklist()                          // Device instance IDs
 static void SetBlacklist(List<string> ids)                  // Replace entire blacklist
-static void AddToBlacklist(string instanceId)               // Add if not present
-static void RemoveFromBlacklist(string id)                  // Remove if present
 static List<string> GetWhitelist()                          // DOS device paths
 static void SetWhitelist(List<string> paths)                // Replace entire whitelist
 static bool GetActive()                                     // Cloaking enabled?
@@ -686,7 +684,7 @@ static void SetActive(bool active)                          // Enable/disable cl
 static void RemoveManagedDevices()                          // Remove only PadForge's entries
 static void SyncManagedDevices(HashSet<string> desiredIds)  // Atomic diff-based blacklist sync
 static void ClearAll()                                      // Clear blacklist + disable cloaking
-static List<string> FindInstanceIdsByVidPid(ushort, ushort) // Enumerate HID devices by VID/PID
+static List<string> FindInstanceIdsByVidPid(ushort, ushort) // Enumerate HID devices by VID/PID (USB + BLE formats)
 static string DevicePathToInstanceId(string p)              // \\?\HID#... -> HID\VID_...\...
 static string ToDosDevicePathPublic(string filePath)        // C:\... -> \Device\HarddiskVolumeN\...
 ```
@@ -694,6 +692,15 @@ static string ToDosDevicePathPublic(string filePath)        // C:\... -> \Device
 ### Managed Device Tracking
 
 `_managedDeviceIds` (`HashSet<string>`) tracks device IDs PadForge added to the blacklist. `RemoveManagedDevices()` removes only these entries, leaving entries from other tools untouched.
+
+### VID/PID Format Matching
+
+`FindInstanceIdsByVidPid()` matches device instance IDs in two formats:
+
+- **USB HID**: `HID\VID_045E&PID_0B13\...` — standard `VID_XXXX&PID_XXXX` pattern
+- **Bluetooth LE (HID-over-GATT)**: `HID\VID&0202D0&PID&0101\...` — uses `VID&02XXXX` (USB-assigned) or `VID&01XXXX` (Bluetooth SIG-assigned) paired with `PID&XXXX`
+
+This dual matching ensures Bluetooth LE controllers (e.g., Xbox Series X via Bluetooth) are fully hidden — both the HID child and BTHLEDEVICE parent nodes.
 
 ### DOS Device Path Conversion
 

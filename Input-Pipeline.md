@@ -475,6 +475,8 @@ Uses `RawInputListener.EnumerateKeyboards()` to get device info. For each new ha
 2. `FindOrCreateUserDevice(wrapper.InstanceGuid)`, load and mark online
 3. Prunes orphaned handles (device removed via UI while still connected)
 
+> **Async enumeration (v2.2.1+):** Raw Input enumeration (`CreateFile` + `HidD_GetAttributes` + registry reads per device) is expensive and caused ~60 Hz polling dips on systems with many HID devices. The first cycle runs synchronously to ensure devices are ready for Step 2. Subsequent cycles dispatch enumeration to a background `Task.Run` thread; the polling thread consumes cached results from `_cachedKeyboards` and `_cachedMice`, protected by `_rawInputCacheLock`.
+
 **Phase 1c: Enumerate mice** via `EnumerateMice()`
 
 Same pattern as keyboards using `SdlMouseWrapper`.
