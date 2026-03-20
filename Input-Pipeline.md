@@ -802,16 +802,20 @@ Invalid/empty descriptors return `IsValid = false`. The strings `"0"` and `""` a
 ### Button Mapping
 
 ```csharp
-private static bool MapToButtonPressed(CustomInputState state, string descriptor)
-private static bool MapToButtonPressedSingle(CustomInputState state, string descriptor)
+private static bool MapToButtonPressed(CustomInputState state, string descriptor,
+    int deadZonePercent = 0, int globalThresholdPercent = 50)
+private static bool MapToButtonPressedSingle(CustomInputState state, string descriptor,
+    int deadZonePercent = 0, int globalThresholdPercent = 50)
 ```
 
 | Source | Logic |
 |---|---|
 | Button | `state.Buttons[index]` |
-| Axis | Threshold at 75%: `value > 49151` (or `< 16384` if inverted) |
-| Slider | Same threshold as axis |
+| Axis | Per-mapping dead zone if set (`deadZonePercent > 0`), otherwise global `AxisToButtonThreshold` (`globalThresholdPercent`, default 50%). Full-axis: threshold applied over 0–65535. Half-axis: threshold adjusted to the active half range (center-to-edge). |
+| Slider | Same as axis |
 | POV | `IsPovDirectionActive(state.Povs[index], direction)` |
+
+**Half-axis threshold adjustment**: When the `HalfAxis` flag is set, the dead zone / threshold percentage applies within the active half (center-to-edge), not the full 0–65535 range. For example, 50% on a positive half-axis means the midpoint of 32768–65535 (i.e., 49151), not 50% of the full range.
 
 Multiple descriptors separated by `|` are OR'd.
 
@@ -869,6 +873,14 @@ private static short NegateAxis(short value)
     => value == short.MinValue ? short.MaxValue : (short)-value;
 ```
 Clamps `short.MinValue` to `short.MaxValue` to avoid overflow (since -(-32768) overflows short).
+
+### TryParseIntStatic
+
+```csharp
+private static bool TryParseIntStatic(string s, out int result)
+```
+
+Allocation-free integer parser used by `ParseDescriptor` and `MapToButtonPressedSingle` to extract numeric indices from descriptor strings without `int.TryParse` heap overhead in the hot path.
 
 ### Dead Zone Processing
 

@@ -267,6 +267,10 @@ public class SettingsFileData
         <Map Key="KbmKey41" Value="Button 0" />
         <Map Key="KbmMouseX" Value="Axis 0" />
       </KbmMappings>
+      <MappingDeadZones>
+        <Map Key="ButtonA" Value="30" />
+        <Map Key="DPadUp" Value="75" />
+      </MappingDeadZones>
     </PadSetting>
   </PadSettings>
 
@@ -609,6 +613,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 10. **vJoy custom mappings** — Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
 11. **MIDI custom mappings** — Same sorted key=value format
 12. **KBM custom mappings** — Same sorted key=value format
+13. **Mapping dead zones** — Same sorted key=value format (from `MappingDeadZones` dictionary)
 
 The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
@@ -853,6 +858,37 @@ Keyboard+Mouse output. Keys:
 public VJoyMappingEntry[] KbmMappingEntries { get; set; }
 ```
 
+#### Mapping Dead Zones
+
+Per-mapping dead zone overrides. Each entry sets the dead zone threshold for a specific target mapping, overriding the global `AxisToButtonThreshold`. Keys are target setting names from any VC type:
+- `ButtonA`, `DPadUp`, `LeftShoulder` — standard gamepad mappings
+- `VJoyBtn0`, `VJoyPov0Up` — vJoy mappings
+- `KbmKey41`, `KbmMBtn0` — KB+M mappings
+- `MidiNote0` — MIDI mappings
+
+Values are dead zone percentages 0–100. Entries at the default value (50) are **not stored** — only non-default overrides are serialized.
+
+```xml
+<MappingDeadZones>
+  <Map Key="ButtonA" Value="30" />
+  <Map Key="DPadUp" Value="75" />
+</MappingDeadZones>
+```
+
+```csharp
+[XmlArray("MappingDeadZones")]
+[XmlArrayItem("Map")]
+public VJoyMappingEntry[] MappingDeadZoneEntries { get; set; }
+```
+
+| Method | Description |
+|---|---|
+| `int GetMappingDeadZone(string key)` | Get dead zone for a target mapping. Returns 50 (default) if not found. |
+| `void SetMappingDeadZone(string key, int value)` | Set dead zone for a target mapping. Values equal to 50 remove the entry. |
+| `void FlushMappingDeadZones()` | Flush dictionary to the serializable array. Must be called before serialization. |
+
+Lazily initialized from the array via `EnsureMappingDeadZoneDict()` (double-checked locking). JSON key: `__MappingDeadZones`.
+
 #### Shared Entry Type
 
 ```csharp
@@ -896,11 +932,11 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 
 **Excluded:**
 - `PadSettingChecksum` — recomputed after copy
-- `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries` — deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()`/`FromJson()`
+- `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries` — deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()`/`FromJson()`
 
 **Usage:**
 - `CopyFrom()` — copies all properties via reflection, then deep-copies mapping arrays
-- `ToJson()` — serializes properties + `__VJoyMappings`/`__MidiMappings`/`__KbmMappings` + layout metadata (`__OutputType`, `__IsCustomVJoy`) for clipboard
+- `ToJson()` — serializes properties + `__VJoyMappings`/`__MidiMappings`/`__KbmMappings`/`__MappingDeadZones` + layout metadata (`__OutputType`, `__IsCustomVJoy`) for clipboard
 - `FromJson()` — deserializes JSON, extracts layout metadata for cross-layout paste
 
 ### Utility Methods

@@ -1382,6 +1382,7 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
 | `AxisToButtonThreshold` | `string` | `[XmlElement]` | `"50"` | Threshold 0–100% for axis-as-button |
+| `MappingDeadZoneEntries` | `VJoyMappingEntry[]` | `[XmlArray("MappingDeadZones")] [XmlArrayItem("Map")]` | `null` | Per-mapping axis-to-button thresholds. Keys = target names, values = 0–100%. |
 | `LeftThumbAxisXInvert` | `string` | `[XmlElement]` | `"0"` | Invert left stick X. "0" or "1". |
 | `LeftThumbAxisYInvert` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbAxisXInvert` | `string` | `[XmlElement]` | `"0"` | |
@@ -1428,6 +1429,16 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 | `GetKbmMapping` | `string GetKbmMapping(string key)` | Gets a KBM mapping value. |
 | `SetKbmMapping` | `void SetKbmMapping(string key, string value)` | Sets a KBM mapping value. |
 | `FlushKbmMappings` | `void FlushKbmMappings()` | Flushes dictionary to array. |
+
+### Per-Mapping Dead Zones (Dictionary-based)
+
+Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"LeftThumbAxisX"`), values = 0–100% threshold for axis-to-button activation. Default removal values: `"0"` or `"50"`.
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `GetMappingDeadZone` | `string GetMappingDeadZone(string key)` | Gets dead zone for a target. Returns `""` if not found. |
+| `SetMappingDeadZone` | `void SetMappingDeadZone(string key, string value)` | Sets or removes a dead zone entry. Removes at `"0"` or `"50"`. |
+| `FlushMappingDeadZones` | `void FlushMappingDeadZones()` | Syncs in-memory dictionary to `MappingDeadZoneEntries` array for serialization. |
 
 ### Computed Properties
 
@@ -1572,7 +1583,7 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `OldInputUpdates` | `CustomInputUpdate[]` | `[XmlIgnore]` | Previous buffered updates. |
 | `OldInputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `OldInputState`. |
 | `ActuatorCount` | `int` | `[XmlIgnore]` | FFB actuator axis count. |
-| `DeviceObjects` | `DeviceObjectItem[]` | `[XmlIgnore]` | Object metadata (Step 1). |
+| `DeviceObjects` | `DeviceObjectItem[]` | serialized | Object metadata (Step 1). |
 | `ForceFeedbackState` | `ForceFeedbackState` | `[XmlIgnore]` | Per-device FFB state. |
 
 ### Computed Convenience Properties

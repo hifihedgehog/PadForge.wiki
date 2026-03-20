@@ -1,18 +1,20 @@
 <div align="center">
 
+<img src="images/logo.png" alt="PadForge" width="280">
+
 # PadForge
 
 **The universal controller remapping toolkit for Windows**
 
 PadForge transforms any controller, keyboard, or mouse into a virtual Xbox 360, DualShock 4, DirectInput, MIDI, or Keyboard+Mouse device that games and applications recognize as real hardware. With a 1000 Hz polling engine, interactive 3D visualization, and deep customization for dead zones, sensitivity curves, macros, and force feedback, PadForge gives you complete control over every input.
 
-![About PadForge](images/about.jpg)
+![Dashboard](images/dashboard.jpg)
 
 </div>
 
 ---
 
-> **New in this release** — Audio bass rumble lets your controller vibrate to in-game explosions and music via WASAPI loopback capture, with adjustable sensitivity, bass cutoff, and per-motor scaling. The mapping grid now includes a source input dropdown so you can manually select any physical input without recording.
+> **New in this release** — Per-mapping axis-to-button dead zones let you control exactly how far an axis must travel before triggering a button press, with half-axis awareness for centered joystick axes. Audio bass rumble vibrates your controller to in-game explosions and music. The mapping grid includes a source input dropdown, and device mappings now persist when controllers are offline.
 
 ---
 
@@ -37,7 +39,7 @@ Create virtual controllers, explore them in 3D, and map every button and axis.
 |:---:|------|-------------|
 | &#x2795; | [[Controller Slots]] | Create up to 16 virtual controller slots across 5 output types — Xbox 360, DualShock 4, DirectInput/vJoy, MIDI, and Keyboard+Mouse. Enable, disable, delete, and drag-reorder slots. Configure vJoy axes/buttons/POVs, MIDI channel/velocity/CC/notes, per-type driver requirements, and multi-slot device assignment. |
 | &#x25B6; | [[3D and 2D Visualization]] | Rotate, zoom, and pan an interactive 3D controller model with live button highlighting and stick/trigger animation. Toggle between a flat 2D PNG overlay, a procedural DirectInput schematic (dynamic sticks/triggers/buttons/POVs), or a Keyboard+Mouse preview with full QWERTY keyboard and mouse graphic. Click any element to jump straight to its mapping. |
-| &#x21C4; | [[Button and Axis Mappings]] | Map inputs through a grid showing output, source dropdown, live value, record button, and invert/half-axis options. Record by pressing a button, moving an axis, or shifting the mouse. Run Map All, auto-map recognized gamepads, and Copy/Paste/Copy From with automatic cross-layout translation (Xbox, DS4, vJoy, MIDI, KB+M). Inspect calibration-aware value previews and custom DirectInput dynamic grids. |
+| &#x21C4; | [[Button and Axis Mappings]] | Map inputs through a grid showing output, source dropdown, live value, record button, invert/half-axis options, and per-mapping axis-to-button dead zone sliders. Record by pressing a button, moving an axis, or shifting the mouse. Run Map All, auto-map recognized gamepads, and Copy/Paste/Copy From with automatic cross-layout translation (Xbox, DS4, vJoy, MIDI, KB+M). Half-axis dead zone awareness for centered joystick axes mapped to buttons. |
 
 ---
 
