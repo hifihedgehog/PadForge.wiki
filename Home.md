@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="images/logo.png" alt="PadForge" width="280">
+<img src="images/icon.png" alt="PadForge" width="128">
 
 # PadForge
 
