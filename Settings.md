@@ -2,7 +2,7 @@
 
 Configures language, appearance, engine behavior, window options, drivers, and the settings file. Access it from the sidebar.
 
-![Settings page showing language, theme, and engine configuration](images/settings.jpg)
+![Settings page showing language, theme, and engine configuration](images/settings.png)
 
 ---
 
@@ -134,9 +134,9 @@ PadForge adds itself automatically. You may also need to whitelist:
 | **Add...** | Browse for an .exe. That program will see physical controllers even while hidden. |
 | **Remove** | Removes the selected entry. Do not remove PadForge itself. |
 
-![Driver management cards](images/settings-drivers.jpg)
+![Driver management cards](images/settings-drivers.png)
 
-![HidHide whitelist configuration](images/settings-hidhide.jpg)
+![HidHide whitelist configuration](images/settings-hidhide.png)
 
 For detailed driver information, see [[Driver Management]].
 

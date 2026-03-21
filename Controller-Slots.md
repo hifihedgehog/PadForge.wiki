@@ -25,7 +25,7 @@ Add a slot from either location:
 
 Both open the **Add Controller popup**. Pick the type you want.
 
-![The Add Controller popup](images/add-controller-popup.jpg)
+![The Add Controller popup](images/add-controller-popup.png)
 
 ### Popup Buttons
 
@@ -84,9 +84,9 @@ A customizable virtual joystick. A configuration bar on the slot's page sets exa
 
 Many simulation titles (DCS World, MSFS, X-Plane, iRacing) work best with DirectInput devices. This type also supports DirectInput [[Force Feedback|force feedback]].
 
-![DirectInput (vJoy) controller configuration bar with axis and button counts](images/pad-vjoy-configbar.jpg)
+![DirectInput (vJoy) controller configuration bar with axis and button counts](images/pad-vjoy-configbar.png)
 
-![DirectInput (vJoy) schematic view showing sticks, triggers, buttons, and POV](images/pad-vjoy-schematic.jpg)
+![DirectInput (vJoy) schematic view showing sticks, triggers, buttons, and POV](images/pad-vjoy-schematic.png)
 
 ### Keyboard+Mouse
 
@@ -105,7 +105,7 @@ Sends keyboard and mouse input to Windows instead of emulating a gamepad. Map bu
 
 An interactive keyboard and mouse preview lights up in real time as you press buttons.
 
-![Keyboard and mouse controller preview](images/pad-kbm-preview.jpg)
+![Keyboard and mouse controller preview](images/pad-kbm-preview.png)
 
 ### MIDI
 
@@ -119,7 +119,7 @@ Creates a system-wide virtual MIDI device with no third-party loopback software 
 
 Turn any gamepad into a MIDI controller for DAWs (Ableton Live, FL Studio, Reaper), VJ software, or lighting apps.
 
-![MIDI controller configuration](images/pad-midi-configbar.jpg)
+![MIDI controller configuration](images/pad-midi-configbar.png)
 
 > **Note:** MIDI slots cannot switch to other types, and vice versa. MIDI output is fundamentally different from gamepad output, so it stays isolated.
 

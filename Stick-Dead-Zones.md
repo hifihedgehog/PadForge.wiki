@@ -2,7 +2,7 @@
 
 The Sticks tab controls how thumbstick input is processed. Each stick has independent dead zone, anti-dead zone, response curve, sensitivity, max range, and center offset settings.
 
-![Stick dead zone settings with circular preview and sliders](images/pad-sticks.jpg)
+![Stick dead zone settings with circular preview and sliders](images/pad-sticks.png)
 
 ---
 
@@ -31,7 +31,7 @@ The Sticks tab controls how thumbstick input is processed. Each stick has indepe
 
 ## Dead Zone Shape
 
-![Dead zone shape dropdown](images/pad-sticks-deadzone-dropdown.jpg)
+![Dead zone shape dropdown](images/pad-sticks-deadzone-dropdown.png)
 
 The shape dropdown changes the dead zone geometry. Default is Scaled Radial.
 
@@ -87,7 +87,7 @@ The preview updates as you change the shape:
 
 A reset button next to the dropdown restores Scaled Radial.
 
-![Stick settings showing dead zone shape dropdown and sensitivity curves](images/pad-sticks.jpg)
+![Stick settings showing dead zone shape dropdown and sensitivity curves](images/pad-sticks.png)
 
 ---
 
@@ -142,7 +142,7 @@ If anti-dead zone is at 0%, the Linear slider has no effect — the response is 
 
 ## Sensitivity Curves
 
-![Sensitivity preset dropdown](images/pad-sticks-sensitivity-dropdown.jpg)
+![Sensitivity preset dropdown](images/pad-sticks-sensitivity-dropdown.png)
 
 Each stick has independent **Sensitivity X** and **Sensitivity Y** curve editors that reshape how deflection maps to output after dead zone processing.
 

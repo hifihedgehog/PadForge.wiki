@@ -2,7 +2,7 @@
 
 The Force Feedback tab controls rumble and vibration. Adjust overall strength, balance each motor, test feedback, or generate vibration from system audio.
 
-![Force feedback settings with motor strength sliders and test button](images/pad-forcefeedback.jpg)
+![Force feedback settings with motor strength sliders and test button](images/pad-forcefeedback.png)
 
 ---
 

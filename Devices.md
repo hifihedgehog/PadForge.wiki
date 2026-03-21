@@ -2,7 +2,7 @@
 
 The Devices page lists every physical input device PadForge detects. Select a device to inspect its identity, view live raw input, assign it to [[Controller Slots|virtual controller]] slots, or configure input hiding and raw mode.
 
-![Devices page showing detected controllers with status and slot badges](images/devices.jpg)
+![Devices page showing detected controllers with status and slot badges](images/devices.png)
 
 ---
 

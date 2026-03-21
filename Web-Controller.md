@@ -6,7 +6,7 @@ Useful for an extra controller, a phone as secondary input, or touchscreen play 
 
 ---
 
-![Web controller landing page](images/web-landing.jpg)
+![Web controller landing page](images/web-landing.png)
 
 ## Setup
 
@@ -64,7 +64,7 @@ Full layout: Cross/Circle/Square/Triangle, L1/R1, Share/Options/PS, 8-way D-pad,
 
 Both layouts send identical button and axis codes. Switch layouts at any time by navigating back to the landing page.
 
-![Web controller in use](images/web-controller.jpg)
+![Web controller in use](images/web-controller.png)
 
 ---
 

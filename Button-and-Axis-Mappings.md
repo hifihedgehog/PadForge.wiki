@@ -2,7 +2,7 @@
 
 The Mappings tab defines which physical input controls which virtual output. Every button, axis, trigger, and D-pad direction can be mapped individually.
 
-![Button and axis mapping grid with source, value, and record columns](images/pad-mappings.jpg)
+![Button and axis mapping grid with source, value, and record columns](images/pad-mappings.png)
 
 ---
 

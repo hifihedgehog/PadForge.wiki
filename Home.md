@@ -8,7 +8,7 @@
 
 PadForge transforms any controller, keyboard, or mouse into a virtual Xbox 360, DualShock 4, DirectInput, MIDI, or Keyboard+Mouse device that games and applications recognize as real hardware. With a 1000 Hz polling engine, interactive 3D visualization, and deep customization for dead zones, sensitivity curves, macros, and force feedback, PadForge gives you complete control over every input.
 
-![Dashboard](images/dashboard.jpg)
+![Dashboard](images/dashboard.png)
 
 </div>
 

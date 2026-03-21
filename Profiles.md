@@ -2,7 +2,7 @@
 
 Profiles switch your entire controller configuration automatically when games change. Set up a profile once; PadForge handles the rest.
 
-![Profiles page with profile list and executable matching](images/profiles.jpg)
+![Profiles page with profile list and executable matching](images/profiles.png)
 
 ---
 

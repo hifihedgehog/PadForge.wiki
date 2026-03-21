@@ -2,7 +2,7 @@
 
 All optional drivers install and uninstall from the **Settings** page. No separate downloads or external installers needed — everything is bundled.
 
-![Driver management cards](images/settings-drivers.jpg)
+![Driver management cards](images/settings-drivers.png)
 
 ---
 

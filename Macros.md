@@ -2,7 +2,7 @@
 
 Macros trigger action sequences from controller inputs — button combos, stick deflection, D-pad directions, or no trigger at all. Actions include button presses, keystrokes, mouse control, delays, volume changes, and axis overrides. Configured per slot on the **Macros** tab.
 
-![Macros tab showing trigger setup and action list](images/pad-macros.jpg)
+![Macros tab showing trigger setup and action list](images/pad-macros.png)
 
 ---
 

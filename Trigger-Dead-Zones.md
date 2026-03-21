@@ -2,7 +2,7 @@
 
 The Triggers tab controls how trigger input is processed. Each trigger has independent floor, ceiling, anti-dead zone, and sensitivity curve settings.
 
-![Trigger dead zone settings with range slider and sensitivity curve](images/pad-triggers.jpg)
+![Trigger dead zone settings with range slider and sensitivity curve](images/pad-triggers.png)
 
 ---
 
@@ -75,7 +75,7 @@ Anti-dead zone adds an immediate jump the moment the trigger crosses the floor. 
 
 ## Sensitivity Curve
 
-![Trigger sensitivity preset dropdown](images/pad-triggers-sensitivity-dropdown.jpg)
+![Trigger sensitivity preset dropdown](images/pad-triggers-sensitivity-dropdown.png)
 
 Each trigger has a **Sensitivity Curve** editor that reshapes how deflection translates to output. Applied after floor, ceiling, and anti-dead zone processing.
 
@@ -107,7 +107,7 @@ A **live indicator dot** tracks your trigger's current position on the curve.
 
 Editing control points switches the preset to "Custom." A reset button restores Linear.
 
-![Trigger settings with sensitivity curve and range controls](images/pad-triggers.jpg)
+![Trigger settings with sensitivity curve and range controls](images/pad-triggers.png)
 
 ---
 

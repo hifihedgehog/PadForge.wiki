@@ -2,7 +2,7 @@
 
 The Dashboard is PadForge's home screen. It shows engine status, virtual controllers, connected devices, and driver health at a glance.
 
-![Dashboard overview showing engine status, virtual controllers, and driver health](images/dashboard.jpg)
+![Dashboard overview showing engine status, virtual controllers, and driver health](images/dashboard.png)
 
 ---
 

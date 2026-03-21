@@ -2,9 +2,9 @@
 
 The Controller tab shows a real-time visualization of every button press, stick movement, trigger pull, key press, and MIDI note. PadForge picks the view automatically based on virtual controller type.
 
-![Controller 3D View](images/pad-controller-3d.jpg)
+![Controller 3D View](images/pad-controller-3d.png)
 
-![Controller 2D View](images/pad-controller-2d.jpg)
+![Controller 2D View](images/pad-controller-2d.png)
 
 ---
 
@@ -122,7 +122,7 @@ Click any key or mouse element to record a mapping — same workflow as click-to
 
 > **Tip:** Hover over a key to see its current mapping target in the tooltip before clicking to remap.
 
-![Keyboard and mouse preview](images/pad-kbm-preview.jpg)
+![Keyboard and mouse preview](images/pad-kbm-preview.png)
 
 ---
 
