@@ -1049,6 +1049,19 @@ Single mapping row linking a physical input to an output target in the Pad page 
 |----------|------|-------------|
 | `CurrentValueText` | `string` | Source input raw value. Updated at 30 Hz when visible. |
 
+### Per-Mapping Dead Zone
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `MappingDeadZone` | `int` | `50` | Axis activation threshold (0–100%). Input below this percentage is ignored for this mapping row. |
+| `IsDeadZoneApplicable` | `bool` | - | Computed: true for axis-based mappings where a per-mapping dead zone is meaningful. |
+
+| Command | Description |
+|---------|-------------|
+| `ResetDeadZoneCommand` | Resets `MappingDeadZone` to 50. |
+
+`PadViewModel.ClearAllMappings` resets all mapping dead zones to 50.
+
 ### Options
 
 | Property | Type | Default | Description |

@@ -39,7 +39,7 @@ The engine card sits at the top with four elements in a row:
 |-------|---------|
 | **Green** | Running and processing input |
 | **Yellow** | Idle — started but no slots exist yet |
-| **Red** | Stopped — virtual controllers inactive |
+| **Red** | Stopped — virtual controllers inactive (red circle indicator) |
 
 > **Tip:** Enable "Auto-start engine on launch" in [[Settings]] to skip the manual power button click each time.
 
@@ -53,9 +53,9 @@ Each [[Controller Slots|virtual controller slot]] appears as a card below the en
 
 | Element | Location | Description |
 |---------|----------|-------------|
-| **Power icon** | Top-left | Slot status color (see below). Click to enable/disable. |
+| **Power icon** | Top-left | Slot status color (see below). Click to enable/disable. Uses the same `TypeSwitchButton` style as the type icons. |
 | **Gamepad icon + slot number** | Next to power icon | Global controller number (1, 2, 3, ...). |
-| **Type icons** | After separator bar | Xbox, PlayStation, DirectInput, Keyboard+Mouse, MIDI. Active type is bright; others dimmed. Click a dimmed icon to switch type. Missing-driver types are faint and unclickable. |
+| **Type icons** | After separator bar | Xbox, PlayStation, DirectInput, Keyboard+Mouse, MIDI. Uses a custom `TypeSwitchButton` style with dark gray rounded hover and transparent border. Active type is bright; others dimmed. Click a dimmed icon to switch type. Unavailable types (missing driver) show a no-entry cursor and a tooltip explaining the requirement; clicks are guarded in code-behind. |
 | **Per-type instance number** | After type icons | Instance within the type (e.g., "2" for the second Xbox slot). |
 | **Device name** | Second row | Primary mapped device, or "No device". Long names scroll. |
 | **Status text** | Third row, left | "Active", "Idle", "No mapping", or "Disabled". |
@@ -70,6 +70,8 @@ Each [[Controller Slots|virtual controller slot]] appears as a card below the en
 | **Yellow** | Enabled but blocked (no devices, engine stopped, or driver missing) | Shows reason |
 | **Flashing green** | Initializing | "Initializing" |
 | **Red** | Manually disabled | "Disabled" |
+
+Dashboard cards have visual parity with sidebar mini cards — matching button sizes, spacing, and hover style.
 
 Click anywhere on a card (except delete/power) to open that slot's configuration: [[Button and Axis Mappings]], [[Stick Dead Zones]], [[Trigger Dead Zones]], [[Force Feedback]], and [[Macros]].
 
@@ -89,7 +91,7 @@ Broadcasts gyroscope and accelerometer data over UDP using the DSU/Cemuhook prot
 |---------|-------------|
 | **Enable DSU motion server** | Starts/stops the server |
 | **Port** | UDP port (default: 26760). Change only for conflicts. Range: 1024-65535. |
-| **Status indicator** | Green dot = running. Red dot = stopped. |
+| **Status indicator** | Green dot when running, red dot when stopped (`BoolToColorConverter` returns red for `false`). |
 
 The DSU protocol caps at 4 slots. Only the first 4 virtual controllers broadcast motion data.
 
@@ -105,7 +107,7 @@ Browser-based controller accessible from any device on your local network.
 |---------|-------------|
 | **Enable web controller** | Starts/stops the web server |
 | **Port** | HTTP/WebSocket port (default: 8080). Range: 1024-65535. |
-| **Status indicator** | Green dot = running (shows a clickable local URL). Red dot = stopped. |
+| **Status indicator** | Green dot when running (shows a clickable local URL), red dot when stopped (`BoolToColorConverter` returns red for `false`). |
 
 See [[Web Controller]] for full details.
 

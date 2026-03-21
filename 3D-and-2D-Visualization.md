@@ -40,6 +40,8 @@ A detailed 3D model rendered with HelixToolkit.WPF. Xbox 360 slots show the Xbox
 
 Rotation is turntable-style: horizontal drag controls yaw, vertical drag controls pitch (clamped to +/-60 degrees). Sensitivity is 0.5 degrees per pixel.
 
+**Default camera:** FOV 55 degrees, position (0, -172, 132), look direction (0, 0.793, -0.609). **Reset View** restores these exact values, matching the startup angle.
+
 > **Tip:** Zoom in before using click-to-map so you can target small buttons accurately. Right-click drag to re-center after zooming. Click **Reset View** to snap back to the default angle.
 
 ### Live Highlighting

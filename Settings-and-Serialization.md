@@ -268,8 +268,8 @@ public class SettingsFileData
         <Map Key="KbmMouseX" Value="Axis 0" />
       </KbmMappings>
       <MappingDeadZones>
-        <Map Key="ButtonA" Value="30" />
-        <Map Key="DPadUp" Value="75" />
+        <Map><Key>ButtonA</Key><Value>30</Value></Map>
+        <Map><Key>DPadUp</Key><Value>75</Value></Map>
       </MappingDeadZones>
     </PadSetting>
   </PadSettings>
@@ -446,6 +446,7 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `CapFlags` | `int` | `<CapFlags>` | Capability flags (SDL unavailable, always 0). |
 | `HasGyro` | `bool` | `<HasGyro>` | Has gyroscope (e.g., DualSense, Switch Pro). |
 | `HasAccel` | `bool` | `<HasAccel>` | Has accelerometer. |
+| `DeviceObjects` | `DeviceObjectItem[]` | `<DeviceObjects>` | Axis/button/hat metadata. Populated in Step 1 and persisted so mapping dropdowns remain populated when devices are offline. |
 
 ### Serializable Metadata
 
@@ -482,7 +483,6 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `ActuatorMask` | `int` | Bitmask of FFB actuator axes. |
 | `ActuatorCount` | `int` | FFB actuator axis count. |
 | `SliderMask` | `int` | Bitmask of present sliders. |
-| `DeviceObjects` | `DeviceObjectItem[]` | Axis/button/hat metadata. Populated in Step 1. |
 | `DeviceEffects` | `DeviceEffectItem[]` | Rumble capability metadata. |
 | `ForceFeedbackState` | `ForceFeedbackState` | FFB/haptic state tracker. Created for devices with rumble or haptic. |
 
@@ -613,7 +613,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 10. **vJoy custom mappings** — Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
 11. **MIDI custom mappings** — Same sorted key=value format
 12. **KBM custom mappings** — Same sorted key=value format
-13. **Mapping dead zones** — Same sorted key=value format (from `MappingDeadZones` dictionary)
+13. **Mapping dead zones** — Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
 
 The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
@@ -870,8 +870,8 @@ Values are dead zone percentages 0–100. Entries at the default value (50) are 
 
 ```xml
 <MappingDeadZones>
-  <Map Key="ButtonA" Value="30" />
-  <Map Key="DPadUp" Value="75" />
+  <Map><Key>ButtonA</Key><Value>30</Value></Map>
+  <Map><Key>DPadUp</Key><Value>75</Value></Map>
 </MappingDeadZones>
 ```
 

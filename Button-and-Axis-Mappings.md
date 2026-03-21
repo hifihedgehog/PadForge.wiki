@@ -16,7 +16,7 @@ The grid is the core of this page — one row per virtual output, one column per
 | **Source** | Dropdown listing every physical input on the selected device. Pick manually, or use Record to auto-detect. |
 | **Value** | Live readout of the mapped input, updated in real time so you can verify instantly. |
 | **Record** | Press a button or move an axis on your controller and PadForge fills in Source automatically. |
-| **Clear** | Removes the mapping for this row. |
+| **Clear** | Removes the mapping for this row, resets the dead zone to 50% (default), and syncs the Source dropdown back to blank. |
 | **Options** | **Inv** (Invert) and **Half** (Half-axis) checkboxes for axis rows. See [Modifiers](#modifiers). |
 | **Axis-to-Button Dead Zone** | Slider (0–100%) controlling how far an axis must move before a discrete output activates. Only enabled for axis-to-button mappings. See [Axis-to-Button Dead Zone](#axis-to-button-dead-zone). |
 
@@ -32,6 +32,8 @@ Each row's **Source** dropdown lists every physical input available on the selec
 
 - **Recognized gamepads** (Xbox, DualSense, DualShock 4, Switch Pro, etc.) show friendly names: "A", "B", "Left Stick X", "Right Trigger", etc.
 - **Raw / unrecognized devices** (generic joysticks, racing wheels, flight sticks, Force Raw Joystick Mode) show numbered names: "Button 0", "Axis 0", "POV 0 Up", etc.
+- **All raw buttons** are listed, including those beyond the standard gamepad set of 11. Devices like the DualShock 3 (via DsHidMini SDF) expose up to 17 raw buttons — buttons 11–16 all appear in the dropdown for mapping.
+- **Offline devices** preserve their last known inputs. If a controller is disconnected, its dropdown still shows the full input list from the previous session, so you can edit mappings without the device plugged in.
 
 Selecting an input assigns it immediately — same result as recording. The blank entry at the top clears the mapping.
 

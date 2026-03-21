@@ -28,7 +28,7 @@ graph TB
     DS -->|Device events| IS
 
     IS -->|30Hz UI timer| MW
-    IM -->|870Hz polling| IS
+    IM -->|1000Hz polling| IS
 
     style IS fill:#f3e5f5
     style IM fill:#e1f5fe
@@ -144,7 +144,7 @@ PadForge uses three primary threads. Knowing which thread owns what prevents rac
 | Thread | Owner | Rate | Responsibilities |
 |--------|-------|------|------------------|
 | **UI thread** (WPF Dispatcher) | MainWindow | 30 Hz timer | All ViewModel property writes, device list sync, dashboard updates, macro recording, profile switching, settings forwarding |
-| **Polling thread** | InputManager | ~870 Hz | SDL input read, mapping, dead zone processing, virtual controller output, rumble, DSU broadcast |
+| **Polling thread** | InputManager | ~1000 Hz | SDL input read, mapping, dead zone processing, virtual controller output, rumble, DSU broadcast |
 | **Subsystem threads** | Various | Varies | DSU server (UDP), Web controller (HTTP/WebSocket), Audio bass detector (WASAPI), HidHide controller |
 
 ### Thread-safety conventions
@@ -192,12 +192,13 @@ Startup sequence:
 5. **Subscribe to ViewModel changes** — `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
 6. **Create ForegroundMonitorService** — subscribes to `ProfileSwitchRequired`.
 7. **Capture default profile snapshot** — uses `PendingDefaultSnapshot` (from prior XML) or creates one via `SnapshotCurrentProfile()`.
-8. **Start engine** — `_inputManager.Start()` launches the polling thread.
-9. **Start subsystems** — DSU, web controller, audio bass detector (each conditional on settings).
-10. **Clear stale HidHide state** — `HidHideController.ClearAll()` removes leftover entries.
-11. **Apply device hiding** — HidHide blacklist + input hooks.
-12. **Start UI timer** — 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
-13. **Update state** — sets `IsEngineRunning = true`, enters idle if no slots created.
+8. **Async Raw Input enumeration** — keyboard and mouse devices are discovered on a background thread via `Task.Run`, preventing UI thread stalls from slow HID enumeration. Results are merged into the device list when the task completes.
+9. **Start engine** — `_inputManager.Start()` launches the polling thread.
+10. **Start subsystems** — DSU, web controller, audio bass detector (each conditional on settings).
+11. **Clear stale HidHide state** — `HidHideController.ClearAll()` removes leftover entries.
+12. **Apply device hiding** — HidHide blacklist + input hooks.
+13. **Start UI timer** — 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
+14. **Update state** — sets `IsEngineRunning = true`, enters idle if no slots created.
 
 #### `Stop(bool preserveVJoyNodes = false)`
 
@@ -384,6 +385,14 @@ Maps UserDevice properties to the ViewModel row: name, VID/PID, online status, c
 Rebuilds each PadViewModel's `MappedDevices` from `UserSettings.FindByPadIndex()`. Handles multi-device slots, auto-selects first device, refreshes sidebar and dashboard.
 
 ### Per-Device Settings Swap
+
+#### `PopulateAvailableInputs()` (private)
+
+Builds the input source dropdown for a pad slot's selected device. Uses `Math.Max(CapButtonCount, RawButtonCount)` to generate button entries, ensuring the full button list is available regardless of whether the device is in gamepad or raw joystick mode. When the device is offline, falls back to cached `DeviceObjects` and stored capability counts so the mapping UI remains functional without a live connection.
+
+#### `RefreshMappingDropdowns()` (internal)
+
+Called when `ForceRawJoystickMode` is toggled on a device. Rebuilds the input source dropdown and mapping descriptors for all pad slots using that device, reflecting the change in available raw vs. gamepad inputs.
 
 #### `OnSelectedDeviceChanged(PadViewModel, MappedDeviceInfo)`
 
@@ -676,7 +685,7 @@ Pushes to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimize
 
 #### `LoadPadSettings(UserSetting[], PadSetting[])` (private)
 
-For each slot (first device only), loads all tuning parameters into PadViewModel: dead zones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, vJoy custom configs, and mapping descriptors.
+For each slot (first device only), loads all tuning parameters into PadViewModel: dead zones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, vJoy custom configs, and mapping descriptors. Per-mapping dead zones are loaded with a default of 50 (centered, no effect) for mappings that lack a stored value.
 
 #### `LoadMacros(MacroData[])` (private)
 
@@ -692,9 +701,10 @@ Calls `SaveToFile(_settingsFilePath)`.
 
 1. `UpdatePadSettingsFromViewModels()` pushes all ViewModel values to PadSettings.
 2. Flushes VJoy/MIDI/KBM mapping dictionaries to serializable arrays, recomputes checksums.
-3. Updates active profile snapshot via `UpdateActiveProfileSnapshot()`.
-4. Collects devices, user settings, deduplicated pad settings (under locks), app settings, macros, profiles.
-5. Serializes `SettingsFileData` to XML, clears dirty flag.
+3. **`FlushMappingDeadZones()`** — collects per-mapping dead zone values from all PadViewModels and writes them into the corresponding PadSetting objects before serialization.
+4. Updates active profile snapshot via `UpdateActiveProfileSnapshot()`.
+5. Collects devices, user settings, deduplicated pad settings (under locks), app settings, macros, profiles.
+6. Serializes `SettingsFileData` to XML, clears dirty flag.
 
 **Note**: When a named profile is active, `BuildAppSettings()` stores the default profile's slot state (from `PendingDefaultSnapshot`), not the current runtime state. This prevents the named profile's topology from contaminating the default.
 
@@ -1002,6 +1012,22 @@ Called at 30 Hz by `UiTimer_Tick`:
 | Event | Signature | Description |
 |-------|-----------|-------------|
 | `ProfileSwitchRequired` | `event Action<string> ProfileSwitchRequired` | Fired with profile ID (or null for default) when foreground process matches a different profile |
+
+---
+
+## MainWindow Service Wiring
+
+**File:** `PadForge.App/MainWindow.xaml.cs`
+
+MainWindow owns the service instances and wires them to ViewModels. Two notable behaviors:
+
+### SyncBarBackgrounds
+
+`SyncBarBackgrounds()` pixel-samples the current theme's background brush at runtime to match the sidebar and app branding bar backgrounds. Re-invoked on theme changes via the `ThemeManager.Current.ActualApplicationThemeChanged` handler, ensuring the bars stay consistent when the user switches between light and dark themes.
+
+### AddController Popup Dismiss
+
+The "Add Controller" popup auto-dismisses on navigation, window move, window resize, and window deactivation. This prevents the popup from floating over stale content when the user interacts with other parts of the application.
 
 ---
 

@@ -39,10 +39,10 @@ Both open the **Add Controller popup**. Pick the type you want.
 
 ### Dimmed Buttons
 
-A button appears faded when:
+Each type button uses the **TypeSwitchButton** style with a dark gray hover effect. A button appears faded (opacity 0.35) when:
 
-- **Driver not installed** — Tooltip names the missing driver. See [[Driver Management]].
-- **Type at capacity** — Tooltip shows the limit.
+- **Driver not installed** — The cursor changes to a "no" icon (Cursor.No) and the tooltip names the missing driver. See [[Driver Management]].
+- **Type at capacity** — The cursor changes to a "no" icon and the tooltip shows the limit.
 
 The **Add Controller** card disappears when all 16 slots are in use or every type is at capacity.
 

@@ -539,7 +539,7 @@ public interface ISdlInputDevice : IDisposable
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw = false)` | Reads input state. `forceRaw=true` bypasses gamepad remapping. |
-| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Returns metadata for each axis, hat, and button. |
+| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Returns metadata for each axis, hat, and button. Button count uses `Math.Max(NumButtons, RawButtonCount)`. |
 | `GetInputDeviceType` | `int GetInputDeviceType()` | Returns an `InputDeviceType` constant. |
 | `SetRumble` | `bool SetRumble(ushort low, ushort high, uint durationMs)` | Sends rumble. Default duration `uint.MaxValue` (~49 days). |
 | `StopRumble` | `bool StopRumble()` | Stops all rumble (`SetRumble(0, 0, 0)`). |
@@ -570,7 +570,7 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 |--------|-----------|-------------|
 | `Open` | `bool Open(uint instanceId)` | Opens SDL device. Tries Gamepad first, falls back to Joystick. Populates all properties. |
 | `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw = false)` | Routes to `GetGamepadState()` (remapped) or `GetJoystickState()` (raw) based on device type and `forceRaw`. |
-| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Builds `DeviceObjectItem[]` for each axis, hat, button. First 6 axes use standard GUIDs; extras use Slider. |
+| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Builds `DeviceObjectItem[]` for each axis, hat, button. Uses `Math.Max(NumButtons, RawButtonCount)` for button count so extra raw buttons (beyond gamepad 11) are included with generic "Button N" names. First 6 axes use standard GUIDs; extras use Slider. |
 | `GetInputDeviceType` | `int GetInputDeviceType()` | Maps `SDL_JoystickType` to `InputDeviceType`. |
 | `SetRumble` | `bool SetRumble(ushort lowFreq, ushort highFreq, uint durationMs)` | Sends rumble via `SDL_RumbleJoystick`. `false` if unsupported. |
 | `StopRumble` | `bool StopRumble()` | `SetRumble(0, 0, 0)`. |
@@ -1470,7 +1470,7 @@ Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"Left
 **File:** `PadForge.Engine/Data/PadSetting.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Key-value entry for vJoy/MIDI/KBM mapping XML persistence. Shared by all three dictionary-based systems.
+Key-value entry for vJoy/MIDI/KBM mapping and per-mapping dead zone XML persistence. Shared by all four dictionary-based systems.
 
 ```csharp
 public class VJoyMappingEntry
@@ -1560,8 +1560,8 @@ Data model for a physical input device. Serializable properties (settings-persis
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `DateCreated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | First creation timestamp |
-| `DateUpdated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Last update timestamp |
+| `DateCreated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | First creation timestamp. Vestigial — serialized but never read by any consumer. |
+| `DateUpdated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Last update timestamp. Vestigial — serialized but never read by any consumer. |
 | `IsEnabled` | `bool` | `[XmlElement]` | `true` | Whether device is enabled for mapping |
 | `IsHidden` | `bool` | `[XmlElement]` | `false` | Whether device is hidden from UI |
 | `DisplayName` | `string` | `[XmlElement]` | `""` | User-assigned name (overrides InstanceName) |
@@ -1569,6 +1569,7 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `ConsumeInputEnabled` | `bool` | `[XmlElement]` | `false` | Suppress mapped KB/mouse inputs via hooks |
 | `ForceRawJoystickMode` | `bool` | `[XmlElement]` | `false` | Bypass SDL gamepad remapping |
 | `HidHideInstanceIds` | `List<string>` | `[XmlArray] [XmlArrayItem("Id")]` | `new()` | Cached HID instance IDs for HidHide (persisted for offline devices) |
+| `DeviceObjects` | `DeviceObjectItem[]` | `[XmlElement]` | `null` | Axis, hat, and button metadata. Populated in Step 1. Serialized for offline dropdown persistence so mapping UI can show source descriptors when the device is disconnected. |
 
 ### Runtime-Only Fields (Not Serialized)
 
@@ -1583,7 +1584,6 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `OldInputUpdates` | `CustomInputUpdate[]` | `[XmlIgnore]` | Previous buffered updates. |
 | `OldInputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `OldInputState`. |
 | `ActuatorCount` | `int` | `[XmlIgnore]` | FFB actuator axis count. |
-| `DeviceObjects` | `DeviceObjectItem[]` | serialized | Object metadata (Step 1). |
 | `ForceFeedbackState` | `ForceFeedbackState` | `[XmlIgnore]` | Per-device FFB state. |
 
 ### Computed Convenience Properties

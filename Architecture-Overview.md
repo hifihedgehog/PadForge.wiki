@@ -100,7 +100,7 @@ Two-project .NET 10 solution:
 ```
 PadForge.App/
   App.xaml / App.xaml.cs              # Entry point, auto-elevation, global exception handling
-  MainWindow.xaml / MainWindow.xaml.cs # Shell: sidebar navigation, page hosting, event wiring
+  MainWindow.xaml / MainWindow.xaml.cs # Shell: app branding bar, sidebar navigation, page hosting, event wiring
   gamecontrollerdb_padforge.txt       # Custom SDL gamepad mappings (DS3 SDF, etc.)
   Properties/
     AssemblyInfo.cs                   # Version, metadata (GenerateAssemblyInfo=false)
@@ -334,7 +334,7 @@ Virtual Xbox 360 and DualShock 4 controllers use **ViGEmBus**:
 
 ### Why Polling (not event-driven)
 
-The input pipeline is a **fixed-rate polling loop** (~1000 Hz):
+The input pipeline is a **fixed-rate polling loop** (stable 1000 Hz):
 
 | Reason | Detail |
 |---|---|
@@ -376,7 +376,12 @@ App.OnStartup()
       → Wires ViewModel events → service handlers
       → SettingsService.Initialize() loads PadForge.xml
       → InputService.Start() creates InputManager, starts polling thread
+      → Async Raw Input enumeration (keyboard/mouse on background thread)
 ```
+
+### App Branding Bar
+
+The custom title bar was replaced with an **app branding bar** — a styled bar at the top of the window that uses `ExtendViewIntoTitleBar` to blend the hamburger menu button and application icon into the window chrome. The branding bar background is pixel-sampled from the current theme to stay consistent across light/dark mode switches.
 
 ---
 
@@ -437,7 +442,7 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 
 Up to seven threads:
 
-### 1. Engine Thread (InputManager, ~1000 Hz)
+### 1. Engine Thread (InputManager, 1000 Hz)
 
 ```csharp
 _pollingThread = new Thread(PollingLoop)
@@ -491,6 +496,8 @@ A background thread creates a message-only window (`HWND_MESSAGE`) and runs a `G
 - `HID_USAGE_GENERIC_MOUSE` with `RIDEV_INPUTSINK`
 
 Per-device state tracked via `RAWINPUT.header.hDevice` in concurrent dictionaries. The engine reads state in Step 2 via `GetKeyboardState()` / `ConsumeMouseDelta()`.
+
+**Async enumeration**: Keyboard and mouse device discovery runs on a `Task.Run` background thread during startup, preventing slow HID enumeration from blocking the UI thread. Results merge into the device list when the task completes.
 
 ### 5. DSU Receive Thread
 
@@ -568,7 +575,8 @@ Step 2: UpdateInputStates()
 Step 3: UpdateOutputStates()
   │  For each UserSetting (device → slot binding):
   │    Read PadSetting descriptors (axis/button/POV mappings)
-  │    Apply dead zones, sensitivity curves, inversion, range clamping
+  │    Apply per-mapping dead zones (activation threshold per mapping row)
+  │    Apply global dead zones, sensitivity curves, inversion, range clamping
   │    CustomInputState → per-device OutputState (Gamepad struct)
   │
   ▼

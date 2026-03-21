@@ -62,6 +62,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 6. Restart the game after changing HidHide settings.
 7. Check the game's controller settings — disable the physical controller and keep the virtual one.
 8. If using Steam, disable Steam Input for the game or close Steam entirely.
+9. BLE controllers (e.g., Xbox via Bluetooth) are now properly hidden by HidHide. If peek-through persists after enabling "Hide from games," ensure you are running PadForge v2.2.1 or later.
 
 ---
 
@@ -375,6 +376,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Detected but no mapping | Assign to slot, check source dropdown |
 | No virtual controller in game | Install ViGEmBus / vJoy / MIDI Services |
 | Double input | Install HidHide, enable "Hide devices from games" |
+| BLE controller not hidden | Update to PadForge v2.2.1+ for BLE HidHide support |
 | Wrong button mapping | Force raw joystick mode, re-record |
 | No rumble | Overall Gain > 0%, motor strength > 0%, Test Rumble |
 | Audio bass rumble flat | Check audio playing, raise sensitivity |

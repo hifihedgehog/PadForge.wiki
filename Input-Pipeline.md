@@ -448,6 +448,11 @@ private void UpdateDevices()
 | `_filteredVigemInstanceIds` | `HashSet<uint>` | SDL IDs of ViGEm/vJoy VCs. **Never re-opened** — prevents open/close cycle that kills rumble via SDL's `XInputSetState(0,0)` on close. Cleaned via `IntersectWith` each cycle. |
 | `_openedKeyboardHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked keyboards |
 | `_openedMouseHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked mice |
+| `_rawInputEnumPending` | `volatile bool` | True when a background enumeration task has been dispatched |
+| `_rawInputEnumRunning` | `bool` | True while the background task is actively enumerating |
+| `_cachedKeyboards` | `List<RawInputDeviceInfo>` | Cached keyboard enumeration results from the background thread |
+| `_cachedMice` | `List<RawInputDeviceInfo>` | Cached mouse enumeration results from the background thread |
+| `_rawInputCacheLock` | `object` | Lock protecting `_cachedKeyboards` and `_cachedMice` reads/writes |
 
 ### Algorithm
 
@@ -475,7 +480,7 @@ Uses `RawInputListener.EnumerateKeyboards()` to get device info. For each new ha
 2. `FindOrCreateUserDevice(wrapper.InstanceGuid)`, load and mark online
 3. Prunes orphaned handles (device removed via UI while still connected)
 
-> **Async enumeration (v2.2.1+):** Raw Input enumeration (`CreateFile` + `HidD_GetAttributes` + registry reads per device) is expensive and caused ~60 Hz polling dips on systems with many HID devices. The first cycle runs synchronously to ensure devices are ready for Step 2. Subsequent cycles dispatch enumeration to a background `Task.Run` thread; the polling thread consumes cached results from `_cachedKeyboards` and `_cachedMice`, protected by `_rawInputCacheLock`.
+> **Async enumeration (v2.2.1+):** Raw Input enumeration (`CreateFile` + `HidD_GetAttributes` + registry reads per device) is expensive and caused polling dips as low as ~60 Hz on systems with many HID devices. The first cycle runs synchronously to ensure devices are ready for Step 2. Subsequent cycles dispatch enumeration to a background `Task.Run` thread via `_rawInputEnumPending`/`_rawInputEnumRunning` flags; the polling thread consumes cached results from `_cachedKeyboards` and `_cachedMice`, protected by `_rawInputCacheLock`. This keeps the effective polling rate at a stable 1000 Hz regardless of HID device count.
 
 **Phase 1c: Enumerate mice** via `EnumerateMice()`
 
@@ -646,6 +651,14 @@ private void UpdateInputStates()
       Returns an array of `CustomInputUpdate` describing which axes/buttons changed. Used by the recording/preview UI.
    f. Call `ApplyForceFeedback(ud)` — apply rumble to the physical device
 
+### Device Object Enumeration
+
+```csharp
+public DeviceObjectItem[] GetDeviceObjects()
+```
+
+Returns the list of axes, buttons, and POVs exposed by the device for mapping UI. Uses `Math.Max(NumButtons, RawButtonCount)` to include raw buttons beyond the standard gamepad 11. Buttons 0–10 retain their gamepad-standard names (A, B, X, etc.); buttons 11 and above are labeled "Button N". This ensures devices like DS3 via DsHidMini SDF that report more than 11 raw buttons have all buttons available for mapping.
+
 ### Force Feedback
 
 ```csharp
@@ -808,14 +821,20 @@ private static bool MapToButtonPressedSingle(CustomInputState state, string desc
     int deadZonePercent = 0, int globalThresholdPercent = 50)
 ```
 
+Parameters:
+- `deadZonePercent` — per-mapping dead zone (0–100). When greater than zero, overrides the global threshold for this mapping. Enables per-axis activation thresholds on individual mapping rows.
+- `globalThresholdPercent` — global `AxisToButtonThreshold` (default 50%). Used when `deadZonePercent` is zero.
+
 | Source | Logic |
 |---|---|
 | Button | `state.Buttons[index]` |
-| Axis | Per-mapping dead zone if set (`deadZonePercent > 0`), otherwise global `AxisToButtonThreshold` (`globalThresholdPercent`, default 50%). Full-axis: threshold applied over 0–65535. Half-axis: threshold adjusted to the active half range (center-to-edge). |
+| Axis | Per-mapping dead zone if set (`deadZonePercent > 0`), otherwise global `AxisToButtonThreshold` (`globalThresholdPercent`, default 50%). Full-axis: threshold applied over 0–65535. Half-axis: threshold applies within the active half range only (see below). |
 | Slider | Same as axis |
 | POV | `IsPovDirectionActive(state.Povs[index], direction)` |
 
-**Half-axis threshold adjustment**: When the `HalfAxis` flag is set, the dead zone / threshold percentage applies within the active half (center-to-edge), not the full 0–65535 range. For example, 50% on a positive half-axis means the midpoint of 32768–65535 (i.e., 49151), not 50% of the full range.
+**Half-axis threshold adjustment**: When `desc.HalfAxis` is true, the threshold percentage applies within the active half range (center-to-edge), not the full 0–65535 range. This correctly maps centered joystick axes where the rest position is at midpoint (32768). The formula differs by direction:
+- **Non-inverted** (positive half, 32768–65535): `threshold = 32768 + 32767 * t` where `t` is the normalized threshold (0.0–1.0). For example, 50% threshold = 49151.
+- **Inverted** (negative half, 0–32767): `threshold = 32767 * (1 - t)`. For example, 50% threshold = 16383.
 
 Multiple descriptors separated by `|` are OR'd.
 
@@ -880,7 +899,7 @@ Clamps `short.MinValue` to `short.MaxValue` to avoid overflow (since -(-32768) o
 private static bool TryParseIntStatic(string s, out int result)
 ```
 
-Allocation-free integer parser used by `ParseDescriptor` and `MapToButtonPressedSingle` to extract numeric indices from descriptor strings without `int.TryParse` heap overhead in the hot path.
+Allocation-free integer parser used by `ParseDescriptor`, `MapToButtonPressedSingle`, and threshold percentage parsing in Step 3. Avoids `int.TryParse` heap allocations in the hot path (~1000 calls/s per mapped axis).
 
 ### Dead Zone Processing
 

@@ -26,25 +26,35 @@ All views live in `PadForge.App/Views/` (`PadForge.Views` namespace), except `Ma
 
 **Files:** `MainWindow.xaml`, `MainWindow.xaml.cs`
 
-Application shell: NavigationView sidebar, page content area, status bar, and driver overlay.
+Application shell: app branding bar, NavigationView sidebar, page content area, status bar, and driver overlay.
+
+### App Branding Bar
+
+A custom branding bar replaces the traditional title bar. It contains the hamburger menu button and the PadForge icon + name, rendered inside the title bar chrome region using `ExtendViewIntoTitleBar`. The hamburger button uses `WindowChrome.IsHitTestVisibleInChrome` so it remains clickable within the non-client area.
+
+`SyncBarBackgrounds` pixel-samples the NavigationView pane surface to produce an exact color match between the branding bar and the sidebar below it. A `RenderTransform` with `TranslateTransform.Y = -12` on the first sidebar item closes the visual gap between the branding bar and the navigation items. The content `Grid` uses `Margin="0,12,0,0"` to compensate for this transform.
 
 ### XAML Structure
 
-Two-row `Grid`:
-- **Row 0 (star):** `NavigationView` containing all page containers.
-- **Row 1 (auto):** Status bar `Border`.
+Three-row `Grid`:
+- **Row 0 (auto):** App branding bar (hamburger + icon + title).
+- **Row 1 (star):** `NavigationView` containing all page containers.
+- **Row 2 (auto):** Status bar `Border`.
 - **Overlay (ZIndex=1000):** Driver operation overlay (blocks UI during install/uninstall).
 
 ```xml
 <Grid>
     <Grid.RowDefinitions>
-        <RowDefinition Height="*"/>    <!-- NavigationView -->
-        <RowDefinition Height="Auto"/> <!-- Status bar -->
+        <RowDefinition Height="Auto"/>  <!-- Branding bar -->
+        <RowDefinition Height="*"/>     <!-- NavigationView -->
+        <RowDefinition Height="Auto"/>  <!-- Status bar -->
     </Grid.RowDefinitions>
 
-    <ui:NavigationView x:Name="NavView" PaneDisplayMode="Left" PaneTitle="PadForge" OpenPaneLength="253"
+    <Border x:Name="BrandingBar" Grid.Row="0"> <!-- Hamburger + PadForge icon/name --> </Border>
+
+    <ui:NavigationView x:Name="NavView" Grid.Row="1" PaneDisplayMode="Left" OpenPaneLength="253"
                        IsBackButtonVisible="Collapsed" IsSettingsVisible="False">
-        <Grid>
+        <Grid Margin="0,12,0,0">
             <views:DashboardPage x:Name="DashboardPageView" Visibility="Visible"/>
             <views:PadPage x:Name="PadPageView" Visibility="Collapsed"/>
             <views:DevicesPage x:Name="DevicesPageView" Visibility="Collapsed"/>
@@ -54,8 +64,8 @@ Two-row `Grid`:
         </Grid>
     </ui:NavigationView>
 
-    <Border Grid.Row="1"> <!-- Status bar --> </Border>
-    <Grid x:Name="DriverOverlay" Grid.RowSpan="2" Panel.ZIndex="1000"> <!-- ... --> </Grid>
+    <Border Grid.Row="2"> <!-- Status bar --> </Border>
+    <Grid x:Name="DriverOverlay" Grid.RowSpan="3" Panel.ZIndex="1000"> <!-- ... --> </Grid>
 </Grid>
 ```
 
@@ -72,7 +82,7 @@ This preserves control state (scroll position, selected tabs, text fields) acros
 
 ### Sidebar Construction
 
-Built programmatically in `BuildNavigationItems()`. Fixed items (in order):
+Built programmatically in `BuildNavigationItems()`. NavigationView items use 48px height and 15px font size to match the Windows design language. Fixed items (in order):
 
 | Tag | Content | Icon |
 |-----|---------|------|
@@ -159,8 +169,8 @@ Engine toggle, slot summary cards, DSU/Web settings, and driver status.
 ### Layout Structure
 
 ```
-ScrollViewer (Padding="24,16")
-  └─ StackPanel
+ScrollViewer (Padding="24,0")
+  └─ StackPanel (Margin="0,16,0,16")
        ├─ Page header (icon + title)
        ├─ "Input Engine" section header
        ├─ CardBorder: Engine status card (Grid, 4 columns)
@@ -191,7 +201,7 @@ ScrollViewer (Padding="24,16")
 
 | Binding | ViewModel | Description |
 |---------|-----------|-------------|
-| `EngineStateKey` | `DashboardViewModel` | Color-codes engine toggle: "Running"=green, "Idle"=yellow, default=red |
+| `EngineStateKey` | `DashboardViewModel` | Color-codes engine toggle: "Running"=green, "Idle"=yellow, "Stopped"=red (red circle indicator) |
 | `EngineStatus` | `DashboardViewModel` | Status text next to engine button |
 | `PollingFrequencyText` | `DashboardViewModel` | e.g. "998 Hz" |
 | `OnlineDevices` / `TotalDevices` | `DashboardViewModel` | Device count display |
@@ -233,7 +243,7 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 
 ### Type Switch Buttons
 
-5 type buttons per slot card (Xbox, PS, vJoy, KBM, MIDI). Active type at Opacity 1.0; inactive at 0.3. Driver-dependent types (Xbox/DS4 need ViGEm, vJoy needs vJoy driver) show 0.15 opacity when the driver is missing.
+5 type buttons per slot card (Xbox, PS, vJoy, KBM, MIDI) using a custom `TypeSwitchButton` style — dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing driver) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
 
 ### UI Automation
 
@@ -263,10 +273,11 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 ### Dashboard Card Drag Reordering
 
 Drag to reorder (same adorner system as sidebar):
-- `CardDragAdorner` — ghost preview from `RenderTargetBitmap` snapshot.
+- `CardDragAdorner` — ghost preview from `RenderTargetBitmap` snapshot. Adds 4 physical pixels to bitmap dimensions to prevent clipping at high DPI.
 - `InsertionLineAdorner` — accent-colored vertical line at insertion point.
 - **Three zones per card**: left 25% = insert before, middle 50% = swap, right 25% = insert after.
 - **Type-group validation**: cross-type drag blocked; same-type only.
+- **Sidebar rebuild suppression**: `RebuildControllerSection()` is suppressed while a card drag is in progress to avoid visual disruption.
 - Events: `SlotSwapRequested(PadIndexA, PadIndexB)` and `SlotMoveRequested(SourcePadIndex, TargetVisualPos)`.
 
 ---
@@ -834,6 +845,10 @@ Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
 - Movement dot: maps `MouseDeltaX`/`MouseDeltaY` to deflection within the movement circle.
 - Scroll arrows: lights up/down arrows based on `ScrollDelta` sign.
 
+### Theme-Aware Brushes
+
+Pre-cached `static readonly` dark and light brush variants for key backgrounds, borders, and text. The full set is rebuilt on theme change, avoiding per-frame `DynamicResource` lookups.
+
 ### Tooltip Helper
 
 `MappingLabel()` resolves target setting names to human-readable labels from the mapping table, falling back to the raw name. X1/X2 side button `Rectangle` elements are promoted to named fields for flash support.
@@ -863,6 +878,10 @@ Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
 - CC sliders: reads `MidiOutputSnapshot.CcValues[]`, scales fill height to 0-100%.
 - Piano keys: reads `MidiOutputSnapshot.Notes[]` boolean array, applies `PressedBrush` (blue tint for white keys, darker blue for black keys) on active notes.
 
+### Theme-Aware Brushes
+
+Pre-cached `static readonly` dark and light brush variants for CC bar fills, piano key surfaces, and label text. Rebuilt on theme change to avoid per-frame `DynamicResource` overhead.
+
 ### Layout Rebuild
 
 The entire canvas is cleared and rebuilt on any `MidiSlotConfig` property change — no partial layout updates.
@@ -883,6 +902,10 @@ Built once on `Loaded` into `Canvas` (`MouseCanvas`). Same mouse shape as `KBMPr
 - **Scroll wheel** — Rounded `Rectangle` between buttons, with up/down arrow `Polygon` indicators.
 - **Movement circle** — `Ellipse` with deflection dot tracking live mouse delta.
 - **X1/X2 side buttons** — Small `Rectangle` elements on the left edge.
+
+### Theme-Aware Brushes
+
+Pre-cached `static readonly` dark and light brush variants for mouse body, button fills, and indicator colors. Rebuilt on theme change, consistent with KBMPreviewView and MidiPreviewView.
 
 ### Rendering
 

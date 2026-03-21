@@ -825,7 +825,7 @@ Deterministic GUID from MD5 hash. Priority:
 public DeviceObjectItem[] GetDeviceObjects()
 ```
 
-Returns `DeviceObjectItem[]` describing each axis, hat, and button. Maps to well-known GUIDs matching DirectInput convention:
+Returns `DeviceObjectItem[]` describing each axis, hat, and button. The button count uses `Math.Max(NumButtons, RawButtonCount)` so that raw buttons 11+ (beyond the standard gamepad set) are exposed in the source dropdown for mapping. Maps to well-known GUIDs matching DirectInput convention:
 
 | Axis Index | ObjectTypeGuid | Name |
 |------------|---------------|------|

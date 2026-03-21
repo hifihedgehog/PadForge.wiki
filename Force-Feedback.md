@@ -49,7 +49,7 @@ When one physical controller is assigned to multiple virtual slots, PadForge tak
 
 ## Test Rumble
 
-Click **Test Rumble** to send a short vibration pulse to your physical controller. Confirms your device supports rumble, PadForge is forwarding correctly, and your settings produce the desired effect.
+Click **Test Rumble** to send a short vibration pulse to your physical controller. Confirms your device supports rumble, PadForge is forwarding correctly, and your settings produce the desired effect. The button label uses full-contrast text (BaseHighBrush) for readability in both light and dark themes.
 
 When multiple physical devices share a slot, the test pulse targets only the device you are configuring.
 
@@ -57,7 +57,7 @@ When multiple physical devices share a slot, the test pulse targets only the dev
 
 ## Live Motor Activity
 
-The real-time **Motor Activity** bars show current vibration intensity for each motor as games send rumble commands (left bar = low-frequency, right bar = high-frequency).
+The real-time **Motor Activity** bars show current vibration intensity for each motor as games send rumble commands (left bar = low-frequency, right bar = high-frequency). Bar backgrounds use theme-aware colors (ChromeMediumLow in light mode, BaseLow in dark mode) for consistent visibility.
 
 Use them to:
 

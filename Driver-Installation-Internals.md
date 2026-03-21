@@ -693,6 +693,10 @@ static string ToDosDevicePathPublic(string filePath)        // C:\... -> \Device
 
 `_managedDeviceIds` (`HashSet<string>`) tracks device IDs PadForge added to the blacklist. `RemoveManagedDevices()` removes only these entries, leaving entries from other tools untouched.
 
+**Removed methods**: `AddToBlacklist(string)` and `RemoveFromBlacklist(string)` were removed. All blacklist management now goes through `SyncManagedDevices(HashSet<string>)`, which performs an atomic diff-based sync (add missing, remove excess) in a single operation.
+
+**Merge-based cache**: `ApplyDeviceHiding` uses a merge-based approach for its resolved instance ID cache — new IDs are added but previously cached IDs are never discarded. This ensures offline devices that were resolved in a prior cycle remain in the blacklist even if they are not currently enumerable.
+
 ### VID/PID Format Matching
 
 `FindInstanceIdsByVidPid()` matches device instance IDs in two formats:

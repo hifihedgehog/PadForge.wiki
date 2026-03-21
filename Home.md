@@ -14,7 +14,7 @@ PadForge transforms any controller, keyboard, or mouse into a virtual Xbox 360, 
 
 ---
 
-> **New in this release** — Per-mapping axis-to-button dead zones let you control exactly how far an axis must travel before triggering a button press, with half-axis awareness for centered joystick axes. Audio bass rumble vibrates your controller to in-game explosions and music. The mapping grid includes a source input dropdown, and device mappings now persist when controllers are offline.
+> **New in this release** — Per-mapping axis-to-button dead zones let you control exactly how far an axis must travel before triggering a button press, with half-axis awareness for centered joystick axes. Audio bass rumble vibrates your controller to in-game explosions and music. The mapping grid includes a source input dropdown, and device mappings now persist when controllers are offline. BLE controllers hidden via HidHide now remain hidden across reconnects.
 
 ---
 
