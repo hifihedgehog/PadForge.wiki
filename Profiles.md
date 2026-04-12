@@ -110,6 +110,52 @@ A quick visual summary without loading the profile.
 
 ---
 
+## Controller Shortcuts
+
+Assign button combos on your controller to switch profiles or toggle the PadForge window — no keyboard needed.
+
+### Shortcut Modes
+
+| Mode | Behavior |
+|------|----------|
+| **Next** | Cycle forward through the profile list |
+| **Previous** | Cycle backward through the profile list |
+| **Specific** | Jump directly to a named profile |
+| **Toggle Window** | Minimize PadForge if it is in the foreground; restore and bring to foreground if minimized, hidden, or in the background. Respects the "Minimize to tray" setting and fullscreen state. |
+
+### Adding a Shortcut
+
+1. On the **Profiles** page, click **Add Shortcut** under the **Profile Shortcuts** card.
+2. Choose a **Mode** from the dropdown.
+3. If using **Specific** mode, pick the target profile from the **Profile** dropdown.
+4. Choose a **Device** — select a specific controller or **Any Device** to trigger from any connected controller.
+5. Click the **Learn** button (record icon) and press your desired button or axis combo within 5 seconds.
+
+### Recording Details
+
+- **Buttons**: Press one or more buttons simultaneously to create a combo.
+- **Axes**: Triggers and sticks work as shortcut triggers with direction awareness (e.g., left stick left = previous, left stick right = next).
+- **Cross-device combos**: Buttons from different controllers can form a single shortcut.
+
+---
+
+## Switch Notification
+
+When a profile switch occurs — whether from auto-switching or a controller shortcut — a small flyout notification appears above the taskbar.
+
+### Notification Flow
+
+| Stage | What You See |
+|-------|-------------|
+| **Profile name** | Name of the new profile (displayed for 2 seconds) |
+| **Initializing** | Flashing icon while virtual controllers start up |
+| **Active** | Accent-colored checkmark — controllers are ready |
+| **Offline warning** | If one or more controllers have no online devices, a warning icon and "One or more controllers offline" message appears after the Active state |
+
+The notification slides up from the taskbar edge and slides down when it dismisses. It follows Windows 11 volume OSD styling and adapts to dark/light theme.
+
+---
+
 ## Practical Examples
 
 | Scenario | Setup |
@@ -129,6 +175,7 @@ A quick visual summary without loading the profile.
 - **Macros are per-profile** — game-specific macros only activate when that game runs.
 - **Physical device connections persist.** Only virtual controller configuration changes during a switch.
 - **Back up PadForge.xml** to preserve your profiles.
+- **Controller shortcuts** are the fastest way to switch profiles mid-game without Alt-Tabbing.
 
 ---
 

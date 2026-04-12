@@ -636,6 +636,59 @@ InputService exposes no custom events. All UI updates flow through ViewModel pro
 | `IsDevicesPageVisible` | `bool` (get/set) | Gates Devices page raw state updates |
 | `IsPadPageVisible` | `bool` (get/set) | Gates mapping live value updates |
 | `SettingsService` | `SettingsService` (set-only) | For triggering saves on cache updates |
+| `ToggleMainWindow` | `Action` (get/set) | Callback to show/hide the main window. Set by MainWindow at startup. |
+
+### Window Toggle via Global Macro
+
+The `ToggleMainWindow` property is an `Action` delegate set by `MainWindow` during initialization. It handles three visibility states:
+
+1. **Hidden** (system tray) — calls `RestoreFromTray()` + `ForceToForeground()`.
+2. **Minimized or inactive** — restores `WindowState` and calls `ForceToForeground()`.
+3. **Foreground and visible** — minimizes (or hides to tray if `MinimizeToTray` enabled).
+
+The engine thread sets `InputManager.PendingToggleWindow = true` when a global macro with `SwitchProfileMode.ToggleWindow` fires. The UI thread consumes this volatile flag inside `UiTimer_Tick`, immediately after pending profile switch handling:
+
+```csharp
+if (_inputManager.PendingToggleWindow)
+{
+    _inputManager.PendingToggleWindow = false;
+    ToggleMainWindow?.Invoke();
+}
+```
+
+### Profile Switch Overlay
+
+`ShowProfileSwitchOverlay(string profileId)` creates (or reuses) a `ProfileSwitchOverlay` window and wires two callbacks that the overlay polls at ~30 Hz to track virtual controller initialization:
+
+| Callback | Signature | Purpose |
+|----------|-----------|---------|
+| `CheckAllSlotsInitState` | `Func<(bool anyInitializing, bool allReady)>` | Returns whether any created+enabled slots are still initializing, and whether all are ready. Checks each VC's lifecycle state. |
+| `CheckAnyControllerOffline` | `Func<bool>` | Returns `true` if any created+enabled slot has no online physical devices assigned. Used to show a warning after the "Active" state. |
+
+`CheckAllSlotsInitState()` iterates all 16 slots — if `SlotCreated[i] && SlotEnabled[i]`, it checks whether the virtual controller exists and is connected. `CheckAnyControllerOffline()` similarly iterates slots and checks whether any assigned `UserSetting` references a device that is offline.
+
+### Profile Shortcut Recording (ProfilesPage Code-Behind)
+
+Shortcut combo recording is implemented in `ProfilesPage.xaml.cs`, not InputService, because it requires direct access to the XAML `ItemsControl` and per-row `ProfileShortcutViewModel` instances.
+
+**`ShortcutLearn_Click(object sender, RoutedEventArgs e)`** — starts a 5-second recording window:
+1. Cancels any in-progress recording on another shortcut row.
+2. Snapshots axis baselines from all online devices (`_recordAxisBaselines`).
+3. Sets `InputService.SetSuppressGlobalMacros(true)` to prevent the combo from firing during recording.
+4. Creates a 33 ms `DispatcherTimer` (`_recordTimer`).
+
+**`RecordTimer_Tick(object sender, EventArgs e)`** — fires at ~30 Hz during recording:
+1. Updates the countdown display via `RecordingCountdown`.
+2. Scans all online devices for pressed buttons and axis deflections exceeding `AxisRecordDeltaThreshold` (0.25).
+3. Builds `TriggerButtonEntry[]` with per-button device tracking (`DeviceInstanceGuid`, `DeviceProductGuid`, `IsAxis`, `AxisIndex`, `AxisThreshold`, `AxisDirection`).
+4. Temporarily sets entries on the ViewModel for live display.
+5. Auto-stops after `RecordTimeoutSeconds` (5 seconds).
+
+**`StopRecording()`** — finalizes:
+1. Stops `_recordTimer`.
+2. If valid entries were captured, calls `_recordingShortcut.SetLearnedButtons(entries)`.
+3. Otherwise calls `CancelRecording()` on the ViewModel.
+4. Clears `_recordAxisBaselines` and calls `SetSuppressGlobalMacros(false)`.
 
 ---
 

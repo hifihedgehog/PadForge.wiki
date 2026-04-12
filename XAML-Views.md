@@ -13,6 +13,7 @@ All views live in `PadForge.App/Views/` (`PadForge.Views` namespace), except `Ma
 - [MousePreviewControl](#mousepreviewcontrol)
 - [SettingsPage](#settingspage)
 - [ProfilesPage](#profilespage)
+- [ProfileSwitchOverlay](#profileswitchoverlay)
 - [AboutPage](#aboutpage)
 - [Dialog Windows](#dialog-windows)
 - [Value Converters](#value-converters)
@@ -1061,11 +1062,117 @@ ScrollViewer (Padding="24,16")
 | `XboxCount` / `DS4Count` / `VJoyCount` / `MidiCount` / `KbmCount` | Per-type counts (badge collapsed when 0) |
 | `HasNoSlots` | Shows "No slots" badge when all type counts are zero |
 
+### Controller Shortcuts Card
+
+Added below the profile management card. Provides per-shortcut combo recording and mode selection.
+
+```
+CardBorder (Margin="0,20,0,0")
+  └─ StackPanel
+      ├─ Icon E71B + "Shortcuts" title + description
+      ├─ ItemsControl (ItemsSource="{Binding ProfileShortcuts}")
+      │   └─ ItemTemplate (Grid, 5 columns):
+      │       ├─ Col 0: Mode ComboBox (Next/Previous/Specific/ToggleWindow, Width=155)
+      │       ├─ Col 1: Profile ComboBox (Specific only, Width=140, collapsed otherwise)
+      │       ├─ Col 2: Device ComboBox (Width=220)
+      │       ├─ Col 3: ButtonComboDisplay TextBlock (fills remaining, marquee-enabled)
+      │       └─ Col 4: Action buttons (Learn/Clear/Delete)
+      │           ├─ Learn: Click="ShortcutLearn_Click", icon toggles Record/Stop
+      │           ├─ Clear: Command="{Binding ClearCommand}", icon E75C
+      │           └─ Delete: Command="{Binding DeleteCommand}", icon E74D
+      └─ "Add Shortcut" Button (Click="AddShortcut_Click")
+```
+
 ### Event Handlers (Code-Behind)
 
 | Handler | Trigger | Action |
 |---------|---------|--------|
 | `ProfileList_MouseDoubleClick` | ListBox.MouseDoubleClick | Executes `LoadProfileCommand` |
+| `ShortcutLearn_Click` | Learn button Click | Starts 5-second combo recording for the row's `ProfileShortcutViewModel` |
+| `AddShortcut_Click` | "Add Shortcut" button Click | Creates a new `GlobalMacroData`, wraps in `ProfileShortcutViewModel`, adds to list |
+
+### Shortcut Recording State (Code-Behind)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `_recordingShortcut` | `ProfileShortcutViewModel` | Currently recording shortcut, or `null` |
+| `_recordTimer` | `DispatcherTimer` (33 ms) | Fires `RecordTimer_Tick` during recording |
+| `_lastRecordedEntries` | `TriggerButtonEntry[]` | Entries captured so far (saved on stop) |
+| `_recordAxisBaselines` | `Dictionary<Guid, int[]>` | Per-device axis snapshots at record start — deflections exceeding `AxisRecordDeltaThreshold` (0.25) register as axis triggers |
+| `RecordTimeoutSeconds` | `const double` (5) | Auto-stop timeout |
+
+---
+
+## ProfileSwitchOverlay
+
+**Files:** `ProfileSwitchOverlay.xaml`, `ProfileSwitchOverlay.xaml.cs`
+
+Win11 volume OSD–style flyout that appears above the taskbar during profile switches. Shows the profile name, then transitions through initializing/active/offline states.
+
+### Window Properties
+
+Non-activating, topmost, transparent-background overlay:
+- `WindowStyle="None"`, `AllowsTransparency="True"`, `Topmost="True"`
+- `ShowInTaskbar="False"`, `ShowActivated="False"`, `Focusable="False"`
+- `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` applied via `SetWindowLong` in `OnLoaded`
+- `WM_MOUSEACTIVATE` intercepted to return `MA_NOACTIVATE` — clicks pass through
+
+### Layout Structure
+
+```
+Grid (ClipToBounds="True")           ← clips slide animation at taskbar edge
+  └─ Grid x:Name="FlyoutPanel" (Margin="10,10,10,14")
+      ├─ ShadowBorder (CornerRadius=8, DropShadowEffect BlurRadius=15)
+      └─ ContentBorder (CornerRadius=8, Background=#2D2E2E, Border=#141516)
+          └─ Grid (Margin="16,13,16,13")
+              └─ StackPanel (Horizontal)
+                  ├─ StatusIcon (Segoe Fluent Icons, 16px)
+                  └─ StatusText (Segoe UI Variable Text, 14px)
+```
+
+All color values pixel-measured from the native Win11 volume OSD at 2560x1600 / 150% DPI. Dark and light themes applied dynamically via `ApplyTheme()` using `ApplicationThemeManager.GetAppTheme()`.
+
+### Slide Animation
+
+`FlyoutPanel.RenderTransform` is a `TranslateTransform`. The outer `Grid` uses `ClipToBounds="True"` to hide the panel while it slides:
+
+| Method | Direction | Duration | Easing |
+|--------|-----------|----------|--------|
+| `SlideIn()` | Y: 80 → 0 | 300 ms | CubicEase (EaseOut) |
+| `SlideOut(Action onCompleted)` | Y: 0 → 80 | 250 ms | CubicEase (EaseIn) |
+
+`SlideIn()` snaps `_slideTransform.Y = SlideTravel` (80) synchronously, then defers the animation to `DispatcherPriority.Loaded` so WPF does not coalesce start and end values into a single frame.
+
+### State Machine
+
+The overlay progresses through up to four phases after `ShowProfileName(name)` is called:
+
+```
+Profile Name (2s) → Initializing (polling) → Active (2s) → Offline (2s) → Hide
+                                                         └─→ Hide (if no offline)
+```
+
+| Phase | Icon | Text | Timer |
+|-------|------|------|-------|
+| **Profile** | `\uE8F1` (people) | Profile name | `_dismissTimer` 2 s → start init monitor |
+| **Initializing** | `\uE895` (sync) | "Initializing" | `_initMonitorTimer` 33 ms polling `CheckInitState` |
+| **Active** | `\uE73E` (checkmark, accent color) | "Active" | `_dismissTimer` 2 s → check offline |
+| **Offline** | `\uE7BA` (warning, #FFB900 amber) | "Controllers Offline" | `_dismissTimer` 2 s → slide out + hide |
+
+During the Initializing phase, `StatusIcon` plays a `DoubleAnimation` opacity flash (1.0 → 0.3, 600 ms, `AutoReverse`, `RepeatBehavior.Forever`).
+
+### Public API
+
+| Method / Property | Description |
+|-------------------|-------------|
+| `CheckInitState` | `Func<(bool anyInitializing, bool allReady)>` — set by `InputService` |
+| `CheckAnyOffline` | `Func<bool>` — set by `InputService` |
+| `ShowProfileName(string name)` | Resets state, shows profile name, starts the state machine |
+| `StopTimers()` | Stops both `_dismissTimer` and `_initMonitorTimer` — called during shutdown |
+
+### Positioning
+
+`ShowFlyout()` centers the window horizontally within `SystemParameters.WorkArea` and positions the bottom edge at `WorkArea.Bottom`. The 14 px bottom margin on `FlyoutPanel` provides the gap above the taskbar.
 
 ---
 

@@ -1352,6 +1352,82 @@ Wraps a `VirtualKey` with a localized display name for ComboBox binding.
 
 ---
 
+## ProfileShortcutViewModel
+
+**File:** `ProfileShortcutViewModel.cs`
+
+Wraps a `GlobalMacroData` instance for data binding in the ProfilesPage shortcuts card. One ViewModel per shortcut row.
+
+### Constructor
+
+```csharp
+public ProfileShortcutViewModel(
+    GlobalMacroData data,
+    Action<ProfileShortcutViewModel> deleteCallback,
+    Action<ProfileShortcutViewModel> saveCallback)
+```
+
+`deleteCallback` removes the row; `saveCallback` triggers a settings save via `SettingsService.MarkDirty()`.
+
+### Switch Mode
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `SwitchMode` | `SwitchProfileMode` | Two-way bound to mode ComboBox. Setter writes through to `Data.SwitchMode` and raises `IsSpecificMode`. |
+| `IsSpecificMode` | `bool` (computed) | `true` when `SwitchMode == Specific`. Controls visibility of the target profile dropdown. |
+| `SwitchModes` | `ObservableCollection<SwitchProfileModeItem>` (static) | Dropdown items: Next, Previous, Specific, ToggleWindow. |
+
+`SwitchProfileModeItem` is a `record(SwitchProfileMode Mode, string DisplayName)` with `ToString()` returning `DisplayName`.
+
+### Target Profile
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `TargetProfileName` | `string` | Display name of the target profile. Getter resolves `Data.TargetProfileId` via `SettingsManager.Profiles`. Setter looks up by name and writes the ID. `null` ID maps to "Default". |
+| `ProfileNames` | `ObservableCollection<string>` (computed) | "Default" + all profile names from `SettingsManager.Profiles`. |
+
+### Trigger Device
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `SelectedDeviceName` | `string` | Resolved device name or "Any". `Guid.Empty` = any device. |
+| `DeviceOptions` | `ObservableCollection<string>` (computed) | "Any" + online device names from `SettingsManager.UserDevices`. |
+
+### Button Combo Display
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `ButtonComboDisplay` | `string` (computed) | Human-readable trigger combo. Joins entries with " + ", resolving each to a friendly name (e.g., "A (Xbox Controller) + LT+ (Xbox Controller)"). During recording, appends countdown. |
+
+Name resolution helpers:
+- `ResolveButtonName(int index, Guid deviceGuid)` — gamepad-type devices use standard names (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) for indices 0–10. Keyboard devices resolve via `VirtualKey` enum. Others fall back to "Button N".
+- `ResolveAxisName(int index, Guid deviceGuid, AxisTriggerDirection direction)` — gamepad axes use LX/LY/LT/RX/RY/RT names with +/– suffix. Others use "Axis N+/–".
+- `ResolveDeviceName(Guid deviceGuid)` — returns `ResolvedName` from `UserDevices`, or `null` for `Guid.Empty`.
+
+### Recording State
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `IsRecording` | `bool` | `true` during Learn mode. Raises `LearnButtonText` and `LearnButtonIcon`. |
+| `RecordingCountdown` | `int` | Seconds remaining. Raises `ButtonComboDisplay` on change. |
+| `LearnButtonText` | `string` (computed) | "Learning..." or "Learn" |
+| `LearnButtonIcon` | `string` (computed) | `\uE71A` (Stop) or `\uE7C8` (Record) |
+
+| Method | Description |
+|--------|-------------|
+| `SetLearnedButtons(TriggerButtonEntry[] entries)` | Saves captured entries to `Data.TriggerEntries`, clears recording state, invokes save callback. |
+| `CancelRecording()` | Clears `IsRecording` without saving. |
+| `NotifyComboChanged()` | Raises `ButtonComboDisplay` for live display during recording. |
+
+### Commands
+
+| Command | Action |
+|---------|--------|
+| `DeleteCommand` | Invokes `_deleteCallback` — removes this shortcut from the list. |
+| `ClearCommand` | Sets `Data.TriggerEntries = null`, updates display, saves. |
+
+---
+
 ## StickConfigItem
 
 **File:** `StickConfigItem.cs`

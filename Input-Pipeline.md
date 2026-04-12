@@ -1204,6 +1204,42 @@ private static void SendMouseScrollInput(int delta)
 
 All use Win32 `SendInput` with `INPUT_KEYBOARD` or `INPUT_MOUSE`. VK mapped to scan code via `MapVirtualKey(MAPVK_VK_TO_VSC)`. Multi-key sequences press forward, release in reverse.
 
+### Global Macro Evaluation (Profile Shortcuts)
+
+`EvaluateGlobalMacros()` runs at the start of `EvaluateMacros()`, before per-slot macro evaluation. It reads `SettingsManager.GlobalMacros` (a `GlobalMacroData[]` reference) and checks each entry's trigger combo against all online devices.
+
+**Suppression:** When `SuppressGlobalMacros` is `true` (set during shortcut recording), the method returns immediately. This prevents a shortcut from firing while the user is recording its combo.
+
+**Trigger detection** uses `CheckGlobalMacroTrigger(GlobalMacroData gm)`, which iterates `gm.TriggerEntries[]` — a `TriggerButtonEntry[]` where each entry tracks which physical device it was recorded from. This enables cross-device combos (e.g., Button 0 on a gamepad + a key on a keyboard). Each entry can be either a button (`IsAxis = false`) or an axis deflection (`IsAxis = true`) with direction and threshold.
+
+For axis entries, the check normalizes the raw axis value to 0.0–1.0 and compares against the threshold:
+- `AxisTriggerDirection.Positive` — fires when `normalized >= threshold`
+- `AxisTriggerDirection.Negative` — fires when `normalized <= threshold` (inverted sense)
+
+**State tracking:** `gm.WasTriggerActive` implements edge detection — the action fires only on the rising edge (`triggerActive && !wasTriggerActive`).
+
+#### `HandleGlobalMacroAction(GlobalMacroData gm)`
+
+Dispatches the global macro action based on `gm.SwitchMode`:
+
+```csharp
+public enum SwitchProfileMode
+{
+    Specific,      // Switch to gm.TargetProfileId
+    Next,          // Cycle forward through profiles (+1)
+    Previous,      // Cycle backward through profiles (-1)
+    ToggleWindow   // Show/hide the main window (no profile change)
+}
+```
+
+| Mode | Action |
+|------|--------|
+| `ToggleWindow` | Sets `PendingToggleWindow = true` and returns immediately. No profile switch. |
+| `Specific` | Sets `PendingProfileSwitchId = gm.TargetProfileId`. |
+| `Next` / `Previous` | Calls `GetNextProfileId(±1)` to cycle through `SettingsManager.Profiles`, wrapping around. Sets `PendingProfileSwitchId`. |
+
+Both `PendingProfileSwitchId` and `PendingToggleWindow` are `volatile` fields on `InputManager`, written by the engine thread and consumed by `InputService.UiTimer_Tick` on the UI thread. `PendingProfileSwitchIsManual` is set `true` alongside profile switches so the foreground monitor treats it as a manual override.
+
 ---
 
 ## Step 5: VirtualDevices

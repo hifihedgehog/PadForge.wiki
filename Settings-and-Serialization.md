@@ -56,6 +56,7 @@ flowchart TD
 - [AppSettingsData](#appsettingsdata)
 - [MacroData and ActionData](#macrodata-and-actiondata)
 - [ProfileData](#profiledata)
+- [GlobalMacroData](#globalmacrodata)
 - [SettingsManager](#settingsmanager)
 - [Serialization Pipeline](#serialization-pipeline)
 - [Cross-Layout Mapping Translation](#cross-layout-mapping-translation)
@@ -1229,6 +1230,93 @@ public class ProfileEntry
 ```
 
 `ProductGuid` enables fallback matching when `InstanceGuid` changes (e.g., BT reconnect, different USB port).
+
+### GlobalMacroData
+
+**File:** `PadForge.App/Services/SettingsService.cs` (inner class)
+
+A global (not per-slot) macro entry — currently used for profile shortcuts and window toggle. Serialized inside `<GlobalMacros>` in the XML.
+
+```csharp
+public class GlobalMacroData
+{
+    [XmlAttribute] public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    [XmlElement]   public SwitchProfileMode SwitchMode { get; set; }
+    [XmlElement]   public string TargetProfileId { get; set; }
+    [XmlElement]   public Guid TriggerDeviceGuid { get; set; }
+
+    [XmlArray("TriggerEntries")][XmlArrayItem("Entry")]
+    public TriggerButtonEntry[] TriggerEntries { get; set; }
+
+    // Legacy migration fields (read-only, cleared after migration)
+    [XmlArray("TriggerButtons")][XmlArrayItem("Btn")]
+    public int[] LegacyTriggerRawButtons { get; set; }
+}
+```
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Id` | `string` (attribute) | GUID without hyphens |
+| `SwitchMode` | `SwitchProfileMode` | What the shortcut does — see enum below |
+| `TargetProfileId` | `string` | For `Specific` mode: target profile ID. `null` = default profile. |
+| `TriggerDeviceGuid` | `Guid` | Legacy device filter. `Guid.Empty` = any device. |
+| `TriggerEntries` | `TriggerButtonEntry[]` | Per-button device-tracked combo entries |
+| `LegacyTriggerRawButtons` | `int[]` | Old flat button indices — migrated to `TriggerEntries` on load via `MigrateLegacyTrigger()`. |
+
+**Legacy migration:** `MigrateLegacyTrigger()` converts `LegacyTriggerRawButtons` into `TriggerButtonEntry[]`, copying the top-level `TriggerDeviceGuid` into each entry's `DeviceInstanceGuid`. Runs once on deserialization; the legacy array is left in XML until the next save overwrites it.
+
+### SwitchProfileMode
+
+```csharp
+public enum SwitchProfileMode
+{
+    Specific,      // Switch to a specific profile (TargetProfileId)
+    Next,          // Cycle forward through profiles
+    Previous,      // Cycle backward through profiles
+    ToggleWindow   // Show/hide the main window (no profile change)
+}
+```
+
+`ToggleWindow` was added to support controller-based window toggle without a profile switch. The engine sets `InputManager.PendingToggleWindow` instead of `PendingProfileSwitchId`.
+
+### TriggerButtonEntry
+
+**File:** `PadForge.App/Services/SettingsService.cs` (inner class)
+
+A single input in a global macro trigger combo. Each entry tracks which physical device it was recorded from, enabling cross-device combos (e.g., a gamepad button + a keyboard key).
+
+```csharp
+public class TriggerButtonEntry
+{
+    [XmlElement] public int ButtonIndex { get; set; }
+    [XmlElement] public Guid DeviceInstanceGuid { get; set; }
+    [XmlElement] public Guid DeviceProductGuid { get; set; }
+    [XmlElement] public bool IsAxis { get; set; }
+    [XmlElement] public int AxisIndex { get; set; }
+    [XmlElement] public float AxisThreshold { get; set; }
+    [XmlElement] public AxisTriggerDirection AxisDirection { get; set; }
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `ButtonIndex` | `int` | Raw button index on the source device (when `IsAxis = false`) |
+| `DeviceInstanceGuid` | `Guid` | Instance GUID of the device this entry was recorded from |
+| `DeviceProductGuid` | `Guid` | Product GUID — enables fallback matching after reconnect |
+| `IsAxis` | `bool` | `true` = axis trigger, `false` = button trigger |
+| `AxisIndex` | `int` | Axis index on the source device (when `IsAxis = true`) |
+| `AxisThreshold` | `float` | Normalized threshold (0.0–1.0) the axis must exceed |
+| `AxisDirection` | `AxisTriggerDirection` | Which direction the axis must deflect |
+
+### AxisTriggerDirection
+
+```csharp
+public enum AxisTriggerDirection
+{
+    Positive,  // Axis value above threshold (e.g., stick right, trigger pulled)
+    Negative   // Axis value below 1-threshold (e.g., stick left)
+}
+```
 
 ### Profile Snapshot Mechanism
 
