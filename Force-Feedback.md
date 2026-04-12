@@ -197,7 +197,7 @@ Each slider has an individual **reset button** that restores its default. **Rese
 
 - [[Controller Slots]] — Create and configure virtual controllers
 - [[Button and Axis Mappings]] — Map your controller's inputs
-- [[Stick Dead Zones]] — Thumbstick dead zone and response curves
-- [[Trigger Dead Zones]] — Pair trigger adjustments with rumble tuning
+- [[Stick Deadzones]] — Thumbstick deadzone and response curves
+- [[Trigger Deadzones]] — Pair trigger adjustments with rumble tuning
 - [[Devices]] — Check device rumble and haptic capabilities
 - [[Troubleshooting]] — More help with rumble issues

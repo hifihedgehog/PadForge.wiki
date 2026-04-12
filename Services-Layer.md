@@ -130,7 +130,7 @@ graph TB
 |-----------|-----------|-----------|
 | Engine -> UI | InputService reads `CombinedOutputStates[]`, `VibrationStates[]`, `CombinedVJoyRawStates[]`, `CombinedMidiRawStates[]`, `CombinedKbmRawStates[]` | 30 Hz (UI timer) |
 | UI -> Engine | InputService writes `SlotControllerTypes[]`, `SlotVJoyConfigs[]`, `MacroSnapshots[]`, `_midiConfigs[]` | 30 Hz (SyncViewModelToPadSettings) |
-| UI -> PadSetting | InputService pushes dead zone, force feedback, mapping values to PadSetting objects | 30 Hz (SyncViewModelToPadSettings) |
+| UI -> PadSetting | InputService pushes deadzone, force feedback, mapping values to PadSetting objects | 30 Hz (SyncViewModelToPadSettings) |
 | Engine event -> UI | `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred` marshalled via `Dispatcher.BeginInvoke` | On engine event |
 | Settings file -> Memory | SettingsService deserializes XML into SettingsManager collections | On load |
 | Memory -> Settings file | SettingsService serializes SettingsManager + ViewModel state to XML | On MarkDirty (250ms debounce) |
@@ -144,7 +144,7 @@ PadForge uses three primary threads. Knowing which thread owns what prevents rac
 | Thread | Owner | Rate | Responsibilities |
 |--------|-------|------|------------------|
 | **UI thread** (WPF Dispatcher) | MainWindow | 30 Hz timer | All ViewModel property writes, device list sync, dashboard updates, macro recording, profile switching, settings forwarding |
-| **Polling thread** | InputManager | ~1000 Hz | SDL input read, mapping, dead zone processing, virtual controller output, rumble, DSU broadcast |
+| **Polling thread** | InputManager | ~1000 Hz | SDL input read, mapping, deadzone processing, virtual controller output, rumble, DSU broadcast |
 | **Subsystem threads** | Various | Varies | DSU server (UDP), Web controller (HTTP/WebSocket), Audio bass detector (WASAPI), HidHide controller |
 
 ### Thread-safety conventions
@@ -310,7 +310,7 @@ Primary runtime sync path. For each pad slot:
 
 2. **Per-device sync** (when a device is selected):
    - Calls `SaveViewModelToPadSetting(padVm, instanceGuid, syncMappings: false)`
-   - Pushes dead zones (independent X/Y), anti-dead zones, linear, center offsets, max range (independent directions), trigger dead zones, force feedback gains, audio rumble settings
+   - Pushes deadzones (independent X/Y), anti-deadzones, linear, center offsets, max range (independent directions), trigger deadzones, force feedback gains, audio rumble settings
    - **Mapping descriptors are NOT synced** at 30 Hz to avoid a race condition — `ClearMappingDescriptors()` creates a window where the polling thread sees empty mappings
 
 3. **Audio bass detector lifecycle**: detects when `AudioRumbleEnabled` toggles on any slot and calls `SyncAudioBassDetector()`.
@@ -321,7 +321,7 @@ Writes all tuning parameters from ViewModel to PadSetting. When `syncMappings` i
 
 #### `LoadPadSettingToViewModel(PadViewModel, Guid)` (private, static)
 
-Reverse direction: reads PadSetting and populates the PadViewModel (dead zones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, mapping descriptors).
+Reverse direction: reads PadSetting and populates the PadViewModel (deadzones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, mapping descriptors).
 
 ### Settings Forwarding (OnSettingsPropertyChanged)
 
@@ -404,7 +404,7 @@ When the user selects a different device in a pad slot's dropdown:
 
 #### `OnMappingsRebuilt(PadViewModel)`
 
-When mappings are rebuilt (OutputType or vJoy preset change), reloads mapping descriptors from PadSetting without touching dead zone or force feedback settings.
+When mappings are rebuilt (OutputType or vJoy preset change), reloads mapping descriptors from PadSetting without touching deadzone or force feedback settings.
 
 ### Copy / Paste Settings
 
@@ -685,7 +685,7 @@ Pushes to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimize
 
 #### `LoadPadSettings(UserSetting[], PadSetting[])` (private)
 
-For each slot (first device only), loads all tuning parameters into PadViewModel: dead zones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, vJoy custom configs, and mapping descriptors. Per-mapping dead zones are loaded with a default of 50 (centered, no effect) for mappings that lack a stored value.
+For each slot (first device only), loads all tuning parameters into PadViewModel: deadzones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, vJoy custom configs, and mapping descriptors. Per-mapping deadzones are loaded with a default of 50 (centered, no effect) for mappings that lack a stored value.
 
 #### `LoadMacros(MacroData[])` (private)
 
@@ -701,7 +701,7 @@ Calls `SaveToFile(_settingsFilePath)`.
 
 1. `UpdatePadSettingsFromViewModels()` pushes all ViewModel values to PadSettings.
 2. Flushes VJoy/MIDI/KBM mapping dictionaries to serializable arrays, recomputes checksums.
-3. **`FlushMappingDeadZones()`** — collects per-mapping dead zone values from all PadViewModels and writes them into the corresponding PadSetting objects before serialization.
+3. **`FlushMappingDeadZones()`** — collects per-mapping deadzone values from all PadViewModels and writes them into the corresponding PadSetting objects before serialization.
 4. Updates active profile snapshot via `UpdateActiveProfileSnapshot()`.
 5. Collects devices, user settings, deduplicated pad settings (under locks), app settings, macros, profiles.
 6. Serializes `SettingsFileData` to XML, clears dirty flag.

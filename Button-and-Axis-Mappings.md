@@ -16,11 +16,11 @@ The grid is the core of this page — one row per virtual output, one column per
 | **Source** | Dropdown listing every physical input on the selected device. Pick manually, or use Record to auto-detect. |
 | **Value** | Live readout of the mapped input, updated in real time so you can verify instantly. |
 | **Record** | Press a button or move an axis on your controller and PadForge fills in Source automatically. |
-| **Clear** | Removes the mapping for this row, resets the dead zone to 50% (default), and syncs the Source dropdown back to blank. |
+| **Clear** | Removes the mapping for this row, resets the deadzone to 50% (default), and syncs the Source dropdown back to blank. |
 | **Options** | **Inv** (Invert) and **Half** (Half-axis) checkboxes for axis rows. See [Modifiers](#modifiers). |
-| **Axis-to-Button Dead Zone** | Slider (0–100%) controlling how far an axis must move before a discrete output activates. Only enabled for axis-to-button mappings. See [Axis-to-Button Dead Zone](#axis-to-button-dead-zone). |
+| **Axis-to-Button Deadzone** | Slider (0–100%) controlling how far an axis must move before a discrete output activates. Only enabled for axis-to-button mappings. See [Axis-to-Button Deadzone](#axis-to-button-deadzone). |
 
-> **Tip:** The Value column reflects dead zone, center offset, and max range settings in real time — what you see is what the game gets.
+> **Tip:** The Value column reflects deadzone, center offset, and max range settings in real time — what you see is what the game gets.
 
 Rows are grouped by category: **Buttons** (face, shoulder, stick clicks, system), **Left Stick / Right Stick** (X and Y axes), **Triggers** (left and right), and **D-Pad** (four directions).
 
@@ -117,21 +117,21 @@ Recognized gamepads show friendly names instead — you will only see these pref
 
 ---
 
-## Axis-to-Button Dead Zone
+## Axis-to-Button Deadzone
 
-When an analog axis is mapped to a discrete output (button, D-pad direction, keyboard key, MIDI note, or vJoy/DirectInput button), the **Axis-to-Button Dead Zone** column controls how far the axis must travel before the output activates. This prevents small joystick movements from accidentally triggering button presses.
+When an analog axis is mapped to a discrete output (button, D-pad direction, keyboard key, MIDI note, or vJoy/DirectInput button), the **Axis-to-Button Deadzone** column controls how far the axis must travel before the output activates. This prevents small joystick movements from accidentally triggering button presses.
 
 - Each row has its own slider (0–100%) with an editable text field and a reset button.
 - The default is **50%** — the axis must pass the halfway point to activate.
-- The column is only enabled when the source is an axis or slider and the target is a discrete output. Axis-to-axis mappings (sticks, triggers, mouse movement, MIDI CCs) are unaffected — use the [[Stick Dead Zones]] and [[Trigger Dead Zones]] tabs for those.
-- Setting the dead zone to a higher value (e.g., 80%) requires a firmer push before the button activates. A lower value (e.g., 20%) makes it more sensitive.
+- The column is only enabled when the source is an axis or slider and the target is a discrete output. Axis-to-axis mappings (sticks, triggers, mouse movement, MIDI CCs) are unaffected — use the [[Stick Deadzones]] and [[Trigger Deadzones]] tabs for those.
+- Setting the deadzone to a higher value (e.g., 80%) requires a firmer push before the button activates. A lower value (e.g., 20%) makes it more sensitive.
 - Values persist per mapping row and are included in Copy, Paste, and Copy From operations.
 
 ### Mapping a centered joystick axis to two buttons
 
 Flight sticks, racing wheels, and other devices with a centered axis (resting at 50%) need a special setup when mapped to two opposing buttons (e.g., left and right):
 
-| Direction | Source | Inv | Half | Dead Zone |
+| Direction | Source | Inv | Half | Deadzone |
 |-----------|--------|-----|------|-----------|
 | **Left** | Axis 0 | Yes | Yes | 50% |
 | **Right** | Axis 0 | No | Yes | 50% |
@@ -140,11 +140,11 @@ Flight sticks, racing wheels, and other devices with a centered axis (resting at
 
 1. **Half** tells PadForge to use only one half of the axis range (center to edge) instead of the full swing.
 2. **Inv** on the left direction flips the active half — so "left of center" activates "Left" and "right of center" activates "Right."
-3. **Dead Zone at 50%** means the axis must travel 50% of the half range (i.e., 25% of the full range) before the button activates — providing a comfortable dead zone around the center rest position.
+3. **Deadzone at 50%** means the axis must travel 50% of the half range (i.e., 25% of the full range) before the button activates — providing a comfortable deadzone around the center rest position.
 
-Without **Half**, a 50% dead zone would reference the full axis range, requiring 75% total travel to activate — much less intuitive. With **Half** enabled, the dead zone percentage applies only within the active half, so the numbers behave as expected.
+Without **Half**, a 50% deadzone would reference the full axis range, requiring 75% total travel to activate — much less intuitive. With **Half** enabled, the deadzone percentage applies only within the active half, so the numbers behave as expected.
 
-> **Tip:** Start with 50% dead zone and adjust up or down depending on how much stick travel you want before the button triggers. A higher value gives a wider neutral zone around center; a lower value makes the button respond sooner.
+> **Tip:** Start with 50% deadzone and adjust up or down depending on how much stick travel you want before the button triggers. A higher value gives a wider neutral zone around center; a lower value makes the button respond sooner.
 
 ---
 
@@ -170,7 +170,7 @@ The toolbar above the mapping grid provides bulk operations:
 
 | Button | Action |
 |--------|--------|
-| **Clear All** | Removes all mappings and resets all dead zones to default (50%) for the current device on this slot |
+| **Clear All** | Removes all mappings and resets all deadzones to default (50%) for the current device on this slot |
 | **Copy** | Copies the current mapping configuration to the clipboard |
 | **Paste** | Applies a copied configuration — translates automatically if source and target controller types differ |
 | **Copy From** | Copies mappings from another slot — translates automatically if types differ |
@@ -213,8 +213,8 @@ Sticks and triggers share a pool of 8 axes. Example: 2 sticks (4 axes) + 2 trigg
 - **A trigger mapped to a stick only reaches 50%** — Enable **Half** to expand half-range input to full-range output.
 - **Recording keeps capturing the wrong input** — Use the [Source dropdown](#source-dropdown) to select the exact input manually.
 - **Buttons or axes are missing / numbered wrong** — Try Force Raw Joystick Mode on the [[Devices]] page to bypass gamepad remapping.
-- **A joystick axis triggers a button with the slightest touch** — Increase the [Axis-to-Button Dead Zone](#axis-to-button-dead-zone) on that row.
-- **A centered axis mapped to two buttons fires both at rest** — Enable **Half** on both rows, **Inv** on one direction, and set dead zone to 50%. See [Mapping a centered joystick axis to two buttons](#mapping-a-centered-joystick-axis-to-two-buttons).
+- **A joystick axis triggers a button with the slightest touch** — Increase the [Axis-to-Button Deadzone](#axis-to-button-deadzone) on that row.
+- **A centered axis mapped to two buttons fires both at rest** — Enable **Half** on both rows, **Inv** on one direction, and set deadzone to 50%. See [Mapping a centered joystick axis to two buttons](#mapping-a-centered-joystick-axis-to-two-buttons).
 
 ---
 
@@ -222,8 +222,8 @@ Sticks and triggers share a pool of 8 axes. Example: 2 sticks (4 axes) + 2 trigg
 
 - [[3D and 2D Visualization]] — Click-to-map from the controller model
 - [[Controller Slots]] — Create and configure virtual controllers
-- [[Stick Dead Zones]] — Adjust response after mapping stick axes
-- [[Trigger Dead Zones]] — Adjust range after mapping triggers
+- [[Stick Deadzones]] — Adjust response after mapping stick axes
+- [[Trigger Deadzones]] — Adjust range after mapping triggers
 - [[Force Feedback]] — Rumble and vibration settings
 - [[Macros]] — Trigger action sequences from button combos
 - [[Devices]] — Assign physical devices to slots before mapping

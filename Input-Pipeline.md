@@ -10,7 +10,7 @@ graph TD
         S2[Step 2: UpdateInputStates<br/>SDL read axes/buttons/POV<br/>Force feedback + audio bass]
         MS[UpdateMotionSnapshots<br/>Gyro/Accel to DSU coords]
         DSU[BroadcastDsuMotion<br/>UDP port 26760]
-        S3[Step 3: UpdateOutputStates<br/>MapInputToGamepad<br/>Dead zones + curves]
+        S3[Step 3: UpdateOutputStates<br/>MapInputToGamepad<br/>Deadzones + curves]
         S4[Step 4: CombineOutputStates<br/>Multi-device merge<br/>OR/MAX/magnitude rules]
         S4b[Step 4b: EvaluateMacros<br/>Trigger state machine<br/>Button/axis/volume/mouse]
         S5[Step 5: UpdateVirtualDevices<br/>ViGEm lifecycle<br/>vJoy descriptor sync<br/>Report submission]
@@ -709,7 +709,7 @@ ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedV
 
 **File:** `InputManager.Step3.UpdateOutputStates.cs`
 
-Maps each device's `CustomInputState` to a `Gamepad` struct (and optionally `VJoyRawState`, `MidiRawState`, or `KbmRawState`) via `PadSetting` mapping descriptors. Contains the mapping engine, dead zone processing, sensitivity curves, and center offset corrections.
+Maps each device's `CustomInputState` to a `Gamepad` struct (and optionally `VJoyRawState`, `MidiRawState`, or `KbmRawState`) via `PadSetting` mapping descriptors. Contains the mapping engine, deadzone processing, sensitivity curves, and center offset corrections.
 
 ### Method Signature
 
@@ -732,7 +732,7 @@ private void UpdateOutputStates()
    c. If device found but offline or `InputState == null`: **keep last valid OutputState** (no zero), continue
    d. Get `PadSetting` via `us.GetPadSetting()` — contains all mapping rules
    e. Map to gamepad: `us.OutputState = MapInputToGamepad(ud.InputState, ps, out rawMapped)`
-   f. Save `us.RawMappedState = rawMapped` (pre-dead-zone snapshot for UI preview)
+   f. Save `us.RawMappedState = rawMapped` (pre-deadzone snapshot for UI preview)
    g. **Type-specific raw mapping** based on `SlotControllerTypes[slot]`:
       - Custom vJoy: `MapInputToVJoyRaw(ud.InputState, ps, cfg)` using dictionary-based vJoy mappings
       - MIDI: `MapInputToMidiRaw(ud.InputState, ps, ccCount, noteCount)` for MIDI CC/note output
@@ -750,10 +750,10 @@ Core mapping function. Processing order:
 2. **D-Pad**: If individual direction descriptors (`DPadUp`/`DPadDown`/`DPadLeft`/`DPadRight`) are set, each maps independently. Otherwise, the combined `DPad` descriptor extracts all 4 directions from a single POV hat via `MapDPadFromPov`.
 3. **Triggers**: `MapToTrigger(state, ps.LeftTrigger)` -> unsigned 0–65535
 4. **Thumbsticks**: `MapToThumbAxisWithNeg(state, ps.LeftThumbAxisX, ps.LeftThumbAxisXNeg)` -> signed short. Y axes negated via `NegateAxis()` to convert from unsigned pipeline (0=up) to XInput convention (positive Y = up).
-5. **Snapshot raw mapped state** (`rawMapped = gp`) — captured before dead zone processing so the UI preview avoids double-processing
-6. **Trigger dead zones**: `ApplyTriggerDeadZone` with dead zone, anti-dead zone, max range, and optional sensitivity curve LUT
-7. **Center offsets**: `ApplyCenterOffset(value, offsetPercent)` — shifts axis by a percentage of full range. Applied before dead zone. Compensates for stick drift.
-8. **Stick dead zones**: `ApplyDeadZone` with full parameter set: dead zone X/Y, anti-dead zone X/Y, linear, max range X/Y (both positive and negative directions independently), sensitivity curve LUT X/Y, dead zone shape
+5. **Snapshot raw mapped state** (`rawMapped = gp`) — captured before deadzone processing so the UI preview avoids double-processing
+6. **Trigger deadzones**: `ApplyTriggerDeadZone` with deadzone, anti-deadzone, max range, and optional sensitivity curve LUT
+7. **Center offsets**: `ApplyCenterOffset(value, offsetPercent)` — shifts axis by a percentage of full range. Applied before deadzone. Compensates for stick drift.
+8. **Stick deadzones**: `ApplyDeadZone` with full parameter set: deadzone X/Y, anti-deadzone X/Y, linear, max range X/Y (both positive and negative directions independently), sensitivity curve LUT X/Y, deadzone shape
 
 ### Mapping Descriptor Format
 
@@ -822,13 +822,13 @@ private static bool MapToButtonPressedSingle(CustomInputState state, string desc
 ```
 
 Parameters:
-- `deadZonePercent` — per-mapping dead zone (0–100). When greater than zero, overrides the global threshold for this mapping. Enables per-axis activation thresholds on individual mapping rows.
+- `deadZonePercent` — per-mapping deadzone (0–100). When greater than zero, overrides the global threshold for this mapping. Enables per-axis activation thresholds on individual mapping rows.
 - `globalThresholdPercent` — global `AxisToButtonThreshold` (default 50%). Used when `deadZonePercent` is zero.
 
 | Source | Logic |
 |---|---|
 | Button | `state.Buttons[index]` |
-| Axis | Per-mapping dead zone if set (`deadZonePercent > 0`), otherwise global `AxisToButtonThreshold` (`globalThresholdPercent`, default 50%). Full-axis: threshold applied over 0–65535. Half-axis: threshold applies within the active half range only (see below). |
+| Axis | Per-mapping deadzone if set (`deadZonePercent > 0`), otherwise global `AxisToButtonThreshold` (`globalThresholdPercent`, default 50%). Full-axis: threshold applied over 0–65535. Half-axis: threshold applies within the active half range only (see below). |
 | Slider | Same as axis |
 | POV | `IsPovDirectionActive(state.Povs[index], direction)` |
 
@@ -901,7 +901,7 @@ private static bool TryParseIntStatic(string s, out int result)
 
 Allocation-free integer parser used by `ParseDescriptor`, `MapToButtonPressedSingle`, and threshold percentage parsing in Step 3. Avoids `int.TryParse` heap allocations in the hot path (~1000 calls/s per mapped axis).
 
-### Dead Zone Processing
+### Deadzone Processing
 
 ```csharp
 private static void ApplyDeadZone(ref short axisX, ref short axisY,
@@ -913,26 +913,26 @@ private static void ApplyDeadZone(ref short axisX, ref short axisY,
     DeadZoneShape shape)
 ```
 
-Six dead zone shapes, selected via `PadSetting.LeftThumbDeadZoneShape` / `RightThumbDeadZoneShape`:
+Six deadzone shapes, selected via `PadSetting.LeftThumbDeadZoneShape` / `RightThumbDeadZoneShape`:
 
 | Shape | Algorithm | Use Case |
 |---|---|---|
-| `Axial` | Independent per-axis dead zone (`ApplySingleDeadZone` on X and Y separately) | Default, simple |
-| `Radial` | Elliptical distance check `(nx/dzX)^2 + (ny/dzY)^2 < 1`, raw pass-through outside | Circular dead zone |
-| `ScaledRadial` | Same elliptical check + rescales magnitude from `[dzR, mrR]` to `[0, 1]` | Smooth circular with no jump at dead zone edge |
+| `Axial` | Independent per-axis deadzone (`ApplySingleDeadZone` on X and Y separately) | Default, simple |
+| `Radial` | Elliptical distance check `(nx/dzX)^2 + (ny/dzY)^2 < 1`, raw pass-through outside | Circular deadzone |
+| `ScaledRadial` | Same elliptical check + rescales magnitude from `[dzR, mrR]` to `[0, 1]` | Smooth circular with no jump at deadzone edge |
 | `SlopedAxial` | Per-axis DZ scales with other axis magnitude: `effDzX = dzXn * magY` | Cardinal direction locking |
 | `SlopedScaledAxial` | Same + rescale from `[effDz, mr]` to `[0, 1]` | Cardinal lock without jump |
 | `Hybrid` | Stage 1: Scaled Radial (center noise removal) then Stage 2: Sloped Scaled Axial (cardinal precision) | Best of both approaches |
 
-**Post-dead-zone pipeline** (per-axis, all shapes):
+**Post-deadzone pipeline** (per-axis, all shapes):
 1. **Sensitivity curve**: `CurveLut.Lookup(lut, remapped)` — transforms [0,1] value through a user-defined response curve
-2. **Anti-dead zone**: `output = adzNorm + remapped * (1.0 - adzNorm)` — offsets output minimum so small movements register past the game's internal dead zone
-3. **Linear adjustment**: `output = remapped * linearFactor + output * (1.0 - linearFactor)` — blends raw linear and anti-dead-zone-adjusted output
+2. **Anti-deadzone**: `output = adzNorm + remapped * (1.0 - adzNorm)` — offsets output minimum so small movements register past the game's internal deadzone
+3. **Linear adjustment**: `output = remapped * linearFactor + output * (1.0 - linearFactor)` — blends raw linear and anti-deadzone-adjusted output
 4. **Scale and clamp**: `sign * output * 32767.0`, clamped to `short` range
 
 **Independent max range:** Each axis has separate positive and negative values. Input sign selects: `nx >= 0 ? maxRangeX : maxRangeXNeg`. Allows asymmetric stick range (e.g., less travel in one direction).
 
-### Trigger Dead Zone
+### Trigger Deadzone
 
 ```csharp
 private static ushort ApplyTriggerDeadZone(ushort value, double deadZone, double antiDeadZone,
@@ -940,11 +940,11 @@ private static ushort ApplyTriggerDeadZone(ushort value, double deadZone, double
 ```
 
 1. Normalize to 0.0–1.0
-2. Dead zone: values below threshold zeroed
+2. Deadzone: values below threshold zeroed
 3. Max range: cap input ceiling
 4. Remap from `[dzNorm, maxNorm]` to `[0, 1]`
 5. Sensitivity curve LUT (if provided)
-6. Anti-dead zone: offset output minimum
+6. Anti-deadzone: offset output minimum
 7. Scale to 0–65535 and clamp
 
 ### Raw Value Extraction
@@ -974,7 +974,7 @@ Uses dictionary-based mappings (`ps.GetVJoyMapping("VJoyAxis0")`, etc.) instead 
 - **Axes**: Uses `MapToThumbAxisWithNeg` for each axis (signed short range). No `NegateAxis` needed — unlike the gamepad path, the raw path has no second inversion in `SubmitRawState`.
 - **Buttons**: Uses `MapToButtonPressed` for each button, sets via `raw.SetButton(i, true)`
 - **POVs**: Direction buttons (`VJoyPov0Up`, etc.) mapped to continuous POV values (0–35900 centidegrees, 0xFFFFFFFF = centered) via `DirectionToContinuousPov()`
-- **Dead zones**: Applied per-stick and per-trigger using the same `ApplySingleDeadZone` / `ApplyTriggerDeadZone` methods
+- **Deadzones**: Applied per-stick and per-trigger using the same `ApplySingleDeadZone` / `ApplyTriggerDeadZone` methods
 
 ---
 
@@ -1449,7 +1449,7 @@ Physical Device (SDL3 / Raw Input / WebController)
 CustomInputState (unsigned axes 0–65535, bool[] buttons, centidegree POVs, gyro/accel)
     |
     v  [Step 3: MapInputToGamepad / MapInputToVJoyRaw / MapInputToMidiRaw / MapInputToKbmRaw]
-    |     Parse mapping descriptors, apply axis conversions, apply dead zones + curves
+    |     Parse mapping descriptors, apply axis conversions, apply deadzones + curves
     |
     v  per-UserSetting OutputState
 Gamepad struct (signed axes, XInput button bitmask, ushort triggers)

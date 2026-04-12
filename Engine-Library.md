@@ -5,7 +5,7 @@ Shared class library of data types, interfaces, and enums used by both the Engin
 ```mermaid
 graph TB
     subgraph "Data Models — PadForge.Engine.Data"
-        PS[PadSetting<br/>mapping config · dead zones · curves]
+        PS[PadSetting<br/>mapping config · deadzones · curves]
         US[UserSetting<br/>device-to-slot linkage]
         UD[UserDevice<br/>physical device record]
         MT[MappingTranslation<br/>cross-layout Copy From]
@@ -1307,22 +1307,22 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 | `RightThumbAxisXNeg` | `string` | `[XmlElement]` | `""` | |
 | `RightThumbAxisYNeg` | `string` | `[XmlElement]` | `""` | |
 
-### Dead Zone Settings
+### Deadzone Settings
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick dead zone X (0–100%) |
-| `LeftThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick dead zone Y |
-| `RightThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick dead zone X |
-| `RightThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick dead zone Y |
+| `LeftThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick deadzone X (0–100%) |
+| `LeftThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick deadzone Y |
+| `RightThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick deadzone X |
+| `RightThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick deadzone Y |
 | `LeftThumbDeadZoneShape` | `string` | `[XmlElement]` | `"2"` | DeadZoneShape enum value. 2 = ScaledRadial. |
 | `RightThumbDeadZoneShape` | `string` | `[XmlElement]` | `"2"` | DeadZoneShape enum value |
 | `LeftThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified (0–100%). Prefer per-axis X/Y. |
 | `RightThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified |
-| `LeftThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick anti-dead zone X (0–100%) |
-| `LeftThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick anti-dead zone Y |
-| `RightThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick anti-dead zone X |
-| `RightThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick anti-dead zone Y |
+| `LeftThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick anti-deadzone X (0–100%) |
+| `LeftThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick anti-deadzone Y |
+| `RightThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick anti-deadzone X |
+| `RightThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick anti-deadzone Y |
 | `LeftThumbLinear` | `string` | `[XmlElement]` | `"0"` | Response curve (0–100%). 0=default, 100=fully linear. |
 | `RightThumbLinear` | `string` | `[XmlElement]` | `"0"` | |
 
@@ -1352,7 +1352,7 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbCenterOffsetX` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100%. Corrects stick drift before dead zone. |
+| `LeftThumbCenterOffsetX` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100%. Corrects stick drift before deadzone. |
 | `LeftThumbCenterOffsetY` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbCenterOffsetX` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbCenterOffsetY` | `string` | `[XmlElement]` | `"0"` | |
@@ -1430,14 +1430,14 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 | `SetKbmMapping` | `void SetKbmMapping(string key, string value)` | Sets a KBM mapping value. |
 | `FlushKbmMappings` | `void FlushKbmMappings()` | Flushes dictionary to array. |
 
-### Per-Mapping Dead Zones (Dictionary-based)
+### Per-Mapping Deadzones (Dictionary-based)
 
 Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"LeftThumbAxisX"`), values = 0–100% threshold for axis-to-button activation. Default removal values: `"0"` or `"50"`.
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetMappingDeadZone` | `string GetMappingDeadZone(string key)` | Gets dead zone for a target. Returns `""` if not found. |
-| `SetMappingDeadZone` | `void SetMappingDeadZone(string key, string value)` | Sets or removes a dead zone entry. Removes at `"0"` or `"50"`. |
+| `GetMappingDeadZone` | `string GetMappingDeadZone(string key)` | Gets deadzone for a target. Returns `""` if not found. |
+| `SetMappingDeadZone` | `void SetMappingDeadZone(string key, string value)` | Sets or removes a deadzone entry. Removes at `"0"` or `"50"`. |
 | `FlushMappingDeadZones` | `void FlushMappingDeadZones()` | Syncs in-memory dictionary to `MappingDeadZoneEntries` array for serialization. |
 
 ### Computed Properties
@@ -1450,11 +1450,11 @@ Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"Left
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `MigrateAntiDeadZones` | `void MigrateAntiDeadZones()` | Migrates legacy unified anti-dead zone to per-axis X/Y. Call after deserialization. |
+| `MigrateAntiDeadZones` | `void MigrateAntiDeadZones()` | Migrates legacy unified anti-deadzone to per-axis X/Y. Call after deserialization. |
 | `MigrateMaxRangeDirections` | `void MigrateMaxRangeDirections()` | Copies symmetric max range to null/empty negative-direction properties. |
 | `ComputeChecksum` | `string ComputeChecksum()` | 8-char hex checksum (first 4 bytes of MD5) from all properties. Keys sorted for determinism. |
 | `UpdateChecksum` | `void UpdateChecksum()` | Computes and stores checksum in `PadSettingChecksum`. |
-| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves dead zone and FFB settings. |
+| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves deadzone and FFB settings. |
 | `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty mapping descriptor strings. |
 | `ToJson` | `string ToJson(VirtualControllerType outputType, bool isCustomVJoy)` | JSON for clipboard. Embeds `__OutputType`, `__IsCustomVJoy` metadata and mapping arrays. |
 | `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON. Returns null on invalid. |
@@ -1470,7 +1470,7 @@ Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"Left
 **File:** `PadForge.Engine/Data/PadSetting.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Key-value entry for vJoy/MIDI/KBM mapping and per-mapping dead zone XML persistence. Shared by all four dictionary-based systems.
+Key-value entry for vJoy/MIDI/KBM mapping and per-mapping deadzone XML persistence. Shared by all four dictionary-based systems.
 
 ```csharp
 public class VJoyMappingEntry
@@ -1617,7 +1617,7 @@ Data model for a physical input device. Serializable properties (settings-persis
 **File:** `PadForge.Engine/Data/DeadZoneShape.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Dead zone algorithm for thumbstick axes.
+Deadzone algorithm for thumbstick axes.
 
 ```csharp
 public enum DeadZoneShape

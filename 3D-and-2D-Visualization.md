@@ -145,6 +145,6 @@ The layout rebuilds when you change MIDI configuration (note count, start note, 
 
 - [[Button and Axis Mappings]] — Map inputs using the grid instead of click-to-map
 - [[Controller Slots]] — Change the controller type shown in the visualization
-- [[Stick Dead Zones]] — See a circular preview of stick dead zones
-- [[Trigger Dead Zones]] — Trigger range and dead zone settings
+- [[Stick Deadzones]] — See a circular preview of stick deadzones
+- [[Trigger Deadzones]] — Trigger range and deadzone settings
 - [[Macros]] — Macro triggers and action sequences

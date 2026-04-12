@@ -22,7 +22,7 @@ flowchart TD
         L3 --> L4[Populate UserSettings<br/>match PadSetting by checksum · CloneDeep]
         L4 --> L5[Purge Orphans<br/>remove stale MapTo entries]
         L5 --> L6[LoadAppSettings<br/>SlotCreated before OutputType]
-        L6 --> L7[LoadPadSettings<br/>dead zones · curves · ranges · mappings]
+        L6 --> L7[LoadPadSettings<br/>deadzones · curves · ranges · mappings]
         L7 --> L8[LoadMacros<br/>reconstruct from serialized data]
         L8 --> L9[LoadProfiles<br/>Default profile · restore active profile topology]
     end
@@ -198,7 +198,7 @@ public class SettingsFileData
       <LeftThumbAxisYNeg></LeftThumbAxisYNeg>
       <RightThumbAxisXNeg></RightThumbAxisXNeg>
       <RightThumbAxisYNeg></RightThumbAxisYNeg>
-      <!-- Dead zones -->
+      <!-- Deadzones -->
       <LeftThumbDeadZoneX>0</LeftThumbDeadZoneX>
       <LeftThumbDeadZoneY>0</LeftThumbDeadZoneY>
       <RightThumbDeadZoneX>0</RightThumbDeadZoneX>
@@ -561,7 +561,7 @@ Links a physical device (`InstanceGuid`) to a virtual controller slot (`MapTo`) 
 | Property | Type | Description |
 |---|---|---|
 | `OutputState` | `Gamepad` | Mapped output from Step 3. Written by background thread, read by Step 4 and UI. |
-| `RawMappedState` | `Gamepad` | Axis-selected and Y-negated but before dead zone/anti-dead zone/linear/max range. Used by UI preview to avoid double-processing. |
+| `RawMappedState` | `Gamepad` | Axis-selected and Y-negated but before deadzone/anti-deadzone/linear/max range. Used by UI preview to avoid double-processing. |
 | `VJoyRawOutputState` | `VJoyRawState` | Raw vJoy output. Populated only for vJoy Custom preset slots. |
 | `MidiRawOutputState` | `MidiRawState` | Raw MIDI output. Populated only for MIDI slots. |
 | `KbmRawOutputState` | `KbmRawState` | Raw KB+M output. Populated only for KeyboardMouse slots. |
@@ -605,7 +605,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 2. **D-Pad** (5): DPad, DPadUp, DPadDown, DPadLeft, DPadRight
 3. **Triggers** (8): LeftTrigger, RightTrigger, LeftTriggerDeadZone, RightTriggerDeadZone, LeftTriggerAntiDeadZone, RightTriggerAntiDeadZone, LeftTriggerMaxRange, RightTriggerMaxRange
 4. **Thumbstick axes** (8): LeftThumbAxisX, LeftThumbAxisY, RightThumbAxisX, RightThumbAxisY, LeftThumbAxisXNeg, LeftThumbAxisYNeg, RightThumbAxisXNeg, RightThumbAxisYNeg
-5. **Dead zones** (32): LeftThumbDeadZoneX/Y, RightThumbDeadZoneX/Y, LeftThumbDeadZoneShape, RightThumbDeadZoneShape, LeftThumbAntiDeadZone, RightThumbAntiDeadZone, LeftThumbAntiDeadZoneX/Y, RightThumbAntiDeadZoneX/Y, LeftThumbLinear, RightThumbLinear, all 6 sensitivity curves, all 8 max range properties, all 4 center offset properties
+5. **Deadzones** (32): LeftThumbDeadZoneX/Y, RightThumbDeadZoneX/Y, LeftThumbDeadZoneShape, RightThumbDeadZoneShape, LeftThumbAntiDeadZone, RightThumbAntiDeadZone, LeftThumbAntiDeadZoneX/Y, RightThumbAntiDeadZoneX/Y, LeftThumbLinear, RightThumbLinear, all 6 sensitivity curves, all 8 max range properties, all 4 center offset properties
 6. **Force feedback** (5): ForceType, ForceOverall, ForceSwapMotor, LeftMotorStrength, RightMotorStrength
 7. **Audio bass rumble** (5): AudioRumbleEnabled, AudioRumbleSensitivity, AudioRumbleCutoffHz, AudioRumbleLeftMotor, AudioRumbleRightMotor
 8. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
@@ -613,7 +613,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 10. **vJoy custom mappings** — Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
 11. **MIDI custom mappings** — Same sorted key=value format
 12. **KBM custom mappings** — Same sorted key=value format
-13. **Mapping dead zones** — Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
+13. **Mapping deadzones** — Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
 
 The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
@@ -699,10 +699,10 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 |---|---|---|
 | `LeftTrigger` | `""` | Left trigger source mapping |
 | `RightTrigger` | `""` | Right trigger source mapping |
-| `LeftTriggerDeadZone` | `"0"` | Dead zone (0–100%). Below threshold treated as zero. |
-| `RightTriggerDeadZone` | `"0"` | Dead zone (0–100%). |
-| `LeftTriggerAntiDeadZone` | `"0"` | Anti-dead zone (0–100%). Offsets output minimum past game's built-in dead zone. |
-| `RightTriggerAntiDeadZone` | `"0"` | Anti-dead zone (0–100%). |
+| `LeftTriggerDeadZone` | `"0"` | Deadzone (0–100%). Below threshold treated as zero. |
+| `RightTriggerDeadZone` | `"0"` | Deadzone (0–100%). |
+| `LeftTriggerAntiDeadZone` | `"0"` | Anti-deadzone (0–100%). Offsets output minimum past game's built-in deadzone. |
+| `RightTriggerAntiDeadZone` | `"0"` | Anti-deadzone (0–100%). |
 | `LeftTriggerMaxRange` | `"100"` | Max range (1–100%). Full press maps to this ceiling. |
 | `RightTriggerMaxRange` | `"100"` | Max range (1–100%). |
 
@@ -721,7 +721,7 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 
 "Neg" variants map separate physical inputs to opposite directions of one virtual axis (e.g., two buttons to left/right stick).
 
-#### Dead Zone / Response Curve Properties
+#### Deadzone / Response Curve Properties
 
 | Property | Default | Description |
 |---|---|---|
@@ -738,7 +738,7 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | `LeftThumbLinear` | `"0"` | Left stick linearity (0–100). 0 = default curve, 100 = fully linear. |
 | `RightThumbLinear` | `"0"` | Right stick linearity (0–100). |
 
-#### Dead Zone Shape
+#### Deadzone Shape
 
 | Property | Default | Description |
 |---|---|---|
@@ -824,7 +824,7 @@ Custom vJoy with arbitrary axis/button/POV counts. Keys:
 - `VJoyAxis0`, `VJoyAxis0Neg` — axis mappings (positive and negative directions)
 - `VJoyBtn0`, `VJoyBtn5` — button mappings
 - `VJoyPov0Up`, `VJoyPov0Down`, `VJoyPov0Left`, `VJoyPov0Right` — POV directions
-- `VJoyStick{N}DzX`, `VJoyStick{N}DzY`, `VJoyStick{N}AdzX`, etc. — per-stick dead zone/calibration settings
+- `VJoyStick{N}DzX`, `VJoyStick{N}DzY`, `VJoyStick{N}AdzX`, etc. — per-stick deadzone/calibration settings
 
 ```csharp
 [XmlArray("VJoyMappings")]
@@ -858,15 +858,15 @@ Keyboard+Mouse output. Keys:
 public VJoyMappingEntry[] KbmMappingEntries { get; set; }
 ```
 
-#### Mapping Dead Zones
+#### Mapping Deadzones
 
-Per-mapping dead zone overrides. Each entry sets the dead zone threshold for a specific target mapping, overriding the global `AxisToButtonThreshold`. Keys are target setting names from any VC type:
+Per-mapping deadzone overrides. Each entry sets the deadzone threshold for a specific target mapping, overriding the global `AxisToButtonThreshold`. Keys are target setting names from any VC type:
 - `ButtonA`, `DPadUp`, `LeftShoulder` — standard gamepad mappings
 - `VJoyBtn0`, `VJoyPov0Up` — vJoy mappings
 - `KbmKey41`, `KbmMBtn0` — KB+M mappings
 - `MidiNote0` — MIDI mappings
 
-Values are dead zone percentages 0–100. Entries at the default value (50) are **not stored** — only non-default overrides are serialized.
+Values are deadzone percentages 0–100. Entries at the default value (50) are **not stored** — only non-default overrides are serialized.
 
 ```xml
 <MappingDeadZones>
@@ -883,8 +883,8 @@ public VJoyMappingEntry[] MappingDeadZoneEntries { get; set; }
 
 | Method | Description |
 |---|---|
-| `int GetMappingDeadZone(string key)` | Get dead zone for a target mapping. Returns 50 (default) if not found. |
-| `void SetMappingDeadZone(string key, int value)` | Set dead zone for a target mapping. Values equal to 50 remove the entry. |
+| `int GetMappingDeadZone(string key)` | Get deadzone for a target mapping. Returns 50 (default) if not found. |
+| `void SetMappingDeadZone(string key, int value)` | Set deadzone for a target mapping. Values equal to 50 remove the entry. |
 | `void FlushMappingDeadZones()` | Flush dictionary to the serializable array. Must be called before serialization. |
 
 Lazily initialized from the array via `EnsureMappingDeadZoneDict()` (double-checked locking). JSON key: `__MappingDeadZones`.
@@ -921,7 +921,7 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 | **D-Pad** (5) | `DPad`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` |
 | **Triggers** (8) | `LeftTrigger`, `RightTrigger`, `LeftTriggerDeadZone`, `RightTriggerDeadZone`, `LeftTriggerAntiDeadZone`, `RightTriggerAntiDeadZone`, `LeftTriggerMaxRange`, `RightTriggerMaxRange` |
 | **Stick axes** (8) | `LeftThumbAxisX`, `LeftThumbAxisY`, `RightThumbAxisX`, `RightThumbAxisY`, `LeftThumbAxisXNeg`, `LeftThumbAxisYNeg`, `RightThumbAxisXNeg`, `RightThumbAxisYNeg` |
-| **Dead zones** (14) | `LeftThumbDeadZoneX`, `LeftThumbDeadZoneY`, `RightThumbDeadZoneX`, `RightThumbDeadZoneY`, `LeftThumbDeadZoneShape`, `RightThumbDeadZoneShape`, `LeftThumbAntiDeadZone`, `RightThumbAntiDeadZone`, `LeftThumbAntiDeadZoneX`, `LeftThumbAntiDeadZoneY`, `RightThumbAntiDeadZoneX`, `RightThumbAntiDeadZoneY`, `LeftThumbLinear`, `RightThumbLinear` |
+| **Deadzones** (14) | `LeftThumbDeadZoneX`, `LeftThumbDeadZoneY`, `RightThumbDeadZoneX`, `RightThumbDeadZoneY`, `LeftThumbDeadZoneShape`, `RightThumbDeadZoneShape`, `LeftThumbAntiDeadZone`, `RightThumbAntiDeadZone`, `LeftThumbAntiDeadZoneX`, `LeftThumbAntiDeadZoneY`, `RightThumbAntiDeadZoneX`, `RightThumbAntiDeadZoneY`, `LeftThumbLinear`, `RightThumbLinear` |
 | **Sensitivity curves** (6) | `LeftThumbSensitivityCurveX`, `LeftThumbSensitivityCurveY`, `RightThumbSensitivityCurveX`, `RightThumbSensitivityCurveY`, `LeftTriggerSensitivityCurve`, `RightTriggerSensitivityCurve` |
 | **Max range** (8) | `LeftThumbMaxRangeX`, `LeftThumbMaxRangeY`, `RightThumbMaxRangeX`, `RightThumbMaxRangeY`, `LeftThumbMaxRangeXNeg`, `LeftThumbMaxRangeYNeg`, `RightThumbMaxRangeXNeg`, `RightThumbMaxRangeYNeg` |
 | **Center offset** (4) | `LeftThumbCenterOffsetX`, `LeftThumbCenterOffsetY`, `RightThumbCenterOffsetX`, `RightThumbCenterOffsetY` |
@@ -1381,7 +1381,7 @@ Creates a default PadSetting with auto-mapped inputs. Only auto-maps when `ud.Ca
 | RightThumbButton | SDL Gamepad Button 9 (RS/R3) | `"Button 9"` |
 | ButtonGuide | SDL Gamepad Button 10 (Guide/PS) | `"Button 10"` |
 
-Default dead zones are set to 0, force feedback to 100%, no motor swap.
+Default deadzones are set to 0, force feedback to 100%, no motor swap.
 
 ```csharp
 public static void ReAutoMapSlot(int padIndex, VirtualControllerType outputType)
@@ -1416,9 +1416,9 @@ Timer fires -> Save() -> SaveToFile(filePath)
     |    - Find the selected device's UserSetting for this slot
     |    - Write all ViewModel slider/toggle values back to PadSetting:
     |      ForceOverall, LeftMotorStrength, RightMotorStrength, ForceSwapMotor,
-    |      AudioRumble settings, dead zones (X/Y), anti-dead zones (X/Y),
+    |      AudioRumble settings, deadzones (X/Y), anti-deadzones (X/Y),
     |      linear, sensitivity curves, max ranges (pos + neg), center offsets,
-    |      trigger dead zones, trigger anti-dead zones, trigger max ranges
+    |      trigger deadzones, trigger anti-deadzones, trigger max ranges
     |    - Write vJoy custom stick/trigger settings for indices 2+ via SetVJoyMapping()
     |    - Write mapping descriptors via SetPadSettingProperty() (reflection or dict)
     |
@@ -1488,7 +1488,7 @@ LoadFromFile(filePath)
     v  Step 6: LoadPadSettings(data.Settings, data.PadSettings)
     |  For each UserSetting, first device per slot only:
     |    - Load force feedback settings to PadViewModel
-    |    - Load dead zones (X/Y), call MigrateAntiDeadZones()
+    |    - Load deadzones (X/Y), call MigrateAntiDeadZones()
     |    - Load sensitivity curves, max ranges, call MigrateMaxRangeDirections()
     |    - Load center offsets, trigger settings
     |    - SyncAllConfigItemsFromVm()
@@ -1509,7 +1509,7 @@ LoadFromFile(filePath)
 
 **Critical load order:** `SlotCreated` must load before `OutputType`. Setting `OutputType` fires `PropertyChanged` which calls `RefreshNavControllerItems()` which reads `SlotCreated[]`. Wrong order causes a double-rebuild crash.
 
-**CloneDeep during load is critical:** Without cloning, devices sharing a checksum would share one `PadSetting` instance. Changing one device's dead zone would silently corrupt the other's.
+**CloneDeep during load is critical:** Without cloning, devices sharing a checksum would share one `PadSetting` instance. Changing one device's deadzone would silently corrupt the other's.
 
 ### Autosave Debounce
 
@@ -1594,7 +1594,7 @@ Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 | `VJoyConfigs` | Xbox360 preset for all slots |
 | `MidiConfigs` | Channel 1, 6 CCs at CC 1, 11 notes at note 60, velocity 127 |
 
-### Anti-Dead Zone Migration
+### Anti-Deadzone Migration
 
 `MigrateAntiDeadZones()` migrates unified `LeftThumbAntiDeadZone`/`RightThumbAntiDeadZone` to per-axis X/Y. Only runs when per-axis values are empty/zero and unified is non-zero. Idempotent.
 

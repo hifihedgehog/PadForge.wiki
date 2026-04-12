@@ -1,8 +1,8 @@
-# Stick Dead Zones
+# Stick Deadzones
 
-The Sticks tab controls how thumbstick input is processed. Each stick has independent dead zone, anti-dead zone, response curve, sensitivity, max range, and center offset settings.
+The Sticks tab controls how thumbstick input is processed. Each stick has independent deadzone, anti-deadzone, response curve, sensitivity, max range, and center offset settings.
 
-![Stick dead zone settings with circular preview and sliders](images/pad-sticks.png)
+![Stick deadzone settings with circular preview and sliders](images/pad-sticks.png)
 
 ---
 
@@ -10,34 +10,34 @@ The Sticks tab controls how thumbstick input is processed. Each stick has indepe
 
 | Parameter | Range | Description |
 |-----------|-------|-------------|
-| **Dead Zone X / Y** | 0–100% | Input below this threshold is ignored. Removes stick drift. Set per axis. |
-| **Anti-Dead Zone X / Y** | 0–100% | Minimum output the instant the stick crosses the dead zone. Defeats in-game dead zones. Set per axis. |
-| **Linear** | 0–100% | Blends between the anti-dead zone curve (0%) and pure linear response (100%). Shared across both axes. |
-| **Dead Zone Shape** | Dropdown | Geometric shape of the dead zone region — circle, cross, wedges, or hybrid. |
-| **Sensitivity X / Y** | Preset or Custom | Per-axis curve applied after dead zone processing. Reshapes output across stick travel. |
-| **Center Offset X / Y** | -100–100% | Shifts the dead zone center to match the stick's actual resting position. Applied first. |
+| **Deadzone X / Y** | 0–100% | Input below this threshold is ignored. Removes stick drift. Set per axis. |
+| **Anti-Deadzone X / Y** | 0–100% | Minimum output the instant the stick crosses the deadzone. Defeats in-game deadzones. Set per axis. |
+| **Linear** | 0–100% | Blends between the anti-deadzone curve (0%) and pure linear response (100%). Shared across both axes. |
+| **Deadzone Shape** | Dropdown | Geometric shape of the deadzone region — circle, cross, wedges, or hybrid. |
+| **Sensitivity X / Y** | Preset or Custom | Per-axis curve applied after deadzone processing. Reshapes output across stick travel. |
+| **Center Offset X / Y** | -100–100% | Shifts the deadzone center to match the stick's actual resting position. Applied first. |
 | **Max Range X / Y** | 1–100% | Physical deflection treated as full output. Per-direction for asymmetric sticks. |
 
 ### Processing Order
 
 1. **Center Offset** — corrects hardware drift
-2. **Dead Zone** — zeroes input within the dead zone region
+2. **Deadzone** — zeroes input within the deadzone region
 3. **Max Range** — caps input ceiling
 4. **Sensitivity Curve** — reshapes response
-5. **Anti-Dead Zone** — adds minimum output floor
+5. **Anti-Deadzone** — adds minimum output floor
 6. **Linear** — blends between curved and linear response
 
 ---
 
-## Dead Zone Shape
+## Deadzone Shape
 
-![Dead zone shape dropdown](images/pad-sticks-deadzone-dropdown.png)
+![Deadzone shape dropdown](images/pad-sticks-deadzone-dropdown.png)
 
-The shape dropdown changes the dead zone geometry. Default is Scaled Radial.
+The shape dropdown changes the deadzone geometry. Default is Scaled Radial.
 
 ### Scaled Radial (default)
 
-Circular (or elliptical) dead zone. Output is **rescaled** so it starts at zero at the dead zone edge and ramps smoothly to full. No jump at the boundary.
+Circular (or elliptical) deadzone. Output is **rescaled** so it starts at zero at the deadzone edge and ramps smoothly to full. No jump at the boundary.
 
 - **Best for:** Most games and players. Treats all directions equally, preserves diagonals, feels natural.
 - **Example:** Third-person movement feels consistent whether pushing forward, sideways, or diagonally.
@@ -50,7 +50,7 @@ Same circular region as Scaled Radial, but **without rescaling**. Output jumps t
 
 ### Axial
 
-Dead zones applied **independently per axis**. The region forms a cross (vertical and horizontal strips). Each axis is unaffected by the other.
+Deadzones applied **independently per axis**. The region forms a cross (vertical and horizontal strips). Each axis is unaffected by the other.
 
 - **Best for:** Games requiring precise single-axis movement — 2D platformers, top-down strategy, menu navigation.
 - **Example:** In a side-scroller, vertical wobble does not bleed into horizontal movement.
@@ -64,7 +64,7 @@ Two-stage: Scaled Radial eliminates center noise, then Sloped Scaled Axial adds 
 
 ### Sloped Scaled Axial
 
-Wedge-shaped dead zone regions. The effective dead zone on each axis **grows** as the other axis deflects further. Pushing hard in one direction widens the dead zone on the perpendicular axis. Output is rescaled.
+Wedge-shaped deadzone regions. The effective deadzone on each axis **grows** as the other axis deflects further. Pushing hard in one direction widens the deadzone on the perpendicular axis. Output is rescaled.
 
 - **Best for:** Racing, flight sims — strong axis-locking for clean straight-line input.
 - **Example:** Steering hard right filters out minor Y-axis wobble automatically.
@@ -87,22 +87,22 @@ The preview updates as you change the shape:
 
 A reset button next to the dropdown restores Scaled Radial.
 
-![Stick settings showing dead zone shape dropdown and sensitivity curves](images/pad-sticks.png)
+![Stick settings showing deadzone shape dropdown and sensitivity curves](images/pad-sticks.png)
 
 ---
 
-## Anti-Dead Zone
+## Anti-Deadzone
 
-Many games have built-in dead zones you cannot disable. Anti-Dead Zone compensates by guaranteeing a minimum output the instant the stick crosses PadForge's dead zone boundary.
+Many games have built-in deadzones you cannot disable. Anti-Deadzone compensates by guaranteeing a minimum output the instant the stick crosses PadForge's deadzone boundary.
 
 ### How It Works
 
-With Anti-Dead Zone at 20%:
+With Anti-Deadzone at 20%:
 
 | Stick Position | Output |
 |----------------|--------|
-| Inside dead zone | 0% |
-| Just past dead zone | Jumps to 20% |
+| Inside deadzone | 0% |
+| Just past deadzone | Jumps to 20% |
 | Full deflection | 100% |
 | In between | Spread across 20–100% |
 
@@ -110,18 +110,18 @@ With Anti-Dead Zone at 20%:
 
 ### Recommended Values
 
-| Anti-Dead Zone | Effect | Use When |
+| Anti-Deadzone | Effect | Use When |
 |----------------|--------|----------|
-| **0%** | No offset — output starts at zero | Game has no internal dead zone |
-| **5–10%** | Small boost past minor game dead zones | Slight sluggishness when first moving the stick |
-| **15–25%** | Guarantees immediate response | Noticeable game dead zone eating small aim adjustments |
-| **30–50%** | Significant initial jump | Very aggressive built-in dead zones (older titles, some ports) |
+| **0%** | No offset — output starts at zero | Game has no internal deadzone |
+| **5–10%** | Small boost past minor game deadzones | Slight sluggishness when first moving the stick |
+| **15–25%** | Guarantees immediate response | Noticeable game deadzone eating small aim adjustments |
+| **30–50%** | Significant initial jump | Very aggressive built-in deadzones (older titles, some ports) |
 
 ### Finding the Right Value
 
-1. Set the dead zone just high enough to eliminate drift.
-2. Slowly push the stick and watch the preview dot. If the dot moves but nothing happens in-game, the game's dead zone is eating your input.
-3. Increase anti-dead zone in 5% increments until the game responds immediately.
+1. Set the deadzone just high enough to eliminate drift.
+2. Slowly push the stick and watch the preview dot. If the dot moves but nothing happens in-game, the game's deadzone is eating your input.
+3. Increase anti-deadzone in 5% increments until the game responds immediately.
 4. Stop once the game responds — going higher compresses your usable range.
 
 ---
@@ -132,11 +132,11 @@ The **Linear** slider blends between two response modes:
 
 | Linear | Behavior |
 |--------|----------|
-| **0%** (default) | Output follows the anti-dead zone curve. More precision near center, compressed range near full deflection. |
+| **0%** (default) | Output follows the anti-deadzone curve. More precision near center, compressed range near full deflection. |
 | **25–50%** | Moderate blend — some curve remains. Good middle ground for precision and speed. |
 | **75–100%** | Nearly or fully linear. Equal stick travel produces equal output change. Direct feel. |
 
-If anti-dead zone is at 0%, the Linear slider has no effect — the response is already linear.
+If anti-deadzone is at 0%, the Linear slider has no effect — the response is already linear.
 
 ---
 
@@ -144,7 +144,7 @@ If anti-dead zone is at 0%, the Linear slider has no effect — the response is 
 
 ![Sensitivity preset dropdown](images/pad-sticks-sensitivity-dropdown.png)
 
-Each stick has independent **Sensitivity X** and **Sensitivity Y** curve editors that reshape how deflection maps to output after dead zone processing.
+Each stick has independent **Sensitivity X** and **Sensitivity Y** curve editors that reshape how deflection maps to output after deadzone processing.
 
 ### Presets
 
@@ -174,15 +174,15 @@ A **live indicator dot** tracks your stick's current position on the curve, show
 
 ## Center Offset Calibration
 
-Some controllers drift at rest because the stick's resting position is off-center electrically. The typical fix is a larger dead zone, but that wastes range.
+Some controllers drift at rest because the stick's resting position is off-center electrically. The typical fix is a larger deadzone, but that wastes range.
 
-Center offset shifts the dead zone to the stick's actual resting position, letting you use a smaller dead zone while fully eliminating drift. Applied **before** all other processing.
+Center offset shifts the deadzone to the stick's actual resting position, letting you use a smaller deadzone while fully eliminating drift. Applied **before** all other processing.
 
 ### When to Use
 
 - The raw readout shows a non-zero value at rest
 - The preview dot sits off-center when the stick is untouched
-- You need a larger-than-expected dead zone to stop drift
+- You need a larger-than-expected deadzone to stop drift
 - The controller is worn or aged
 
 ### Automatic Calibration
@@ -258,15 +258,15 @@ All values range from 1–100%, defaulting to 100%.
 
 A circular preview next to the sliders shows processed stick output in real time.
 
-- **Dead zone region** — shaded shape in the center matching the selected shape (circle, cross, or wedges)
+- **Deadzone region** — shaded shape in the center matching the selected shape (circle, cross, or wedges)
 - **Output dot** — fully processed position after all stages
 
 ### Using the Preview
 
 | Task | What to Watch |
 |------|---------------|
-| Testing drift | Release the stick. Dot off-center? Increase dead zone or calibrate center offset. |
-| Testing shape | Push slowly outward in various directions. The dot starts moving at the dead zone edge. |
+| Testing drift | Release the stick. Dot off-center? Increase deadzone or calibrate center offset. |
+| Testing shape | Push slowly outward in various directions. The dot starts moving at the deadzone edge. |
 | Testing sensitivity | Push from center to edge. Watch how quickly the dot accelerates. |
 | Testing max range | Push to the physical limit. Dot not reaching the edge? Reduce max range. |
 
@@ -298,66 +298,66 @@ Starting points only. Use the preview and in-game testing to fine-tune.
 
 | Setting | Left Stick (Movement) | Right Stick (Aiming) |
 |---------|-----------------------|----------------------|
-| Dead Zone | 5–8% | 3–6% (as low as possible) |
-| Anti-Dead Zone | 0–5% | 10–20% |
+| Deadzone | 5–8% | 3–6% (as low as possible) |
+| Anti-Deadzone | 0–5% | 10–20% |
 | Linear | 50–75% | 25–50% |
 | Shape | Scaled Radial | Hybrid or Scaled Radial |
 | Sensitivity | Linear or Smooth | S-Curve or Smooth |
 | Max Range | Calibrate to stick | Calibrate to stick |
 
-Movement sticks are forgiving. Aim sticks need the tightest dead zone for micro-adjustments. Anti-dead zone on the aim stick defeats the game's internal dead zone. S-Curve gives precision near center and fast turns at the edge. Hybrid helps hold pure horizontal tracking.
+Movement sticks are forgiving. Aim sticks need the tightest deadzone for micro-adjustments. Anti-deadzone on the aim stick defeats the game's internal deadzone. S-Curve gives precision near center and fast turns at the edge. Hybrid helps hold pure horizontal tracking.
 
 ### Racing Games
 
 | Setting | Left Stick (Steering) | Right Stick (Camera) |
 |---------|-----------------------|----------------------|
-| Dead Zone | 3–8% | 5–10% |
-| Anti-Dead Zone | 0% | 0% |
+| Deadzone | 3–8% | 5–10% |
+| Anti-Deadzone | 0% | 0% |
 | Linear | 0–25% | 50% |
 | Shape | Sloped Scaled Axial or Scaled Radial | Scaled Radial |
 | Sensitivity | Smooth or Delay | Linear |
 | Max Range | Calibrate to stick | 100% |
 
-Zero anti-dead zone avoids sudden jumps. Smooth or Delay curves add precision near center for gentle corrections. Sloped Scaled Axial locks onto pure left/right without vertical wobble.
+Zero anti-deadzone avoids sudden jumps. Smooth or Delay curves add precision near center for gentle corrections. Sloped Scaled Axial locks onto pure left/right without vertical wobble.
 
 ### Flight Simulators
 
 | Setting | Left Stick (Pitch/Roll) | Right Stick (Yaw/Throttle) |
 |---------|-------------------------|----------------------------|
-| Dead Zone | 2–5% (as low as possible) | 3–8% |
-| Anti-Dead Zone | 0% | 0% |
+| Deadzone | 2–5% (as low as possible) | 3–8% |
+| Anti-Deadzone | 0% | 0% |
 | Linear | 0–25% | 25–50% |
 | Shape | Scaled Radial | Scaled Radial or Axial |
 | Sensitivity | Smooth or Delay | Smooth |
 | Max Range | Calibrate to stick | Calibrate to stick |
 
-Flight controls are sensitive — most time is spent making small corrections. Low dead zones preserve the full analog range. Smooth or Delay curves widen the precision zone near center.
+Flight controls are sensitive — most time is spent making small corrections. Low deadzones preserve the full analog range. Smooth or Delay curves widen the precision zone near center.
 
 ### Platformers and Action Games
 
 | Setting | Left Stick (Movement) | Right Stick (Camera) |
 |---------|-----------------------|----------------------|
-| Dead Zone | 8–15% | 8–15% |
-| Anti-Dead Zone | 5–15% | 0–10% |
+| Deadzone | 8–15% | 8–15% |
+| Anti-Deadzone | 5–15% | 0–10% |
 | Linear | 50–75% | 50% |
 | Shape | Scaled Radial or Axial | Scaled Radial |
 | Sensitivity | Linear or Aggressive | Linear |
 | Max Range | 100% | 100% |
 
-Platformers need instant response. Higher anti-dead zone and Aggressive sensitivity feel snappy. Axial shape works well for 2D platformers needing strict horizontal/vertical control without diagonal bleed.
+Platformers need instant response. Higher anti-deadzone and Aggressive sensitivity feel snappy. Axial shape works well for 2D platformers needing strict horizontal/vertical control without diagonal bleed.
 
 ### Strategy and Menu Navigation
 
 | Setting | Left Stick (Cursor/Selection) |
 |---------|-------------------------------|
-| Dead Zone | 15–25% |
-| Anti-Dead Zone | 10–20% |
+| Deadzone | 15–25% |
+| Anti-Deadzone | 10–20% |
 | Linear | 75–100% |
 | Shape | Axial |
 | Sensitivity | Linear |
 | Max Range | 100% |
 
-Axial shape isolates each axis for clean cardinal movement without diagonals. Higher dead zone prevents accidental inputs. Linear response keeps cursor speed predictable.
+Axial shape isolates each axis for clean cardinal movement without diagonals. Higher deadzone prevents accidental inputs. Linear response keeps cursor speed predictable.
 
 ---
 
@@ -372,7 +372,7 @@ When a slot uses DirectInput with the **Custom** preset, the Sticks tab adjusts 
 | 2 | Controls for Stick 1 and Stick 2 (same as Xbox 360 / DualShock 4) |
 | 3–4 | Additional sticks shown (each uses 2 of the 8 available axes shared with triggers) |
 
-Each stick gets its own independent dead zone, anti-dead zone, linear settings, and circular preview.
+Each stick gets its own independent deadzone, anti-deadzone, linear settings, and circular preview.
 
 ---
 
@@ -380,5 +380,5 @@ Each stick gets its own independent dead zone, anti-dead zone, linear settings, 
 
 - [[Controller Slots]] — Create and configure virtual controllers
 - [[Button and Axis Mappings]] — Map physical stick axes to virtual outputs
-- [[Trigger Dead Zones]] — Similar settings for triggers
+- [[Trigger Deadzones]] — Similar settings for triggers
 - [[3D and 2D Visualization]] — See stick movement on the controller model

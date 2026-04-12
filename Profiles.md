@@ -14,7 +14,7 @@ Each profile captures a complete snapshot:
 |---------|---------|
 | **Virtual controller topology** | Created slots, enabled slots, and each slot's type (Xbox 360, DualShock 4, DirectInput (vJoy), MIDI, or Keyboard+Mouse) |
 | **Button and axis mappings** | Every per-device mapping for every slot ([[Button and Axis Mappings]]) |
-| **Dead zones** | Per-axis [[Stick Dead Zones]] and per-trigger [[Trigger Dead Zones]] |
+| **Deadzones** | Per-axis [[Stick Deadzones]] and per-trigger [[Trigger Deadzones]] |
 | **Force feedback** | [[Force Feedback]] configuration per slot |
 | **Macros** | All [[Macros]] definitions — triggers, actions, and conditions |
 | **DirectInput (vJoy) configurations** | Per-slot axis count, button count, and POV settings |
@@ -56,7 +56,7 @@ The outgoing profile's state is saved, then the incoming profile applies — no 
 
 ### Recommended: Save As
 
-1. Configure PadForge for a game — mappings, dead zones, macros, slots.
+1. Configure PadForge for a game — mappings, deadzones, macros, slots.
 2. Go to Profiles and click **Save As**.
 3. Name the profile after the game.
 4. Click **Browse...** and select the game's executable.
@@ -114,7 +114,7 @@ A quick visual summary without loading the profile.
 
 | Scenario | Setup |
 |----------|-------|
-| **Racing game with custom dead zones** | Create a "Forza" profile with wider trigger dead zones and a specific stick curve. Associate with `ForzaHorizon5.exe`. Auto-switches on launch; reverts on Alt-Tab. |
+| **Racing game with custom deadzones** | Create a "Forza" profile with wider trigger deadzones and a specific stick curve. Associate with `ForzaHorizon5.exe`. Auto-switches on launch; reverts on Alt-Tab. |
 | **Flight sim with DirectInput (vJoy)** | Create an "MSFS" profile using a DirectInput (vJoy) slot instead of Xbox 360. Map axes to flight stick axes. Associate with `FlightSimulator.exe`. Normal games keep the Default Xbox 360 profile. |
 | **Emulators sharing one profile** | Create an "Emulators" profile and add `Dolphin.exe`, `Cemu.exe`, and `Ryujinx.exe`. All three activate the same configuration. |
 | **Macros for one game only** | Create a profile with D-pad-to-keyboard macros for an MMO. Associate with the MMO executable. Default has no macros, so they only activate when that game is in focus. |

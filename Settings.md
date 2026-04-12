@@ -37,7 +37,7 @@ Defaults to the flat 2D schematic instead of the 3D model on slot configuration 
 
 ## Input Engine
 
-Controls the core polling loop that reads physical controllers, applies mappings and dead zones, and writes to virtual controllers.
+Controls the core polling loop that reads physical controllers, applies mappings and deadzones, and writes to virtual controllers.
 
 ### Auto-Start Engine on Launch
 
@@ -144,7 +144,7 @@ For detailed driver information, see [[Driver Management]].
 
 ## Settings File
 
-All configuration (slots, mappings, dead zones, [[Profiles|profiles]], [[Macros|macros]], preferences) lives in a single XML file: `PadForge.xml`.
+All configuration (slots, mappings, deadzones, [[Profiles|profiles]], [[Macros|macros]], preferences) lives in a single XML file: `PadForge.xml`.
 
 ### File Location
 

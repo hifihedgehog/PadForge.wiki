@@ -1,14 +1,14 @@
-# Trigger Dead Zones
+# Trigger Deadzones
 
-The Triggers tab controls how trigger input is processed. Each trigger has independent floor, ceiling, anti-dead zone, and sensitivity curve settings.
+The Triggers tab controls how trigger input is processed. Each trigger has independent floor, ceiling, anti-deadzone, and sensitivity curve settings.
 
-![Trigger dead zone settings with range slider and sensitivity curve](images/pad-triggers.png)
+![Trigger deadzone settings with range slider and sensitivity curve](images/pad-triggers.png)
 
 ---
 
 ## Overview
 
-Triggers are single-axis, one-direction inputs (0% released to 100% pressed). Dead zone settings control which portion of the physical range maps to virtual output. Sensitivity curves reshape the response.
+Triggers are single-axis, one-direction inputs (0% released to 100% pressed). Deadzone settings control which portion of the physical range maps to virtual output. Sensitivity curves reshape the response.
 
 ---
 
@@ -16,7 +16,7 @@ Triggers are single-axis, one-direction inputs (0% released to 100% pressed). De
 
 Each trigger has a **range slider** with two handles defining the active physical range.
 
-### Floor (left handle) — Dead Zone
+### Floor (left handle) — Deadzone
 
 Any physical trigger value below the floor is treated as 0% output.
 
@@ -40,7 +40,7 @@ Example (floor 8%, ceiling 60%):
 
 | Physical | Virtual |
 |----------|---------|
-| Below 8% | 0% (dead zone) |
+| Below 8% | 0% (deadzone) |
 | 8% | 0% |
 | 34% | 50% |
 | 60% | 100% |
@@ -48,26 +48,26 @@ Example (floor 8%, ceiling 60%):
 
 ---
 
-## Anti-Dead Zone
+## Anti-Deadzone
 
-The **Anti-Dead Zone** slider (0-100%) compensates for in-game dead zones stacking on top of PadForge's floor.
+The **Anti-Deadzone** slider (0-100%) compensates for in-game deadzones stacking on top of PadForge's floor.
 
 ### The problem
 
-Many games apply their own internal dead zones. PadForge rescales output to start at 0% at the floor edge, but if the game also has a 10% dead zone, your trigger must travel past both before anything happens.
+Many games apply their own internal deadzones. PadForge rescales output to start at 0% at the floor edge, but if the game also has a 10% deadzone, your trigger must travel past both before anything happens.
 
 ### The solution
 
-Anti-dead zone adds an immediate jump the moment the trigger crosses the floor. Output starts at the anti-dead zone percentage instead of 0%, then climbs to 100%.
+Anti-deadzone adds an immediate jump the moment the trigger crosses the floor. Output starts at the anti-deadzone percentage instead of 0%, then climbs to 100%.
 
-**Example:** Anti-dead zone at 15%. The moment the trigger crosses the floor, output jumps to 15%, defeating the game's internal dead zone.
+**Example:** Anti-deadzone at 15%. The moment the trigger crosses the floor, output jumps to 15%, defeating the game's internal deadzone.
 
 ### Recommended values
 
 | Value | Effect |
 |-------|--------|
-| **0%** (default) | No jump. Output climbs from 0%. Use when the game has no internal dead zone. |
-| **5-15%** | Compensates for typical in-game dead zones. Good starting point. |
+| **0%** (default) | No jump. Output climbs from 0%. Use when the game has no internal deadzone. |
+| **5-15%** | Compensates for typical in-game deadzones. Good starting point. |
 | **20-30%** | Stronger compensation for sluggish triggers. |
 | **50%+** | Near-digital feel (on/off) at light press. |
 
@@ -77,7 +77,7 @@ Anti-dead zone adds an immediate jump the moment the trigger crosses the floor. 
 
 ![Trigger sensitivity preset dropdown](images/pad-triggers-sensitivity-dropdown.png)
 
-Each trigger has a **Sensitivity Curve** editor that reshapes how deflection translates to output. Applied after floor, ceiling, and anti-dead zone processing.
+Each trigger has a **Sensitivity Curve** editor that reshapes how deflection translates to output. Applied after floor, ceiling, and anti-deadzone processing.
 
 Horizontal axis = physical trigger position (post-processing). Vertical axis = final output sent to the game.
 
@@ -121,7 +121,7 @@ Fine analog control across the full range.
 |---------|---------------------|--------------------------|
 | Floor | 0–5% | 0–5% |
 | Ceiling | 100% | 100% |
-| Anti-Dead Zone | 0–5% | 0–5% |
+| Anti-Deadzone | 0–5% | 0–5% |
 | Sensitivity Curve | **S-Curve** or **Smooth** | **S-Curve** or **Smooth** |
 
 Full physical range with a curve that adds precision at partial press.
@@ -134,7 +134,7 @@ Fire trigger must reach full output as fast as possible.
 |---------|--------------------|--------------------|
 | Floor | 0–5% | 0% |
 | Ceiling | 80–100% | 40–60% |
-| Anti-Dead Zone | 10–15% | 15–25% |
+| Anti-Deadzone | 10–15% | 15–25% |
 | Sensitivity Curve | **Linear** or **Smooth** | **Aggressive** or **Instant** |
 
 Low fire ceiling means you only press halfway. Aggressive sensitivity makes light presses send high values. Keep the aim trigger range wider for control.
@@ -147,7 +147,7 @@ Triggers used as binary buttons (jump, dash, ability). Snappy feel.
 |---------|---------------|
 | Floor | 5–10% |
 | Ceiling | 70–80% |
-| Anti-Dead Zone | 10–20% |
+| Anti-Deadzone | 10–20% |
 | Sensitivity Curve | **Aggressive** |
 
 ### Flight sims — smooth analog throttle
@@ -158,7 +158,7 @@ Full precision across the entire range.
 |---------|-----------------|
 | Floor | 0% |
 | Ceiling | 100% |
-| Anti-Dead Zone | 0% |
+| Anti-Deadzone | 0% |
 | Sensitivity Curve | **Linear** |
 
 Keep defaults. Full physical range maps 1:1 to virtual range.
@@ -186,7 +186,7 @@ Changes apply immediately.
 
 ## Live Value Bar
 
-A bar and numeric readout below each trigger show current output after all processing (floor, ceiling, anti-dead zone, and sensitivity curve).
+A bar and numeric readout below each trigger show current output after all processing (floor, ceiling, anti-deadzone, and sensitivity curve).
 
 Press and release the trigger to see how your settings affect the output. The display shows both raw value and percentage (e.g., "32768 (50.0%)").
 
@@ -203,7 +203,7 @@ When a slot uses DirectInput with the **Custom** preset, the Triggers tab adjust
 | 2 | Controls for Trigger 1 and 2 (same as Xbox 360 / DualShock 4) |
 | 3–8 | Controls for each additional trigger (each uses 1 of 8 axes shared with sticks) |
 
-Each trigger gets independent range slider, anti-dead zone, sensitivity curve, and live value bar.
+Each trigger gets independent range slider, anti-deadzone, sensitivity curve, and live value bar.
 
 ---
 
@@ -211,6 +211,6 @@ Each trigger gets independent range slider, anti-dead zone, sensitivity curve, a
 
 - [[Controller Slots]] — Create and configure virtual controllers
 - [[Button and Axis Mappings]] — Map physical triggers to virtual outputs
-- [[Stick Dead Zones]] — Similar settings for thumbsticks
+- [[Stick Deadzones]] — Similar settings for thumbsticks
 - [[3D and 2D Visualization]] — See trigger movement on the controller model
 - [[Force Feedback]] — Adjust rumble response alongside triggers

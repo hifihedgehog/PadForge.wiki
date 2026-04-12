@@ -294,10 +294,10 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 1. Check the correct axis — X (horizontal) and Y (vertical) have independent curves.
 2. If the preset is "Linear," no modification is applied. Select a different preset or add custom points.
 3. Click **Reset** to restore Linear, then apply a new preset to verify functionality.
-4. A large dead zone leaves little range for the curve to affect. Reduce the dead zone to test.
+4. A large deadzone leaves little range for the curve to affect. Reduce the deadzone to test.
 5. Custom control points placed nearly linearly produce no visible change. Spread them further apart.
 6. Per-direction max range settings may cause asymmetric behavior. Review them on the Sticks tab.
-7. Non-default dead zone shapes (Axial, Hybrid, Sloped) interact differently with curves. Try Scaled Radial to isolate the issue.
+7. Non-default deadzone shapes (Axial, Hybrid, Sloped) interact differently with curves. Try Scaled Radial to isolate the issue.
 
 ---
 
@@ -349,12 +349,12 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 ## Stick Drift After Calibration
 
-**The stick drifts even after setting dead zones.**
+**The stick drifts even after setting deadzones.**
 
 1. Go to the **Sticks** tab.
 2. Leave the stick at rest — do not touch it.
 3. Click **Calibrate Center**.
-4. PadForge measures the actual rest position and applies an offset so the dead zone centers correctly.
+4. PadForge measures the actual rest position and applies an offset so the deadzone centers correctly.
 
 ---
 
@@ -400,7 +400,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Always-mode macro won't stop | Disable macro or disable slot |
 | Keyboard+Mouse not working | Check slot type, add mappings |
 | Mouse buttons not registering | Update to latest version |
-| Stick drift after dead zone | Calibrate Center on Sticks tab |
+| Stick drift after deadzone | Calibrate Center on Sticks tab |
 | Volume macro wrong direction | Enable Invert axis |
 | Volume OSD unwanted | Disable Show volume OSD |
 | DS3 buttons missing | Force raw joystick mode, re-record |
@@ -417,8 +417,8 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 - [[Controller Slots]] — Virtual controller creation and management
 - [[Devices]] — Device detection and input state
 - [[Button and Axis Mappings]] — Input mapping configuration
-- [[Stick Dead Zones]] — Thumbstick dead zone and calibration
-- [[Trigger Dead Zones]] — Trigger range and dead zone
+- [[Stick Deadzones]] — Thumbstick deadzone and calibration
+- [[Trigger Deadzones]] — Trigger range and deadzone
 - [[Force Feedback]] — Rumble configuration
 - [[Macros]] — Triggers and actions
 - [[Profiles]] — Per-application profiles

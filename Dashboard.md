@@ -73,7 +73,7 @@ Each [[Controller Slots|virtual controller slot]] appears as a card below the en
 
 Dashboard cards have visual parity with sidebar mini cards — matching button sizes, spacing, and hover style.
 
-Click anywhere on a card (except delete/power) to open that slot's configuration: [[Button and Axis Mappings]], [[Stick Dead Zones]], [[Trigger Dead Zones]], [[Force Feedback]], and [[Macros]].
+Click anywhere on a card (except delete/power) to open that slot's configuration: [[Button and Axis Mappings]], [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], and [[Macros]].
 
 ### Add Controller
 

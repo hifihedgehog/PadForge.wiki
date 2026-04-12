@@ -721,7 +721,7 @@ Slot assignment badge (icon + number).
 **File:** `PadViewModel.cs`
 **DataContext for:** Pad page (one per virtual controller slot)
 
-The largest ViewModel. One per virtual controller slot (16 total). Handles output type, multi-device selection, mapping grid, dead zone/sensitivity, macros, force feedback, and live state display.
+The largest ViewModel. One per virtual controller slot (16 total). Handles output type, multi-device selection, mapping grid, deadzone/sensitivity, macros, force feedback, and live state display.
 
 ### Identity and Type
 
@@ -730,7 +730,7 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 | `PadIndex` | `int` | - | Zero-based slot index (0–15). Read-only. |
 | `SlotNumber` | `int` | `PadIndex + 1` | 1-based number among active slots. |
 | `SlotLabel` | `string` | - | Display label (e.g., `"Virtual Controller 1"`). |
-| `OutputType` | `VirtualControllerType` | `Xbox360` | Output type. Resets dead zones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
+| `OutputType` | `VirtualControllerType` | `Xbox360` | Output type. Resets deadzones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. Set by `RefreshNavControllerItems`. |
 | `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Xbox 360, `1`=DS4, `2`=VJoy, `3`=Midi, `4`=KBM). Maps directly to `VirtualControllerType` enum values. |
 | `ConfigItemDirtyCallback` | `Action` | `null` | Called on config item change. Wired to `SettingsService.MarkDirty()`. |
@@ -855,17 +855,17 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 **Reset commands:** `ResetForceAllCommand`, `ResetOverallGainCommand`, `ResetLeftMotorCommand`, `ResetRightMotorCommand`, `ResetAudioRumbleAllCommand`, `ResetAudioSensitivityCommand`, `ResetAudioCutoffCommand`, `ResetAudioLeftMotorCommand`, `ResetAudioRightMotorCommand`.
 
-### Dead Zone Settings
+### Deadzone Settings
 
 **Left Stick:**
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `LeftDeadZoneShape` | `int` | `2` (ScaledRadial) | 0–5 | Dead zone shape index. |
-| `LeftDeadZoneX` | `double` | `0` | 0–100 | X dead zone %. |
-| `LeftDeadZoneY` | `double` | `0` | 0–100 | Y dead zone %. |
-| `LeftAntiDeadZoneX` | `double` | `0` | 0–100 | X anti-dead zone %. |
-| `LeftAntiDeadZoneY` | `double` | `0` | 0–100 | Y anti-dead zone %. |
+| `LeftDeadZoneShape` | `int` | `2` (ScaledRadial) | 0–5 | Deadzone shape index. |
+| `LeftDeadZoneX` | `double` | `0` | 0–100 | X deadzone %. |
+| `LeftDeadZoneY` | `double` | `0` | 0–100 | Y deadzone %. |
+| `LeftAntiDeadZoneX` | `double` | `0` | 0–100 | X anti-deadzone %. |
+| `LeftAntiDeadZoneY` | `double` | `0` | 0–100 | Y anti-deadzone %. |
 | `LeftLinear` | `double` | `0` | 0–100 | Linear interpolation factor. |
 | `LeftMaxRangeX` | `double` | `100` | 1–100 | X max range (positive). |
 | `LeftMaxRangeY` | `double` | `100` | 1–100 | Y max range (positive). |
@@ -893,10 +893,10 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `LeftTriggerDeadZone` | `double` | `0` | 0–100 | Left trigger dead zone %. |
-| `RightTriggerDeadZone` | `double` | `0` | 0–100 | Right trigger dead zone %. |
-| `LeftTriggerAntiDeadZone` | `double` | `0` | 0–100 | Left trigger anti-dead zone %. |
-| `RightTriggerAntiDeadZone` | `double` | `0` | 0–100 | Right trigger anti-dead zone %. |
+| `LeftTriggerDeadZone` | `double` | `0` | 0–100 | Left trigger deadzone %. |
+| `RightTriggerDeadZone` | `double` | `0` | 0–100 | Right trigger deadzone %. |
+| `LeftTriggerAntiDeadZone` | `double` | `0` | 0–100 | Left trigger anti-deadzone %. |
+| `RightTriggerAntiDeadZone` | `double` | `0` | 0–100 | Right trigger anti-deadzone %. |
 | `LeftTriggerMaxRange` | `double` | `100` | 1–100 | Left trigger max range %. |
 | `RightTriggerMaxRange` | `double` | `100` | 1–100 | Right trigger max range %. |
 
@@ -913,7 +913,7 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 |--------|-------------|
 | `RebuildStickConfigs()` | Rebuilds stick configs for current output type. |
 | `RebuildTriggerConfigs()` | Rebuilds trigger configs. KBM has none. |
-| `SyncStickItemFromVm(StickConfigItem)` | Pushes VM dead zone properties into a stick item. |
+| `SyncStickItemFromVm(StickConfigItem)` | Pushes VM deadzone properties into a stick item. |
 | `SyncTriggerItemFromVm(TriggerConfigItem)` | Pushes VM trigger properties into a trigger item. |
 | `SyncAllConfigItemsFromVm()` | Syncs all items from VM. Called after settings load/paste. |
 | `ResetAllSettings()` | Resets per-slot settings to defaults. Called on slot deletion. |
@@ -1049,18 +1049,18 @@ Single mapping row linking a physical input to an output target in the Pad page 
 |----------|------|-------------|
 | `CurrentValueText` | `string` | Source input raw value. Updated at 30 Hz when visible. |
 
-### Per-Mapping Dead Zone
+### Per-Mapping Deadzone
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `MappingDeadZone` | `int` | `50` | Axis activation threshold (0–100%). Input below this percentage is ignored for this mapping row. |
-| `IsDeadZoneApplicable` | `bool` | - | Computed: true for axis-based mappings where a per-mapping dead zone is meaningful. |
+| `IsDeadZoneApplicable` | `bool` | - | Computed: true for axis-based mappings where a per-mapping deadzone is meaningful. |
 
 | Command | Description |
 |---------|-------------|
 | `ResetDeadZoneCommand` | Resets `MappingDeadZone` to 50. |
 
-`PadViewModel.ClearAllMappings` resets all mapping dead zones to 50.
+`PadViewModel.ClearAllMappings` resets all mapping deadzones to 50.
 
 ### Options
 
@@ -1367,16 +1367,16 @@ One thumbstick section in the Sticks tab. Gamepad presets: 0 = Left, 1 = Right. 
 | `AxisXIndex` | `int` | Raw axis index for X in `VJoyRawState.Axes` (-1 for gamepad). Read-only. |
 | `AxisYIndex` | `int` | Raw axis index for Y in `VJoyRawState.Axes` (-1 for gamepad). Read-only. |
 
-### Dead Zone Configuration
+### Deadzone Configuration
 
 All percentage properties clamped to 0–100. Each has a `*Digit` companion for digit-based binding (signed 16-bit: +/−32768).
 
 | Property (%) | Digit Property | Default | Description |
 |--------------|----------------|---------|-------------|
-| `DeadZoneX` | `DeadZoneXDigit` | `0` | X dead zone percentage. |
-| `DeadZoneY` | `DeadZoneYDigit` | `0` | Y dead zone percentage. |
-| `AntiDeadZoneX` | `AntiDeadZoneXDigit` | `0` | X anti-dead zone percentage. |
-| `AntiDeadZoneY` | `AntiDeadZoneYDigit` | `0` | Y anti-dead zone percentage. |
+| `DeadZoneX` | `DeadZoneXDigit` | `0` | X deadzone percentage. |
+| `DeadZoneY` | `DeadZoneYDigit` | `0` | Y deadzone percentage. |
+| `AntiDeadZoneX` | `AntiDeadZoneXDigit` | `0` | X anti-deadzone percentage. |
+| `AntiDeadZoneY` | `AntiDeadZoneYDigit` | `0` | Y anti-deadzone percentage. |
 | `MaxRangeX` | `MaxRangeXDigit` | `100` | X max range (positive), 1–100. |
 | `MaxRangeY` | `MaxRangeYDigit` | `100` | Y max range (positive), 1–100. |
 | `MaxRangeXNeg` | `MaxRangeXNegDigit` | `100` | X max range (negative), 1–100. |
@@ -1385,7 +1385,7 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 | `CenterOffsetY` | `CenterOffsetYDigit` | `0` | Y center offset, −100 to 100. |
 | `Linear` | - | `0` | Linear interpolation factor (0–100). |
 
-### Dead Zone Shape
+### Deadzone Shape
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -1417,7 +1417,7 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `IsCalibrating` | `bool` | `false` | Center calibration in progress. |
-| `HardwareRawX` | `short` | - | Unprocessed hardware X value (not affected by offset/dead zone). |
+| `HardwareRawX` | `short` | - | Unprocessed hardware X value (not affected by offset/deadzone). |
 | `HardwareRawY` | `short` | - | Unprocessed hardware Y value. |
 
 | Method | Description |
@@ -1445,7 +1445,7 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 | Method | Description |
 |--------|-------------|
 | `ApplyCurve(double, string)` | Applies spline LUT curve to a magnitude. Used by preview and vJoy. |
-| `BuildTriggerCurvePoints(string, double, double, int, int)` | Builds 0–1 curve points for trigger charts with dead zone flattened. Returns `PointCollection`. |
+| `BuildTriggerCurvePoints(string, double, double, int, int)` | Builds 0–1 curve points for trigger charts with deadzone flattened. Returns `PointCollection`. |
 
 ---
 
@@ -1469,9 +1469,9 @@ All percentage properties clamped to 0–100 (except `MaxRange`: 1–100). Each 
 
 | Property (%) | Digit Property | Default | Description |
 |--------------|----------------|---------|-------------|
-| `DeadZone` | `DeadZoneDigit` | `0` | Dead zone %. |
+| `DeadZone` | `DeadZoneDigit` | `0` | Deadzone %. |
 | `MaxRange` | `MaxRangeDigit` | `100` | Max range % (1–100). |
-| `AntiDeadZone` | `AntiDeadZoneDigit` | `0` | Anti-dead zone %. |
+| `AntiDeadZone` | `AntiDeadZoneDigit` | `0` | Anti-deadzone %. |
 
 ### Sensitivity Curve
 

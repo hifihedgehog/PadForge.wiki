@@ -154,13 +154,13 @@ PadForge.App/
     MappingItem.cs                    # Single axis/button mapping row in PadPage
     MacroItem.cs                      # Macro definition: trigger, actions, repeat mode, state machine
     MidiSlotConfig.cs                 # Per-slot MIDI config: channel, velocity, CC/note counts
-    StickConfigItem.cs                # Thumbstick dead zone / anti-dead zone / linear config
-    TriggerConfigItem.cs              # Trigger dead zone / anti-dead zone / max range config
+    StickConfigItem.cs                # Thumbstick deadzone / anti-deadzone / linear config
+    TriggerConfigItem.cs              # Trigger deadzone / anti-deadzone / max range config
     VJoySlotConfig.cs                 # vJoy HID descriptor config: axis/button/POV/stick/trigger counts
 
   Views/
     DashboardPage.xaml(.cs)           # Card-based dashboard with per-slot status and 3D/2D preview
-    PadPage.xaml(.cs)                 # Mapping grid, dead zone sliders, macros
+    PadPage.xaml(.cs)                 # Mapping grid, deadzone sliders, macros
     DevicesPage.xaml(.cs)             # Physical device list with live input visualization
     SettingsPage.xaml(.cs)            # Polling rate, driver install, DSU toggle
     ProfilesPage.xaml(.cs)            # Profile management: save/load/delete
@@ -192,7 +192,7 @@ PadForge.App/
 
   Controls/
     CurveEditor.xaml(.cs)             # Interactive sensitivity curve editor (Bezier/linear)
-    RangeSlider.cs                    # Dual-thumb range slider (dead zone min/max)
+    RangeSlider.cs                    # Dual-thumb range slider (deadzone min/max)
 
   Converter/
     BoolToColorConverter.cs           # bool → SolidColorBrush
@@ -268,9 +268,9 @@ PadForge.Engine/
     WebControllerDevice.cs      # Virtual input device from browser clients (implements ISdlInputDevice)
 
   Data/
-    DeadZoneShape.cs            # Dead zone shape enum (circular, square, cross)
+    DeadZoneShape.cs            # Deadzone shape enum (circular, square, cross)
     MappingTranslation.cs       # Cross-layout mapping translation (Xbox/DS4/vJoy/MIDI/KBM equivalence)
-    PadSetting.cs               # Per-device mapping config: button/axis descriptors, dead zones, vJoy mappings
+    PadSetting.cs               # Per-device mapping config: button/axis descriptors, deadzones, vJoy mappings
     UserDevice.cs               # Physical device record: GUID, name, capabilities, runtime state
     UserSetting.cs              # Links a UserDevice (InstanceGuid) to a pad slot (MapTo) with a PadSetting
 ```
@@ -428,7 +428,7 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 | `InputManager.cs` | Core | Fields, constants, `Start()`/`Stop()`, `PollingLoop()`, `IDisposable`, motion snapshots, DSU broadcast |
 | `InputManager.Step1.UpdateDevices.cs` | Step 1 | SDL device enumeration, open/close, ViGEm filtering, `UserDevices`/`UserSettings` collection classes |
 | `InputManager.Step2.UpdateInputStates.cs` | Step 2 | Read `CustomInputState` per device, apply FFB from `VibrationStates[]` + audio bass |
-| `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Map `CustomInputState` → `OutputState` via `PadSetting` descriptors (dead zones, curves, inversion, range clamping) |
+| `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Map `CustomInputState` → `OutputState` via `PadSetting` descriptors (deadzones, curves, inversion, range clamping) |
 | `InputManager.Step4.CombineOutputStates.cs` | Step 4 | Merge device OutputStates per slot into `CombinedOutputStates[]` (max-wins axes, OR buttons) |
 | `InputManager.Step4b.EvaluateMacros.cs` | Step 4b | Evaluate macro triggers, execute actions (button/axis overrides, volume OSD, toggle) |
 | `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController`, submit `CombinedOutputStates[]` to ViGEm/vJoy/MIDI/KBM, XInput slot detection |
@@ -575,8 +575,8 @@ Step 2: UpdateInputStates()
 Step 3: UpdateOutputStates()
   │  For each UserSetting (device → slot binding):
   │    Read PadSetting descriptors (axis/button/POV mappings)
-  │    Apply per-mapping dead zones (activation threshold per mapping row)
-  │    Apply global dead zones, sensitivity curves, inversion, range clamping
+  │    Apply per-mapping deadzones (activation threshold per mapping row)
+  │    Apply global deadzones, sensitivity curves, inversion, range clamping
   │    CustomInputState → per-device OutputState (Gamepad struct)
   │
   ▼

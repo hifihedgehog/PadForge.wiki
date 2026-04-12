@@ -104,7 +104,7 @@ A single physical device can feed multiple [[Controller Slots|slots]] at once. U
 
 - **Dual output types** — one controller feeding both Xbox 360 (for a game) and vJoy (for a flight sim overlay)
 - **Split button subsets** — left side mapped to one slot, right side to another
-- **Comparing configurations** — test different [[Stick Dead Zones|dead zone]], sensitivity, or [[Macros|macro]] setups without swapping devices
+- **Comparing configurations** — test different [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping devices
 - **MIDI + gamepad** — simultaneous game input and MIDI control signals
 
 Toggle on multiple slot buttons in the detail pane. Each slot has its own independent [[Button and Axis Mappings|mapping]], so the same physical input can translate differently per slot.
@@ -115,7 +115,7 @@ Slot badges show all assigned slot numbers at a glance.
 
 ## Raw Input State
 
-The bottom section of the detail pane shows live, unprocessed hardware data before any [[Button and Axis Mappings|mappings]], [[Stick Dead Zones|dead zones]], or sensitivity curves. Updates at the engine's polling rate.
+The bottom section of the detail pane shows live, unprocessed hardware data before any [[Button and Axis Mappings|mappings]], [[Stick Deadzones|deadzones]], or sensitivity curves. Updates at the engine's polling rate.
 
 ### Axes
 
@@ -129,7 +129,7 @@ Each axis shows:
 
 What to watch for:
 
-- **Center drift** — axis does not rest at ~32768 when untouched. Use Calibrate Center on the [[Stick Dead Zones|Sticks]] tab.
+- **Center drift** — axis does not rest at ~32768 when untouched. Use Calibrate Center on the [[Stick Deadzones|Sticks]] tab.
 - **Trigger baseline** — some triggers rest at 0, others at 32768, depending on hardware and input mode.
 - **Dead axes** — axis never moves. The mapping database may have an error. Try Force Raw Joystick Mode.
 
@@ -333,11 +333,11 @@ Disconnected devices stay in the list with a gray dot:
 
 Compensates for center drift: a stick resting slightly off-center when untouched.
 
-1. Go to the **Sticks** tab on the controller's configuration page (see [[Stick Dead Zones]])
+1. Go to the **Sticks** tab on the controller's configuration page (see [[Stick Deadzones]])
 2. Click **Calibrate Center** while the stick is at rest (do not touch it)
 3. PadForge samples hardware values for ~500ms and calculates the offset
 
-The offset is applied before dead zone processing, keeping the dead zone circle centered on the actual rest position.
+The offset is applied before deadzone processing, keeping the deadzone circle centered on the actual rest position.
 
 ### Max Range
 
@@ -381,7 +381,7 @@ Controls the maximum physical travel (0-100%) that maps to full output. If the s
 ### Center Drift Even After Calibration
 
 - Ensure the stick was completely at rest during calibration
-- For severe drift, the stick may be physically worn. Increase [[Stick Dead Zones|dead zone]] size on the Sticks tab to compensate.
+- For severe drift, the stick may be physically worn. Increase [[Stick Deadzones|deadzone]] size on the Sticks tab to compensate.
 
 ### HidHide Toggle Grayed Out
 
@@ -394,7 +394,7 @@ Controls the maximum physical travel (0-100%) that maps to full output. If the s
 
 - [[Controller Slots]] — Create slots before assigning devices
 - [[Button and Axis Mappings]] — Map inputs after assigning a device
-- [[Stick Dead Zones]] — Calibrate center offset and dead zones
+- [[Stick Deadzones]] — Calibrate center offset and deadzones
 - [[Macros]] — Automated actions triggered by device inputs
 - [[Force Feedback]] — Device rumble and haptic capabilities
 - [[DSU Motion Server]] — Gyro/accel data for motion-enabled emulators

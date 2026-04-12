@@ -1,6 +1,6 @@
 # Input Precision
 
-PadForge's input pipeline is designed for precision-critical applications like flight simulators, racing wheels, and HOTAS setups. This page details the polling architecture, axis value pipeline, dead zone math, and output fidelity at each stage.
+PadForge's input pipeline is designed for precision-critical applications like flight simulators, racing wheels, and HOTAS setups. This page details the polling architecture, axis value pipeline, deadzone math, and output fidelity at each stage.
 
 ---
 
@@ -84,11 +84,11 @@ signed = (short)(unsigned - 32768)
 | Resolution | 65536 positions |
 | Conversion | Lossless linear shift (inverse of Stage 2) |
 
-Triggers use `ushort` (0–65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the dead zone pipeline and output to vJoy (scaled to 15-bit 0–32767). Xbox 360 and DualShock 4 virtual controllers downscale to `byte` (0–255) at the final ViGEm output stage — this is a protocol constraint of those controller formats, not a PadForge limitation.
+Triggers use `ushort` (0–65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the deadzone pipeline and output to vJoy (scaled to 15-bit 0–32767). Xbox 360 and DualShock 4 virtual controllers downscale to `byte` (0–255) at the final ViGEm output stage — this is a protocol constraint of those controller formats, not a PadForge limitation.
 
-### Stage 4: Dead Zone Processing (64-bit floating point)
+### Stage 4: Deadzone Processing (64-bit floating point)
 
-When dead zone, anti-dead zone, or linear curve settings are non-default, axis values are processed through a **double-precision floating-point** pipeline:
+When deadzone, anti-deadzone, or linear curve settings are non-default, axis values are processed through a **double-precision floating-point** pipeline:
 
 ```
 normalized = value / 32767.0          // double precision
@@ -102,7 +102,7 @@ output = (short)(processed * 32767.0) // back to integer
 | Significant digits | ~15 decimal digits |
 | Quantization error | < 1 LSB when converted back to 16-bit |
 
-**At default settings** (0% dead zone, 0% anti-dead zone, 0% linear, 100% max range), the dead zone function **returns immediately** without any floating-point math. The axis value passes through bit-for-bit unchanged — zero processing, zero rounding error.
+**At default settings** (0% deadzone, 0% anti-deadzone, 0% linear, 100% max range), the deadzone function **returns immediately** without any floating-point math. The axis value passes through bit-for-bit unchanged — zero processing, zero rounding error.
 
 ### Stage 5: vJoy Output (15-bit unsigned)
 
@@ -129,31 +129,31 @@ For Xbox 360 and DualShock 4 virtual controllers via ViGEmBus, the `Gamepad` str
 
 ---
 
-## Dead Zone Math
+## Deadzone Math
 
-PadForge's dead zone processing uses the same math as x360ce, validated over years of community use. All intermediate calculations use `double` precision.
+PadForge's deadzone processing uses the same math as x360ce, validated over years of community use. All intermediate calculations use `double` precision.
 
 ### Parameters
 
 | Parameter | Range | Default | Effect |
 |-----------|-------|---------|--------|
-| Dead Zone | 0–100% | 0% | Input below this threshold maps to zero |
-| Anti-Dead Zone | 0–100% | 0% | Minimum output value — eliminates the game's built-in dead zone |
+| Deadzone | 0–100% | 0% | Input below this threshold maps to zero |
+| Anti-Deadzone | 0–100% | 0% | Minimum output value — eliminates the game's built-in deadzone |
 | Linear | -100–100% | 0% | Response curve: negative = more sensitive near center, positive = less sensitive |
 | Max Range | 0–100% | 100% | Limits maximum output |
 
 ### Default Settings = Bit-Perfect
 
-When all parameters are at their defaults, the dead zone function detects this and **returns the input value unchanged**. There is no floating-point conversion, no rounding, and no precision loss. The raw SDL axis value arrives at the output driver bit-for-bit identical to what the hardware reported.
+When all parameters are at their defaults, the deadzone function detects this and **returns the input value unchanged**. There is no floating-point conversion, no rounding, and no precision loss. The raw SDL axis value arrives at the output driver bit-for-bit identical to what the hardware reported.
 
 ### Non-Default Settings
 
 When any parameter is non-zero (or max range < 100%), the value enters the double-precision pipeline:
 
 1. **Normalize** to 0.0–1.0 range (double division)
-2. **Apply dead zone** — values below threshold map to 0.0
+2. **Apply deadzone** — values below threshold map to 0.0
 3. **Rescale** remaining range to fill 0.0–1.0
-4. **Apply anti-dead zone** — shift minimum output up
+4. **Apply anti-deadzone** — shift minimum output up
 5. **Apply linear curve** — power function for response shaping
 6. **Apply max range** — scale down maximum
 7. **Convert back** to integer output range
@@ -201,8 +201,8 @@ Xbox 360 and DualShock 4 virtual controllers receive their state via a single `S
 | Polling rate | 1000 Hz, sub-ms jitter (HR waitable timer preferred) |
 | Axis resolution (sticks) | 65536 positions input, 32768 positions vJoy output |
 | Axis resolution (triggers) | 65536 positions input, 32768 positions vJoy output, 256 positions Xbox 360/DS4 output |
-| Dead zone at defaults | Bit-perfect passthrough, zero processing |
-| Dead zone precision | Double-precision (64-bit) floating point |
+| Deadzone at defaults | Bit-perfect passthrough, zero processing |
+| Deadzone precision | Double-precision (64-bit) floating point |
 | Response curve | Configurable linear curve with double-precision math |
 | POV hat | 8-way continuous (hundredths of degrees) |
 | Output latency | Single kernel call per frame per controller |
@@ -210,4 +210,4 @@ Xbox 360 and DualShock 4 virtual controllers receive their state via a single `S
 | Drift compensation | Wall-clock cumulative tracking, exact long-term Hz |
 | Thread priority | AboveNormal with OS timer resolution set to 1 ms |
 
-For maximum fidelity, leave dead zone, anti-dead zone, and linear settings at their defaults (all zero). This provides a completely transparent passthrough from your physical controller to the virtual device with no mathematical processing applied to the axis values.
+For maximum fidelity, leave deadzone, anti-deadzone, and linear settings at their defaults (all zero). This provides a completely transparent passthrough from your physical controller to the virtual device with no mathematical processing applied to the axis values.

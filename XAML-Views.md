@@ -379,7 +379,7 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 | `VJoyPovCountBox` | TextBox | vJoy custom POV count |
 | `VJoyButtonCountBox` | TextBox | vJoy custom button count |
 | `MappingsCountIndicator` | TextBlock (invisible) | `AutomationProperties.Name` bound to `Mappings.Count` |
-| `DeadZoneShapeCombo` | ComboBox | Dead zone shape selector (Sticks tab) |
+| `DeadZoneShapeCombo` | ComboBox | Deadzone shape selector (Sticks tab) |
 | `SensitivityXCombo` | ComboBox | Sensitivity X preset (Sticks tab) |
 | `TriggerPresetCombo` | ComboBox | Trigger sensitivity preset (Triggers tab) |
 
@@ -552,11 +552,11 @@ ScrollViewer
               │   ├─ "Calibrate Center" button (click → StartCalibration)
               │   ├─ Center Offset X (OffsetSlider, -100 to 100, + digit edit + reset)
               │   ├─ Center Offset Y (OffsetSlider + digit edit + reset)
-              │   ├─ Dead Zone Shape ComboBox (6 shapes)
-              │   ├─ Dead Zone X (DzSlider + % edit + digit edit + reset)
-              │   ├─ Dead Zone Y (DzSlider + % edit + digit edit + reset)
-              │   ├─ Anti-Dead Zone X (DzSlider + % edit + digit edit + reset)
-              │   ├─ Anti-Dead Zone Y (DzSlider + % edit + digit edit + reset)
+              │   ├─ Deadzone Shape ComboBox (6 shapes)
+              │   ├─ Deadzone X (DzSlider + % edit + digit edit + reset)
+              │   ├─ Deadzone Y (DzSlider + % edit + digit edit + reset)
+              │   ├─ Anti-Deadzone X (DzSlider + % edit + digit edit + reset)
+              │   ├─ Anti-Deadzone Y (DzSlider + % edit + digit edit + reset)
               │   ├─ Linear (DzSlider + % edit + reset)
               │   ├─ "Sensitivity Curves" header + hint text
               │   ├─ Sensitivity X (preset ComboBox + reset)
@@ -569,7 +569,7 @@ ScrollViewer
                   ├─ Stick position preview (212×212 Border)
                   │   ├─ 200×200 Ellipse background
                   │   ├─ Grid lines (crosshair + quadrant dashes)
-                  │   ├─ Dead zone overlays (shape-dependent):
+                  │   ├─ Deadzone overlays (shape-dependent):
                   │   │   ├─ Axial: yellow cross arms + red center rectangle
                   │   │   ├─ Radial/ScaledRadial: red ellipse
                   │   │   ├─ Sloped/SlopedScaled: yellow wedges (SlopedWedgeGeometryConverter)
@@ -581,9 +581,9 @@ ScrollViewer
                       └─ CurveEditor Y: CurveString=SensitivityCurveY, DeadZone/MaxRange bindings
 ```
 
-**Dead Zone Shape Options (ComboBox index):**
+**Deadzone Shape Options (ComboBox index):**
 
-| Index | Shape | Dead Zone Overlay |
+| Index | Shape | Deadzone Overlay |
 |-------|-------|-------------------|
 | 0 | Scaled Radial | Red ellipse (`IsRadialShape`) |
 | 1 | Radial | Red ellipse (`IsRadialShape`) |
@@ -614,7 +614,7 @@ ScrollViewer
               ├─ Col 0 (*): Controls
               │   ├─ Range: RangeSlider (dual-thumb, DeadZone/MaxRange 0-100%)
               │   │   + two TextBox edits (dz—max) + two digit edits + reset
-              │   ├─ Anti-Dead Zone (DzSlider 0-100% + % edit + digit edit + reset)
+              │   ├─ Anti-Deadzone (DzSlider 0-100% + % edit + digit edit + reset)
               │   ├─ "Sensitivity Curve" header + hint text
               │   ├─ Preset ComboBox (CurvePresetNames) + reset
               │   └─ Live value bar (ProgressBar 0-1 + RawDisplay text)
@@ -622,8 +622,8 @@ ScrollViewer
                   └─ CurveString=SensitivityCurve, DeadZone/MaxRange bindings
 ```
 
-**RangeSlider** — Dual-thumb control for dead zone floor and max range ceiling:
-- `LowerValue="{Binding DeadZone}"` — dead zone threshold.
+**RangeSlider** — Dual-thumb control for deadzone floor and max range ceiling:
+- `LowerValue="{Binding DeadZone}"` — deadzone threshold.
 - `UpperValue="{Binding MaxRange}"` — max range ceiling.
 - The range between thumbs represents the active trigger zone.
 
@@ -1138,13 +1138,13 @@ All converters in `PadForge.App/Converter/` (`PadForge.Converters` namespace), r
 | `NormToTriggerHeightConverter` | `NormToTriggerHeightConverter` | `double` (0-1) | `double` | Pixel height. Parameter = max size (default 40). For trigger/motor bars. |
 | `NormToTriggerSlideConverter` | `NormToTriggerSlideConverter` | `double` (0-1) | `double` | Canvas.Top for sliding bar. Parameter: `"containerH,barH"`. 0 = bottom, 1 = top. |
 | `NullToCollapsedConverter` | `NullToCollapsedConverter` | `object` | `Visibility` | Non-null = Visible, null = Collapsed. |
-| `PercentToSizeConverter` | `PercentToSizeConverter` | `int`/`double` (0-100) | `double` | Percentage to pixel size. Parameter = max. For dead zone ring. |
+| `PercentToSizeConverter` | `PercentToSizeConverter` | `int`/`double` (0-100) | `double` | Percentage to pixel size. Parameter = max. For deadzone ring. |
 | `PovToAngleConverter` | `PovToAngleConverter` | `int` (centidegrees) | `double` (degrees) | 0-35999 to 0-359.99 degrees. `NaN` for -1 (centered). |
 | `StatusToColorConverter` | `StatusToColorConverter` | `string` | `SolidColorBrush` | "Running"/"Online"/"Connected" = Green, "Stopped"/"Offline"/"Error" = Red, "Warning" = Orange, else Gray. |
 | `StringToGeometryConverter` | `StringToGeometry` | `string` | `Geometry` | SVG path data to `Geometry` via `Geometry.Parse()`. |
 | `StringToVisibilityConverter` | `StringToVisibility` | `string` | `Visibility` | Non-null/non-empty = Visible, else Collapsed. |
-| `CrossGeometryConverter` | `CrossGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Cross-shaped path for axial dead zone overlay. |
-| `SlopedWedgeGeometryConverter` | `SlopedWedgeGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | 4 triangular wedge paths for sloped dead zone overlay. |
+| `CrossGeometryConverter` | `CrossGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Cross-shaped path for axial deadzone overlay. |
+| `SlopedWedgeGeometryConverter` | `SlopedWedgeGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | 4 triangular wedge paths for sloped deadzone overlay. |
 
 ---
 

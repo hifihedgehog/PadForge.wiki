@@ -10,7 +10,7 @@ Each slot has its own:
 
 - Controller type (Xbox 360, DualShock 4, DirectInput, Keyboard+Mouse, or MIDI)
 - [[Button and Axis Mappings]]
-- [[Stick Dead Zones]] and [[Trigger Dead Zones]]
+- [[Stick Deadzones]] and [[Trigger Deadzones]]
 - [[Force Feedback]] / rumble settings
 - [[Macros]]
 
@@ -195,7 +195,7 @@ Disabling a slot hides it from games without losing configuration.
 Click the **X** on a slot's [[Dashboard]] card or next to its name in the sidebar.
 
 - The virtual controller is removed from the system.
-- All settings (mappings, dead zones, macros) are permanently deleted.
+- All settings (mappings, deadzones, macros) are permanently deleted.
 - Physical devices are unassigned from this slot only.
 - Remaining slots shift down (e.g., deleting slot 2 of four renumbers 3 and 4 to 2 and 3).
 
@@ -231,8 +231,8 @@ Click a controller card on the [[Dashboard]] or its sidebar entry to open the sl
 
 - [[3D and 2D Visualization]] — Interactive controller model
 - [[Button and Axis Mappings]] — Map physical inputs to virtual outputs
-- [[Stick Dead Zones]] — Thumbstick dead zone and response curves
-- [[Trigger Dead Zones]] — Trigger range and dead zone
+- [[Stick Deadzones]] — Thumbstick deadzone and response curves
+- [[Trigger Deadzones]] — Trigger range and deadzone
 - [[Force Feedback]] — Rumble passthrough and strength
 - [[Macros]] — Button combo triggers and action sequences
 
@@ -253,7 +253,7 @@ A single physical controller can feed input into **multiple slots at once**.
 1. **[[Devices]] page** — Each device card shows numbered slot toggles. Click a number to assign or unassign.
 2. **Sidebar** — Drag a device onto a sidebar controller entry.
 
-Each slot-device pairing has independent mappings, dead zones, and settings. The same controller in slot 1 and slot 3 can have completely different configurations.
+Each slot-device pairing has independent mappings, deadzones, and settings. The same controller in slot 1 and slot 3 can have completely different configurations.
 
 ---
 
@@ -265,8 +265,8 @@ Each slot-device pairing has independent mappings, dead zones, and settings. The
 - [[Profiles]] — Save and switch slot configurations per game
 - [[3D and 2D Visualization]] — Interactive controller model
 - [[Button and Axis Mappings]] — Map physical inputs to virtual outputs
-- [[Stick Dead Zones]] — Thumbstick dead zone and response curves
-- [[Trigger Dead Zones]] — Trigger range and dead zone
+- [[Stick Deadzones]] — Thumbstick deadzone and response curves
+- [[Trigger Deadzones]] — Trigger range and deadzone
 - [[Force Feedback]] — Rumble passthrough and strength
 - [[Macros]] — Button combo triggers and action sequences
 - [[Settings]] — Engine, appearance, and driver configuration
