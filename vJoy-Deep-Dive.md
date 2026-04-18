@@ -49,7 +49,7 @@ PadForge maintains exactly 1 `ROOT\HIDCLASS` device node. Joystick count is cont
 |---|---|
 | Scale up | Add DeviceNN keys, restart node |
 | Scale down | Remove excess keys, restart node |
-| All inactive | Full remove via `SetupDiRemoveDevice` — all HID children (including VJOYRAWPDO) leave the PnP tree. Next `EnsureDevicesAvailable(N>0)` creates a fresh node. |
+| All inactive | Full remove via `SetupDiRemoveDevice`. All HID children (including VJOYRAWPDO) leave the PnP tree. Next `EnsureDevicesAvailable(N>0)` creates a fresh node. |
 
 Stale DLL handles: the modified vJoyInterface.dll clears `StatNS_global` on PnP QUERYREMOVE, enabling transparent re-acquisition after node recreation.
 
@@ -64,7 +64,7 @@ Stale DLL handles: the modified vJoyInterface.dll clears `StatNS_global` on PnP 
 
 ### vJoyInterface.dll Loading
 
-Direct `[DllImport("vJoyInterface.dll")]` for all vJoy API calls — no NuGet dependency, matching the `xinput1_4.dll` pattern.
+Direct `[DllImport("vJoyInterface.dll")]` for all vJoy API calls. No NuGet dependency, matching the `xinput1_4.dll` pattern.
 
 **`EnsureDllLoaded()`** preloads the DLL into the process via `NativeLibrary.TryLoad`:
 
@@ -247,8 +247,8 @@ The FFB/PID descriptor is appended after the input sections but inside the Appli
 
 Each axis occupies a 32-bit field in the HID report (REPORT_SIZE 32), but the value resolution is 15-bit: logical range 0–32767 (0x7FFF), giving 32,768 distinct positions per axis.
 
-- **Active axis:** `USAGE(id) + INPUT(Data, Var, Abs)` — `09 <usage> 81 02`
-- **Inactive axis:** `INPUT(Cnst, Ary, Abs)` — `81 01` (constant padding, no usage declaration)
+- **Active axis:** `USAGE(id) + INPUT(Data, Var, Abs)`. `09 <usage> 81 02`
+- **Inactive axis:** `INPUT(Cnst, Ary, Abs)`. `81 01` (constant padding, no usage declaration)
 
 All axes share REPORT_SIZE(32) and REPORT_COUNT(1), set once before the Physical collection.
 
@@ -330,7 +330,7 @@ C0                 END_COLLECTION (Application)
 
 ## Batch Output via UpdateVJD
 
-**Single `UpdateVJD` call per frame per controller** — all axes, buttons, and POVs in one kernel IOCTL.
+**Single `UpdateVJD` call per frame per controller**. All axes, buttons, and POVs in one kernel IOCTL.
 
 ### Why NOT Individual Set Calls
 
@@ -348,7 +348,7 @@ Available frame budget at 1000Hz: 1ms
 Result: effective rate drops to ~11Hz
 ```
 
-`UpdateVJD` packs the entire struct (108 bytes) into one IOCTL. At 1000Hz with 16 controllers: 16 IOCTLs per frame — well within budget.
+`UpdateVJD` packs the entire struct (108 bytes) into one IOCTL. At 1000Hz with 16 controllers: 16 IOCTLs per frame. Well within budget.
 
 ### SubmitGamepadState Flow
 
@@ -409,7 +409,7 @@ Triggers use unsigned 0–65535 input:
 vJoyTrigger = gp.LeftTrigger * 32767 / 65535
 ```
 
-No inversion needed — triggers are unidirectional (0 = released, max = fully pressed).
+No inversion needed. Triggers are unidirectional (0 = released, max = fully pressed).
 
 ---
 
@@ -419,7 +419,7 @@ No inversion needed — triggers are unidirectional (0 = released, max = fully p
 
 ### Why Not Discrete
 
-Discrete POV uses 4-bit nibbles (0=Up, 1=Right, 2=Down, 3=Left, 0xF=centered) — 4 cardinal directions only, no diagonals. Some HID implementations extend to 8 values, but this is non-standard.
+Discrete POV uses 4-bit nibbles (0=Up, 1=Right, 2=Down, 3=Left, 0xF=centered). 4 cardinal directions only, no diagonals. Some HID implementations extend to 8 values, but this is non-standard.
 
 Continuous POV uses a 32-bit integer in hundredths of degrees (0–35900). The HID descriptor declares `LOGICAL_MAXIMUM(35900)` and `UNIT(Eng Rot: Angular Pos)`.
 
@@ -476,7 +476,7 @@ Each DeviceNN subkey contains:
 
 **Path:** `HKCU\System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_1234&PID_BEAD\OEMForceFeedback`
 
-Required for DirectInput FFB enumeration. Written by `EnsureFfbRegistryKeys()` on first `EnsureDevicesAvailable` call. Runs under HKCU — no elevation needed.
+Required for DirectInput FFB enumeration. Written by `EnsureFfbRegistryKeys()` on first `EnsureDevicesAvailable` call. Runs under HKCU. No elevation needed.
 
 Even though vjoy.sys creates COL02 (HID PID collection) with PID_BEAD, DirectInput has its own metadata lookup. Without these keys, `EnumDevices(DIEDFL_FORCEFEEDBACK)` skips the device and `GetCapabilities` reports no FFB.
 
@@ -512,7 +512,7 @@ Each effect subkey has a default string (name) and `Attributes` REG_BINARY (20 b
 private static bool WriteDeviceDescriptors(int requiredCount, VJoyDeviceConfig[] perDeviceConfigs)
 ```
 
-Writes HID report descriptors to the registry. Returns `true` only if changes occurred — this drives the restart decision.
+Writes HID report descriptors to the registry. Returns `true` only if changes occurred. This drives the restart decision.
 
 ### When It Writes
 
@@ -532,7 +532,7 @@ if (existing != null && existing.Length == descriptor.Length)
 }
 ```
 
-Avoids disturbing live nodes. If content matches, `anyChanged` stays false — no unnecessary restart.
+Avoids disturbing live nodes. If content matches, `anyChanged` stays false. No unnecessary restart.
 
 ### Excess Key Removal
 
@@ -588,7 +588,7 @@ This yields:
 | 3 | 3 | 0x31 | 0x35 | 0x3A |
 | 16 | 16 | 0x01+0x100=overflow | N/A | N/A |
 
-**CRITICAL:** Must use `baseId + 0x10 * reportId`, NOT `0x10 * (reportId - 1)`. The wrong formula (off by 0x10) collides with the joystick input report ID (0x01 for device 1), breaking vjoy.sys device creation — two report types cannot share the same ID.
+**CRITICAL:** Must use `baseId + 0x10 * reportId`, NOT `0x10 * (reportId - 1)`. The wrong formula (off by 0x10) collides with the joystick input report ID (0x01 for device 1), breaking vjoy.sys device creation. Two report types cannot share the same ID.
 
 Max effect block index: `MAX_EBI = 0x64` (100 simultaneous effects per device).
 
@@ -623,7 +623,7 @@ Output reports (game-to-device) and Feature reports (bidirectional metadata), al
 | 0x03 | 0x7F PID Pool | Device capabilities | RAMPoolSize (16-bit), SimultaneousEffectsMax (8-bit), DeviceManagedPool (1-bit), SharedParameterBlocks (1-bit), 6-bit padding |
 | 0x04 | 0x92 PID State | Effect state bits | EffectBlockIndex, 6 state bits (Playing/Idle/Paused/etc.), 2-bit padding |
 
-**Note:** Feature reports reuse base IDs 0x01–0x04 from output reports. Valid because HID distinguishes report types (Input/Output/Feature) separately — the same ID can exist in different namespaces.
+**Note:** Feature reports reuse base IDs 0x01–0x04 from output reports. Valid because HID distinguishes report types (Input/Output/Feature) separately. The same ID can exist in different namespaces.
 
 ### Effect Type Subcollection
 
@@ -650,9 +650,9 @@ The Set Effect Report declares X and Y axes as actuators (2 bits in AxesEnable),
 
 ### Condition Effects (Spring, Damper, Friction, Inertia)
 
-`ET_SPRNG` (8), `ET_DMPR` (9), `ET_INRT` (10), and `ET_FRCTN` (11) are **condition effects** — forces that depend on axis position (spring) or velocity (damper/friction/inertia), unlike constant/periodic effects that apply fixed waveforms.
+`ET_SPRNG` (8), `ET_DMPR` (9), `ET_INRT` (10), and `ET_FRCTN` (11) are **condition effects**. Forces that depend on axis position (spring) or velocity (damper/friction/inertia), unlike constant/periodic effects that apply fixed waveforms.
 
-Parameters arrive via **Set Condition Report** (`PT_CONDREP`, base ID 0x03). One report per axis — a two-axis effect generates two packets (X then Y).
+Parameters arrive via **Set Condition Report** (`PT_CONDREP`, base ID 0x03). One report per axis. A two-axis effect generates two packets (X then Y).
 
 `FfbConditionAxis` struct fields:
 
@@ -699,8 +699,8 @@ Hardware ID changed from `PID_0FFB` ("no FFB") to `PID_BEAD` (enables COL02). Sa
 ### vJoy FFB Quirks
 
 - **EffectBlockIndex** often hardcoded to 1 by games. Track the most recent `PT_EFFREP` to know which effect `PT_EFOPREP` refers to.
-- **One-way communication** — no status reports back to games. PID State Report exists in the descriptor but vjoy.sys does not populate it.
-- Callback runs on a **thread pool thread** — must return quickly.
+- **One-way communication**. No status reports back to games. PID State Report exists in the descriptor but vjoy.sys does not populate it.
+- Callback runs on a **thread pool thread**. Must return quickly.
 
 ---
 
@@ -765,12 +765,12 @@ class FfbEffectState
 
 Aggregates motor output from all running effects:
 
-1. **Iterate effects** — skip non-running and zero-magnitude.
+1. **Iterate effects**. Skip non-running and zero-magnitude.
 2. **Per-effect magnitude:** `abs(Magnitude) * (Gain / 255.0)`.
 3. **Direction to motor split:** polar (0–32767) to degrees (0–360). Negative constant force adds 180 degrees. `sin(angle)` sets motor bias: `leftScale = clamp(0.5 - sin*0.5)`, `rightScale = clamp(0.5 + sin*0.5)`.
 4. **Device gain:** multiply by `DeviceGain / 255.0`.
 5. **Scale:** `0..10000` to `0..65535` (ushort).
-6. **Write** to `VibrationStates[padIndex]` — scalar (motor speeds) and directional data (type, magnitude, direction, period).
+6. **Write** to `VibrationStates[padIndex]`. Scalar (motor speeds) and directional data (type, magnitude, direction, period).
 7. **Forward condition data** as `ConditionAxisData` for spring/damper/friction/inertia.
 
 ### UpdateFfbPadIndex
@@ -792,8 +792,8 @@ Called by Step 5 on every polling cycle. Orchestrates the device node lifecycle.
 #### First-Call Initialization
 
 On the first call per session (`!_driverStoreChecked`):
-1. `EnsureDriverInStore()` — checks `pnputil /enum-drivers` for vjoy; if missing, runs `pnputil /add-driver vjoy.inf /install`. Without the INF in the driver store, PnP won't apply `UpperFilters=mshidkmdf` when binding new nodes.
-2. `EnsureFfbRegistryKeys()` — writes OEMForceFeedback keys to HKCU.
+1. `EnsureDriverInStore()`. Checks `pnputil /enum-drivers` for vjoy; if missing, runs `pnputil /add-driver vjoy.inf /install`. Without the INF in the driver store, PnP won't apply `UpperFilters=mshidkmdf` when binding new nodes.
+2. `EnsureFfbRegistryKeys()`. Writes OEMForceFeedback keys to HKCU.
 
 #### Fast Path
 
@@ -801,11 +801,11 @@ Returns immediately when `_currentDescriptorCount == requiredCount && !configsCh
 
 #### Scale-Down to Zero (requiredCount == 0)
 
-Calls `DisableDeviceNode()` — fully removes the device node. Sets `_dllLoaded = false`.
+Calls `DisableDeviceNode()`. Fully removes the device node. Sets `_dllLoaded = false`.
 
 #### Scale-Up from Zero (existingNodes == 0)
 
-1. `CreateVJoyDevices(1)` — creates exactly 1 device node via PowerShell/SetupAPI.
+1. `CreateVJoyDevices(1)`. Creates exactly 1 device node via PowerShell/SetupAPI.
 2. Polls every 250ms for up to 5 seconds: `EnsureDllLoaded()` + `AllDevicesReady(requiredCount)`.
 3. `AllDevicesReady` checks `GetVJDStatus(id) == VJD_STAT_FREE` for all device IDs 1..count.
 
@@ -815,7 +815,7 @@ Removes all but the first node via `RemoveDeviceNode()`. Forces descriptor chang
 
 #### Descriptor Change (existingNodes >= 1, descriptorsChanged)
 
-Calls `RestartDeviceNode(countChanged: true)` — full remove + recreate. Polls for readiness.
+Calls `RestartDeviceNode(countChanged: true)`. Full remove + recreate. Polls for readiness.
 
 #### Config Change Detection
 
@@ -874,7 +874,7 @@ After removal, runs `pnputil /scan-devices` asynchronously (`Task.Run`) to clean
 
 #### RemoveAllDeviceNodes
 
-Uses `_cachedInstanceIds` when available to skip `pnputil /enum-devices` — saves ~5s at shutdown. Tries `SetupApiRestart.RemoveDevice()` first (direct API), falls back to `pnputil /remove-device`.
+Uses `_cachedInstanceIds` when available to skip `pnputil /enum-devices`. Saves ~5s at shutdown. Tries `SetupApiRestart.RemoveDevice()` first (direct API), falls back to `pnputil /remove-device`.
 
 Always calls `RelinquishAllDevices()` + `RefreshVJoyDllHandles()` before removal to release handles.
 
@@ -906,12 +906,12 @@ private int _reacquireFailCount;    // Retry counter (max 50 before disconnect)
 
 1. **`_generation`** incremented on every `RestartDeviceNode`, `DisableDeviceNode`, and `ResetState`.
 2. Each instance captures `_connectedGeneration = _generation` at `Connect()`.
-3. **`ReAcquireIfNeeded()`** — called by Step 5 **after** `EnsureDevicesAvailable` but **before** `FindFreeDeviceId()`:
+3. **`ReAcquireIfNeeded()`**. Called by Step 5 **after** `EnsureDevicesAvailable` but **before** `FindFreeDeviceId()`:
    - Matching generation: no-op.
-   - `_deviceId > CurrentDescriptorCount`: device gone — `Disconnect()` for reassignment.
+   - `_deviceId > CurrentDescriptorCount`: device gone. `Disconnect()` for reassignment.
    - Otherwise: `RelinquishVJD` -> `AcquireVJD` -> `ResetVJD`. Updates generation on success.
    - After 50 failures (~50ms at 1kHz): `Disconnect()` so Step 5 recreates.
-4. **`SubmitGamepadState()`** also checks as a **fallback** — catches skipped Step 5 calls.
+4. **`SubmitGamepadState()`** also checks as a **fallback**. Catches skipped Step 5 calls.
 
 ### Why ReAcquire Before FindFreeDeviceId
 
@@ -929,7 +929,7 @@ Returns the count of vJoy device nodes by calling `EnumerateVJoyInstanceIds().Co
 
 ### Why pnputil, Not GetVJDStatus
 
-`GetVJDStatus` caches device state internally — can return stale data after node changes. `pnputil /enum-devices /class HIDClass` queries the live PnP tree from the kernel, reflecting current state.
+`GetVJDStatus` caches device state internally. Can return stale data after node changes. `pnputil /enum-devices /class HIDClass` queries the live PnP tree from the kernel, reflecting current state.
 
 ### EnumerateVJoyInstanceIds
 
@@ -951,7 +951,7 @@ Two strategies based on whether HID collection count changed:
 
 ### Content-Only Change (`countChanged=false`)
 
-**Fast path:** `DICS_PROPCHANGE` restarts the driver stack in-place (like `devcon restart`). Re-reads descriptor contents from registry but does NOT recreate child PDOs — cannot change joystick count.
+**Fast path:** `DICS_PROPCHANGE` restarts the driver stack in-place (like `devcon restart`). Re-reads descriptor contents from registry but does NOT recreate child PDOs. Cannot change joystick count.
 
 ### Count Change (`countChanged=true`)
 
@@ -960,18 +960,18 @@ Two strategies based on whether HID collection count changed:
 The sequence with full fallback chain:
 
 ```
-1. RelinquishAllDevices()          — release all AcquireVJD handles
-2. RefreshVJoyDllHandles()         — close DLL's internal h0 handle
-3. SetupApiRestart.DisableDevice() — DICS_DISABLE via SetupAPI
+1. RelinquishAllDevices()         . Release all AcquireVJD handles
+2. RefreshVJoyDllHandles()        . Close DLL's internal h0 handle
+3. SetupApiRestart.DisableDevice(). DICS_DISABLE via SetupAPI
    |-- Fallback: CM_Disable_DevNode via CfgMgr32
-4. SetupApiRestart.RemoveDevice()  — SetupDiRemoveDevice
+4. SetupApiRestart.RemoveDevice() . SetupDiRemoveDevice
    |-- Fallback: pnputil /remove-device /subtree
    |-- Fallback: SetupDiRemoveDevice without prior disable
 5. If all remove attempts fail:
    |-- Try DICS_PROPCHANGE as last resort (won't change PDO count)
    |-- If that fails and we disabled, re-enable
-6. pnputil /scan-devices           — clean up ghost child PDOs
-7. CreateVJoyDevices(1)            — create fresh node
+6. pnputil /scan-devices          . Clean up ghost child PDOs
+7. CreateVJoyDevices(1)           . Create fresh node
 8. Poll 250ms x 20 for EnsureDllLoaded() success
 9. _generation++
 ```
@@ -986,28 +986,28 @@ Both paths increment `_generation` and set `_dllLoaded = false`.
 internal static void DisableDeviceNode()
 ```
 
-Called when `requiredCount == 0`. Despite the legacy name, performs **full removal** — not just disable.
+Called when `requiredCount == 0`. Despite the legacy name, performs **full removal**. Not just disable.
 
 ### Why Full Removal, Not Just Disable
 
-`DICS_DISABLE` leaves child PDOs (VJOYRAWPDO) visible in WMI/CIM — joy.cpl still shows phantom joysticks. `SetupDiRemoveDevice` tears down the entire subtree.
+`DICS_DISABLE` leaves child PDOs (VJOYRAWPDO) visible in WMI/CIM. Joy.cpl still shows phantom joysticks. `SetupDiRemoveDevice` tears down the entire subtree.
 
 ### Removal Sequence
 
 ```
-1. EnumerateVJoyInstanceIds()      — find the device node
-2. RelinquishAllDevices()          — release all device handles (1–16)
-3. RefreshVJoyDllHandles()         — close DLL's h0 to prevent 5s blocking
-4. DICS_DISABLE via SetupAPI       — unload the driver
+1. EnumerateVJoyInstanceIds()     . Find the device node
+2. RelinquishAllDevices()         . Release all device handles (1–16)
+3. RefreshVJoyDllHandles()        . Close DLL's h0 to prevent 5s blocking
+4. DICS_DISABLE via SetupAPI      . Unload the driver
    |-- Fallback: CM_Disable_DevNode via CfgMgr32
-5. SetupDiRemoveDevice()           — remove the node entirely
+5. SetupDiRemoveDevice()          . Remove the node entirely
    |-- Fallback: pnputil /remove-device /subtree
    |-- Fallback: SetupDiRemoveDevice without prior disable
 6. _generation++, _dllLoaded = false
-7. pnputil /scan-devices           — synchronous! (see note)
+7. pnputil /scan-devices          . Synchronous! (see note)
 ```
 
-**Synchronous scan-devices:** Must be synchronous (not `Task.Run`). An async scan races with ViGEm creation on the next polling cycle — `IoInvalidateDeviceRelations` hits the ViGEm bus mid-creation, duplicating Xbox 360 devices.
+**Synchronous scan-devices:** Must be synchronous (not `Task.Run`). An async scan races with ViGEm creation on the next polling cycle. `IoInvalidateDeviceRelations` hits the ViGEm bus mid-creation, duplicating Xbox 360 devices.
 
 ---
 
@@ -1018,10 +1018,10 @@ Called when `requiredCount == 0`. Despite the legacy name, performs **full remov
 ### InstallVJoy()
 
 1. Extract embedded `vJoyDriver.zip` to `C:\Program Files\vJoy\` (5 files).
-2. `pnputil /add-driver vjoy.inf /install` — adds driver to Windows store.
+2. `pnputil /add-driver vjoy.inf /install`. Adds driver to Windows store.
 3. Device nodes created on-demand by `CreateVJoyDevices()`.
 
-No external installer — single elevated script, one UAC prompt.
+No external installer. Single elevated script, one UAC prompt.
 
 ### UninstallVJoy()
 
@@ -1031,7 +1031,7 @@ No external installer — single elevated script, one UAC prompt.
 
 ### IsServiceStuck
 
-Checks `sc.exe query vjoy` for `STOP_PENDING`. This zombie state occurs when the service was removed before device nodes, and Fast Startup preserved the broken kernel state. Only a full restart (not shutdown — Fast Startup!) clears it.
+Checks `sc.exe query vjoy` for `STOP_PENDING`. This zombie state occurs when the service was removed before device nodes, and Fast Startup preserved the broken kernel state. Only a full restart (not shutdown. Fast Startup!) clears it.
 
 ---
 
@@ -1066,7 +1066,7 @@ Writes test patterns to vJoy devices and verifies output using WinMM readback (`
 
 SharpDX.DirectInput-based FFB test tool. Creates ConstantForce and Sine effects with an interactive menu.
 
-Uses a message-only window (`HWND_MESSAGE`) for DirectInput Exclusive cooperative level — DirectInput requires a window handle even for non-GUI apps.
+Uses a message-only window (`HWND_MESSAGE`) for DirectInput Exclusive cooperative level. DirectInput requires a window handle even for non-GUI apps.
 
 ---
 
@@ -1078,7 +1078,7 @@ During `EnsureTypeGroupOrder` bubble sort (UI thread), the polling thread could 
 
 ### DLL Namespace Cache
 
-vJoyInterface.dll caches device handles in `StatNS_global`. After node recreation, the cache is stale — `GetVJDStatus` returns `VJD_STAT_MISS` and `AcquireVJD` fails silently. **Fix:** Modified DLL (Brunner fork) clears cache on PnP QUERYREMOVE. Triggered via `RefreshVJoyDllHandles()`.
+vJoyInterface.dll caches device handles in `StatNS_global`. After node recreation, the cache is stale. `GetVJDStatus` returns `VJD_STAT_MISS` and `AcquireVJD` fails silently. **Fix:** Modified DLL (Brunner fork) clears cache on PnP QUERYREMOVE. Triggered via `RefreshVJoyDllHandles()`.
 
 ### Config Swap During Reorder
 
@@ -1086,15 +1086,15 @@ During `EnsureTypeGroupOrder` reorder, vJoy configs (axis/button/POV counts) mus
 
 ### "No Free Devices" Error
 
-When all 16 device IDs (1–16) are in use, `FindFreeDeviceId()` returns 0. Logged but non-fatal — the slot stays "not connected" until a vJoy slot is deleted.
+When all 16 device IDs (1–16) are in use, `FindFreeDeviceId()` returns 0. Logged but non-fatal. The slot stays "not connected" until a vJoy slot is deleted.
 
 ---
 
 ## See Also
 
-- [[Virtual Controllers]] — `IVirtualController` interface, all five VC implementations overview
-- [[Driver Installation Internals]] — `DriverInstaller.InstallVJoy()` / `UninstallVJoy()`, SetupAPI device creation
-- [[Input Pipeline]] — Step 5 calls `EnsureDevicesAvailable()` and `SubmitGamepadState()`
-- [[Engine Library]] — `Vibration`, `FfbEffectTypes`, `ForceFeedbackState` consumed by FFB callback
-- [[Architecture Overview]] — Slot system, per-type limits (`MaxVJoySlots`)
-- [[Settings and Serialization]] — vJoy config persistence (`VJoySlotConfigData`)
+- [[Virtual Controllers]]: `IVirtualController` interface, all five VC implementations overview
+- [[Driver Installation Internals]]: `DriverInstaller.InstallVJoy()` / `UninstallVJoy()`, SetupAPI device creation
+- [[Input Pipeline]]: Step 5 calls `EnsureDevicesAvailable()` and `SubmitGamepadState()`
+- [[Engine Library]]: `Vibration`, `FfbEffectTypes`, `ForceFeedbackState` consumed by FFB callback
+- [[Architecture Overview]]: Slot system, per-type limits (`MaxVJoySlots`)
+- [[Settings and Serialization]]: VJoy config persistence (`VJoySlotConfigData`)

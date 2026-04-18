@@ -239,12 +239,12 @@ private void BuildCanvas(string modelName)
 
 Clears the canvas and rebuilds from layout data. Four Z-index layers:
 
-**Layer 0 — Base Image:**
+**Layer 0. Base Image:**
 ```csharp
 _baseImage = CreateImage(basePath, 0, 0, baseW, baseH);
 ```
 
-**Layer 1 — Overlay Images:**
+**Layer 1. Overlay Images:**
 For each `OverlayElement` in the layout:
 
 | ElementType | Initial State | Transform/Clip |
@@ -254,18 +254,18 @@ For each `OverlayElement` in the layout:
 | `Button` | Collapsed | None (toggled by `SetOverlayVisible()`) |
 | `StickClick` | Collapsed | None (used as source for quadrant highlights) |
 
-All overlay images have `IsHitTestVisible = false`—clicks pass through to hit-test rectangles.
+All overlay images have `IsHitTestVisible = false`.clicks pass through to hit-test rectangles.
 
-**Layer 10 — Hit-Test Rectangles:**
+**Layer 10. Hit-Test Rectangles:**
 Transparent `Rectangle` elements with `Cursor = Hand` and `Tag = TargetName`. Events:
 - `MouseLeftButtonDown` -> `HitArea_Click`
 - `MouseEnter` -> `HitArea_MouseEnter`
 - `MouseLeave` -> `HitArea_MouseLeave`
 - `MouseMove` -> `StickHitArea_MouseMove` (stick rings only)
 
-`StickClick` elements have **no** hit rect—handled by the StickRing's center-click detection.
+`StickClick` elements have **no** hit rect.handled by the StickRing's center-click detection.
 
-**Layer 5 — Stick Quadrant Highlights:**
+**Layer 5. Stick Quadrant Highlights:**
 Created from StickClick overlay images at 40% opacity. Initially collapsed. Used for hover and flash quadrant display.
 
 ### Image Loading
@@ -326,9 +326,9 @@ private static string DetermineAxisFromQuadrant(
 ```
 
 Determines axis from click position relative to ring center:
-- **Center** (distance < 30% of radius) — `LeftThumbButton` or `RightThumbButton`
-- **Dominant X** (`|dx| >= |dy|`) — `LeftThumbAxisX` or `LeftThumbAxisXNeg`
-- **Dominant Y** — `LeftThumbAxisY` or `LeftThumbAxisYNeg`
+- **Center** (distance < 30% of radius). `LeftThumbButton` or `RightThumbButton`
+- **Dominant X** (`|dx| >= |dy|`). `LeftThumbAxisX` or `LeftThumbAxisXNeg`
+- **Dominant Y**. `LeftThumbAxisY` or `LeftThumbAxisYNeg`
 
 Down = positive Y (screen coordinates). Step 3's NegateAxis inverts this so screen-down maps to game-down.
 
@@ -344,7 +344,7 @@ During hover, clip is opened to full image (`Rect(0, 0, w, h)`).
 `StickHitArea_MouseMove` tracks mouse position and builds a `CombinedGeometry` clip on the stick highlight image:
 
 1. Full ellipse (ring boundary)
-2. **Minus** center ellipse (30% radius—stick button area)
+2. **Minus** center ellipse (30% radius.stick button area)
 3. **Intersected with** half-rectangle based on dominant axis direction
 
 This produces a quadrant wedge following the mouse:
@@ -385,9 +385,9 @@ private static Geometry GetStickQuadrantClip(string target, double w, double h)
 ```
 
 Returns pre-computed clip geometry for the given axis direction:
-- `LeftThumbButton` / `RightThumbButton` — center ellipse (30% radius)
-- `AxisX` / `AxisXNeg` — right or left half-ellipse minus center
-- `AxisY` / `AxisYNeg` — bottom or top half-ellipse minus center
+- `LeftThumbButton` / `RightThumbButton`. Center ellipse (30% radius)
+- `AxisX` / `AxisXNeg`. Right or left half-ellipse minus center
+- `AxisY` / `AxisYNeg`. Bottom or top half-ellipse minus center
 
 Stored in `_flashStickClip` and re-applied every tick to guard against clearing by other interactions.
 
@@ -502,8 +502,8 @@ private void RebuildLayout()
 Clears all widget lists and canvas children, then recreates widgets.
 
 **Axis index assignment** via `VJoySlotConfig.ComputeAxisLayout()`:
-- `stickAxisX[]` / `stickAxisY[]` — HID axis indices for each stick pair
-- `triggerAxis[]` — HID axis indices for standalone triggers
+- `stickAxisX[]` / `stickAxisY[]`. HID axis indices for each stick pair
+- `triggerAxis[]`. HID axis indices for standalone triggers
 
 **Layout flow** (left to right, starting at `x = Padding`):
 
@@ -530,11 +530,11 @@ private StickWidget CreateStickWidget(int index, int axisXIdx, int axisYIdx, dou
 ```
 
 Creates:
-1. **Outer circle** (`Ellipse`) — dim stroke, dark background, hand cursor
-2. **Crosshair lines** (`Line` x2) — horizontal and vertical at 50% opacity
-3. **Position dot** (`Ellipse`) — 10 px accent-colored dot at center
-4. **Direction arrow** (`Polygon` inside `Canvas`) — hidden until flash/hover, rotated via `RotateTransform`
-5. **Label** (`TextBlock`) — "Stick N" above the circle
+1. **Outer circle** (`Ellipse`). Dim stroke, dark background, hand cursor
+2. **Crosshair lines** (`Line` x2). Horizontal and vertical at 50% opacity
+3. **Position dot** (`Ellipse`). 10 px accent-colored dot at center
+4. **Direction arrow** (`Polygon` inside `Canvas`). Hidden until flash/hover, rotated via `RotateTransform`
+5. **Label** (`TextBlock`). "Stick N" above the circle
 
 **Hover:** `MouseMove` on the outer circle determines quadrant from mouse position, shows direction arrow with `HoverBrush`, highlights stroke.
 
@@ -554,9 +554,9 @@ private TriggerWidget CreateTriggerWidget(int index, int axisIdx, double x, doub
 ```
 
 Creates:
-1. **Background** (`Rectangle`) — dim stroke, dark fill, rounded corners, hand cursor
-2. **Fill bar** (`Rectangle`) — accent-colored, height 0 initially, grows from bottom
-3. **Label** — "TN" above the bar
+1. **Background** (`Rectangle`). Dim stroke, dark fill, rounded corners, hand cursor
+2. **Fill bar** (`Rectangle`). Accent-colored, height 0 initially, grows from bottom
+3. **Label**. "TN" above the bar
 
 **Click-to-record:** fires `VJoyAxis{axisIdx}`.
 
@@ -567,9 +567,9 @@ private PovWidget CreatePovWidget(int index, double x, double y)
 ```
 
 Creates:
-1. **Outer circle** (`Ellipse`) — dim stroke, dark background
-2. **Arrow** (`Polygon` inside `Canvas`) — triangular, rotated around POV center, initially hidden
-3. **Label** — "D-Pad" (1 POV) or "POV N" (multiple)
+1. **Outer circle** (`Ellipse`). Dim stroke, dark background
+2. **Arrow** (`Polygon` inside `Canvas`). Triangular, rotated around POV center, initially hidden
+3. **Label**. "D-Pad" (1 POV) or "POV N" (multiple)
 
 **Hover:** direction arrow rotated to mouse quadrant (0/90/180/270 degrees).
 
@@ -582,8 +582,8 @@ private ButtonWidget CreateButtonWidget(int index, double x, double y)
 ```
 
 Creates:
-1. **Circle** (`Ellipse`) — dim stroke, dark background, hand cursor
-2. **Label** (`TextBlock`) — button number (1-indexed) centered in circle
+1. **Circle** (`Ellipse`). Dim stroke, dark background, hand cursor
+2. **Label** (`TextBlock`). Button number (1-indexed) centered in circle
 
 **Click-to-record:** fires `VJoyBtn{index}`.
 
@@ -706,10 +706,10 @@ WPF `UserControl` for Keyboard+Mouse virtual controllers. Displays a full QWERTY
 
 | Element | Target Name | Description |
 |---------|-------------|-------------|
-| Mouse body | — | Rounded `Path` outline (`MouseBodyBrush` fill) |
+| Mouse body |. | Rounded `Path` outline (`MouseBodyBrush` fill) |
 | LMB | `KbmMBtn0` | `Path` curving around scroll wheel gap |
 | RMB | `KbmMBtn1` | Mirror of LMB |
-| MMB channel | — | Background fill between button paths |
+| MMB channel |. | Background fill between button paths |
 | Scroll wheel pill | `KbmMBtn2` | Rounded `Rectangle` for middle-click |
 | Scroll up arrow | `KbmScroll` | Triangular `Polygon` on wheel |
 | Scroll down arrow | `KbmScrollNeg` | Triangular `Polygon` on wheel |
@@ -757,10 +757,10 @@ pip install svgpathtools lxml opencv-python numpy
 
 ### Process
 
-1. **Parse SVG** — reads labeled elements from Xbox 360 and DS4 SVG theme files via lxml. Computes cumulative SVG transforms (translate, scale, matrix) for pixel-space bounding boxes.
-2. **Center overlays** — loads each PNG overlay and centers it on the SVG bounding box center.
-3. **Alpha-channel refinement** — OpenCV template matching (`cv2.matchTemplate`, `TM_CCOEFF_NORMED`) against the composite overlay image, 40 px search radius, confidence threshold > 0.3.
-4. **Generate C#** — outputs `ControllerOverlayLayout.cs` with layout constants, overlay element arrays, and stick travel values.
+1. **Parse SVG**. Reads labeled elements from Xbox 360 and DS4 SVG theme files via lxml. Computes cumulative SVG transforms (translate, scale, matrix) for pixel-space bounding boxes.
+2. **Center overlays**. Loads each PNG overlay and centers it on the SVG bounding box center.
+3. **Alpha-channel refinement**. OpenCV template matching (`cv2.matchTemplate`, `TM_CCOEFF_NORMED`) against the composite overlay image, 40 px search radius, confidence threshold > 0.3.
+4. **Generate C#**. Outputs `ControllerOverlayLayout.cs` with layout constants, overlay element arrays, and stick travel values.
 
 ### Key Functions
 
@@ -884,25 +884,25 @@ private void RebuildLayout()
 
 Layout order:
 
-1. **CC sliders** (if `mc.CcCount > 0`) — section label + one `CreateCcSlider()` per CC output, horizontal. CC numbers from `mc.GetCcNumbers()`.
-2. **Piano keyboard** (if `mc.NoteCount > 0`) — section label + `BuildPianoKeys()`. Note numbers from `mc.GetNoteNumbers()`.
+1. **CC sliders** (if `mc.CcCount > 0`). Section label + one `CreateCcSlider()` per CC output, horizontal. CC numbers from `mc.GetCcNumbers()`.
+2. **Piano keyboard** (if `mc.NoteCount > 0`). Section label + `BuildPianoKeys()`. Note numbers from `mc.GetNoteNumbers()`.
 
 Canvas sized to fit both sections.
 
 ### CreateCcSlider
 
 Creates:
-1. **Background** (`Rectangle`) — dim stroke, dark fill, rounded corners, hand cursor
-2. **Fill bar** (`Rectangle`) — accent-colored, height 0 initially, grows from bottom
-3. **Label** — CC number below the bar (centered, 9 pt)
+1. **Background** (`Rectangle`). Dim stroke, dark fill, rounded corners, hand cursor
+2. **Fill bar** (`Rectangle`). Accent-colored, height 0 initially, grows from bottom
+3. **Label**. CC number below the bar (centered, 9 pt)
 
 **Click-to-record:** fires `MidiCC{index}`.
 
 ### BuildPianoKeys
 
 Two-pass layout:
-1. **White keys first** — placed left-to-right, positions stored by MIDI note number.
-2. **Black keys on top** — offset by `WhiteKeyWidth - BlackKeyWidth/2` from the preceding white key, Z-index 10.
+1. **White keys first**. Placed left-to-right, positions stored by MIDI note number.
+2. **Black keys on top**. Offset by `WhiteKeyWidth - BlackKeyWidth/2` from the preceding white key, Z-index 10.
 
 Note labels (e.g., "C4", "F#5") placed below white keys only. Uses a 12-element `IsBlackKey[]` array and `NoteNames[]` for display.
 
@@ -952,11 +952,11 @@ CC flash also matches `MidiCC{N}Neg` targets (negative direction).
 
 All five views share the same architecture:
 
-1. **ViewModel interface** — read from `PadViewModel`, fire `ControllerElementRecordRequested` with PadSetting target names.
-2. **Bind/Unbind lifecycle** — `PadPage.BindActiveModelView()` calls `Unbind()` on all five, then `Bind(vm)` on the active one. Only one view processes `CompositionTarget.Rendering` at a time.
-3. **Dirty-flag rendering** — `CompositionTarget.Rendering` gated by `_dirty`, set by `PropertyChanged`.
-4. **Interactions** — click-to-record, hover highlight, flash animation (Map All). Same target names across views.
-5. **Model selection** (2D/3D only) — `EnsureModel()` maps `OutputType + VJoyConfig.Preset` to `"XBOX360"` or `"DS4"`.
+1. **ViewModel interface**. Read from `PadViewModel`, fire `ControllerElementRecordRequested` with PadSetting target names.
+2. **Bind/Unbind lifecycle**. `PadPage.BindActiveModelView()` calls `Unbind()` on all five, then `Bind(vm)` on the active one. Only one view processes `CompositionTarget.Rendering` at a time.
+3. **Dirty-flag rendering**. `CompositionTarget.Rendering` gated by `_dirty`, set by `PropertyChanged`.
+4. **Interactions**. Click-to-record, hover highlight, flash animation (Map All). Same target names across views.
+5. **Model selection** (2D/3D only). `EnsureModel()` maps `OutputType + VJoyConfig.Preset` to `"XBOX360"` or `"DS4"`.
 
 Key differences:
 
@@ -974,9 +974,9 @@ Key differences:
 
 ## See Also
 
-- [[3D Model System]] — `ControllerModelView` (HelixToolkit 3D alternative to 2D overlay)
-- [[ViewModels]] — `PadViewModel` properties bound by all five preview views
-- [[XAML Views]] — `PadPage` hosts and switches between 2D, 3D, schematic, KBM, and MIDI views
-- [[Virtual Controllers]] — Output type determines which preview view is active
-- [[Engine Library]] — `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState` snapshot structs
-- [[Build and Publish]] — 2D PNG assets (`2DModels/`) included as WPF `Resource` items
+- [[3D Model System]]: `ControllerModelView` (HelixToolkit 3D alternative to 2D overlay)
+- [[ViewModels]]: `PadViewModel` properties bound by all five preview views
+- [[XAML Views]]: `PadPage` hosts and switches between 2D, 3D, schematic, KBM, and MIDI views
+- [[Virtual Controllers]]: Output type determines which preview view is active
+- [[Engine Library]]: `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState` snapshot structs
+- [[Build and Publish]]: 2D PNG assets (`2DModels/`) included as WPF `Resource` items

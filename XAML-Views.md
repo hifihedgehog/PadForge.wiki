@@ -105,10 +105,10 @@ Called on slot create, delete, or reorder. Uses a `_rebuildingControllerSection`
 
 Drag controller cards to reorder virtual controller slots:
 
-1. `OnCardDragStart` — `PreviewMouseLeftButtonDown` records start position.
-2. `OnNavViewDragMove` — `PreviewMouseMove` checks threshold, then `BeginCardDrag()` creates a `CardDragAdorner` (ghost preview) and `InsertionLineAdorner` (drop indicator).
-3. `UpdateDragPosition` — Updates adorner positions, computes target index.
-4. `EndCardDrag` — `PreviewMouseLeftButtonUp` completes the swap via `SettingsManager.SwapSlots()` and `EnsureTypeGroupOrder()`.
+1. `OnCardDragStart`. `PreviewMouseLeftButtonDown` records start position.
+2. `OnNavViewDragMove`. `PreviewMouseMove` checks threshold, then `BeginCardDrag()` creates a `CardDragAdorner` (ghost preview) and `InsertionLineAdorner` (drop indicator).
+3. `UpdateDragPosition`. Updates adorner positions, computes target index.
+4. `EndCardDrag`. `PreviewMouseLeftButtonUp` completes the swap via `SettingsManager.SwapSlots()` and `EnsureTypeGroupOrder()`.
 
 ### Cross-Panel Device Drag-Drop
 
@@ -123,10 +123,10 @@ Drag devices from the Devices page to a sidebar controller card:
 ### Status Bar
 
 Bottom `Border`, four columns:
-1. **Status text** — `StatusText` binding, trimmed with `CharacterEllipsis`.
-2. **Device count** — `ConnectedDeviceCount` with "device(s)" suffix.
-3. **Polling frequency** — `PollingFrequency` formatted as `"{0:F0} Hz"`.
-4. **Engine indicator** — Colored dot (`EngineStatusBrush` binding) + `EngineStatusText`.
+1. **Status text**. `StatusText` binding, trimmed with `CharacterEllipsis`.
+2. **Device count**. `ConnectedDeviceCount` with "device(s)" suffix.
+3. **Polling frequency**. `PollingFrequency` formatted as `"{0:F0} Hz"`.
+4. **Engine indicator**. Colored dot (`EngineStatusBrush` binding) + `EngineStatusText`.
 
 ### Driver Overlay
 
@@ -244,7 +244,7 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 
 ### Type Switch Buttons
 
-5 type buttons per slot card (Xbox, PS, vJoy, KBM, MIDI) using a custom `TypeSwitchButton` style — dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing driver) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
+5 type buttons per slot card (Xbox, PS, vJoy, KBM, MIDI) using a custom `TypeSwitchButton` style. Dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing driver) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
 
 ### UI Automation
 
@@ -260,9 +260,9 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 | `AddControllerCard_Click` | Border.MouseLeftButtonUp | Raises `AddControllerRequested` |
 | `DeleteSlot_Click` | Button.Click | Raises `DeleteSlotRequested(slotIndex)` |
 | `PowerToggle_Click` | Button.Click | Raises `SlotEnabledToggled(slotIndex, !IsEnabled)` |
-| `XboxType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Xbox360)` — guarded by `IsViGEmInstalled` |
-| `DS4Type_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, DualShock4)` — guarded by `IsViGEmInstalled` |
-| `VJoyType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, VJoy)` — guarded by `IsVJoyInstalled` |
+| `XboxType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Xbox360)`. Guarded by `IsViGEmInstalled` |
+| `DS4Type_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, DualShock4)`. Guarded by `IsViGEmInstalled` |
+| `VJoyType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, VJoy)`. Guarded by `IsVJoyInstalled` |
 | `KeyboardMouseType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, KeyboardMouse)` |
 | `MidiType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Midi)` |
 | `SlotCard_Loaded` | Border.Loaded | Wires `PreviewMouseLeftButtonDown` for drag start |
@@ -274,8 +274,8 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 ### Dashboard Card Drag Reordering
 
 Drag to reorder (same adorner system as sidebar):
-- `CardDragAdorner` — ghost preview from `RenderTargetBitmap` snapshot. Adds 4 physical pixels to bitmap dimensions to prevent clipping at high DPI.
-- `InsertionLineAdorner` — accent-colored vertical line at insertion point.
+- `CardDragAdorner`. Ghost preview from `RenderTargetBitmap` snapshot. Adds 4 physical pixels to bitmap dimensions to prevent clipping at high DPI.
+- `InsertionLineAdorner`. Accent-colored vertical line at insertion point.
 - **Three zones per card**: left 25% = insert before, middle 50% = swap, right 25% = insert after.
 - **Type-group validation**: cross-type drag blocked; same-type only.
 - **Sidebar rebuild suppression**: `RebuildControllerSection()` is suppressed while a card drag is in progress to avoid visual disruption.
@@ -410,7 +410,7 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 | `DeviceAxisIndexPicker_DropDownOpened` | ComboBox.DropDownOpened | Populates ComboBox with axis-type DeviceObjects from selected device |
 | `OnPadVmPropertyChanged` | PadViewModel.PropertyChanged | Syncs tab strip on `SelectedConfigTab`, resyncs config bars on `OutputType` |
 
-### Controller Tab (Tab 0) — Detailed
+### Controller Tab (Tab 0). Detailed
 
 ```
 Grid (3 rows)
@@ -434,21 +434,21 @@ Grid (3 rows)
 
 | Output Type | vJoy Preset | User Pref | Active View | Toggle Visible |
 |-------------|-------------|-----------|-------------|----------------|
-| KeyboardMouse | — | — | KBMPreviewView | No |
-| Midi | — | — | MidiPreviewView | No |
-| VJoy | Custom | — | ControllerSchematicView | No |
+| KeyboardMouse |. |. | KBMPreviewView | No |
+| Midi |. |. | MidiPreviewView | No |
+| VJoy | Custom |. | ControllerSchematicView | No |
 | VJoy | Xbox 360/DS4 | 2D | ControllerModel2DView | Yes |
 | VJoy | Xbox 360/DS4 | 3D | ControllerModelView | Yes |
-| Xbox360 | — | 2D | ControllerModel2DView | Yes |
-| Xbox360 | — | 3D | ControllerModelView | Yes |
-| DualShock4 | — | 2D | ControllerModel2DView | Yes |
-| DualShock4 | — | 3D | ControllerModelView | Yes |
+| Xbox360 |. | 2D | ControllerModel2DView | Yes |
+| Xbox360 |. | 3D | ControllerModelView | Yes |
+| DualShock4 |. | 2D | ControllerModel2DView | Yes |
+| DualShock4 |. | 3D | ControllerModelView | Yes |
 
 **`BindActiveModelView()`**: Unbinds all five views, subscribes the active view's `ControllerElementRecordRequested` event, then calls `Bind(vm)`. All views fire `ControllerElementRecordRequested` with a PadSetting target name for click-to-record.
 
-**Motor Activity Bars** — Horizontal fill bars bound to `LeftMotorDisplay`/`RightMotorDisplay` (0-1 normalized), converted via `NormToTriggerHeightConverter` (param=240). Clickable for motor test. Hover dims to 0.7 opacity.
+**Motor Activity Bars**. Horizontal fill bars bound to `LeftMotorDisplay`/`RightMotorDisplay` (0-1 normalized), converted via `NormToTriggerHeightConverter` (param=240). Clickable for motor test. Hover dims to 0.7 opacity.
 
-### Macros Tab (Tab 1) — Detailed
+### Macros Tab (Tab 1). Detailed
 
 ```
 Grid (3 columns)
@@ -508,7 +508,7 @@ Grid (3 columns)
 - Axis index ComboBox: `DropDownOpened` populates with `IsAxis` DeviceObjects from selected device.
 - Uses `AxisPickerItem` wrapper with `InputIndex` and localized `DisplayName`.
 
-### Mappings Tab (Tab 2) — Detailed
+### Mappings Tab (Tab 2). Detailed
 
 ```
 Grid (2 rows)
@@ -533,15 +533,15 @@ Grid (2 rows)
 - Row style: transparent background with blue flash animation (`ColorAnimation` from `#002196F3` to `#602196F3`, 400ms, AutoReverse, Forever) when `IsRecording=True`.
 
 **Source Column ComboBox:**
-- `ItemsSource="{Binding AvailableInputs}"` — per-row physical inputs.
+- `ItemsSource="{Binding AvailableInputs}"`. Per-row physical inputs.
 - `SelectedItem="{Binding SelectedInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"`.
 - `DisplayMemberPath="DisplayName"`.
 
 **Options Column:**
-- `Invert` CheckBox — `IsInverted` binding.
-- `Half` CheckBox — `IsHalfAxis` binding.
+- `Invert` CheckBox. `IsInverted` binding.
+- `Half` CheckBox. `IsHalfAxis` binding.
 
-### Sticks Tab (Tab 3) — Detailed
+### Sticks Tab (Tab 3). Detailed
 
 ```
 ScrollViewer
@@ -601,10 +601,10 @@ Each parameter row follows this layout:
 Slider and TextBox both bind to the same property (e.g., `DeadZoneX`) with `Mode=TwoWay`. Digit edit binds to a separate `*Digit` property for raw axis values. Reset buttons use per-property commands (e.g., `ResetDeadZoneXCommand`).
 
 **Independent Axis Range Sliders:**
-- `MaxRangeXNeg` / `MaxRangeX` — Left/Right boundaries for X axis (1-100%).
-- `MaxRangeY` / `MaxRangeYNeg` — Down/Up boundaries for Y axis (1-100%).
+- `MaxRangeXNeg` / `MaxRangeX`. Left/Right boundaries for X axis (1-100%).
+- `MaxRangeY` / `MaxRangeYNeg`. Down/Up boundaries for Y axis (1-100%).
 
-### Triggers Tab (Tab 4) — Detailed
+### Triggers Tab (Tab 4). Detailed
 
 ```
 ScrollViewer
@@ -614,7 +614,7 @@ ScrollViewer
           └─ Grid (2 columns)
               ├─ Col 0 (*): Controls
               │   ├─ Range: RangeSlider (dual-thumb, DeadZone/MaxRange 0-100%)
-              │   │   + two TextBox edits (dz—max) + two digit edits + reset
+              │   │   + two TextBox edits (dz.max) + two digit edits + reset
               │   ├─ Anti-Deadzone (DzSlider 0-100% + % edit + digit edit + reset)
               │   ├─ "Sensitivity Curve" header + hint text
               │   ├─ Preset ComboBox (CurvePresetNames) + reset
@@ -623,12 +623,12 @@ ScrollViewer
                   └─ CurveString=SensitivityCurve, DeadZone/MaxRange bindings
 ```
 
-**RangeSlider** — Dual-thumb control for deadzone floor and max range ceiling:
-- `LowerValue="{Binding DeadZone}"` — deadzone threshold.
-- `UpperValue="{Binding MaxRange}"` — max range ceiling.
+**RangeSlider**. Dual-thumb control for deadzone floor and max range ceiling:
+- `LowerValue="{Binding DeadZone}"`. Deadzone threshold.
+- `UpperValue="{Binding MaxRange}"`. Max range ceiling.
 - The range between thumbs represents the active trigger zone.
 
-### Force Feedback Tab (Tab 5) — Detailed
+### Force Feedback Tab (Tab 5). Detailed
 
 ```
 ScrollViewer
@@ -653,7 +653,7 @@ ScrollViewer
           └─ Level meter (ProgressBar 0-1, AudioRumbleLevelMeter)
 ```
 
-All Audio Rumble controls bind `IsEnabled="{Binding AudioRumbleEnabled}"` — grayed out when off.
+All Audio Rumble controls bind `IsEnabled="{Binding AudioRumbleEnabled}"`. Grayed out when off.
 
 ### vJoy Config Bar
 
@@ -799,7 +799,7 @@ Grid (Margin="24,16")
 ### Selection Highlighting
 
 Custom `ListBoxItem` `ControlTemplate`:
-- `SelectionBar` — 4px `Border` with accent brush on left edge, `CornerRadius="2"`.
+- `SelectionBar`. 4px `Border` with accent brush on left edge, `CornerRadius="2"`.
 - Toggled by `IsSelected` trigger.
 - Content offset 6px right to accommodate the bar.
 
@@ -831,12 +831,12 @@ Keyboard and mouse preview for Keyboard+Mouse virtual controller slots, shown on
 
 Two horizontal `Canvas` areas:
 
-- **KeyboardCanvas** — QWERTY layout built from `KeyboardKeyItem.BuildLayout()`. Each key is a `Border` + `TextBlock`, absolutely positioned. Keys highlight with accent color when pressed in the output state.
-- **MouseCanvas** — Stylized mouse graphic: contoured LMB/RMB paths, scroll wheel pill, movement circle with deflection dot, scroll arrows, and X1/X2 side buttons.
+- **KeyboardCanvas**. QWERTY layout built from `KeyboardKeyItem.BuildLayout()`. Each key is a `Border` + `TextBlock`, absolutely positioned. Keys highlight with accent color when pressed in the output state.
+- **MouseCanvas**. Stylized mouse graphic: contoured LMB/RMB paths, scroll wheel pill, movement circle with deflection dot, scroll arrows, and X1/X2 side buttons.
 
 ### Interaction
 
-All elements are clickable for **click-to-record** — fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41`, `KbmMBtn0`, `KbmMouseX`). Hover highlights use blue; recording targets flash at 400ms with orange.
+All elements are clickable for **click-to-record**. Fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41`, `KbmMBtn0`, `KbmMouseX`). Hover highlights use blue; recording targets flash at 400ms with orange.
 
 ### Rendering
 
@@ -866,8 +866,8 @@ MIDI note and CC visualization for MIDI virtual controller slots, shown on the P
 
 Single `Canvas` (`MidiCanvas`), rebuilt when `MidiSlotConfig` properties change (start note, note count, start CC, CC count):
 
-- **CC Sliders** — Vertical bars, one per CC. Background rectangle + fill rectangle proportional to value (0-127) + CC number label.
-- **Piano Keyboard** — Standard chromatic layout: white keys full-height underneath, black keys shorter on top (higher Z-index). White keys show note name + octave (e.g., "C4", "D4").
+- **CC Sliders**. Vertical bars, one per CC. Background rectangle + fill rectangle proportional to value (0-127) + CC number label.
+- **Piano Keyboard**. Standard chromatic layout: white keys full-height underneath, black keys shorter on top (higher Z-index). White keys show note name + octave (e.g., "C4", "D4").
 
 ### Interaction
 
@@ -885,7 +885,7 @@ Pre-cached `static readonly` dark and light brush variants for CC bar fills, pia
 
 ### Layout Rebuild
 
-The entire canvas is cleared and rebuilt on any `MidiSlotConfig` property change — no partial layout updates.
+The entire canvas is cleared and rebuilt on any `MidiSlotConfig` property change. No partial layout updates.
 
 ---
 
@@ -899,10 +899,10 @@ Read-only mouse graphic for mouse-type devices on the Devices page detail pane.
 
 Built once on `Loaded` into `Canvas` (`MouseCanvas`). Same mouse shape as `KBMPreviewView` but without click-to-record:
 
-- **LMB/RMB** — Contoured `Path` elements flanking the scroll wheel.
-- **Scroll wheel** — Rounded `Rectangle` between buttons, with up/down arrow `Polygon` indicators.
-- **Movement circle** — `Ellipse` with deflection dot tracking live mouse delta.
-- **X1/X2 side buttons** — Small `Rectangle` elements on the left edge.
+- **LMB/RMB**. Contoured `Path` elements flanking the scroll wheel.
+- **Scroll wheel**. Rounded `Rectangle` between buttons, with up/down arrow `Polygon` indicators.
+- **Movement circle**. `Ellipse` with deflection dot tracking live mouse delta.
+- **X1/X2 side buttons**. Small `Rectangle` elements on the left edge.
 
 ### Theme-Aware Brushes
 
@@ -910,10 +910,10 @@ Pre-cached `static readonly` dark and light brush variants for mouse body, butto
 
 ### Rendering
 
-Uses `CompositionTarget.Rendering` (no dirty flag — every frame). Reads from `DevicesViewModel`:
+Uses `CompositionTarget.Rendering` (no dirty flag. Every frame). Reads from `DevicesViewModel`:
 - Buttons: `RawButtons[0..4].IsPressed` mapped to LMB, MMB, RMB, X1, X2.
 - Movement: `MouseMotionX`/`MouseMotionY` (normalized) to dot deflection.
-- Scroll: `MouseScrollIntensity` drives arrow fill, opacity, and scale — arrows grow and brighten with scroll magnitude.
+- Scroll: `MouseScrollIntensity` drives arrow fill, opacity, and scale. Arrows grow and brighten with scroll magnitude.
 
 ---
 
@@ -1098,7 +1098,7 @@ CardBorder (Margin="0,20,0,0")
 | `_recordingShortcut` | `ProfileShortcutViewModel` | Currently recording shortcut, or `null` |
 | `_recordTimer` | `DispatcherTimer` (33 ms) | Fires `RecordTimer_Tick` during recording |
 | `_lastRecordedEntries` | `TriggerButtonEntry[]` | Entries captured so far (saved on stop) |
-| `_recordAxisBaselines` | `Dictionary<Guid, int[]>` | Per-device axis snapshots at record start — deflections exceeding `AxisRecordDeltaThreshold` (0.25) register as axis triggers |
+| `_recordAxisBaselines` | `Dictionary<Guid, int[]>` | Per-device axis snapshots at record start. Deflections exceeding `AxisRecordDeltaThreshold` (0.25) register as axis triggers |
 | `RecordTimeoutSeconds` | `const double` (5) | Auto-stop timeout |
 
 ---
@@ -1115,7 +1115,7 @@ Non-activating, topmost, transparent-background overlay:
 - `WindowStyle="None"`, `AllowsTransparency="True"`, `Topmost="True"`
 - `ShowInTaskbar="False"`, `ShowActivated="False"`, `Focusable="False"`
 - `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` applied via `SetWindowLong` in `OnLoaded`
-- `WM_MOUSEACTIVATE` intercepted to return `MA_NOACTIVATE` — clicks pass through
+- `WM_MOUSEACTIVATE` intercepted to return `MA_NOACTIVATE`. Clicks pass through
 
 ### Layout Structure
 
@@ -1165,10 +1165,10 @@ During the Initializing phase, `StatusIcon` plays a `DoubleAnimation` opacity fl
 
 | Method / Property | Description |
 |-------------------|-------------|
-| `CheckInitState` | `Func<(bool anyInitializing, bool allReady)>` — set by `InputService` |
-| `CheckAnyOffline` | `Func<bool>` — set by `InputService` |
+| `CheckInitState` | `Func<(bool anyInitializing, bool allReady)>`. Set by `InputService` |
+| `CheckAnyOffline` | `Func<bool>`. Set by `InputService` |
 | `ShowProfileName(string name)` | Resets state, shows profile name, starts the state machine |
-| `StopTimers()` | Stops both `_dismissTimer` and `_initMonitorTimer` — called during shutdown |
+| `StopTimers()` | Stops both `_dismissTimer` and `_initMonitorTimer`. Called during shutdown |
 
 ### Positioning
 
@@ -1481,11 +1481,11 @@ private void VJoyPresetCombo_SelectionChanged(object sender, SelectionChangedEve
 
 ## See Also
 
-- [[Architecture Overview]] — Application shell, page hosting, ModernWpfUI theme
-- [[ViewModels]] — `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
-- [[Services Layer]] — `InputService`, `SettingsService`, `DeviceService` wired in `MainWindow.xaml.cs`
-- [[2D Overlay System]] — `ControllerModel2DView`, `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
-- [[3D Model System]] — `ControllerModelView` (HelixToolkit 3D viewport)
-- [[Settings and Serialization]] — `PadSetting` descriptors driving mapping grid UI
-- [[Virtual Controllers]] — Output type selection UI for Xbox 360, DS4, vJoy, MIDI, KBM
-- [[Driver Installation Internals]] — Driver install/uninstall triggered from `SettingsPage`
+- [[Architecture Overview]]: Application shell, page hosting, ModernWpfUI theme
+- [[ViewModels]]: `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
+- [[Services Layer]]: `InputService`, `SettingsService`, `DeviceService` wired in `MainWindow.xaml.cs`
+- [[2D Overlay System]]: `ControllerModel2DView`, `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
+- [[3D Model System]]: `ControllerModelView` (HelixToolkit 3D viewport)
+- [[Settings and Serialization]]: `PadSetting` descriptors driving mapping grid UI
+- [[Virtual Controllers]]: Output type selection UI for Xbox 360, DS4, vJoy, MIDI, KBM
+- [[Driver Installation Internals]]: Driver install/uninstall triggered from `SettingsPage`

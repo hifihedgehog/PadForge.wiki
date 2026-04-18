@@ -111,12 +111,12 @@ protected ControllerModelBase(string modelName)
 
 Steps are order-dependent:
 
-1. **Set ModelName** — determines the resource path prefix (`"XBOX360"` or `"DS4"`).
+1. **Set ModelName**. Determines the resource path prefix (`"XBOX360"` or `"DS4"`).
 2. **Load common geometry** via `LoadModel()`: MainBody, stick rings, motors, triggers.
 3. **Register trigger ClickMap entries**: `LeftShoulderTrigger` -> `"LeftTrigger"`, `RightShoulderTrigger` -> `"RightTrigger"`. Triggers use ClickMap (not ButtonMap) because they are continuous axes, not toggle buttons.
 4. **Iterate ButtonFileMap**: Calls `TryLoadModel()` per entry, then `RegisterButton()` to populate both `ButtonMap` and `ClickMap`. Special cases: `LeftStickClick.obj` and `RightStickClick.obj` also set `LeftThumb`/`RightThumb` references for tilt animation.
-5. **Add all parts to `model3DGroup.Children`** — assigned to `ModelVisual3D.Content`.
-6. **Subclass constructor continues** — loads extra meshes (face button overlays, symbol meshes), assigns colored materials, calls `DrawAccentHighlights()` last.
+5. **Add all parts to `model3DGroup.Children`**. Assigned to `ModelVisual3D.Content`.
+6. **Subclass constructor continues**. Loads extra meshes (face button overlays, symbol meshes), assigns colored materials, calls `DrawAccentHighlights()` last.
 
 **Note:** Stick rings are NOT in ClickMap. The view handles ring clicks via `IsStickRingHit()` with quadrant-based axis detection, since ring clicks must determine axis direction from click position.
 
@@ -610,7 +610,7 @@ All models use WPF `DiffuseMaterial` with `SolidColorBrush`. Three categories:
 | **Highlight** | `DrawAccentHighlights()` reads `AccentButtonBackground` (ModernWpfUI), falls back to `#2196F3`. | `HighlightMaterials[group]` | Applied on press or flash |
 | **Gradient** | `GradientHighlight()` ARGB-interpolates default/highlight per call. | None (created per call) | Sticks and triggers (proportional) |
 
-Gradient materials are not cached — the dirty flag limits updates to one per render frame, WPF3D materials are lightweight, and gradients only update when values change.
+Gradient materials are not cached. The dirty flag limits updates to one per render frame, WPF3D materials are lightweight, and gradients only update when values change.
 
 ---
 
@@ -675,9 +675,9 @@ Two light sources in XAML:
 
 ## See Also
 
-- [[2D Overlay System]] — `ControllerModel2DView` (PNG overlay alternative to 3D), `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
-- [[ViewModels]] — `PadViewModel` properties bound by `ControllerModelView`
-- [[XAML Views]] — `PadPage` hosts and switches between 3D, 2D, schematic, KBM, and MIDI views
-- [[Virtual Controllers]] — Output type determines which preview view is active
-- [[Engine Library]] — `Gamepad` struct providing button/axis state for 3D animation
-- [[Build and Publish]] — 3D OBJ meshes (`3DModels/`) included as `EmbeddedResource` items
+- [[2D Overlay System]]: `ControllerModel2DView` (PNG overlay alternative to 3D), `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
+- [[ViewModels]]: `PadViewModel` properties bound by `ControllerModelView`
+- [[XAML Views]]: `PadPage` hosts and switches between 3D, 2D, schematic, KBM, and MIDI views
+- [[Virtual Controllers]]: Output type determines which preview view is active
+- [[Engine Library]]: `Gamepad` struct providing button/axis state for 3D animation
+- [[Build and Publish]]: 3D OBJ meshes (`3DModels/`) included as `EmbeddedResource` items

@@ -64,7 +64,7 @@ dotnet build -c Debug
 
 Output: `PadForge.App/bin/Debug/net10.0-windows10.0.26100.0/win-x64/`
 
-Suitable for development and debugging. **Not deployable** — produces loose DLLs and requires the .NET runtime.
+Suitable for development and debugging. **Not deployable**. Produces loose DLLs and requires the .NET runtime.
 
 ### Release Build
 
@@ -154,7 +154,7 @@ Key settings:
 | `GenerateAssemblyInfo` | `false` | Uses manual `Properties/AssemblyInfo.cs` |
 | `Nullable` | `disable` | Nullable reference types not used |
 
-**WinForms implicit using removal** — prevents `System.Drawing` / `System.Windows.Forms` ambiguity with WPF types:
+**WinForms implicit using removal**. Prevents `System.Drawing` / `System.Windows.Forms` ambiguity with WPF types:
 ```xml
 <ItemGroup>
   <Using Remove="System.Drawing" />
@@ -177,7 +177,7 @@ Key settings:
 </PropertyGroup>
 ```
 
-The Engine targets `net10.0-windows` (no specific SDK version needed). Zero NuGet dependencies — all SDL3 and system interop uses raw `[DllImport]` P/Invoke.
+The Engine targets `net10.0-windows` (no specific SDK version needed). Zero NuGet dependencies. All SDL3 and system interop uses raw `[DllImport]` P/Invoke.
 
 ### Assembly Versioning
 
@@ -188,7 +188,7 @@ Versions are set manually in `Properties/AssemblyInfo.cs` (both projects set `Ge
 | PadForge.App | `PadForge.App/Properties/AssemblyInfo.cs` | 2.1.0.0 |
 | PadForge.Engine | `PadForge.Engine/Properties/AssemblyInfo.cs` | 2.0.0.0 |
 
-App and Engine versions are **independent** — App tracks user-facing releases, Engine tracks breaking API changes. Both AssemblyInfo files also include metadata attributes (`AssemblyTitle`, `AssemblyCompany`, `AssemblyCopyright`, `Guid`, etc.).
+App and Engine versions are **independent**. App tracks user-facing releases, Engine tracks breaking API changes. Both AssemblyInfo files also include metadata attributes (`AssemblyTitle`, `AssemblyCompany`, `AssemblyCopyright`, `Guid`, etc.).
 
 **Important:** Do not bump versions unless preparing a release. GitHub Releases use git tag names (e.g., `v2.0.0-beta3`) as the version identifier, not AssemblyVersion.
 
@@ -247,8 +247,8 @@ Copied alongside `PadForge.exe` in the output via `Content` + `CopyToOutputDirec
 </Content>
 ```
 
-- **`Link="SDL3.dll"`** — Flattens to output root (next to `PadForge.exe`) instead of preserving the subdirectory path.
-- **`Condition="Exists(...)"`** — Build succeeds even if the DLL is absent (e.g., fresh clone).
+- **`Link="SDL3.dll"`**. Flattens to output root (next to `PadForge.exe`) instead of preserving the subdirectory path.
+- **`Condition="Exists(...)"`**. Build succeeds even if the DLL is absent (e.g., fresh clone).
 - **SDL3.dll** is a **custom fork** built from `SDL3-build/SDL/` with WinUSB support for Switch 2 Pro Controller. See [[SDL3 Integration]] for build instructions.
 - **libusb-1.0.dll** provides WinUSB access for Switch 2 Pro Controller communication.
 
@@ -284,7 +284,7 @@ Compiled into the assembly. **Not** visible as separate files in the output.
 | `HidHide_1.5.230_x64.exe` | HidHide installer | Hides physical controllers from other applications |
 | `vJoyDriver.zip` | vJoy driver archive | Virtual joystick driver (extracted to `C:\Program Files\vJoy\`) |
 
-Extracted at runtime by `DriverInstaller.cs` when the user clicks Install in Settings. **Not needed to run PadForge** — only for optional driver installation.
+Extracted at runtime by `DriverInstaller.cs` when the user clicks Install in Settings. **Not needed to run PadForge**. Only for optional driver installation.
 
 ### 3D Model Assets (EmbeddedResource)
 
@@ -385,10 +385,10 @@ Runs on every push/PR to `v2-dev` and on manual trigger.
 
 ### Build Steps
 
-1. **Checkout** — `actions/checkout@v4`, `fetch-depth: 0` (full history for commit counting)
-2. **Setup .NET** — `actions/setup-dotnet@v4`, `dotnet-version: 10.x`
-3. **Publish** — `dotnet publish PadForge.App/PadForge.App.csproj -c Release`
-4. **Upload artifact** — publish directory as `PadForge_r{COMMIT_COUNT}@{COMMIT_SHORT}`
+1. **Checkout**. `actions/checkout@v4`, `fetch-depth: 0` (full history for commit counting)
+2. **Setup .NET**. `actions/setup-dotnet@v4`, `dotnet-version: 10.x`
+3. **Publish**. `dotnet publish PadForge.App/PadForge.App.csproj -c Release`
+4. **Upload artifact**. Publish directory as `PadForge_r{COMMIT_COUNT}@{COMMIT_SHORT}`
 
 ### Automatic Releases (push to v2-dev only)
 
@@ -397,7 +397,7 @@ On push (not PR), the workflow creates two GitHub releases:
 | Release | Behavior |
 |---------|----------|
 | **`archive-v2-dev`** | Accumulates every build as `PadForge_r{N}@{SHA}.zip`. Uses `--clobber` for latest upload; preserves tag across builds. |
-| **`latest-v2-dev`** | Recreated on every push (old release deleted first). Contains `PadForge.zip` with the most recent build — the "always current" download link. |
+| **`latest-v2-dev`** | Recreated on every push (old release deleted first). Contains `PadForge.zip` with the most recent build. The "always current" download link. |
 
 Both are marked `--prerelease` and cross-link to each other in their notes.
 
@@ -419,7 +419,7 @@ Created manually via `gh release create` with a version tag (e.g., `v2.0.0`, `v2
 
 ## Deployment
 
-PadForge is portable — no installer required.
+PadForge is portable. No installer required.
 
 ### Local Deployment
 
@@ -453,8 +453,8 @@ If vJoy is installed, PadForge requests administrator privileges on startup (aut
 
 ### 1. Update Version (if needed)
 
-- `PadForge.App/Properties/AssemblyInfo.cs` — `AssemblyVersion` + `AssemblyFileVersion`
-- `PadForge.Engine/Properties/AssemblyInfo.cs` — only if Engine API changed
+- `PadForge.App/Properties/AssemblyInfo.cs`. `AssemblyVersion` + `AssemblyFileVersion`
+- `PadForge.Engine/Properties/AssemblyInfo.cs`. Only if Engine API changed
 
 ### 2. Build
 
@@ -528,17 +528,17 @@ The remaining ~50 scripts are ad-hoc utilities for vJoy lifecycle, UI automation
 | Missing WPF types | Using `dotnet build` instead of `dotnet publish` for deployment | Always use `dotnet publish -c Release` for deployment |
 | `System.Drawing` ambiguity | WinForms implicit usings conflict with WPF | Ensure `<Using Remove="System.Drawing" />` is in csproj |
 | HelixToolkit errors | Package restore failed | Run `dotnet restore` first |
-| Large exe size (~102 MB) | Expected — self-contained with bundled .NET runtime | `EnableCompressionInSingleFile` already enabled |
+| Large exe size (~102 MB) | Expected. Self-contained with bundled .NET runtime | `EnableCompressionInSingleFile` already enabled |
 | CI build fails | .NET 10 SDK not available in runner | Check `actions/setup-dotnet` version supports .NET 10 preview |
-| vJoy P/Invoke `DllNotFoundException` | vJoy driver not installed | Expected — app degrades gracefully without vJoy |
+| vJoy P/Invoke `DllNotFoundException` | vJoy driver not installed | Expected. App degrades gracefully without vJoy |
 
 ---
 
 ## See Also
 
-- [[Architecture Overview]] — Solution structure, dependencies, design philosophy
-- [[Engine Library]] — Shared data types, SDL3 P/Invoke, device wrappers
-- [[Settings and Serialization]] — XML persistence, data models
-- [[SDL3 Integration]] — Custom SDL3 fork, build instructions
-- [[Driver Installation Internals]] — Embedded driver resources (ViGEmBus, HidHide, vJoyDriver.zip)
-- [[DSU Protocol Implementation]] — `DsuDiag` diagnostic tool in `tools/`
+- [[Architecture Overview]]: Solution structure, dependencies, design philosophy
+- [[Engine Library]]: Shared data types, SDL3 P/Invoke, device wrappers
+- [[Settings and Serialization]]: XML persistence, data models
+- [[SDL3 Integration]]: Custom SDL3 fork, build instructions
+- [[Driver Installation Internals]]: Embedded driver resources (ViGEmBus, HidHide, vJoyDriver.zip)
+- [[DSU Protocol Implementation]]: `DsuDiag` diagnostic tool in `tools/`

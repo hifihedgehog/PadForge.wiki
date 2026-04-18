@@ -10,8 +10,8 @@ Configures language, appearance, engine behavior, window options, drivers, and t
 
 A dropdown at the top of the page.
 
-- **Language dropdown** — Changes apply immediately, no restart needed.
-- **Persistent** — Saved and restored on next launch.
+- **Language dropdown**. Changes apply immediately, no restart needed.
+- **Persistent**. Saved and restored on next launch.
 
 Supported: English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian Portuguese, and Simplified Chinese. New translations are welcome as community contributions.
 
@@ -55,8 +55,8 @@ Keeps PadForge processing controller data even when the window is not in the for
 
 Master switch for input hiding. Controls two mechanisms:
 
-- **HidHide cloaking** — Makes physical controllers invisible to games at the OS level.
-- **Input hook suppression** — Suppresses mapped inputs through other input APIs.
+- **HidHide cloaking**. Makes physical controllers invisible to games at the OS level.
+- **Input hook suppression**. Suppresses mapped inputs through other input APIs.
 
 When **on** (default), per-device hiding toggles on the [[Devices]] page are respected. When **off**, all hiding stops regardless of per-device settings. A kill switch to make all physical controllers visible again.
 
@@ -94,7 +94,7 @@ Opens PadForge with its window hidden. Combined with "Minimize to system tray," 
 
 Launches PadForge when you log into Windows via a startup folder shortcut.
 
-> **Tip:** For a fully hands-off setup, enable all four: **Auto-start engine**, **Start minimized**, **Minimize to system tray**, and **Start at login**. PadForge launches at login, starts the engine, and runs silently in the tray — virtual controllers are ready the moment you open a game.
+> **Tip:** For a fully hands-off setup, enable all four: **Auto-start engine**, **Start minimized**, **Minimize to system tray**, and **Start at login**. PadForge launches at login, starts the engine, and runs silently in the tray. Virtual controllers are ready the moment you open a game.
 
 ---
 
@@ -102,9 +102,9 @@ Launches PadForge when you log into Windows via a startup folder shortcut.
 
 Each optional driver (**HidHide**, **ViGEmBus**, **vJoy**, **Windows MIDI Services**) has a card showing:
 
-- **Status indicator** — Green = installed. Red = not installed.
-- **Version** — Installed version (when applicable).
-- **Install / Uninstall buttons** — One-click install or removal.
+- **Status indicator**. Green = installed. Red = not installed.
+- **Version**. Installed version (when applicable).
+- **Install / Uninstall buttons**. One-click install or removal.
 
 ### Driver summary
 
@@ -204,10 +204,10 @@ Include these when reporting bugs.
 
 ## Related Pages
 
-- [[Installation]] — First-time setup guide
-- [[Dashboard]] — Engine status and quick overview
-- [[Controller Slots]] — Add and manage virtual controllers
-- [[Devices]] — Physical controllers and assignments
-- [[Driver Management]] — Driver install/uninstall details
-- [[Profiles]] — Per-application settings management
-- [[Troubleshooting]] — Common problems and solutions
+- [[Installation]]: First-time setup guide
+- [[Dashboard]]: Engine status and quick overview
+- [[Controller Slots]]: Add and manage virtual controllers
+- [[Devices]]: Physical controllers and assignments
+- [[Driver Management]]: Driver install/uninstall details
+- [[Profiles]]: Per-application settings management
+- [[Troubleshooting]]: Common problems and solutions

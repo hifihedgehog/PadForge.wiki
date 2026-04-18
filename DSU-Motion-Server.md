@@ -6,7 +6,7 @@ PadForge streams gyroscope and accelerometer data from physical controllers to e
 
 ## What Is DSU?
 
-DSU (DualShock UDP) is a network protocol created by the cemuhook project. Despite the name, it works with any motion-capable controller — not just PlayStation. It is the standard way emulators receive motion data. PadForge acts as the server; emulators connect as clients.
+DSU (DualShock UDP) is a network protocol created by the cemuhook project. Despite the name, it works with any motion-capable controller. Not just PlayStation. It is the standard way emulators receive motion data. PadForge acts as the server; emulators connect as clients.
 
 ### Supported Emulators
 
@@ -55,7 +55,7 @@ Motion data now streams to the emulator.
 
 All guides assume the default port 26760. Substitute if changed.
 
-> **Note:** `127.0.0.1` means "this computer" (localhost) — correct when PadForge and the emulator run on the same machine.
+> **Note:** `127.0.0.1` means "this computer" (localhost). Correct when PadForge and the emulator run on the same machine.
 
 ### Cemu (Wii U)
 
@@ -104,7 +104,7 @@ Default UDP port: **26760** (the standard cemuhook port all emulators expect).
 
 - Port must match the emulator's configuration.
 - No other DSU server (BetterJoy, DS4Windows, etc.) can occupy the same port.
-- Binds to localhost (`127.0.0.1`) only — no firewall rules needed when the emulator runs on the same machine.
+- Binds to localhost (`127.0.0.1`) only. No firewall rules needed when the emulator runs on the same machine.
 
 **"Port already in use":** Another application runs a DSU server on 26760. Stop it or change PadForge's port (e.g., 26761) and update the emulator to match.
 
@@ -131,8 +131,8 @@ PadForge automatically translates SDL3 motion data to the DSU/DualShock 4 coordi
 
 ## Related Pages
 
-- [[Dashboard]] — Enable and configure the DSU server
-- [[Controller Slots]] — DSU broadcasts from the first 4 slots
-- [[Devices]] — Check which controllers have motion sensors
-- [[Settings]] — General application settings
-- [[Troubleshooting]] — More help with common issues
+- [[Dashboard]]: Enable and configure the DSU server
+- [[Controller Slots]]: DSU broadcasts from the first 4 slots
+- [[Devices]]: Check which controllers have motion sensors
+- [[Settings]]: General application settings
+- [[Troubleshooting]]: More help with common issues

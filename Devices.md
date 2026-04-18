@@ -102,10 +102,10 @@ Unassigning a device from all slots clears both hiding options.
 
 A single physical device can feed multiple [[Controller Slots|slots]] at once. Use cases:
 
-- **Dual output types** — one controller feeding both Xbox 360 (for a game) and vJoy (for a flight sim overlay)
-- **Split button subsets** — left side mapped to one slot, right side to another
-- **Comparing configurations** — test different [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping devices
-- **MIDI + gamepad** — simultaneous game input and MIDI control signals
+- **Dual output types**. One controller feeding both Xbox 360 (for a game) and vJoy (for a flight sim overlay)
+- **Split button subsets**. Left side mapped to one slot, right side to another
+- **Comparing configurations**. Test different [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping devices
+- **MIDI + gamepad**. Simultaneous game input and MIDI control signals
 
 Toggle on multiple slot buttons in the detail pane. Each slot has its own independent [[Button and Axis Mappings|mapping]], so the same physical input can translate differently per slot.
 
@@ -129,9 +129,9 @@ Each axis shows:
 
 What to watch for:
 
-- **Center drift** — axis does not rest at ~32768 when untouched. Use Calibrate Center on the [[Stick Deadzones|Sticks]] tab.
-- **Trigger baseline** — some triggers rest at 0, others at 32768, depending on hardware and input mode.
-- **Dead axes** — axis never moves. The mapping database may have an error. Try Force Raw Joystick Mode.
+- **Center drift**. Axis does not rest at ~32768 when untouched. Use Calibrate Center on the [[Stick Deadzones|Sticks]] tab.
+- **Trigger baseline**. Some triggers rest at 0, others at 32768, depending on hardware and input mode.
+- **Dead axes**. Axis never moves. The mapping database may have an error. Try Force Raw Joystick Mode.
 
 ### Buttons
 
@@ -186,7 +186,7 @@ Appears for devices with an accelerometer. Shows linear acceleration:
 | Axis | Motion |
 |------|--------|
 | **X** | Left/right |
-| **Y** | Up/down (includes gravity — ~1.0 or -1.0 when stationary) |
+| **Y** | Up/down (includes gravity. ~1.0 or -1.0 when stationary) |
 | **Z** | Forward/backward |
 
 ---
@@ -202,7 +202,7 @@ Uses [HidHide](https://github.com/nefarius/HidHide) to hide the physical device 
 | | |
 |-|-|
 | **Best for** | Gamepads, joysticks, wheels, flight sticks |
-| **Requires** | HidHide installed. Grayed out otherwise. Install via [[Driver Management]]. |
+| **Requires** | HidHide installed. Grayed out otherwise. Install via [[Driver Management]]: |
 | **Scope** | Entire device hidden from all non-whitelisted apps |
 | **Takes effect** | Immediately. Persists across restarts. |
 
@@ -245,10 +245,10 @@ Unassigning a device from all slots clears both hiding options.
 
 PadForge shows a confirmation flyout when hiding is enabled on a keyboard or mouse:
 
-- **HidHide on keyboard** — the entire keyboard is hidden from all apps. On "All Keyboards (Merged)", every connected keyboard is affected.
-- **HidHide on mouse** — mouse control is lost in all apps outside PadForge. On "All Mice (Merged)", every connected mouse is affected.
-- **Consume on keyboard** — mapped keys stop working in other apps while PadForge runs.
-- **Consume on mouse** — mapped buttons (potentially left/right click) are suppressed.
+- **HidHide on keyboard**. The entire keyboard is hidden from all apps. On "All Keyboards (Merged)", every connected keyboard is affected.
+- **HidHide on mouse**. Mouse control is lost in all apps outside PadForge. On "All Mice (Merged)", every connected mouse is affected.
+- **Consume on keyboard**. Mapped keys stop working in other apps while PadForge runs.
+- **Consume on mouse**. Mapped buttons (potentially left/right click) are suppressed.
 
 Click **Cancel** to revert or **Proceed** to confirm.
 
@@ -312,9 +312,9 @@ PadForge identifies devices using deterministic GUIDs for reliable recognition a
 
 ### Practical Implications
 
-- **Bluetooth controllers** (DualSense, DualShock 4, Switch Pro) — GUID stays the same across reboots and re-pairs. Settings persist automatically.
-- **Wired USB controllers** — GUID stays the same for the same USB port. Different port generates a new GUID; old settings remain on the offline (gray) card.
-- **[[Profiles]]** — uses a ProductGuid fallback. If a profile was saved with a device that now has a different InstanceGuid (e.g., port change), PadForge matches by VID/PID so the profile still applies.
+- **Bluetooth controllers** (DualSense, DualShock 4, Switch Pro). GUID stays the same across reboots and re-pairs. Settings persist automatically.
+- **Wired USB controllers**. GUID stays the same for the same USB port. Different port generates a new GUID; old settings remain on the offline (gray) card.
+- **[[Profiles]]**. Uses a ProductGuid fallback. If a profile was saved with a device that now has a different InstanceGuid (e.g., port change), PadForge matches by VID/PID so the profile still applies.
 
 ### Offline Device Cards
 
@@ -392,14 +392,14 @@ Controls the maximum physical travel (0-100%) that maps to full output. If the s
 
 ## Related Pages
 
-- [[Controller Slots]] — Create slots before assigning devices
-- [[Button and Axis Mappings]] — Map inputs after assigning a device
-- [[Stick Deadzones]] — Calibrate center offset and deadzones
-- [[Macros]] — Automated actions triggered by device inputs
-- [[Force Feedback]] — Device rumble and haptic capabilities
-- [[DSU Motion Server]] — Gyro/accel data for motion-enabled emulators
-- [[Profiles]] — Device connections persist across profile switches
-- [[Dashboard]] — Connected device counts at a glance
-- [[Settings]] — Master device hiding toggle
-- [[Driver Management]] — HidHide and vJoy driver installation
-- [[Troubleshooting]] — General troubleshooting guide
+- [[Controller Slots]]: Create slots before assigning devices
+- [[Button and Axis Mappings]]: Map inputs after assigning a device
+- [[Stick Deadzones]]: Calibrate center offset and deadzones
+- [[Macros]]: Automated actions triggered by device inputs
+- [[Force Feedback]]: Device rumble and haptic capabilities
+- [[DSU Motion Server]]: Gyro/accel data for motion-enabled emulators
+- [[Profiles]]: Device connections persist across profile switches
+- [[Dashboard]]: Connected device counts at a glance
+- [[Settings]]: Master device hiding toggle
+- [[Driver Management]]: HidHide and vJoy driver installation
+- [[Troubleshooting]]: General troubleshooting guide

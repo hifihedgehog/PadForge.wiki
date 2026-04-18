@@ -4,7 +4,7 @@ Shared class library of data types, interfaces, and enums used by both the Engin
 
 ```mermaid
 graph TB
-    subgraph "Data Models — PadForge.Engine.Data"
+    subgraph "Data Models. PadForge.Engine.Data"
         PS[PadSetting<br/>mapping config · deadzones · curves]
         US[UserSetting<br/>device-to-slot linkage]
         UD[UserDevice<br/>physical device record]
@@ -12,14 +12,14 @@ graph TB
         VJM[VJoyMappingEntry<br/>custom axis/button/POV maps]
     end
 
-    subgraph "Output State Types — PadForge.Engine"
+    subgraph "Output State Types. PadForge.Engine"
         GP[Gamepad<br/>XInput-layout struct]
         VRS[VJoyRawState<br/>arbitrary axes · 128 buttons · 4 POVs]
         KRS[KbmRawState<br/>256 VK codes · mouse deltas]
         MRS[MidiRawState<br/>128 notes · 128 CCs · pitch bend]
     end
 
-    subgraph "Device Wrappers — PadForge.Engine.Common"
+    subgraph "Device Wrappers. PadForge.Engine.Common"
         ISDI[ISdlInputDevice<br/>common interface]
         SDW[SdlDeviceWrapper<br/>joystick/gamepad · rumble · haptic · sensors]
         SKW[SdlKeyboardWrapper<br/>per-device keyboard]
@@ -613,9 +613,9 @@ SDL3 may return a raw VID/PID string (e.g., "0x16c0/0x05e1") for unknown devices
 ### Haptic Open Strategy
 
 `OpenHaptic()` opens `SDL_OpenHapticFromJoystick` and selects the best strategy:
-1. **LeftRight** — best for dual-motor
-2. **Sine** — periodic fallback
-3. **Constant** — last resort
+1. **LeftRight**. Best for dual-motor
+2. **Sine**. Periodic fallback
+3. **Constant**. Last resort
 
 Devices with both simple rumble and LeftRight haptic prefer simple rumble (more reliable for gamepads). Gain set to 100 if `SDL_HAPTIC_GAIN` is supported.
 
@@ -729,7 +729,7 @@ Virtual input device for a browser-connected gamepad. Implements `ISdlInputDevic
 
 | Property | Value |
 |----------|-------|
-| Axes | 6 (LX, LY, LT, RX, RY, RT — 0–65535 range) |
+| Axes | 6 (LX, LY, LT, RX, RY, RT. 0–65535 range) |
 | Buttons | 11 (standard Xbox layout: A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) |
 | POV Hats | 1 |
 | HasRumble | `true` (via browser Vibration API) |
@@ -1560,8 +1560,8 @@ Data model for a physical input device. Serializable properties (settings-persis
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `DateCreated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | First creation timestamp. Vestigial — serialized but never read by any consumer. |
-| `DateUpdated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Last update timestamp. Vestigial — serialized but never read by any consumer. |
+| `DateCreated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | First creation timestamp. Vestigial. Serialized but never read by any consumer. |
+| `DateUpdated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Last update timestamp. Vestigial. Serialized but never read by any consumer. |
 | `IsEnabled` | `bool` | `[XmlElement]` | `true` | Whether device is enabled for mapping |
 | `IsHidden` | `bool` | `[XmlElement]` | `false` | Whether device is hidden from UI |
 | `DisplayName` | `string` | `[XmlElement]` | `""` | User-assigned name (overrides InstanceName) |
@@ -1883,9 +1883,9 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 
 ## See Also
 
-- [[Architecture Overview]] — Solution structure, how Engine and App assemblies relate
-- [[Input Pipeline]] — 6-step pipeline consuming `CustomInputState`, `Gamepad`, `PadSetting`
-- [[SDL3 Integration]] — SDL3 P/Invoke details, `SdlDeviceWrapper` usage, haptic strategies
-- [[Virtual Controllers]] — `IVirtualController` implementations consuming `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState`
-- [[Settings and Serialization]] — `PadSetting` XML persistence, `UserDevice`/`UserSetting` serialization
-- [[vJoy Deep Dive]] — `VJoyVirtualController` FFB using `Vibration`, `FfbEffectTypes`
+- [[Architecture Overview]]: Solution structure, how Engine and App assemblies relate
+- [[Input Pipeline]]: 6-step pipeline consuming `CustomInputState`, `Gamepad`, `PadSetting`
+- [[SDL3 Integration]]: SDL3 P/Invoke details, `SdlDeviceWrapper` usage, haptic strategies
+- [[Virtual Controllers]]: `IVirtualController` implementations consuming `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState`
+- [[Settings and Serialization]]: `PadSetting` XML persistence, `UserDevice`/`UserSetting` serialization
+- [[vJoy Deep Dive]]: `VJoyVirtualController` FFB using `Vibration`, `FfbEffectTypes`

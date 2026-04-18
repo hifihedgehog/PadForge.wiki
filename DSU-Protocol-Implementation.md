@@ -305,7 +305,7 @@ Validated: packet must be at least `HeaderSize + 12` (28) bytes.
 
 #### Pad Data Response (Server to Client, type 0x100002)
 
-The largest message type. Contains controller info, button state, analog inputs, touch data, and motion data. PadForge is a **motion-only server** — buttons, sticks, D-pad, and touch are zeroed (sticks centered at 128).
+The largest message type. Contains controller info, button state, analog inputs, touch data, and motion data. PadForge is a **motion-only server**. Buttons, sticks, D-pad, and touch are zeroed (sticks centered at 128).
 
 ```
 Byte offset  Size  Field                    Value / Notes
@@ -393,7 +393,7 @@ Two subscription dictionaries, both protected by `lock(_subscriptions)`:
 
 ### Expiration
 
-Subscriptions expire after `ClientTimeoutMs` (5000 ms). Clients must re-send pad data requests to stay subscribed. Expired entries are pruned lazily during `GetSubscribers()` — no background cleanup thread.
+Subscriptions expire after `ClientTimeoutMs` (5000 ms). Clients must re-send pad data requests to stay subscribed. Expired entries are pruned lazily during `GetSubscribers()`. No background cleanup thread.
 
 Timestamps use `Stopwatch.GetTimestamp()` (high-resolution performance counter) for sub-millisecond precision.
 
@@ -512,16 +512,16 @@ graph LR
 
 | Aspect | Mechanism |
 |---|---|
-| `_subscriptions` dictionary | Protected by `lock(_subscriptions)` — both read (GetSubscribers) and write (HandlePadDataRequest) acquire the same lock |
-| `_running` flag | `volatile bool` — no lock needed, provides happens-before ordering |
-| `_slotConnected`, `_slotHasMotion` | Written by polling thread (BroadcastMotion), read by receive thread (SendControllerInfo). No lock — benign race (stale value at worst) |
+| `_subscriptions` dictionary | Protected by `lock(_subscriptions)`. Both read (GetSubscribers) and write (HandlePadDataRequest) acquire the same lock |
+| `_running` flag | `volatile bool`. No lock needed, provides happens-before ordering |
+| `_slotConnected`, `_slotHasMotion` | Written by polling thread (BroadcastMotion), read by receive thread (SendControllerInfo). No lock. Benign race (stale value at worst) |
 | `_packetCounters` | Accessed only from BroadcastMotion (single caller per slot). No lock needed. |
 
 ---
 
 ## Slot Limits
 
-The DSU protocol supports 4 slots (0–3). PadForge supports up to 16 virtual controller slots, but only slots 0–3 participate in DSU broadcasts. Slots 4–15 are skipped — `BroadcastMotion` returns immediately when `slot >= MaxSlots`.
+The DSU protocol supports 4 slots (0–3). PadForge supports up to 16 virtual controller slots, but only slots 0–3 participate in DSU broadcasts. Slots 4–15 are skipped. `BroadcastMotion` returns immediately when `slot >= MaxSlots`.
 
 ---
 
@@ -544,16 +544,16 @@ At 1000 Hz with 4 active slots and no subscribers: ~4000 dictionary lookups/s (u
 Standalone DSU client that displays received motion data per slot in real time. Used for debugging axis mapping and verifying protocol compliance.
 
 1. Enable DSU server in PadForge Settings (default port 26760).
-2. Run `DsuDiag.exe` — connects to `localhost:26760`.
+2. Run `DsuDiag.exe`. Connects to `localhost:26760`.
 3. Subscribes to all 4 slots and prints accelerometer/gyroscope values to the console.
 
 ---
 
 ## See Also
 
-- [[Architecture Overview]] — DSU receive thread, threading model
-- [[Services Layer]] — `InputService` manages `DsuMotionServer` lifecycle (start/stop/port)
-- [[Input Pipeline]] — `UpdateMotionSnapshots()` and `BroadcastDsuMotion()` called after Step 2
-- [[Engine Library]] — `MotionSnapshot` struct, `SdlDeviceWrapper` gyro/accel sensor reading
-- [[SDL3 Integration]] — `SDL_GetGamepadSensorData` for gyro and accelerometer
-- [[Build and Publish]] — `DsuDiag` diagnostic tool in `tools/`
+- [[Architecture Overview]]: DSU receive thread, threading model
+- [[Services Layer]]: `InputService` manages `DsuMotionServer` lifecycle (start/stop/port)
+- [[Input Pipeline]]: `UpdateMotionSnapshots()` and `BroadcastDsuMotion()` called after Step 2
+- [[Engine Library]]: `MotionSnapshot` struct, `SdlDeviceWrapper` gyro/accel sensor reading
+- [[SDL3 Integration]]: `SDL_GetGamepadSensorData` for gyro and accelerometer
+- [[Build and Publish]]: `DsuDiag` diagnostic tool in `tools/`

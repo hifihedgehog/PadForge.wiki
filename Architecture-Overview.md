@@ -4,12 +4,12 @@ High-level architecture: solution structure, project layout, design philosophy, 
 
 ```mermaid
 graph TB
-    subgraph "Presentation Layer — PadForge.App"
+    subgraph "Presentation Layer. PadForge.App"
         UI[WPF Views<br/>Dashboard · Pad · Devices · Settings · Profiles · About]
         VM[ViewModels<br/>PadViewModel · DashboardViewModel · DevicesViewModel · SettingsViewModel]
     end
 
-    subgraph "Services Layer — PadForge.App"
+    subgraph "Services Layer. PadForge.App"
         IS[InputService<br/>Engine lifecycle · 30Hz UI sync]
         SS[SettingsService<br/>XML load/save · auto-save · profiles]
         DS[DeviceService<br/>Device list sync · HidHide]
@@ -17,7 +17,7 @@ graph TB
         FMS[ForegroundMonitorService<br/>Per-app profile switching]
     end
 
-    subgraph "Engine — PadForge.App/Common/Input"
+    subgraph "Engine. PadForge.App/Common/Input"
         IM[InputManager<br/>Polling loop · Steps 1–6]
         ABD[AudioBassDetector<br/>WASAPI loopback · IIR filter]
     end
@@ -30,7 +30,7 @@ graph TB
         MIDI[MIDI<br/>Windows MIDI Services]
     end
 
-    subgraph "Data Layer — PadForge.Engine"
+    subgraph "Data Layer. PadForge.Engine"
         PS[PadSetting · UserSetting · UserDevice<br/>Gamepad · Vibration · MotionSnapshot]
         SDL[SdlDeviceWrapper<br/>SDL3 P/Invoke]
         RIL[RawInputListener<br/>Keyboard · Mouse]
@@ -108,7 +108,7 @@ PadForge.App/
   Common/
     ControllerIcons.cs                # SVG path data for controller type icons (Xbox, DS4, vJoy)
     CurveLut.cs                       # Sensitivity curve LUT generation (per-axis response curves)
-    DriverInstaller.cs                # InstallVJoy(), UninstallVJoy() — SetupAPI-based driver management
+    DriverInstaller.cs                # InstallVJoy(), UninstallVJoy(). SetupAPI-based driver management
     HidHideController.cs              # HidHide IOCTL API: blacklist/whitelist/cloaking via \\.\HidHide
     MarqueeBehavior.cs                # WPF attached behavior for scrolling/marquee text animation
     SettingsManager.cs                # Slot arrays, profiles, PadSetting defaults, partial class (see below)
@@ -138,7 +138,7 @@ PadForge.App/
     InputService.cs                   # Bridge: InputManager (engine thread) ↔ UI (30Hz timer)
     SettingsService.cs                # Settings load/save, applies PadSettings to InputManager
     DeviceService.cs                  # Device list UI sync (ObservableCollection from UserDevices)
-    DsuMotionServer.cs                # UDP server on port 26760 — DSU/Cemuhook motion protocol
+    DsuMotionServer.cs                # UDP server on port 26760. DSU/Cemuhook motion protocol
     ForegroundMonitorService.cs       # Polls GetForegroundWindow at 30Hz for per-app profile switching
     RecorderService.cs                # Input mapping recorder (physical input → mapping descriptors)
     WebControllerServer.cs            # Embedded HTTP+WebSocket server for browser-based virtual controllers
@@ -304,7 +304,7 @@ tools/
 
 | Advantage | Detail |
 |---|---|
-| Unified API | Gamepad API normalizes button/axis layouts across Xbox, DualSense, Switch Pro, etc. — no per-family code paths |
+| Unified API | Gamepad API normalizes button/axis layouts across Xbox, DualSense, Switch Pro, etc.. No per-family code paths |
 | Sensor support | Gyro and accelerometer from DualSense, DS4, Switch Pro, and Joy-Con via one API. DirectInput has no gyro/accel |
 | Background input | `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS` reads input without window focus |
 | Gamepad database | SDL's `gamecontrollerdb` + PadForge's `gamecontrollerdb_padforge.txt` auto-map hundreds of controllers |
@@ -318,7 +318,7 @@ Key SDL3 hints:
 SDL_SetHint(SDL_HINT_JOYSTICK_XINPUT, "1");                // Xbox enumeration via XInput backend
 SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1"); // Background input without focus
 SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH2, "1");         // Switch 2 Pro (custom fork)
-// NEVER set SDL_HINT_JOYSTICK_RAWINPUT — conflicts with XInput enumeration
+// NEVER set SDL_HINT_JOYSTICK_RAWINPUT. Conflicts with XInput enumeration
 ```
 
 ### Why ViGEm (not ScpVBus)
@@ -339,7 +339,7 @@ The input pipeline is a **fixed-rate polling loop** (stable 1000 Hz):
 | Reason | Detail |
 |---|---|
 | Deterministic timing | Consistent latency regardless of controller type or OS scheduling |
-| Multi-device merging | Reads all devices synchronously each frame — merged output reflects a single point in time |
+| Multi-device merging | Reads all devices synchronously each frame. Merged output reflects a single point in time |
 | Macro evaluation | Natural "frames" for the macro trigger/action state machine |
 | Steady output rate | Virtual controllers get constant updates; event-driven output would burst on activity and go silent on idle |
 
@@ -381,7 +381,7 @@ App.OnStartup()
 
 ### App Branding Bar
 
-The custom title bar was replaced with an **app branding bar** — a styled bar at the top of the window that uses `ExtendViewIntoTitleBar` to blend the hamburger menu button and application icon into the window chrome. The branding bar background is pixel-sampled from the current theme to stay consistent across light/dark mode switches.
+The custom title bar was replaced with an **app branding bar**. A styled bar at the top of the window that uses `ExtendViewIntoTitleBar` to blend the hamburger menu button and application icon into the window chrome. The branding bar background is pixel-sampled from the current theme to stay consistent across light/dark mode switches.
 
 ---
 
@@ -400,8 +400,8 @@ A **static data container** shared between engine and UI threads:
 - **Helpers**: `CreateDefaultPadSetting()`, `SwapSlots()`, `FindSlotForDevice()`
 
 Partial class split across:
-- `Common/SettingsManager.cs` — profiles, slot arrays, helpers
-- `InputManager.Step1.UpdateDevices.cs` — `UserDevices`/`UserSettings` declarations and collection classes
+- `Common/SettingsManager.cs`. Profiles, slot arrays, helpers
+- `InputManager.Step1.UpdateDevices.cs`. `UserDevices`/`UserSettings` declarations and collection classes
 
 Has no knowledge of XML, ViewModels, or UI.
 
@@ -421,7 +421,7 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 
 ## InputManager Partial Class Split
 
-`InputManager` is a `partial class` split across 8 files for **pipeline stage isolation** — each file owns one stage's fields, helpers, and state. This avoids a 5000+ line monolith while keeping stages in a single class (they share per-slot arrays and virtual controller references).
+`InputManager` is a `partial class` split across 8 files for **pipeline stage isolation**. Each file owns one stage's fields, helpers, and state. This avoids a 5000+ line monolith while keeping stages in a single class (they share per-slot arrays and virtual controller references).
 
 | File | Stage | Responsibility |
 |---|---|---|
@@ -434,7 +434,7 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 | `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController`, submit `CombinedOutputStates[]` to ViGEm/vJoy/MIDI/KBM, XInput slot detection |
 | `InputManager.Step6.RetrieveOutputStates.cs` | Step 6 | Copy `CombinedOutputStates[]` → `RetrievedOutputStates[]` for UI |
 
-`SettingsManager` is also a partial class — its collection types are declared alongside the Step 1 code that populates them.
+`SettingsManager` is also a partial class. Its collection types are declared alongside the Step 1 code that populates them.
 
 ---
 
@@ -455,9 +455,9 @@ _pollingThread = new Thread(PollingLoop)
 
 Runs the 6-step pipeline (see [[Input Pipeline]]). Uses a 3-tier sleep strategy with wall-clock drift compensation:
 
-1. **Tier 1 — HR Waitable Timer**: `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (Windows 10 1803+). Sub-ms kernel sleep, near-zero CPU. Sleeps `remaining - 0.1ms`, leaving the tail for spin-wait.
-2. **Tier 2 — Multimedia Timer**: `timeSetEvent` + `ManualResetEvent.WaitOne` (x360ce-style fallback). Periodic 1ms callback signals the event.
-3. **Tier 3 — Thread.Sleep(1)**: Legacy fallback when remaining > 1.5ms and both timers unavailable.
+1. **Tier 1. HR Waitable Timer**: `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (Windows 10 1803+). Sub-ms kernel sleep, near-zero CPU. Sleeps `remaining - 0.1ms`, leaving the tail for spin-wait.
+2. **Tier 2. Multimedia Timer**: `timeSetEvent` + `ManualResetEvent.WaitOne` (x360ce-style fallback). Periodic 1ms callback signals the event.
+3. **Tier 3. Thread.Sleep(1)**: Legacy fallback when remaining > 1.5ms and both timers unavailable.
 4. **Final spin-wait**: `Thread.SpinWait(1)` loop against `Stopwatch.ElapsedTicks` for sub-ms cycle boundary.
 
 **Drift compensation**: Each cycle accumulates `expectedTicks += targetTicks` and compares against `wallClock.ElapsedTicks`. Late cycles shorten; early cycles lengthen. Drift exceeding 10 cycles (e.g., after system sleep) resets the wall clock.
@@ -654,7 +654,7 @@ Native libraries loaded via direct P/Invoke (no NuGet):
 |---|---|---|
 | `SDL3.dll` | `SDL3Minimal.cs` | Custom fork with Switch 2 Pro support, in `Resources/SDL3/x64/` |
 | `vJoyInterface.dll` | `VJoyVirtualController.cs` | `NativeLibrary.TryLoad` fallback from `C:\Program Files\vJoy\` |
-| `xinput1_4.dll` | `InputManager.Step5` | XInput slot mask detection only — never reads input |
+| `xinput1_4.dll` | `InputManager.Step5` | XInput slot mask detection only. Never reads input |
 
 ---
 
@@ -678,9 +678,9 @@ Key publish properties (`PadForge.App.csproj`):
 
 Output: `PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge.exe`
 
-`SDL3.dll` and `libusb-1.0.dll` are copied to output via `<Content>` items with `CopyToOutputDirectory=PreserveNewest` and `Link="filename"` (flattened to root). They are **not** embedded in the single-file exe — they must sit adjacent to `PadForge.exe`.
+`SDL3.dll` and `libusb-1.0.dll` are copied to output via `<Content>` items with `CopyToOutputDirectory=PreserveNewest` and `Link="filename"` (flattened to root). They are **not** embedded in the single-file exe. They must sit adjacent to `PadForge.exe`.
 
-`UseWindowsForms=true` is set in the csproj — required for `System.Windows.Forms.NotifyIcon` (system tray). WinForms implicit usings are removed to avoid WPF type ambiguities.
+`UseWindowsForms=true` is set in the csproj. Required for `System.Windows.Forms.NotifyIcon` (system tray). WinForms implicit usings are removed to avoid WPF type ambiguities.
 
 Embedded resources (extracted at install/runtime):
 
@@ -736,7 +736,7 @@ WPF updates all bound text when `ChangeCulture()` fires `PropertyChanged`.
 
 ### Live Language Switching
 
-`Strings.ChangeCulture()` applies immediately — no restart needed:
+`Strings.ChangeCulture()` applies immediately. No restart needed:
 
 1. `CurrentUICulture` updated.
 2. `PropertyChanged` fires for every resource property, refreshing all XAML bindings.
@@ -807,12 +807,12 @@ internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 
 ## See Also
 
-- [[Input Pipeline]] — 6-step polling loop, mapping engine, macro evaluation
-- [[Services Layer]] — `InputService`, `SettingsService`, `DeviceService`, `RecorderService`, `ForegroundMonitorService`
-- [[Engine Library]] — `Gamepad`, `CustomInputState`, `IVirtualController`, `PadSetting`, `UserDevice`
-- [[ViewModels]] — `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
-- [[XAML Views]] — `DashboardPage`, `PadPage`, `DevicesPage`, `SettingsPage`
-- [[Settings and Serialization]] — XML persistence, `SettingsManager`, `SettingsService` data flow
-- [[Virtual Controllers]] — `IVirtualController` implementations (Xbox 360, DS4, vJoy, MIDI, KBM)
-- [[SDL3 Integration]] — SDL3 P/Invoke, device enumeration, state reading, haptic
-- [[Build and Publish]] — Build commands, publish configuration, CI/CD
+- [[Input Pipeline]]: 6-step polling loop, mapping engine, macro evaluation
+- [[Services Layer]]: `InputService`, `SettingsService`, `DeviceService`, `RecorderService`, `ForegroundMonitorService`
+- [[Engine Library]]: `Gamepad`, `CustomInputState`, `IVirtualController`, `PadSetting`, `UserDevice`
+- [[ViewModels]]: `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
+- [[XAML Views]]: `DashboardPage`, `PadPage`, `DevicesPage`, `SettingsPage`
+- [[Settings and Serialization]]: XML persistence, `SettingsManager`, `SettingsService` data flow
+- [[Virtual Controllers]]: `IVirtualController` implementations (Xbox 360, DS4, vJoy, MIDI, KBM)
+- [[SDL3 Integration]]: SDL3 P/Invoke, device enumeration, state reading, haptic
+- [[Build and Publish]]: Build commands, publish configuration, CI/CD

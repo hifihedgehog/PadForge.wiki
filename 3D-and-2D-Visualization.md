@@ -17,9 +17,9 @@ The Controller tab shows a real-time visualization of every button press, stick 
 | **DualShock 4** | Default | 3D model | Yes |
 | **DualShock 4** | "Use 2D View" enabled | 2D overlay | Yes |
 | **DirectInput** | Xbox 360 or DualShock 4 preset | 3D or 2D (matches preset) | Yes |
-| **DirectInput** | Custom preset | Procedural schematic | — |
-| **Keyboard+Mouse** | Always | Keyboard + mouse layout | — |
-| **MIDI** | Always | Piano keyboard + CC sliders | — |
+| **DirectInput** | Custom preset | Procedural schematic |. |
+| **Keyboard+Mouse** | Always | Keyboard + mouse layout |. |
+| **MIDI** | Always | Piano keyboard + CC sliders |. |
 
 When a view has no toggle, the button is hidden automatically.
 
@@ -57,7 +57,7 @@ Rotation is turntable-style: horizontal drag controls yaw, vertical drag control
 
 Click any button, trigger, D-Pad direction, or stick ring to start recording a mapping. Press or move an input on your physical controller and PadForge assigns it. This is a quick alternative to the [[Button and Axis Mappings]] grid.
 
-**Stick ring quadrant detection** — click position determines the axis:
+**Stick ring quadrant detection**. Click position determines the axis:
 
 | Click Position | Maps To |
 |:---|:---|
@@ -102,7 +102,7 @@ Sticks and triggers share a pool of 8 axes.
 
 Click-to-map, Map All flash, stick quadrant detection, and POV cardinal detection all work the same as in the 3D/2D views.
 
-> **Tip:** DirectInput slots using an Xbox 360 or DualShock 4 preset show the standard controller model with the 2D/3D toggle — switch to the Custom preset only when you need non-standard axis or button counts.
+> **Tip:** DirectInput slots using an Xbox 360 or DualShock 4 preset show the standard controller model with the 2D/3D toggle. Switch to the Custom preset only when you need non-standard axis or button counts.
 
 ---
 
@@ -118,7 +118,7 @@ Keyboard+Mouse slots show a full ANSI QWERTY keyboard and mouse diagram. The 2D/
 | **Movement circle** | Dot deflects to show mouse movement. Click a quadrant to map MouseX, MouseXNeg, MouseY, or MouseYNeg. |
 | **Side buttons** | X1 and X2 on the left edge (back/forward). |
 
-Click any key or mouse element to record a mapping — same workflow as click-to-map on the 3D model.
+Click any key or mouse element to record a mapping. Same workflow as click-to-map on the 3D model.
 
 > **Tip:** Hover over a key to see its current mapping target in the tooltip before clicking to remap.
 
@@ -137,14 +137,14 @@ MIDI slots show a piano keyboard and CC slider panel. The 2D/3D toggle is hidden
 
 The layout rebuilds when you change MIDI configuration (note count, start note, CC count, start CC). If no notes are configured, only sliders appear, and vice versa. Click-to-map and Map All flash work on all elements.
 
-> **Tip:** Adjust the start note and note count in the MIDI config bar first — the piano keyboard resizes to match, making click-to-map targets larger and easier to hit.
+> **Tip:** Adjust the start note and note count in the MIDI config bar first. The piano keyboard resizes to match, making click-to-map targets larger and easier to hit.
 
 ---
 
 ## Related Pages
 
-- [[Button and Axis Mappings]] — Map inputs using the grid instead of click-to-map
-- [[Controller Slots]] — Change the controller type shown in the visualization
-- [[Stick Deadzones]] — See a circular preview of stick deadzones
-- [[Trigger Deadzones]] — Trigger range and deadzone settings
-- [[Macros]] — Macro triggers and action sequences
+- [[Button and Axis Mappings]]: Map inputs using the grid instead of click-to-map
+- [[Controller Slots]]: Change the controller type shown in the visualization
+- [[Stick Deadzones]]: See a circular preview of stick deadzones
+- [[Trigger Deadzones]]: Trigger range and deadzone settings
+- [[Macros]]: Macro triggers and action sequences

@@ -38,8 +38,8 @@ The engine card sits at the top with four elements in a row:
 | Color | Meaning |
 |-------|---------|
 | **Green** | Running and processing input |
-| **Yellow** | Idle — started but no slots exist yet |
-| **Red** | Stopped — virtual controllers inactive (red circle indicator) |
+| **Yellow** | Idle. Started but no slots exist yet |
+| **Red** | Stopped. Virtual controllers inactive (red circle indicator) |
 
 > **Tip:** Enable "Auto-start engine on launch" in [[Settings]] to skip the manual power button click each time.
 
@@ -71,7 +71,7 @@ Each [[Controller Slots|virtual controller slot]] appears as a card below the en
 | **Flashing green** | Initializing | "Initializing" |
 | **Red** | Manually disabled | "Disabled" |
 
-Dashboard cards have visual parity with sidebar mini cards — matching button sizes, spacing, and hover style.
+Dashboard cards have visual parity with sidebar mini cards. Matching button sizes, spacing, and hover style.
 
 Click anywhere on a card (except delete/power) to open that slot's configuration: [[Button and Axis Mappings]], [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], and [[Macros]].
 
@@ -130,10 +130,10 @@ Without a driver installed, its controller type icons are greyed out. Install or
 
 ## Related Pages
 
-- [[Installation]] — First-time setup guide
-- [[Controller Slots]] — Add and manage virtual controllers
-- [[Devices]] — View physical controllers and assign them to slots
-- [[Settings]] — Configure the engine, appearance, and drivers
-- [[Profiles]] — Per-application profile switching
-- [[DSU Motion Server]] — Gyroscope streaming for emulators
-- [[Web Controller]] — Browser-based virtual controller
+- [[Installation]]: First-time setup guide
+- [[Controller Slots]]: Add and manage virtual controllers
+- [[Devices]]: View physical controllers and assign them to slots
+- [[Settings]]: Configure the engine, appearance, and drivers
+- [[Profiles]]: Per-application profile switching
+- [[DSU Motion Server]]: Gyroscope streaming for emulators
+- [[Web Controller]]: Browser-based virtual controller

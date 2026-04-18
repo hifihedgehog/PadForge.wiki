@@ -1,6 +1,6 @@
 # Driver Management
 
-All optional drivers install and uninstall from the **Settings** page. No separate downloads or external installers needed — everything is bundled.
+All optional drivers install and uninstall from the **Settings** page. No separate downloads or external installers needed. Everything is bundled.
 
 ![Driver management cards](images/settings-drivers.png)
 
@@ -25,8 +25,8 @@ Each driver card on the Settings page shows a colored dot:
 
 | Indicator | Meaning |
 |-----------|---------|
-| **Green** — "Installed" | Driver ready. Version number shown below. |
-| **Red** — "Not Installed" | Driver must be installed before that output type works. |
+| **Green**. "Installed" | Driver ready. Version number shown below. |
+| **Red**. "Not Installed" | Driver must be installed before that output type works. |
 
 The [[Dashboard]] also shows a condensed driver status summary.
 
@@ -61,7 +61,7 @@ vJoy requires ongoing admin access for device node management. When vJoy is inst
 
 ### Without vJoy
 
-Without vJoy, PadForge runs as a normal application — UAC prompts appear only during explicit install/uninstall operations.
+Without vJoy, PadForge runs as a normal application. UAC prompts appear only during explicit install/uninstall operations.
 
 ---
 
@@ -77,7 +77,7 @@ Virtual Xbox 360 and DualShock 4 controllers that Windows and games treat identi
 ### Installing
 
 1. Open **Settings** > scroll to **ViGEmBus Driver** > click **Install** > approve UAC.
-2. Status dot turns green. No restart needed — create Xbox 360 or DualShock 4 slots immediately.
+2. Status dot turns green. No restart needed. Create Xbox 360 or DualShock 4 slots immediately.
 
 ### Uninstalling
 
@@ -128,13 +128,13 @@ Even without symptoms, installing HidHide is recommended as prevention.
 
 ### How PadForge Uses HidHide
 
-PadForge manages HidHide automatically — no separate Configuration Client needed.
+PadForge manages HidHide automatically. No separate Configuration Client needed.
 
 | Feature | Details |
 |---------|---------|
 | **Per-device hiding** | Toggle **"Hide from games"** on each device card ([[Devices]] page) |
 | **Automatic whitelist** | PadForge adds itself so it can still read hidden controllers; removes the entry on exit |
-| **Engine-aware** | Hiding active only while the engine runs. Stop the engine or close PadForge — controllers reappear. |
+| **Engine-aware** | Hiding active only while the engine runs. Stop the engine or close PadForge. Controllers reappear. |
 | **Master switch** | **Settings > Input Engine > Hide devices from games** (global on/off) |
 
 ### Whitelist Management
@@ -159,7 +159,7 @@ Other controller utilities (DS4Windows, Steam Input, etc.) need whitelist entrie
 
 ## Windows MIDI Services
 
-System-wide virtual MIDI endpoint ("PadForge MIDI") that any music software can receive from. Turns a gamepad into a MIDI controller — no loopMIDI needed.
+System-wide virtual MIDI endpoint ("PadForge MIDI") that any music software can receive from. Turns a gamepad into a MIDI controller. No loopMIDI needed.
 
 **Install for:**
 - Controlling a DAW (Ableton Live, FL Studio, Reaper, etc.) via gamepad
@@ -194,10 +194,10 @@ Requires **Windows 11 24H2 (build 26100) or later**. On older versions, the Inst
 | **Windows MIDI Services** | No | No | Yes | No | No |
 | **Keyboard+Mouse** (no driver) | Yes | Yes | Yes | Yes | Yes |
 
-- **ViGEmBus** bundles x64, x86, and ARM64 installers — PadForge selects the correct one automatically.
+- **ViGEmBus** bundles x64, x86, and ARM64 installers. PadForge selects the correct one automatically.
 - **vJoy** and **HidHide** are x64-only kernel drivers. They do not work on ARM64 (Snapdragon-based laptops) or 32-bit Windows.
 - **Windows MIDI Services** requires Windows 11 24H2 (build 26100)+. The Install button auto-disables on older versions.
-- **Keyboard+Mouse** uses standard Windows APIs — works everywhere with no driver.
+- **Keyboard+Mouse** uses standard Windows APIs. Works everywhere with no driver.
 - **PadForge itself** runs on Windows 10 and all Windows 11 versions.
 
 ---
@@ -213,7 +213,7 @@ PadForge prevents removing a driver that is currently in use:
 | **HidHide** | Any device has "Hide from games" enabled |
 | **MIDI Services** | Any MIDI slot exists on the Dashboard |
 
-Remove the slots or disable the feature first — then Uninstall becomes available.
+Remove the slots or disable the feature first. Then Uninstall becomes available.
 
 ---
 
@@ -256,9 +256,9 @@ Remove the slots or disable the feature first — then Uninstall becomes availab
 
 ## Related Pages
 
-- [[Installation]] — First-time setup and driver installation
-- [[Settings]] — Access driver management
-- [[Dashboard]] — Quick driver status overview
-- [[Controller Slots]] — Driver requirements per controller type
-- [[Devices]] — Per-device hiding with HidHide
-- [[Troubleshooting]] — More help with driver issues
+- [[Installation]]: First-time setup and driver installation
+- [[Settings]]: Access driver management
+- [[Dashboard]]: Quick driver status overview
+- [[Controller Slots]]: Driver requirements per controller type
+- [[Devices]]: Per-device hiding with HidHide
+- [[Troubleshooting]]: More help with driver issues

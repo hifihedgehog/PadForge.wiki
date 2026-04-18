@@ -418,7 +418,7 @@ Two detection paths:
 
 ## Windows MIDI Services
 
-Unlike the other drivers, Windows MIDI Services is not embedded—the installer is ~210 MB and must be downloaded from GitHub at install time.
+Unlike the other drivers, Windows MIDI Services is not embedded.the installer is ~210 MB and must be downloaded from GitHub at install time.
 
 ### InstallMidiServicesAsync()
 
@@ -460,7 +460,7 @@ Parses the GitHub releases JSON to find the SDK Runtime x64 installer URL. Uses 
 public static void UninstallMidiServices()
 ```
 
-Gets `UninstallString` from registry via `FindMidiServicesUninstallString()`, parses quoted/unquoted paths, appends `/quiet /norestart`, launches hidden. Waits up to 5 minutes. Not fire-and-forget—waits even though MIDI SDK DLLs may be loaded in-process (removing the backing service mid-session can cause issues).
+Gets `UninstallString` from registry via `FindMidiServicesUninstallString()`, parses quoted/unquoted paths, appends `/quiet /norestart`, launches hidden. Waits up to 5 minutes. Not fire-and-forget.waits even though MIDI SDK DLLs may be loaded in-process (removing the backing service mid-session can cause issues).
 
 ### FindMidiServicesUninstallString()
 
@@ -557,7 +557,7 @@ flowchart TD
     M -->|No| N[return false]
 ```
 
-**Fast path**: When count unchanged, configs match, and DLL loaded, returns immediately—no pnputil or registry access.
+**Fast path**: When count unchanged, configs match, and DLL loaded, returns immediately.no pnputil or registry access.
 
 **Config change detection**: Compares per-device configs (Axes, Buttons, Povs) element-by-element against `_lastDeviceConfigs`. Clones after each call to prevent aliasing.
 
@@ -695,16 +695,16 @@ static string ToDosDevicePathPublic(string filePath)        // C:\... -> \Device
 
 **Removed methods**: `AddToBlacklist(string)` and `RemoveFromBlacklist(string)` were removed. All blacklist management now goes through `SyncManagedDevices(HashSet<string>)`, which performs an atomic diff-based sync (add missing, remove excess) in a single operation.
 
-**Merge-based cache**: `ApplyDeviceHiding` uses a merge-based approach for its resolved instance ID cache — new IDs are added but previously cached IDs are never discarded. This ensures offline devices that were resolved in a prior cycle remain in the blacklist even if they are not currently enumerable.
+**Merge-based cache**: `ApplyDeviceHiding` uses a merge-based approach for its resolved instance ID cache. New IDs are added but previously cached IDs are never discarded. This ensures offline devices that were resolved in a prior cycle remain in the blacklist even if they are not currently enumerable.
 
 ### VID/PID Format Matching
 
 `FindInstanceIdsByVidPid()` matches device instance IDs in two formats:
 
-- **USB HID**: `HID\VID_045E&PID_0B13\...` — standard `VID_XXXX&PID_XXXX` pattern
-- **Bluetooth LE (HID-over-GATT)**: `HID\VID&0202D0&PID&0101\...` — uses `VID&02XXXX` (USB-assigned) or `VID&01XXXX` (Bluetooth SIG-assigned) paired with `PID&XXXX`
+- **USB HID**: `HID\VID_045E&PID_0B13\...`. Standard `VID_XXXX&PID_XXXX` pattern
+- **Bluetooth LE (HID-over-GATT)**: `HID\VID&0202D0&PID&0101\...`. Uses `VID&02XXXX` (USB-assigned) or `VID&01XXXX` (Bluetooth SIG-assigned) paired with `PID&XXXX`
 
-This dual matching ensures Bluetooth LE controllers (e.g., Xbox Series X via Bluetooth) are fully hidden — both the HID child and BTHLEDEVICE parent nodes.
+This dual matching ensures Bluetooth LE controllers (e.g., Xbox Series X via Bluetooth) are fully hidden. Both the HID child and BTHLEDEVICE parent nodes.
 
 ### DOS Device Path Conversion
 
@@ -778,9 +778,9 @@ No explicit rollback. On partial failure:
 
 ## See Also
 
-- [[Virtual Controllers]] — `Xbox360VirtualController`, `DS4VirtualController`, `VJoyVirtualController`, `MidiVirtualController` consuming installed drivers
-- [[vJoy Deep Dive]] — vJoy device node lifecycle, HID descriptors, runtime `EnsureDevicesAvailable()`
-- [[Architecture Overview]] — Elevation strategy, auto-elevation in `App.xaml.cs`
-- [[Build and Publish]] — Embedded driver installer resources (ViGEmBus, HidHide, vJoyDriver.zip)
-- [[Settings and Serialization]] — Driver status display in `SettingsViewModel`
-- [[XAML Views]] — `SettingsPage` driver install/uninstall buttons and guards
+- [[Virtual Controllers]]: `Xbox360VirtualController`, `DS4VirtualController`, `VJoyVirtualController`, `MidiVirtualController` consuming installed drivers
+- [[vJoy Deep Dive]]: VJoy device node lifecycle, HID descriptors, runtime `EnsureDevicesAvailable()`
+- [[Architecture Overview]]: Elevation strategy, auto-elevation in `App.xaml.cs`
+- [[Build and Publish]]: Embedded driver installer resources (ViGEmBus, HidHide, vJoyDriver.zip)
+- [[Settings and Serialization]]: Driver status display in `SettingsViewModel`
+- [[XAML Views]]: `SettingsPage` driver install/uninstall buttons and guards

@@ -1,6 +1,6 @@
 # Web Controller
 
-Any device with a web browser becomes a game controller. Open the URL shown on the Dashboard from a phone, tablet, or another network device — it appears as a physical input device in PadForge, ready to assign to any virtual controller slot.
+Any device with a web browser becomes a game controller. Open the URL shown on the Dashboard from a phone, tablet, or another network device. It appears as a physical input device in PadForge, ready to assign to any virtual controller slot.
 
 Useful for an extra controller, a phone as secondary input, or touchscreen play on a larger display.
 
@@ -23,13 +23,13 @@ Useful for an extra controller, a phone as secondary input, or touchscreen play 
 
 ### 3. Choose a Layout
 
-Tap **Xbox 360** or **DualShock 4**. Both produce identical input — the choice is purely visual.
+Tap **Xbox 360** or **DualShock 4**. Both produce identical input. The choice is purely visual.
 
 ### 4. Assign to a Slot
 
 1. The browser controller appears on the **Devices** page as "Web Controller 1" (or next available number).
 2. Click the slot badge on the device card to assign it, same as any physical controller.
-3. Done — start playing.
+3. Done. Start playing.
 
 > **Tip:** Use your browser's "Add to Home Screen" option for fullscreen mode without the address bar and tabs.
 
@@ -85,12 +85,12 @@ The web controller uses a **WebSocket** for low-latency, persistent two-way comm
 
 | Status | Meaning |
 |--------|---------|
-| **Connected** | Active connection — input reaches PadForge |
-| **Disconnected** | Connection lost — tap to reconnect |
+| **Connected** | Active connection. Input reaches PadForge |
+| **Disconnected** | Connection lost. Tap to reconnect |
 
 **Latency:** Expect 5-15 ms additional latency over home Wi-Fi compared to a wired controller. Fine for casual, puzzle, and platform games. Fast-paced competitive play may feel slightly less responsive.
 
-**Reconnection:** Each browser tab keeps a persistent pad ID. Briefly losing connection (e.g., phone screen lock) preserves device identity and slot assignments — no reassignment needed.
+**Reconnection:** Each browser tab keeps a persistent pad ID. Briefly losing connection (e.g., phone screen lock) preserves device identity and slot assignments. No reassignment needed.
 
 ---
 
@@ -115,9 +115,9 @@ PadForge forwards vibration commands to the browser via the Vibration API. Works
 
 ## Related Pages
 
-- [[Dashboard]] — Enable and configure the web controller server
-- [[Devices]] — See your web controller and assign it to a slot
-- [[Controller Slots]] — Create a virtual controller to use with the web controller
-- [[Settings]] — Configure the web controller port
-- [[Troubleshooting]] — Help with connection issues
-- [[3D and 2D Visualization]] — The same PNG assets power both the web controller and the desktop 2D view
+- [[Dashboard]]: Enable and configure the web controller server
+- [[Devices]]: See your web controller and assign it to a slot
+- [[Controller Slots]]: Create a virtual controller to use with the web controller
+- [[Settings]]: Configure the web controller port
+- [[Troubleshooting]]: Help with connection issues
+- [[3D and 2D Visualization]]: The same PNG assets power both the web controller and the desktop 2D view

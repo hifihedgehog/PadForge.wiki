@@ -15,8 +15,8 @@ PadForge polls all connected devices at **1000 Hz** (1 ms interval) using a dedi
 | Timer resolution | `timeBeginPeriod(1)` for OS-level 1 ms granularity |
 | Sleep strategy | 3-tier: HR waitable timer > multimedia timer > Thread.Sleep(1), all followed by SpinWait |
 | Drift compensation | Wall-clock cumulative tracking with per-cycle adjustment |
-| Jitter | Sub-millisecond — spin-wait eliminates OS scheduler variance |
-| GC pressure | Zero allocations in the hot path — no garbage collection pauses during polling |
+| Jitter | Sub-millisecond. Spin-wait eliminates OS scheduler variance |
+| GC pressure | Zero allocations in the hot path. No garbage collection pauses during polling |
 | Idle mode | ~20 Hz when no slots created (CPU savings) |
 
 ### 3-Tier Sleep Strategy
@@ -25,7 +25,7 @@ The polling loop selects the best available sleep mechanism at startup and falls
 
 **Tier 1: High-Resolution Waitable Timer** (`CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`). Available on Windows 10 1803+. Achieves tighter clustering around the target interval than Thread.Sleep because the kernel scheduler services the timer at sub-ms resolution. No busy-wait CPU cost during the kernel sleep portion.
 
-**Tier 2: Multimedia Timer** (`timeSetEvent` periodic callback signals a `ManualResetEvent`). The x360ce-style approach. The polling thread blocks with `WaitOne()` until the callback fires. Precision is ~1-2ms with `timeBeginPeriod(1)` — less accurate than the HR timer but much better than Thread.Sleep(1) alone.
+**Tier 2: Multimedia Timer** (`timeSetEvent` periodic callback signals a `ManualResetEvent`). The x360ce-style approach. The polling thread blocks with `WaitOne()` until the callback fires. Precision is ~1-2ms with `timeBeginPeriod(1)`. Less accurate than the HR timer but much better than Thread.Sleep(1) alone.
 
 **Tier 3: Thread.Sleep(1) + SpinWait**. Legacy fallback when both timers fail. `Thread.Sleep(1)` absorbs bulk wait when >1.5ms remains.
 
@@ -84,7 +84,7 @@ signed = (short)(unsigned - 32768)
 | Resolution | 65536 positions |
 | Conversion | Lossless linear shift (inverse of Stage 2) |
 
-Triggers use `ushort` (0–65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the deadzone pipeline and output to vJoy (scaled to 15-bit 0–32767). Xbox 360 and DualShock 4 virtual controllers downscale to `byte` (0–255) at the final ViGEm output stage — this is a protocol constraint of those controller formats, not a PadForge limitation.
+Triggers use `ushort` (0–65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the deadzone pipeline and output to vJoy (scaled to 15-bit 0–32767). Xbox 360 and DualShock 4 virtual controllers downscale to `byte` (0–255) at the final ViGEm output stage. This is a protocol constraint of those controller formats, not a PadForge limitation.
 
 ### Stage 4: Deadzone Processing (64-bit floating point)
 
@@ -102,7 +102,7 @@ output = (short)(processed * 32767.0) // back to integer
 | Significant digits | ~15 decimal digits |
 | Quantization error | < 1 LSB when converted back to 16-bit |
 
-**At default settings** (0% deadzone, 0% anti-deadzone, 0% linear, 100% max range), the deadzone function **returns immediately** without any floating-point math. The axis value passes through bit-for-bit unchanged — zero processing, zero rounding error.
+**At default settings** (0% deadzone, 0% anti-deadzone, 0% linear, 100% max range), the deadzone function **returns immediately** without any floating-point math. The axis value passes through bit-for-bit unchanged. Zero processing, zero rounding error.
 
 ### Stage 5: vJoy Output (15-bit unsigned)
 
@@ -125,7 +125,7 @@ The division by 2 maps the full signed 16-bit range into vJoy's standard HID log
 
 ### Stage 5 (Alt): ViGEm Output (native)
 
-For Xbox 360 and DualShock 4 virtual controllers via ViGEmBus, the `Gamepad` struct is submitted directly — no additional conversion. The signed 16-bit values pass through to the virtual device as-is.
+For Xbox 360 and DualShock 4 virtual controllers via ViGEmBus, the `Gamepad` struct is submitted directly. No additional conversion. The signed 16-bit values pass through to the virtual device as-is.
 
 ---
 
@@ -138,7 +138,7 @@ PadForge's deadzone processing uses the same math as x360ce, validated over year
 | Parameter | Range | Default | Effect |
 |-----------|-------|---------|--------|
 | Deadzone | 0–100% | 0% | Input below this threshold maps to zero |
-| Anti-Deadzone | 0–100% | 0% | Minimum output value — eliminates the game's built-in deadzone |
+| Anti-Deadzone | 0–100% | 0% | Minimum output value. Eliminates the game's built-in deadzone |
 | Linear | -100–100% | 0% | Response curve: negative = more sensitive near center, positive = less sensitive |
 | Max Range | 0–100% | 100% | Limits maximum output |
 
@@ -151,14 +151,14 @@ When all parameters are at their defaults, the deadzone function detects this an
 When any parameter is non-zero (or max range < 100%), the value enters the double-precision pipeline:
 
 1. **Normalize** to 0.0–1.0 range (double division)
-2. **Apply deadzone** — values below threshold map to 0.0
+2. **Apply deadzone**. Values below threshold map to 0.0
 3. **Rescale** remaining range to fill 0.0–1.0
-4. **Apply anti-deadzone** — shift minimum output up
-5. **Apply linear curve** — power function for response shaping
-6. **Apply max range** — scale down maximum
+4. **Apply anti-deadzone**. Shift minimum output up
+5. **Apply linear curve**. Power function for response shaping
+6. **Apply max range**. Scale down maximum
 7. **Convert back** to integer output range
 
-Every step uses `double` arithmetic. The only quantization occurs at the final integer conversion, introducing less than 1 LSB (least significant bit) of error — well below the noise floor of any physical controller.
+Every step uses `double` arithmetic. The only quantization occurs at the final integer conversion, introducing less than 1 LSB (least significant bit) of error. Well below the noise floor of any physical controller.
 
 ---
 
@@ -186,7 +186,7 @@ PadForge uses **continuous POV** values (0–35900 in hundredths of degrees) rat
 
 PadForge submits all axes, buttons, and POV values in a **single `UpdateVJD` call per frame** per virtual controller. This is a single kernel IOCTL that writes the entire `JoystickPositionV2` struct atomically.
 
-The alternative — calling individual `SetAxis`, `SetBtn`, `SetDiscPov` functions — would issue one kernel IOCTL per call (~1–2 ms each), degrading a 1000 Hz loop to ~11 Hz with just two controllers. PadForge avoids this entirely.
+The alternative. Calling individual `SetAxis`, `SetBtn`, `SetDiscPov` functions. Would issue one kernel IOCTL per call (~1–2 ms each), degrading a 1000 Hz loop to ~11 Hz with just two controllers. PadForge avoids this entirely.
 
 ### ViGEm: Direct Struct Submit
 
@@ -206,7 +206,7 @@ Xbox 360 and DualShock 4 virtual controllers receive their state via a single `S
 | Response curve | Configurable linear curve with double-precision math |
 | POV hat | 8-way continuous (hundredths of degrees) |
 | Output latency | Single kernel call per frame per controller |
-| GC pauses | None — zero allocations in polling loop |
+| GC pauses | None. Zero allocations in polling loop |
 | Drift compensation | Wall-clock cumulative tracking, exact long-term Hz |
 | Thread priority | AboveNormal with OS timer resolution set to 1 ms |
 

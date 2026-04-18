@@ -16,7 +16,7 @@ Triggers are single-axis, one-direction inputs (0% released to 100% pressed). De
 
 Each trigger has a **range slider** with two handles defining the active physical range.
 
-### Floor (left handle) — Deadzone
+### Floor (left handle). Deadzone
 
 Any physical trigger value below the floor is treated as 0% output.
 
@@ -24,7 +24,7 @@ Any physical trigger value below the floor is treated as 0% output.
 
 **Example:** Floor at 8%. Trigger reports 3% at rest due to wear. PadForge treats anything below 8% as zero.
 
-### Ceiling (right handle) — Max Range
+### Ceiling (right handle). Max Range
 
 The physical trigger only needs to reach the ceiling to register as 100% output.
 
@@ -89,7 +89,7 @@ Horizontal axis = physical trigger position (post-processing). Vertical axis = f
 | **Smooth** | Precision at light press; flattened at bottom. | Fine low-end control with full output at full press. |
 | **Aggressive** | Amplifies small inputs; steep early rise. | Quick response to light presses. Faster fire threshold. |
 | **Instant** | Near-digital; almost a step function. | Triggers used as binary buttons. |
-| **S-Curve** | Flat at bottom, steep at top. | Driving — fine throttle at low speed, quick ramp to full. |
+| **S-Curve** | Flat at bottom, steep at top. | Driving. Fine throttle at low speed, quick ramp to full. |
 | **Delay** | Flat at bottom, steep later. | Larger dead area before the trigger kicks in. |
 | **Custom** | Appears when you edit control points. | When no preset fits. |
 
@@ -113,7 +113,7 @@ Editing control points switches the preset to "Custom." A reset button restores 
 
 ## Recommended Settings by Genre
 
-### Racing — gradual throttle and brake
+### Racing. Gradual throttle and brake
 
 Fine analog control across the full range.
 
@@ -126,7 +126,7 @@ Fine analog control across the full range.
 
 Full physical range with a curve that adds precision at partial press.
 
-### Shooters — hair trigger for firing
+### Shooters. Hair trigger for firing
 
 Fire trigger must reach full output as fast as possible.
 
@@ -150,7 +150,7 @@ Triggers used as binary buttons (jump, dash, ability). Snappy feel.
 | Anti-Deadzone | 10–20% |
 | Sensitivity Curve | **Aggressive** |
 
-### Flight sims — smooth analog throttle
+### Flight sims. Smooth analog throttle
 
 Full precision across the entire range.
 
@@ -209,8 +209,8 @@ Each trigger gets independent range slider, anti-deadzone, sensitivity curve, an
 
 ## Related Pages
 
-- [[Controller Slots]] — Create and configure virtual controllers
-- [[Button and Axis Mappings]] — Map physical triggers to virtual outputs
-- [[Stick Deadzones]] — Similar settings for thumbsticks
-- [[3D and 2D Visualization]] — See trigger movement on the controller model
-- [[Force Feedback]] — Adjust rumble response alongside triggers
+- [[Controller Slots]]: Create and configure virtual controllers
+- [[Button and Axis Mappings]]: Map physical triggers to virtual outputs
+- [[Stick Deadzones]]: Similar settings for thumbsticks
+- [[3D and 2D Visualization]]: See trigger movement on the controller model
+- [[Force Feedback]]: Adjust rumble response alongside triggers

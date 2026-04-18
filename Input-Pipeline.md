@@ -71,7 +71,7 @@ All files are in `PadForge.App/Common/Input/`.
 
 ## Contents
 
-- [InputManager.cs — Main Class](#inputmanagercs--main-class)
+- [InputManager.cs. Main Class](#inputmanagercs--main-class)
 - [Step 1: UpdateDevices](#step-1-updatedevices)
 - [Step 2: UpdateInputStates](#step-2-updateinputstates)
 - [Step 3: UpdateOutputStates](#step-3-updateoutputstates)
@@ -85,7 +85,7 @@ All files are in `PadForge.App/Common/Input/`.
 
 ---
 
-## InputManager.cs — Main Class
+## InputManager.cs. Main Class
 
 **Namespace:** `PadForge.Common.Input`
 
@@ -175,18 +175,18 @@ SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_VIDEO | SDL_INIT_HAPTIC
 ```
 
 Key hints:
-- `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS = "1"` — receive input without window focus
-- `SDL_HINT_JOYSTICK_XINPUT = "1"` — enable Xbox controller enumeration via XInput backend
-- `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2 = "1"` — enable Switch 2 Pro Controller HIDAPI driver
-- `SDL_HINT_VIDEO_ALLOW_SCREENSAVER = "1"` — do not block screensaver
-- **Never** set `SDL_HINT_JOYSTICK_RAWINPUT` — conflicts with XInput enumeration and hides Xbox controllers
+- `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS = "1"`. Receive input without window focus
+- `SDL_HINT_JOYSTICK_XINPUT = "1"`. Enable Xbox controller enumeration via XInput backend
+- `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2 = "1"`. Enable Switch 2 Pro Controller HIDAPI driver
+- `SDL_HINT_VIDEO_ALLOW_SCREENSAVER = "1"`. Do not block screensaver
+- **Never** set `SDL_HINT_JOYSTICK_RAWINPUT`. Conflicts with XInput enumeration and hides Xbox controllers
 
 Post-init:
 1. Loads PadForge community controller mappings from `gamecontrollerdb_padforge.txt` via `SDL_AddGamepadMappingsFromFile`
-2. Calls `SDL_EnableScreenSaver()` — SDL_INIT_VIDEO disables the screensaver by default
-3. Calls `SetThreadExecutionState(ES_CONTINUOUS)` — clears execution-state flags so the PC can sleep
+2. Calls `SDL_EnableScreenSaver()`. SDL_INIT_VIDEO disables the screensaver by default
+3. Calls `SetThreadExecutionState(ES_CONTINUOUS)`. Clears execution-state flags so the PC can sleep
 
-**Error handling:** Catches `DllNotFoundException` (SDL3.dll missing) and generic exceptions. Raises `ErrorOccurred` but does not throw — `Start()` checks the return value and aborts on failure.
+**Error handling:** Catches `DllNotFoundException` (SDL3.dll missing) and generic exceptions. Raises `ErrorOccurred` but does not throw. `Start()` checks the return value and aborts on failure.
 
 ```csharp
 private void ShutdownSdl()
@@ -201,8 +201,8 @@ public void Start()
 ```
 
 1. Guards against double-start (`_running`) or disposed state
-2. Calls `InitializeSdl()` — aborts on failure
-3. Calls `RawInputListener.Start()` — starts hidden message-only window for keyboard/mouse enumeration
+2. Calls `InitializeSdl()`. Aborts on failure
+3. Calls `RawInputListener.Start()`. Starts hidden message-only window for keyboard/mouse enumeration
 4. Creates and starts the polling thread
 
 **Thread safety:** Safe to call from any thread. Subsequent calls are no-ops.
@@ -214,9 +214,9 @@ public void Stop(bool preserveVJoyNodes = false)
 1. Sets `_running = false`
 2. Joins polling thread with 3-second timeout
 3. Stops `RawInputListener`
-4. Calls `StopAllForceFeedback()` — best-effort stop on all devices
-5. Calls `DestroyAllVirtualControllers(preserveVJoyNodes)` — disconnects and disposes all VCs
-6. Calls `CloseAllDevices()` — disposes all SDL handles and clears runtime state
+4. Calls `StopAllForceFeedback()`. Best-effort stop on all devices
+5. Calls `DestroyAllVirtualControllers(preserveVJoyNodes)`. Disconnects and disposes all VCs
+6. Calls `CloseAllDevices()`. Disposes all SDL handles and clears runtime state
 
 When `preserveVJoyNodes` is true, the vJoy device node is disabled (not removed) for faster re-enable on next Start. When false (app shutdown), nodes are removed to prevent orphaned joy.cpl entries.
 
@@ -275,11 +275,11 @@ The polling loop uses a tiered sleep strategy, falling through to the next tier 
 | **Tier 2** | Multimedia Timer + ManualResetEvent | All Windows | Near-zero (event wait) |
 | **Tier 3** | Thread.Sleep(1) + SpinWait | All Windows | ~1–3% of one core |
 
-**Tier 1: High-Resolution Waitable Timer** — `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (0x00000002). Sleeps at sub-ms granularity via the kernel scheduler without busy-waiting. The timer is set as a negative relative due time (100 ns intervals) via `SetWaitableTimerEx`, then the thread blocks on `WaitForSingleObject`. Leaves a 0.1 ms (`spinThresholdTicks`) gap before the target to spin-finish.
+**Tier 1: High-Resolution Waitable Timer**. `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (0x00000002). Sleeps at sub-ms granularity via the kernel scheduler without busy-waiting. The timer is set as a negative relative due time (100 ns intervals) via `SetWaitableTimerEx`, then the thread blocks on `WaitForSingleObject`. Leaves a 0.1 ms (`spinThresholdTicks`) gap before the target to spin-finish.
 
-**Tier 2: Multimedia Timer Fallback** — `timeSetEvent` creates a periodic callback that signals a `ManualResetEvent`. The thread blocks on `WaitOne(50)` until the callback fires. This is the x360ce-style approach. Precision is ~1–2 ms with `timeBeginPeriod(1)`. The callback delegate is prevented from GC via `GC.KeepAlive(mmTimerCb)` in `finally`.
+**Tier 2: Multimedia Timer Fallback**. `timeSetEvent` creates a periodic callback that signals a `ManualResetEvent`. The thread blocks on `WaitOne(50)` until the callback fires. This is the x360ce-style approach. Precision is ~1–2 ms with `timeBeginPeriod(1)`. The callback delegate is prevented from GC via `GC.KeepAlive(mmTimerCb)` in `finally`.
 
-**Tier 3: Thread.Sleep(1) + SpinWait** — Legacy fallback when both timers fail. `Thread.Sleep(1)` absorbs bulk wait when >1.5 ms remains (`sleepThresholdTicks`).
+**Tier 3: Thread.Sleep(1) + SpinWait**. Legacy fallback when both timers fail. `Thread.Sleep(1)` absorbs bulk wait when >1.5 ms remains (`sleepThresholdTicks`).
 
 All three tiers finish with a spin-wait loop for the final sub-ms portion:
 
@@ -323,7 +323,7 @@ When no VC slots exist (`IsIdle == true`), the loop enters low-power mode:
 public void SwapSlots(int slotA, int slotB)
 ```
 
-Same-type swaps keep VCs alive — only input routing changes via MapTo swap in SettingsManager. All per-slot arrays are recomputed each frame from MapTo, so no array swapping is needed. Zero game disruption.
+Same-type swaps keep VCs alive. Only input routing changes via MapTo swap in SettingsManager. All per-slot arrays are recomputed each frame from MapTo, so no array swapping is needed. Zero game disruption.
 
 Cross-type swaps destroy both VCs so Step 5 recreates them in ascending slot order. Also swaps `SlotControllerTypes`, `SlotVJoyConfigs`, `SlotVJoyIsCustom`, `TestRumbleTargetGuid`, `MacroSnapshots`.
 
@@ -331,7 +331,7 @@ Cross-type swaps destroy both VCs so Step 5 recreates them in ascending slot ord
 public void SwapSlotData(int slotA, int slotB)
 ```
 
-Swaps all data arrays and VC instances between two slots under `VJoySyncLock`. Used by `EnsureTypeGroupOrder` bubble sort on the UI thread. Unlike `SwapSlots`, also swaps `_slotInactiveCounter`, `_slotInitializing`, `_createCooldown`, `VibrationStates`, all Combined*States arrays, and `_midiConfigs` — so Step 5 sees no type mismatch and avoids needless destroy/recreate cycles that cause phantom Xbox controllers.
+Swaps all data arrays and VC instances between two slots under `VJoySyncLock`. Used by `EnsureTypeGroupOrder` bubble sort on the UI thread. Unlike `SwapSlots`, also swaps `_slotInactiveCounter`, `_slotInitializing`, `_createCooldown`, `VibrationStates`, all Combined*States arrays, and `_midiConfigs`. So Step 5 sees no type mismatch and avoids needless destroy/recreate cycles that cause phantom Xbox controllers.
 
 After swapping, updates `FeedbackPadIndex` on each VC and calls `VJoyVirtualController.UpdateFfbPadIndex` to fix FFB device map entries.
 
@@ -436,16 +436,16 @@ private void UpdateDevices()
 
 **Called by:** `PollingLoop()` (every 2 seconds or on first cycle)
 
-**Thread safety:** Runs on the engine thread only. Collection modifications use `UserDevices.SyncRoot` locking. `DevicesUpdated` fires on the engine thread — UI consumers must marshal to the dispatcher.
+**Thread safety:** Runs on the engine thread only. Collection modifications use `UserDevices.SyncRoot` locking. `DevicesUpdated` fires on the engine thread. UI consumers must marshal to the dispatcher.
 
-**Error handling:** Each device open is try/catch-guarded. A single failure does not abort enumeration — the error is reported via `RaiseError` and the next device is processed.
+**Error handling:** Each device open is try/catch-guarded. A single failure does not abort enumeration. The error is reported via `RaiseError` and the next device is processed.
 
 ### Tracking Fields
 
 | Field | Type | Description |
 |---|---|---|
 | `_openedSdlInstanceIds` | `HashSet<uint>` | SDL instance IDs of currently opened joysticks; skipped during enumeration |
-| `_filteredVigemInstanceIds` | `HashSet<uint>` | SDL IDs of ViGEm/vJoy VCs. **Never re-opened** — prevents open/close cycle that kills rumble via SDL's `XInputSetState(0,0)` on close. Cleaned via `IntersectWith` each cycle. |
+| `_filteredVigemInstanceIds` | `HashSet<uint>` | SDL IDs of ViGEm/vJoy VCs. **Never re-opened**. Prevents open/close cycle that kills rumble via SDL's `XInputSetState(0,0)` on close. Cleaned via `IntersectWith` each cycle. |
 | `_openedKeyboardHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked keyboards |
 | `_openedMouseHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked mice |
 | `_rawInputEnumPending` | `volatile bool` | True when a background enumeration task has been dispatched |
@@ -466,10 +466,10 @@ var currentInstanceIds = new HashSet<uint>(joystickIds);
 For each SDL instance ID:
 1. Skip if in `_filteredVigemInstanceIds` (known ViGEm/vJoy device)
 2. Skip if in `_openedSdlInstanceIds` (already open)
-3. Create `SdlDeviceWrapper` and call `wrapper.Open(instanceId)` — opens as gamepad if recognized, joystick otherwise
-4. Call `IsViGEmVirtualDevice(wrapper)` — if true, add to filter set, dispose, skip
-5. `FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)` — find existing or create new
-6. `ud.LoadFromSdlDevice(wrapper)` — populate capabilities, name, VID/PID
+3. Create `SdlDeviceWrapper` and call `wrapper.Open(instanceId)`. Opens as gamepad if recognized, joystick otherwise
+4. Call `IsViGEmVirtualDevice(wrapper)`. If true, add to filter set, dispose, skip
+5. `FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)`. Find existing or create new
+6. `ud.LoadFromSdlDevice(wrapper)`. Populate capabilities, name, VID/PID
 7. Mark `ud.IsOnline = true`
 8. Track in `_openedSdlInstanceIds`
 
@@ -519,7 +519,7 @@ Detection heuristics (checked in order, first match returns true):
 |---|---|---|
 | 1 | Device path contains `"vigem"` or `"virtual"` (case-insensitive) | ViGEm bus device paths always contain these strings |
 | 2 | VID=0, PID=0 + `IsGameController` + active/expected ViGEm count > 0 | ViGEm devices may report zero VID/PID via SDL's pre-open enumeration |
-| 3 | VID=0x1234, PID=0xBEAD | vJoy virtual joystick — PadForge's own output device |
+| 3 | VID=0x1234, PID=0xBEAD | vJoy virtual joystick. PadForge's own output device |
 | 4 | VID=0x045E, PID=0x028E (Xbox 360) + active/expected count > 0 | ViGEm emulates this VID/PID. Real Xbox controllers use different PIDs (0B12, 0B13, 0B20). Filters all matches when any VCs exist to prevent feedback loops. |
 | 5 | VID=0x054C, PID=0x05C4 (DS4 v1) + active/expected count > 0 | Same logic for ViGEm DS4 emulation |
 
@@ -649,7 +649,7 @@ private void UpdateInputStates()
       ud.InputUpdates = CustomInputHelper.GetUpdates(ud.OldInputState, newState);
       ```
       Returns an array of `CustomInputUpdate` describing which axes/buttons changed. Used by the recording/preview UI.
-   f. Call `ApplyForceFeedback(ud)` — apply rumble to the physical device
+   f. Call `ApplyForceFeedback(ud)`. Apply rumble to the physical device
 
 ### Device Object Enumeration
 
@@ -694,7 +694,7 @@ When `firstPadSetting.AudioRumbleEnabled == "1"` and `AudioBassDetector` is set:
 1. Calls `detector.DecayIfSilent()` to apply decay curve when no audio is playing
 2. Reads per-device sensitivity and cutoff Hz from PadSetting
 3. Scales `detector.MotorValue` by `AudioRumbleLeftMotor` / `AudioRumbleRightMotor` percentages
-4. Combines with game vibration via `max()` — audio rumble fills gaps without overriding native game FFB
+4. Combines with game vibration via `max()`. Audio rumble fills gaps without overriding native game FFB
 
 **Output:** Writes to a scratch `_combinedVibration` instance (reused to avoid allocation) and calls:
 ```csharp
@@ -721,7 +721,7 @@ private void UpdateOutputStates()
 
 **Thread safety:** Snapshots UserSettings under `SyncRoot`, then iterates without the lock. `OutputState` is a struct, so aligned field writes are atomic.
 
-**Error handling:** Per-setting try/catch. On exception, `OutputState` is NOT zeroed — the last valid state is preserved to prevent transient zeros from propagating through Steps 4–6.
+**Error handling:** Per-setting try/catch. On exception, `OutputState` is NOT zeroed. The last valid state is preserved to prevent transient zeros from propagating through Steps 4–6.
 
 ### Algorithm
 
@@ -730,7 +730,7 @@ private void UpdateOutputStates()
    a. Find online device by `us.InstanceGuid` via `FindOnlineDeviceByInstanceGuid`
    b. If device not found: set `us.OutputState = default` (zero), continue
    c. If device found but offline or `InputState == null`: **keep last valid OutputState** (no zero), continue
-   d. Get `PadSetting` via `us.GetPadSetting()` — contains all mapping rules
+   d. Get `PadSetting` via `us.GetPadSetting()`. Contains all mapping rules
    e. Map to gamepad: `us.OutputState = MapInputToGamepad(ud.InputState, ps, out rawMapped)`
    f. Save `us.RawMappedState = rawMapped` (pre-deadzone snapshot for UI preview)
    g. **Type-specific raw mapping** based on `SlotControllerTypes[slot]`:
@@ -746,13 +746,13 @@ private static Gamepad MapInputToGamepad(CustomInputState state, PadSetting ps, 
 
 Core mapping function. Processing order:
 
-1. **Buttons** (11 total): A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide — each calls `MapToButtonPressed(state, ps.ButtonX)`
+1. **Buttons** (11 total): A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide. Each calls `MapToButtonPressed(state, ps.ButtonX)`
 2. **D-Pad**: If individual direction descriptors (`DPadUp`/`DPadDown`/`DPadLeft`/`DPadRight`) are set, each maps independently. Otherwise, the combined `DPad` descriptor extracts all 4 directions from a single POV hat via `MapDPadFromPov`.
 3. **Triggers**: `MapToTrigger(state, ps.LeftTrigger)` -> unsigned 0–65535
 4. **Thumbsticks**: `MapToThumbAxisWithNeg(state, ps.LeftThumbAxisX, ps.LeftThumbAxisXNeg)` -> signed short. Y axes negated via `NegateAxis()` to convert from unsigned pipeline (0=up) to XInput convention (positive Y = up).
-5. **Snapshot raw mapped state** (`rawMapped = gp`) — captured before deadzone processing so the UI preview avoids double-processing
+5. **Snapshot raw mapped state** (`rawMapped = gp`). Captured before deadzone processing so the UI preview avoids double-processing
 6. **Trigger deadzones**: `ApplyTriggerDeadZone` with deadzone, anti-deadzone, max range, and optional sensitivity curve LUT
-7. **Center offsets**: `ApplyCenterOffset(value, offsetPercent)` — shifts axis by a percentage of full range. Applied before deadzone. Compensates for stick drift.
+7. **Center offsets**: `ApplyCenterOffset(value, offsetPercent)`. Shifts axis by a percentage of full range. Applied before deadzone. Compensates for stick drift.
 8. **Stick deadzones**: `ApplyDeadZone` with full parameter set: deadzone X/Y, anti-deadzone X/Y, linear, max range X/Y (both positive and negative directions independently), sensitivity curve LUT X/Y, deadzone shape
 
 ### Mapping Descriptor Format
@@ -767,8 +767,8 @@ Core mapping function. Processing order:
 
 | Prefix | Meaning |
 |---|---|
-| `I` | Inverted — axis values flipped |
-| `H` | Half-axis — upper half (32768–65535) rescaled to full range |
+| `I` | Inverted. Axis values flipped |
+| `H` | Half-axis. Upper half (32768–65535) rescaled to full range |
 | `IH` | Inverted half-axis |
 
 **MapType values:**
@@ -783,9 +783,9 @@ Core mapping function. Processing order:
 **Pipe-separated OR logic:**
 
 ```
-"Button 0|Button 5"    — pressed if EITHER is pressed (buttons: OR)
-"Axis 4|Button 8"      — trigger: max of axis value or button (0 or 65535)
-"Axis 1|Axis 3"        — thumbstick: largest absolute magnitude wins
+"Button 0|Button 5"   . Pressed if EITHER is pressed (buttons: OR)
+"Axis 4|Button 8"     . Trigger: max of axis value or button (0 or 65535)
+"Axis 1|Axis 3"       . Thumbstick: largest absolute magnitude wins
 ```
 
 ### MappingDescriptor Struct
@@ -822,8 +822,8 @@ private static bool MapToButtonPressedSingle(CustomInputState state, string desc
 ```
 
 Parameters:
-- `deadZonePercent` — per-mapping deadzone (0–100). When greater than zero, overrides the global threshold for this mapping. Enables per-axis activation thresholds on individual mapping rows.
-- `globalThresholdPercent` — global `AxisToButtonThreshold` (default 50%). Used when `deadZonePercent` is zero.
+- `deadZonePercent`. Per-mapping deadzone (0–100). When greater than zero, overrides the global threshold for this mapping. Enables per-axis activation thresholds on individual mapping rows.
+- `globalThresholdPercent`. Global `AxisToButtonThreshold` (default 50%). Used when `deadZonePercent` is zero.
 
 | Source | Logic |
 |---|---|
@@ -925,9 +925,9 @@ Six deadzone shapes, selected via `PadSetting.LeftThumbDeadZoneShape` / `RightTh
 | `Hybrid` | Stage 1: Scaled Radial (center noise removal) then Stage 2: Sloped Scaled Axial (cardinal precision) | Best of both approaches |
 
 **Post-deadzone pipeline** (per-axis, all shapes):
-1. **Sensitivity curve**: `CurveLut.Lookup(lut, remapped)` — transforms [0,1] value through a user-defined response curve
-2. **Anti-deadzone**: `output = adzNorm + remapped * (1.0 - adzNorm)` — offsets output minimum so small movements register past the game's internal deadzone
-3. **Linear adjustment**: `output = remapped * linearFactor + output * (1.0 - linearFactor)` — blends raw linear and anti-deadzone-adjusted output
+1. **Sensitivity curve**: `CurveLut.Lookup(lut, remapped)`. Transforms [0,1] value through a user-defined response curve
+2. **Anti-deadzone**: `output = adzNorm + remapped * (1.0 - adzNorm)`. Offsets output minimum so small movements register past the game's internal deadzone
+3. **Linear adjustment**: `output = remapped * linearFactor + output * (1.0 - linearFactor)`. Blends raw linear and anti-deadzone-adjusted output
 4. **Scale and clamp**: `sign * output * 32767.0`, clamped to `short` range
 
 **Independent max range:** Each axis has separate positive and negative values. Input sign selects: `nx >= 0 ? maxRangeX : maxRangeXNeg`. Allows asymmetric stick range (e.g., less travel in one direction).
@@ -960,7 +960,7 @@ Returns unsigned 0–65535:
 | Axis | `state.Axis[index]` |
 | Slider | `state.Sliders[index]` |
 | Button | 65535 (pressed) or 0 (released) |
-| POV | `PovDirectionToAxisValue` — Up/Left = 0, Down/Right = 65535, inactive = 32767 |
+| POV | `PovDirectionToAxisValue`. Up/Left = 0, Down/Right = 65535, inactive = 32767 |
 
 ### vJoy Custom Mapping
 
@@ -971,7 +971,7 @@ private static VJoyRawState MapInputToVJoyRaw(CustomInputState state, PadSetting
 
 Uses dictionary-based mappings (`ps.GetVJoyMapping("VJoyAxis0")`, etc.) instead of fixed gamepad field names. Supports arbitrary axis/button/POV counts from `VJoyDeviceConfig`.
 
-- **Axes**: Uses `MapToThumbAxisWithNeg` for each axis (signed short range). No `NegateAxis` needed — unlike the gamepad path, the raw path has no second inversion in `SubmitRawState`.
+- **Axes**: Uses `MapToThumbAxisWithNeg` for each axis (signed short range). No `NegateAxis` needed. Unlike the gamepad path, the raw path has no second inversion in `SubmitRawState`.
 - **Buttons**: Uses `MapToButtonPressed` for each button, sets via `raw.SetButton(i, true)`
 - **POVs**: Direction buttons (`VJoyPov0Up`, etc.) mapped to continuous POV values (0–35900 centidegrees, 0xFFFFFFFF = centered) via `DirectionToContinuousPov()`
 - **Deadzones**: Applied per-stick and per-trigger using the same `ApplySingleDeadZone` / `ApplyTriggerDeadZone` methods
@@ -1003,7 +1003,7 @@ For each of the 16 slots:
 1. Find all UserSettings mapped to this slot via `FindByPadIndex(padIndex, _padIndexBuffer)`
 2. Determine slot type flags: `isCustomVJoy`, `isMidi`, `isKbm`
 3. **0 devices**: clear all applicable state arrays for this slot
-4. **1 device**: direct struct copy — no merge needed (optimization for the common case)
+4. **1 device**: direct struct copy. No merge needed (optimization for the common case)
 5. **N devices**: iterate and call `MergeGamepad()` for each. Also merge type-specific raw states:
    - Custom vJoy: `MergeVJoyRaw()` (first device is copied, subsequent are merged)
    - MIDI: `MidiRawState.Combine()` (static method)
@@ -1051,24 +1051,24 @@ private void EvaluateMacros()
 
 **Called by:** `PollingLoop()` (every active cycle)
 
-**Thread safety:** Reads `MacroSnapshots[i]` atomically (reference read). UI writes the reference at 30 Hz. Mutable `MacroItem` state (`IsExecuting`, `CurrentActionIndex`, etc.) is only written by the engine thread — the UI thread reads it for display only.
+**Thread safety:** Reads `MacroSnapshots[i]` atomically (reference read). UI writes the reference at 30 Hz. Mutable `MacroItem` state (`IsExecuting`, `CurrentActionIndex`, etc.) is only written by the engine thread. The UI thread reads it for display only.
 
 **Error handling:** Per-slot try/catch. A macro error does not affect other slots.
 
 ### Algorithm
 
 For each slot (0–15):
-1. Read `MacroSnapshots[i]` — if null or empty, skip
+1. Read `MacroSnapshots[i]`. If null or empty, skip
 2. Delegate to type-specific evaluator:
    - `EvaluateSlotMacros(ref Gamepad, MacroItem[])` for standard slots (Xbox/DS4/Gamepad-preset vJoy/KBM)
    - `EvaluateSlotMacrosCustomVJoy(ref VJoyRawState, MacroItem[])` for custom vJoy slots (operates on `uint[]` button words instead of `ushort` Gamepad.Buttons)
 
 ### Trigger Detection
 
-**Combo trigger evaluation** — all active components must match simultaneously (AND logic across categories):
+**Combo trigger evaluation**. All active components must match simultaneously (AND logic across categories):
 
 1. **Button flags**: Three sub-types (checked via priority):
-   - **Raw device buttons** (`UsesRawTrigger`): Reads `FindOnlineDeviceByInstanceGuid(macro.TriggerDeviceGuid).InputState.Buttons[rawIndices[i]]`. Bypasses the mapping pipeline — reads directly from the physical device's raw button state.
+   - **Raw device buttons** (`UsesRawTrigger`): Reads `FindOnlineDeviceByInstanceGuid(macro.TriggerDeviceGuid).InputState.Buttons[rawIndices[i]]`. Bypasses the mapping pipeline. Reads directly from the physical device's raw button state.
    - **Custom vJoy button words** (`UsesCustomTrigger`): Checks `(raw.Buttons[w] & tw[w]) == tw[w]` against the combined VJoyRawState.
    - **Xbox bitmask** (default): `(gp.Buttons & triggerButtons) == triggerButtons` against the combined Gamepad.
 
@@ -1142,7 +1142,7 @@ private void ExecuteMacroActions(ref Gamepad gp, MacroItem macro)
 
 1. **Run ALL continuous actions** every frame (iterate entire action list, skip non-continuous)
 2. **Process current sequential action** (skip over continuous ones in the sequence):
-   - `ExecuteSequentialAction(ref gp, macro, action)` — handles per-type logic
+   - `ExecuteSequentialAction(ref gp, macro, action)`. Handles per-type logic
 3. **Sequence complete**: If all actions are continuous, stay executing. Otherwise, handle repeat logic:
    - Decrement `RemainingRepeats`
    - If repeats remain (or `UntilRelease`), wait for `RepeatDelayMs` then restart
@@ -1165,8 +1165,8 @@ private void ExecuteMacroActions(ref Gamepad gp, MacroItem macro)
 ### ConsumeTriggerButtons
 
 When `macro.ConsumeTriggerButtons` is true and the trigger is active:
-- For standard slots: `gp.Buttons &= (ushort)~macro.TriggerButtons` — AND-NOT the trigger button flags out of the combined Gamepad
-- For custom vJoy slots: `raw.Buttons[w] &= ~tw[w]` — clear trigger button words
+- For standard slots: `gp.Buttons &= (ushort)~macro.TriggerButtons`. AND-NOT the trigger button flags out of the combined Gamepad
+- For custom vJoy slots: `raw.Buttons[w] &= ~tw[w]`. Clear trigger button words
 - Only applies to non-raw triggers (raw device buttons are not part of the combined state)
 
 ### System Volume Control
@@ -1210,13 +1210,13 @@ All use Win32 `SendInput` with `INPUT_KEYBOARD` or `INPUT_MOUSE`. VK mapped to s
 
 **Suppression:** When `SuppressGlobalMacros` is `true` (set during shortcut recording), the method returns immediately. This prevents a shortcut from firing while the user is recording its combo.
 
-**Trigger detection** uses `CheckGlobalMacroTrigger(GlobalMacroData gm)`, which iterates `gm.TriggerEntries[]` — a `TriggerButtonEntry[]` where each entry tracks which physical device it was recorded from. This enables cross-device combos (e.g., Button 0 on a gamepad + a key on a keyboard). Each entry can be either a button (`IsAxis = false`) or an axis deflection (`IsAxis = true`) with direction and threshold.
+**Trigger detection** uses `CheckGlobalMacroTrigger(GlobalMacroData gm)`, which iterates `gm.TriggerEntries[]`. A `TriggerButtonEntry[]` where each entry tracks which physical device it was recorded from. This enables cross-device combos (e.g., Button 0 on a gamepad + a key on a keyboard). Each entry can be either a button (`IsAxis = false`) or an axis deflection (`IsAxis = true`) with direction and threshold.
 
 For axis entries, the check normalizes the raw axis value to 0.0–1.0 and compares against the threshold:
-- `AxisTriggerDirection.Positive` — fires when `normalized >= threshold`
-- `AxisTriggerDirection.Negative` — fires when `normalized <= threshold` (inverted sense)
+- `AxisTriggerDirection.Positive`. Fires when `normalized >= threshold`
+- `AxisTriggerDirection.Negative`. Fires when `normalized <= threshold` (inverted sense)
 
-**State tracking:** `gm.WasTriggerActive` implements edge detection — the action fires only on the rising edge (`triggerActive && !wasTriggerActive`).
+**State tracking:** `gm.WasTriggerActive` implements edge detection. The action fires only on the rising edge (`triggerActive && !wasTriggerActive`).
 
 #### `HandleGlobalMacroAction(GlobalMacroData gm)`
 
@@ -1266,7 +1266,7 @@ private void UpdateVirtualDevices()
 |---|---|---|
 | `_vigemClient` | `static ViGEmClient` | Shared ViGEm client (one per process), lazy-initialized |
 | `_vigemClientLock` | `static object` | Lock for double-checked lazy init |
-| `_vigemClientFailed` | `static bool` | Permanent failure flag — never retry after ViGEm init fails |
+| `_vigemClientFailed` | `static bool` | Permanent failure flag. Never retry after ViGEm init fails |
 | `_virtualControllers` | `IVirtualController[MaxPads]` | VC instances per slot; `null` = no VC |
 | `SlotControllerTypes` | `VirtualControllerType[MaxPads]` | Type per slot. UI writes at 30 Hz, Step 5 reads at ~1000 Hz. |
 | `SlotVJoyConfigs` | `VJoyDeviceConfig[MaxPads]` | Per-slot vJoy HID descriptor config (axes, buttons, POVs) |
@@ -1360,13 +1360,13 @@ private IVirtualController CreateVirtualController(int padIndex)
 3. Create concrete controller instance based on `SlotControllerTypes[padIndex]`:
    - `Xbox360VirtualController(_vigemClient)` (default)
    - `DS4VirtualController(_vigemClient)`
-   - `CreateVJoyController()` — finds free device ID via `FindFreeDeviceId()`
-   - `CreateMidiController(padIndex)` — creates virtual MIDI endpoint with computed instance number
+   - `CreateVJoyController()`. Finds free device ID via `FindFreeDeviceId()`
+   - `CreateMidiController(padIndex)`. Creates virtual MIDI endpoint with computed instance number
    - `KeyboardMouseVirtualController(padIndex)`
 4. Call `vc.Connect()`
 5. **For Xbox 360**: Spin-wait up to 50 ms for XInput slot to appear (mask delta)
 6. Increment active counters
-7. Register feedback callback: `vc.RegisterFeedbackCallback(padIndex, VibrationStates)` — wires ViGEm's `FeedbackReceived` to `VibrationStates[padIndex]`
+7. Register feedback callback: `vc.RegisterFeedbackCallback(padIndex, VibrationStates)`. Wires ViGEm's `FeedbackReceived` to `VibrationStates[padIndex]`
 
 ### Virtual Controller Destruction
 
@@ -1377,7 +1377,7 @@ private void DestroyVirtualController(int padIndex)
 1. **For Xbox 360**: Snapshot XInput slot mask
 2. `vc.Disconnect()`
 3. **For Xbox 360**: Wait up to 50 ms for slot to disappear from XInput
-4. `vc.Dispose()` — releases native ViGEm target (`vigem_target_free`). Without this, targets leak as phantom USB devices.
+4. `vc.Dispose()`. Releases native ViGEm target (`vigem_target_free`). Without this, targets leak as phantom USB devices.
 5. **In `finally`**: Decrement active counters (`Math.Max(0, count - 1)`). Must execute even if Disconnect/Dispose throws, otherwise Step 1 filter over-filters.
 
 ### Slot Activity Check
@@ -1452,7 +1452,7 @@ For each of the 16 slots:
    - For KBM VCs: also copy `RetrievedKbmRawStates[padIndex] = CombinedKbmRawStates[padIndex]`
 3. Otherwise: `RetrievedOutputStates[padIndex].Clear()` and `RetrievedKbmRawStates[padIndex].Clear()`
 
-This replaced the original XInput readback (`XInputGetStateEx`). Direct copy is more universal (works for DS4, vJoy, MIDI, KBM — not just Xbox 360) and more accurate (no ~1 ms round-trip delay).
+This replaced the original XInput readback (`XInputGetStateEx`). Direct copy is more universal (works for DS4, vJoy, MIDI, KBM. Not just Xbox 360) and more accurate (no ~1 ms round-trip delay).
 
 ---
 
@@ -1629,11 +1629,11 @@ public enum VirtualControllerType
 
 ## See Also
 
-- [[Architecture Overview]] — Solution structure, threading model, design philosophy
-- [[Engine Library]] — `Gamepad`, `CustomInputState`, `ISdlInputDevice`, `Vibration`, `PadSetting`
-- [[Services Layer]] — `InputService` (UI-engine bridge), `SettingsService`, `RecorderService`
-- [[Virtual Controllers]] — `IVirtualController` implementations consumed by Step 5
-- [[vJoy Deep Dive]] — vJoy HID descriptors, FFB callbacks, device lifecycle (Step 5 details)
-- [[SDL3 Integration]] — SDL3 P/Invoke, `SdlDeviceWrapper`, sensor reading, haptic
-- [[Settings and Serialization]] — `SettingsManager` slot arrays, `PadSetting` mapping descriptors
-- [[DSU Protocol Implementation]] — `DsuMotionServer` broadcast called after Step 2
+- [[Architecture Overview]]: Solution structure, threading model, design philosophy
+- [[Engine Library]]: `Gamepad`, `CustomInputState`, `ISdlInputDevice`, `Vibration`, `PadSetting`
+- [[Services Layer]]: `InputService` (UI-engine bridge), `SettingsService`, `RecorderService`
+- [[Virtual Controllers]]: `IVirtualController` implementations consumed by Step 5
+- [[vJoy Deep Dive]]: VJoy HID descriptors, FFB callbacks, device lifecycle (Step 5 details)
+- [[SDL3 Integration]]: SDL3 P/Invoke, `SdlDeviceWrapper`, sensor reading, haptic
+- [[Settings and Serialization]]: `SettingsManager` slot arrays, `PadSetting` mapping descriptors
+- [[DSU Protocol Implementation]]: `DsuMotionServer` broadcast called after Step 2

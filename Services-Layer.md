@@ -185,20 +185,20 @@ public InputService(MainViewModel mainVm)
 
 Startup sequence:
 
-1. **Cleanup stale ViGEm nodes** — removes USB device nodes from previous sessions (crash recovery).
-2. **Create InputManager** — sets `PollingIntervalMs` from `SettingsViewModel.PollingRateMs`.
-3. **Copy slot config** — copies `SlotControllerTypes[]`, VJoy/MIDI configs from PadViewModels to engine. Calls `PreInitializeVigemCounts()` so the ViGEm device filter catches VCs on the first cycle.
-4. **Subscribe to engine events** — `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`.
-5. **Subscribe to ViewModel changes** — `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
-6. **Create ForegroundMonitorService** — subscribes to `ProfileSwitchRequired`.
-7. **Capture default profile snapshot** — uses `PendingDefaultSnapshot` (from prior XML) or creates one via `SnapshotCurrentProfile()`.
-8. **Async Raw Input enumeration** — keyboard and mouse devices are discovered on a background thread via `Task.Run`, preventing UI thread stalls from slow HID enumeration. Results are merged into the device list when the task completes.
-9. **Start engine** — `_inputManager.Start()` launches the polling thread.
-10. **Start subsystems** — DSU, web controller, audio bass detector (each conditional on settings).
-11. **Clear stale HidHide state** — `HidHideController.ClearAll()` removes leftover entries.
-12. **Apply device hiding** — HidHide blacklist + input hooks.
-13. **Start UI timer** — 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
-14. **Update state** — sets `IsEngineRunning = true`, enters idle if no slots created.
+1. **Cleanup stale ViGEm nodes**. Removes USB device nodes from previous sessions (crash recovery).
+2. **Create InputManager**. Sets `PollingIntervalMs` from `SettingsViewModel.PollingRateMs`.
+3. **Copy slot config**. Copies `SlotControllerTypes[]`, VJoy/MIDI configs from PadViewModels to engine. Calls `PreInitializeVigemCounts()` so the ViGEm device filter catches VCs on the first cycle.
+4. **Subscribe to engine events**. `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`.
+5. **Subscribe to ViewModel changes**. `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
+6. **Create ForegroundMonitorService**. Subscribes to `ProfileSwitchRequired`.
+7. **Capture default profile snapshot**. Uses `PendingDefaultSnapshot` (from prior XML) or creates one via `SnapshotCurrentProfile()`.
+8. **Async Raw Input enumeration**. Keyboard and mouse devices are discovered on a background thread via `Task.Run`, preventing UI thread stalls from slow HID enumeration. Results are merged into the device list when the task completes.
+9. **Start engine**. `_inputManager.Start()` launches the polling thread.
+10. **Start subsystems**. DSU, web controller, audio bass detector (each conditional on settings).
+11. **Clear stale HidHide state**. `HidHideController.ClearAll()` removes leftover entries.
+12. **Apply device hiding**. HidHide blacklist + input hooks.
+13. **Start UI timer**. 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
+14. **Update state**. Sets `IsEngineRunning = true`, enters idle if no slots created.
 
 #### `Stop(bool preserveVJoyNodes = false)`
 
@@ -311,7 +311,7 @@ Primary runtime sync path. For each pad slot:
 2. **Per-device sync** (when a device is selected):
    - Calls `SaveViewModelToPadSetting(padVm, instanceGuid, syncMappings: false)`
    - Pushes deadzones (independent X/Y), anti-deadzones, linear, center offsets, max range (independent directions), trigger deadzones, force feedback gains, audio rumble settings
-   - **Mapping descriptors are NOT synced** at 30 Hz to avoid a race condition — `ClearMappingDescriptors()` creates a window where the polling thread sees empty mappings
+   - **Mapping descriptors are NOT synced** at 30 Hz to avoid a race condition. `ClearMappingDescriptors()` creates a window where the polling thread sees empty mappings
 
 3. **Audio bass detector lifecycle**: detects when `AudioRumbleEnabled` toggles on any slot and calls `SyncAudioBassDetector()`.
 
@@ -467,7 +467,7 @@ Axis detection: 25% threshold, 3-cycle hold confirmation (same as RecorderServic
 1. Checks `Dashboard.EnableDsuMotionServer` and engine existence.
 2. Creates `DsuMotionServer`, subscribes to `StatusChanged`.
 3. Validates port (1024–65535; default 26760).
-4. Starts server — on success assigns to `_inputManager.DsuServer`; on failure disposes.
+4. Starts server. On success assigns to `_inputManager.DsuServer`; on failure disposes.
 
 #### `StopDsuServer()` (private)
 
@@ -514,7 +514,7 @@ Only acts if `EnableInputHiding` is on. Two mechanisms:
 **HidHide (driver-level):**
 1. Builds whitelist (PadForge exe + user paths). `SyncWhitelist()` adds/removes only PadForge-managed entries.
 2. For each `UserDevice` with `HidHideEnabled`: converts `DevicePath` to HID instance ID (fallback: VID/PID lookup for synthetic paths like "XInput#0"). Caches resolved IDs for offline pre-emptive blacklisting.
-3. `HidHideController.SyncManagedDevices(desiredIds)` — atomic diff-based sync.
+3. `HidHideController.SyncManagedDevices(desiredIds)`. Atomic diff-based sync.
 4. Activates cloaking if any devices are blacklisted.
 
 **Input hooks (keyboard/mouse):**
@@ -527,7 +527,7 @@ Calls `HidHideController.RemoveManagedDevices()` (best-effort), stops and dispos
 
 #### `SyncWhitelist(HashSet<string> desiredWinPaths)` (private)
 
-Converts Windows paths to DOS device paths. Only modifies PadForge-managed entries — entries from HidHide Client or other tools are left untouched. Tracked via `_managedWhitelistDosPaths`.
+Converts Windows paths to DOS device paths. Only modifies PadForge-managed entries. Entries from HidHide Client or other tools are left untouched. Tracked via `_managedWhitelistDosPaths`.
 
 ### Auto-Idle
 
@@ -547,11 +547,11 @@ Captures current runtime state:
 #### `ApplyProfile(ProfileData profile)` (public)
 
 Restores a profile:
-1. **Topology** — sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`; unassigns devices from destroyed slots.
-2. **Device assignments** — resets all `MapTo = -1`, applies entries (InstanceGuid match, ProductGuid fallback, creates UserSetting if needed).
-3. **VJoy/MIDI configs** — restores preset and custom counts.
-4. **Server settings** — sets DSU and web controller enable/port.
-5. **Rebuilds UI** — `UpdatePadDeviceInfo()`, reloads PadSettings, refreshes Devices page.
+1. **Topology**. Sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`; unassigns devices from destroyed slots.
+2. **Device assignments**. Resets all `MapTo = -1`, applies entries (InstanceGuid match, ProductGuid fallback, creates UserSetting if needed).
+3. **VJoy/MIDI configs**. Restores preset and custom counts.
+4. **Server settings**. Sets DSU and web controller enable/port.
+5. **Rebuilds UI**. `UpdatePadDeviceInfo()`, reloads PadSettings, refreshes Devices page.
 
 #### `OnProfileSwitchRequired(string profileId)` (private)
 
@@ -642,9 +642,9 @@ InputService exposes no custom events. All UI updates flow through ViewModel pro
 
 The `ToggleMainWindow` property is an `Action` delegate set by `MainWindow` during initialization. It handles three visibility states:
 
-1. **Hidden** (system tray) — calls `RestoreFromTray()` + `ForceToForeground()`.
-2. **Minimized or inactive** — restores `WindowState` and calls `ForceToForeground()`.
-3. **Foreground and visible** — minimizes (or hides to tray if `MinimizeToTray` enabled).
+1. **Hidden** (system tray). Calls `RestoreFromTray()` + `ForceToForeground()`.
+2. **Minimized or inactive**. Restores `WindowState` and calls `ForceToForeground()`.
+3. **Foreground and visible**. Minimizes (or hides to tray if `MinimizeToTray` enabled).
 
 The engine thread sets `InputManager.PendingToggleWindow = true` when a global macro with `SwitchProfileMode.ToggleWindow` fires. The UI thread consumes this volatile flag inside `UiTimer_Tick`, immediately after pending profile switch handling:
 
@@ -665,26 +665,26 @@ if (_inputManager.PendingToggleWindow)
 | `CheckAllSlotsInitState` | `Func<(bool anyInitializing, bool allReady)>` | Returns whether any created+enabled slots are still initializing, and whether all are ready. Checks each VC's lifecycle state. |
 | `CheckAnyControllerOffline` | `Func<bool>` | Returns `true` if any created+enabled slot has no online physical devices assigned. Used to show a warning after the "Active" state. |
 
-`CheckAllSlotsInitState()` iterates all 16 slots — if `SlotCreated[i] && SlotEnabled[i]`, it checks whether the virtual controller exists and is connected. `CheckAnyControllerOffline()` similarly iterates slots and checks whether any assigned `UserSetting` references a device that is offline.
+`CheckAllSlotsInitState()` iterates all 16 slots. If `SlotCreated[i] && SlotEnabled[i]`, it checks whether the virtual controller exists and is connected. `CheckAnyControllerOffline()` similarly iterates slots and checks whether any assigned `UserSetting` references a device that is offline.
 
 ### Profile Shortcut Recording (ProfilesPage Code-Behind)
 
 Shortcut combo recording is implemented in `ProfilesPage.xaml.cs`, not InputService, because it requires direct access to the XAML `ItemsControl` and per-row `ProfileShortcutViewModel` instances.
 
-**`ShortcutLearn_Click(object sender, RoutedEventArgs e)`** — starts a 5-second recording window:
+**`ShortcutLearn_Click(object sender, RoutedEventArgs e)`**. Starts a 5-second recording window:
 1. Cancels any in-progress recording on another shortcut row.
 2. Snapshots axis baselines from all online devices (`_recordAxisBaselines`).
 3. Sets `InputService.SetSuppressGlobalMacros(true)` to prevent the combo from firing during recording.
 4. Creates a 33 ms `DispatcherTimer` (`_recordTimer`).
 
-**`RecordTimer_Tick(object sender, EventArgs e)`** — fires at ~30 Hz during recording:
+**`RecordTimer_Tick(object sender, EventArgs e)`**. Fires at ~30 Hz during recording:
 1. Updates the countdown display via `RecordingCountdown`.
 2. Scans all online devices for pressed buttons and axis deflections exceeding `AxisRecordDeltaThreshold` (0.25).
 3. Builds `TriggerButtonEntry[]` with per-button device tracking (`DeviceInstanceGuid`, `DeviceProductGuid`, `IsAxis`, `AxisIndex`, `AxisThreshold`, `AxisDirection`).
 4. Temporarily sets entries on the ViewModel for live display.
 5. Auto-stops after `RecordTimeoutSeconds` (5 seconds).
 
-**`StopRecording()`** — finalizes:
+**`StopRecording()`**. Finalizes:
 1. Stops `_recordTimer`.
 2. If valid entries were captured, calls `_recordingShortcut.SetLearnedButtons(entries)`.
 3. Otherwise calls `CancelRecording()` on the ViewModel.
@@ -726,7 +726,7 @@ Search order (all relative to `AppDomain.CurrentDomain.BaseDirectory`):
 
 1. Deserializes `SettingsFileData` from XML.
 2. Populates `UserDevices` and `UserSettings` under `SyncRoot` locks.
-3. **PadSetting linking**: finds PadSetting by checksum and clones it. Cloning is critical — without it, devices sharing a checksum would share one object.
+3. **PadSetting linking**: finds PadSetting by checksum and clones it. Cloning is critical. Without it, devices sharing a checksum would share one object.
 4. Purges orphaned UserSettings (`MapTo == -1`).
 5. Calls `LoadAppSettings()`, `LoadPadSettings()`, `LoadMacros()`, `LoadProfiles()`.
 
@@ -754,7 +754,7 @@ Calls `SaveToFile(_settingsFilePath)`.
 
 1. `UpdatePadSettingsFromViewModels()` pushes all ViewModel values to PadSettings.
 2. Flushes VJoy/MIDI/KBM mapping dictionaries to serializable arrays, recomputes checksums.
-3. **`FlushMappingDeadZones()`** — collects per-mapping deadzone values from all PadViewModels and writes them into the corresponding PadSetting objects before serialization.
+3. **`FlushMappingDeadZones()`**. Collects per-mapping deadzone values from all PadViewModels and writes them into the corresponding PadSetting objects before serialization.
 4. Updates active profile snapshot via `UpdateActiveProfileSnapshot()`.
 5. Collects devices, user settings, deduplicated pad settings (under locks), app settings, macros, profiles.
 6. Serializes `SettingsFileData` to XML, clears dirty flag.
@@ -1040,7 +1040,7 @@ Stops the timer, clears all recording state, sets `IsRecording = false`.
 
 **File:** `PadForge.App/Services/ForegroundMonitorService.cs`
 
-Monitors the foreground window and fires an event when the foreground process matches a profile's executable list. Not a standalone timer — called at 30 Hz from InputService's UI timer tick.
+Monitors the foreground window and fires an event when the foreground process matches a profile's executable list. Not a standalone timer. Called at 30 Hz from InputService's UI timer tick.
 
 ### How It Works
 
@@ -1177,10 +1177,10 @@ User clicks Record button
 
 ## See Also
 
-- [[Architecture Overview]] — Solution structure, threading model, `SettingsManager` vs `SettingsService`
-- [[Input Pipeline]] — `InputManager` polling loop driven by `InputService`
-- [[Settings and Serialization]] — `SettingsService` XML persistence, `PadSetting` data model
-- [[ViewModels]] — `PadViewModel`, `DashboardViewModel` consumed by service event handlers
-- [[XAML Views]] — `MainWindow.xaml.cs` wires services to ViewModels
-- [[Engine Library]] — `Gamepad`, `CustomInputState`, `UserDevice`, `UserSetting`
-- [[DSU Protocol Implementation]] — `DsuMotionServer` lifecycle managed by `InputService`
+- [[Architecture Overview]]: Solution structure, threading model, `SettingsManager` vs `SettingsService`
+- [[Input Pipeline]]: `InputManager` polling loop driven by `InputService`
+- [[Settings and Serialization]]: `SettingsService` XML persistence, `PadSetting` data model
+- [[ViewModels]]: `PadViewModel`, `DashboardViewModel` consumed by service event handlers
+- [[XAML Views]]: `MainWindow.xaml.cs` wires services to ViewModels
+- [[Engine Library]]: `Gamepad`, `CustomInputState`, `UserDevice`, `UserSetting`
+- [[DSU Protocol Implementation]]: `DsuMotionServer` lifecycle managed by `InputService`

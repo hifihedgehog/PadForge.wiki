@@ -37,16 +37,16 @@ flowchart TD
 ```
 
 **Source files:**
-- `PadForge.Engine/Common/SDL3Minimal.cs` — SDL3 P/Invoke declarations
-- `PadForge.Engine/Common/SdlDeviceWrapper.cs` — joystick/gamepad wrapper (state, rumble, haptic, GUID)
-- `PadForge.Engine/Common/SdlKeyboardWrapper.cs` — keyboard device wrapper
-- `PadForge.Engine/Common/SdlMouseWrapper.cs` — mouse device wrapper
-- `PadForge.Engine/Common/RawInputListener.cs` — Windows Raw Input for keyboard/mouse
-- `PadForge.Engine/Common/ISdlInputDevice.cs` — common device interface
-- `PadForge.App/Common/Input/InputManager.cs` — SDL initialization, hints, polling loop
-- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs` — enumeration, ViGEm filtering
-- `PadForge.App/Common/Input/InputManager.Step2.UpdateInputStates.cs` — state reading, force feedback
-- `PadForge.App/gamecontrollerdb_padforge.txt` — custom gamepad mappings
+- `PadForge.Engine/Common/SDL3Minimal.cs`. SDL3 P/Invoke declarations
+- `PadForge.Engine/Common/SdlDeviceWrapper.cs`. Joystick/gamepad wrapper (state, rumble, haptic, GUID)
+- `PadForge.Engine/Common/SdlKeyboardWrapper.cs`. Keyboard device wrapper
+- `PadForge.Engine/Common/SdlMouseWrapper.cs`. Mouse device wrapper
+- `PadForge.Engine/Common/RawInputListener.cs`. Windows Raw Input for keyboard/mouse
+- `PadForge.Engine/Common/ISdlInputDevice.cs`. Common device interface
+- `PadForge.App/Common/Input/InputManager.cs`. SDL initialization, hints, polling loop
+- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`. Enumeration, ViGEm filtering
+- `PadForge.App/Common/Input/InputManager.Step2.UpdateInputStates.cs`. State reading, force feedback
+- `PadForge.App/gamecontrollerdb_padforge.txt`. Custom gamepad mappings
 
 ## Contents
 
@@ -74,7 +74,7 @@ flowchart TD
 **File:** `PadForge.Engine/Common/SDL3Minimal.cs`
 **Namespace:** `SDL3`
 
-All SDL3 functions are `[DllImport("SDL3")]` P/Invoke bindings in the static class `SDL3.SDL`. Only functions PadForge uses are declared — not a complete binding. The shipped `SDL3.dll` at `PadForge.App/Resources/SDL3/x64/SDL3.dll` is a custom fork build (see [SDL3 Fork](#sdl3-fork-switch-2-pro-controller-support)).
+All SDL3 functions are `[DllImport("SDL3")]` P/Invoke bindings in the static class `SDL3.SDL`. Only functions PadForge uses are declared. Not a complete binding. The shipped `SDL3.dll` at `PadForge.App/Resources/SDL3/x64/SDL3.dll` is a custom fork build (see [SDL3 Fork](#sdl3-fork-switch-2-pro-controller-support)).
 
 ### Key SDL3 vs SDL2 API Changes
 
@@ -235,7 +235,7 @@ public struct SDL_HapticCondition
     public uint length;              // Duration in ms
     public ushort delay, button, interval;
     private ushort _pad2;
-    // Per-axis arrays (3 axes max) — flattened as individual fields
+    // Per-axis arrays (3 axes max). Flattened as individual fields
     public ushort right_sat0, right_sat1, right_sat2;   // Positive saturation 0-65535
     public ushort left_sat0, left_sat1, left_sat2;      // Negative saturation 0-65535
     public short right_coeff0, right_coeff1, right_coeff2; // Positive coefficient
@@ -321,8 +321,8 @@ SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_VIDEO | SDL_INIT_HAPTIC
 
 After `SDL_Init()` succeeds, two fixups counteract `SDL_INIT_VIDEO` side effects:
 
-1. **`SDL_EnableScreenSaver()`** — re-enables the screensaver SDL disabled
-2. **`SetThreadExecutionState(ES_CONTINUOUS)`** — clears execution-state flags SDL set, restoring system sleep
+1. **`SDL_EnableScreenSaver()`**. Re-enables the screensaver SDL disabled
+2. **`SetThreadExecutionState(ES_CONTINUOUS)`**. Clears execution-state flags SDL set, restoring system sleep
 
 A periodic sleep guard (`sleepGuardTimer`, every 5s) re-applies `SetThreadExecutionState(ES_CONTINUOUS)` because SDL may re-assert these flags during `SDL_UpdateJoysticks()`.
 
@@ -338,7 +338,7 @@ if (File.Exists(mappingsPath))
 
 ### SDL Hints (Complete Reference)
 
-All hints are set before `SDL_Init()`. Order matters — SDL reads hints during subsystem startup.
+All hints are set before `SDL_Init()`. Order matters. SDL reads hints during subsystem startup.
 
 | Hint | Value | Rationale |
 |------|-------|-----------|
@@ -346,7 +346,7 @@ All hints are set before `SDL_Init()`. Order matters — SDL reads hints during 
 | `SDL_HINT_JOYSTICK_XINPUT` | `"1"` | Enables SDL's XInput backend for Xbox controller enumeration. Without this, Xbox controllers (USB or wireless adapter) do not appear in `SDL_GetJoysticks()`. Was `SDL_HINT_XINPUT_ENABLED` in SDL2. |
 | `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2` | `"1"` | Activates the HIDAPI driver for the Switch 2 Pro Controller (PadForge's custom fork). Gates `SDL_hidapi_switch2.c`. Without it, the controller is ignored even though the driver code is compiled in. |
 | `SDL_HINT_VIDEO_ALLOW_SCREENSAVER` | `"1"` | Counteracts `SDL_INIT_VIDEO`'s default screensaver suppression. PadForge only needs VIDEO for keyboard/mouse enumeration. |
-| `SDL_HINT_JOYSTICK_RAWINPUT` | **NOT SET** | **Must not be "1".** SDL3's raw input backend conflicts with XInput — raw input claims Xbox controllers first, leaving XInput with no unclaimed devices. Discovered via Cemu comparison. Omitted (not "0" either) so SDL defaults to XInput for Xbox and HIDAPI for others. |
+| `SDL_HINT_JOYSTICK_RAWINPUT` | **NOT SET** | **Must not be "1".** SDL3's raw input backend conflicts with XInput. Raw input claims Xbox controllers first, leaving XInput with no unclaimed devices. Discovered via Cemu comparison. Omitted (not "0" either) so SDL defaults to XInput for Xbox and HIDAPI for others. |
 
 > **Hint timing:** `SDL_SetHint()` must precede `SDL_Init()`. Post-init hints have no effect on already-initialized subsystems.
 
@@ -434,24 +434,24 @@ Keyboard/mouse disconnection is detected by comparing tracked handles against `R
 ### ViGEm Filtering Tracking Sets
 
 ```csharp
-// Devices already opened — keyed on SDL instance ID (uint)
+// Devices already opened. Keyed on SDL instance ID (uint)
 private readonly HashSet<uint> _openedSdlInstanceIds = new();
 
-// Devices identified as ViGEm virtual controllers — never re-opened
+// Devices identified as ViGEm virtual controllers. Never re-opened
 private readonly HashSet<uint> _filteredVigemInstanceIds = new();
 ```
 
-`_filteredVigemInstanceIds` prevents a critical rumble-killing bug. Without it, each 2s enumeration cycle would open ViGEm devices to identify them, then close them. SDL3's `SDL_CloseJoystick()` calls `XInputSetState(slot, 0, 0)` as cleanup, which triggers `FeedbackReceived(0, 0)` on the ViGEm bus — killing active rumble. By remembering ViGEm IDs, they are never re-opened.
+`_filteredVigemInstanceIds` prevents a critical rumble-killing bug. Without it, each 2s enumeration cycle would open ViGEm devices to identify them, then close them. SDL3's `SDL_CloseJoystick()` calls `XInputSetState(slot, 0, 0)` as cleanup, which triggers `FeedbackReceived(0, 0)` on the ViGEm bus. Killing active rumble. By remembering ViGEm IDs, they are never re-opened.
 
 The set is pruned each cycle via `IntersectWith(currentInstanceIds)` to remove IDs for destroyed virtual controllers.
 
 ### UserDevice Lookup and GUID Migration
 
-**`FindOrCreateUserDevice(Guid instanceGuid, Guid productGuid)`** — three-tier matching:
+**`FindOrCreateUserDevice(Guid instanceGuid, Guid productGuid)`**. Three-tier matching:
 
-1. **Exact match** by `InstanceGuid` — returns existing device with preserved settings
-2. **Fallback match** by `ProductGuid` against offline devices — handles Bluetooth reconnections with changed device paths/`InstanceGuid`. Migrates the old GUID and updates `UserSetting` via `MigrateUserSettingGuid()`
-3. **Create new** — adds a fresh `UserDevice`
+1. **Exact match** by `InstanceGuid`. Returns existing device with preserved settings
+2. **Fallback match** by `ProductGuid` against offline devices. Handles Bluetooth reconnections with changed device paths/`InstanceGuid`. Migrates the old GUID and updates `UserSetting` via `MigrateUserSettingGuid()`
+3. **Create new**. Adds a fresh `UserDevice`
 
 All lookups use manual `for` loops (not LINQ) to avoid closure allocations in the hot path.
 
@@ -476,9 +476,9 @@ Checks are evaluated in order; first match returns `true` (device filtered):
 
 | # | Method | Criteria | Rationale |
 |---|--------|----------|-----------|
-| 1 | **Device path** | Path contains `"vigem"` or `"virtual"` (case-insensitive) | Primary ViGEm detection — ViGEm's bus enumerator includes these strings in device paths |
+| 1 | **Device path** | Path contains `"vigem"` or `"virtual"` (case-insensitive) | Primary ViGEm detection. ViGEm's bus enumerator includes these strings in device paths |
 | 2 | **Zero VID/PID** | VID=0, PID=0, `IsGameController`, and VCs active/expected | ViGEm devices may report 0/0 via SDL pre-open queries. Only filters when PadForge has VCs |
-| 3 | **vJoy VID/PID** | VID=0x1234, PID=0xBEAD | Always filtered — PadForge must never read its own vJoy output. SDL opening HID can interfere with vJoyInterface.dll writes |
+| 3 | **vJoy VID/PID** | VID=0x1234, PID=0xBEAD | Always filtered. PadForge must never read its own vJoy output. SDL opening HID can interfere with vJoyInterface.dll writes |
 | 4 | **Xbox 360 VID/PID** | VID=0x045E, PID=0x028E, and Xbox 360 VCs active/expected | ViGEm emulates this exact VID/PID. Modern Xbox controllers use different PIDs (0B12, 0B13, 0B20) |
 | 5 | **DS4 VID/PID** | VID=0x054C, PID=0x05C4, and DS4 VCs active/expected | ViGEm emulates DS4v1 PID. Real DS4v2 and DualSense use different PIDs |
 
@@ -489,7 +489,7 @@ Xbox 360 and DS4 filters use `Math.Max(_activeCount, _expectedCount)` to cover t
 - **`_activeCount`**: Live ViGEm VCs of this type (from Step 5)
 - **`_expectedCount`**: Slots configured for this type (from `SlotControllerTypes[]`)
 
-When `Math.Max() > 0`, **all** matching VID/PID devices are filtered. This is intentionally aggressive — without it, stale ViGEm nodes could slip through during the create gap, causing SDL to open them as input and trigger exponential controller growth.
+When `Math.Max() > 0`, **all** matching VID/PID devices are filtered. This is intentionally aggressive. Without it, stale ViGEm nodes could slip through during the create gap, causing SDL to open them as input and trigger exponential controller growth.
 
 ### Why Not PnP Tree Walking
 
@@ -543,10 +543,10 @@ When SDL3's gamecontrollerdb mapping produces incorrect results, the user can en
 
 | Layer | Normal Mode | Force Raw Mode |
 |-------|-------------|----------------|
-| **Open** (`SdlDeviceWrapper.Open`) | `SDL_OpenGamepad()` if `SDL_IsGamepad()` | Same — still opened as gamepad |
+| **Open** (`SdlDeviceWrapper.Open`) | `SDL_OpenGamepad()` if `SDL_IsGamepad()` | Same. Still opened as gamepad |
 | **Read** (`GetCurrentState(forceRaw)`) | `GetGamepadState()` | `GetJoystickState()` via `forceRaw = true` |
 | **UI** (Devices page) | Shows 11 gamepad buttons | Shows `RawButtonCount` buttons |
-| **Auto-mapping** | Standard gamepad mapping | Skipped — user must manually record |
+| **Auto-mapping** | Standard gamepad mapping | Skipped. User must manually record |
 
 **Important:** Force Raw Mode only changes the read path, not how the device is opened. The device stays opened as a Gamepad (if recognized), with sensors enabled. Re-opening would require a close/open cycle that could cause input drops.
 
@@ -603,13 +603,13 @@ OpenHaptic()
     |-- NO: Keep haptic open, pick best strategy:
             |
             (features & SDL_HAPTIC_LEFTRIGHT)?
-            |-- YES: HapticStrategy = LeftRight (best — independent L/R motors)
+            |-- YES: HapticStrategy = LeftRight (best. Independent L/R motors)
             |
             (features & SDL_HAPTIC_SINE)?
-            |-- YES: HapticStrategy = Sine (good — periodic vibration)
+            |-- YES: HapticStrategy = Sine (good. Periodic vibration)
             |
             (features & SDL_HAPTIC_CONSTANT)?
-            |-- YES: HapticStrategy = Constant (acceptable — steady force)
+            |-- YES: HapticStrategy = Constant (acceptable. Steady force)
             |
             None of the above?
             |-- Close haptic, return (no usable effect types)
@@ -677,7 +677,7 @@ SDL puts triggers at indices 4/5, but PadForge reorders them to indices 2/5 to m
 | 10 | Guide/Home | `SDL_GAMEPAD_BUTTON_GUIDE` (5) |
 | 11+ | Extra raw | `SDL_GetJoystickButton(Joystick, i)` (filtered) |
 
-Button indices differ from SDL's `SDL_GamepadButton` enum — PadForge reorders to match `CreateDefaultPadSetting()` (e.g., Back at 6, Guide at 10 instead of SDL's 4 and 5).
+Button indices differ from SDL's `SDL_GamepadButton` enum. PadForge reorders to match `CreateDefaultPadSetting()` (e.g., Back at 6, Guide at 10 instead of SDL's 4 and 5).
 
 **Guide button suppression:** When Back+Start+Guide are all pressed, Guide is forced false. This suppresses a Windows/XInput quirk where the system synthesizes Guide from Back+Start.
 
@@ -693,7 +693,7 @@ Used for unrecognized devices (flight sticks, wheels, generic HID) or when Force
 
 - **Axes:** First `MaxAxis` (24) go to `Axis[]`, overflow to `Sliders[]`. Signed -> unsigned: `(ushort)(raw - short.MinValue)` maps -32768..32767 to 0..65535
 - **Hats:** SDL bitmask -> centidegrees via `HatToCentidegrees()`, stored in `Povs[]`
-- **Buttons:** Uses `RawButtonCount` (not `NumButtons`) to read all physical buttons. Critical for gamepad devices switched to ForceRawMode — `NumButtons` caps at 11, but `RawButtonCount` preserves the actual HID count. See [RawButtonCount vs NumButtons Fix](#rawbuttoncount-vs-numbuttons-fix)
+- **Buttons:** Uses `RawButtonCount` (not `NumButtons`) to read all physical buttons. Critical for gamepad devices switched to ForceRawMode. `NumButtons` caps at 11, but `RawButtonCount` preserves the actual HID count. See [RawButtonCount vs NumButtons Fix](#rawbuttoncount-vs-numbuttons-fix)
 
 ### RawButtonCount vs NumButtons Fix
 
@@ -738,7 +738,7 @@ In the extra raw button loop, any index in `_mappedRawButtonIndices` is skipped:
 for (int i = 11; i < rawCount && i < CustomInputState.MaxButtons; i++)
 {
     if (_mappedRawButtonIndices != null && _mappedRawButtonIndices.Contains(i))
-        continue;  // Already mapped by gamepad API — skip to avoid double-reporting
+        continue;  // Already mapped by gamepad API. Skip to avoid double-reporting
     state.Buttons[i] = SDL_GetJoystickButton(Joystick, i);
 }
 ```
@@ -804,7 +804,7 @@ Verified working with DualSense and Switch 2 Pro Controller. Derived from Switch
 public static Guid BuildProductGuid(ushort vid, ushort pid)
 ```
 
-16-byte GUID: `VID(2 LE) + PID(2 LE) + zeros(12)`. Does NOT include the "PIDVID" ASCII signature DirectInput uses — PadForge detects XInput devices via SDL hints and VID/PID checks instead.
+16-byte GUID: `VID(2 LE) + PID(2 LE) + zeros(12)`. Does NOT include the "PIDVID" ASCII signature DirectInput uses. PadForge detects XInput devices via SDL hints and VID/PID checks instead.
 
 ### Instance GUID
 
@@ -815,9 +815,9 @@ public static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid,
 
 Deterministic GUID from MD5 hash. Priority:
 
-1. **VID+PID+Serial** (`serial:{VID}:{PID}:{serial}`) — best for Bluetooth devices; serial (BT MAC address) is stable across reboots
-2. **Device path** — stable for wired/USB devices
-3. **VID+PID+SDL instance ID** (`sdl:{VID}:{PID}:{instanceId}`) — session-specific last resort
+1. **VID+PID+Serial** (`serial:{VID}:{PID}:{serial}`). Best for Bluetooth devices; serial (BT MAC address) is stable across reboots
+2. **Device path**. Stable for wired/USB devices
+3. **VID+PID+SDL instance ID** (`sdl:{VID}:{PID}:{instanceId}`). Session-specific last resort
 
 ### Device Objects Enumeration
 
@@ -865,7 +865,7 @@ The `Gamepad` type triggers auto-mapping via `SettingsManager.CreateDefaultPadSe
 **File:** `PadForge.Engine/Common/SdlDeviceWrapper.cs`
 **Methods:** `IsRawVidPidName()`, `TryGetHidProductString()`
 
-SDL3 may return a raw VID/PID string (e.g., `"0x16c0/0x05e1"`) for devices not in its name database — typically niche HID devices where SDL falls back to formatting the USB VID/PID.
+SDL3 may return a raw VID/PID string (e.g., `"0x16c0/0x05e1"`) for devices not in its name database. Typically niche HID devices where SDL falls back to formatting the USB VID/PID.
 
 ### Detection
 
@@ -882,10 +882,10 @@ HidD_GetProductString(handle, buffer, 512);
 ```
 
 Details:
-- Opened with **zero access rights** (`dwDesiredAccess = 0`) — `HidD_GetProductString` needs no read/write access
+- Opened with **zero access rights** (`dwDesiredAccess = 0`). `HidD_GetProductString` needs no read/write access
 - `FILE_SHARE_READ | FILE_SHARE_WRITE` allows querying while other processes hold the device
 - 512-byte buffer, decoded as UTF-16; trimmed of null terminators
-- Failures swallowed — returns `null`, keeping the raw VID/PID name
+- Failures swallowed. Returns `null`, keeping the raw VID/PID name
 - P/Invoke declarations (`CreateFile`, `CloseHandle`, `HidD_GetProductString`) are private to `SdlDeviceWrapper`
 
 ---
@@ -1052,7 +1052,7 @@ Each mapping entry is a `target:source` pair where:
 
 ### SDL GUID Format
 
-The 32-character hex GUID encodes VID, PID, and a CRC of the device name. **Bytes 2–3 are a CRC16, not zero** — the same VID/PID can have different GUIDs depending on the driver-reported name. Introduced in SDL 2.0.12 to disambiguate devices with identical VID/PID but different capabilities.
+The 32-character hex GUID encodes VID, PID, and a CRC of the device name. **Bytes 2–3 are a CRC16, not zero**. The same VID/PID can have different GUIDs depending on the driver-reported name. Introduced in SDL 2.0.12 to disambiguate devices with identical VID/PID but different capabilities.
 
 ### Current Mappings
 
@@ -1074,7 +1074,7 @@ DS3 via DsHidMini SDF has a non-standard button layout. SDL's built-in gamecontr
 
 **Key mappings:** b12 -> Guide (PS), b11/b10 -> RB/LB (R1/L1), a3/a4 -> LT/RT (analog), hat 0 -> D-pad.
 
-Works with both SDF and SXS (sixaxis.sys emulation) modes — same raw HID layout.
+Works with both SDF and SXS (sixaxis.sys emulation) modes. Same raw HID layout.
 
 ### Adding New Mappings
 
@@ -1104,7 +1104,7 @@ public bool IsAttached
 }
 ```
 
-`SDL_JoystickConnected()` returns `false` when disconnected. Checked every 2s in Phase 2 of `UpdateDevices()`, and also in `UpdateInputStates()` (Step 2) — if `GetCurrentState()` returns null, the device is marked offline immediately without waiting for the next enumeration.
+`SDL_JoystickConnected()` returns `false` when disconnected. Checked every 2s in Phase 2 of `UpdateDevices()`, and also in `UpdateInputStates()` (Step 2). If `GetCurrentState()` returns null, the device is marked offline immediately without waiting for the next enumeration.
 
 ### Offline Transition: `MarkDeviceOffline()`
 
@@ -1112,9 +1112,9 @@ public bool IsAttached
 
 Full cleanup on disconnect:
 
-1. **Stop force feedback:** `StopDeviceForces()` — sends rumble stop before handle close (best-effort, try/catch)
-2. **Dispose SDL handle:** `CloseInternal()` — closes haptic, gamepad, joystick in order (best-effort)
-3. **Clear runtime state:** `ClearRuntimeState()` — nulls Device, InputState, ForceFeedbackState; sets IsOnline=false. The `UserDevice` record remains for settings preservation
+1. **Stop force feedback:** `StopDeviceForces()`. Sends rumble stop before handle close (best-effort, try/catch)
+2. **Dispose SDL handle:** `CloseInternal()`. Closes haptic, gamepad, joystick in order (best-effort)
+3. **Clear runtime state:** `ClearRuntimeState()`. Nulls Device, InputState, ForceFeedbackState; sets IsOnline=false. The `UserDevice` record remains for settings preservation
 
 The SDL instance ID is removed from `_openedSdlInstanceIds` by the caller, enabling the device to be re-detected if reconnected.
 
@@ -1150,7 +1150,7 @@ Interface 1 uses a WinUSB-compatible INF (DeviceInterfaceGUID `{6F13725E-EF0E-4F
 
 - `FILE_FLAG_OVERLAPPED` required for `CreateFile` on the WinUSB interface; without it, `WinUsb_Initialize` fails
 - Init sequence uses overlapped I/O with per-transfer timeouts
-- Calibration via WinUSB bulk transfers; timeout (-7) after re-plug is non-fatal — falls back to default calibration
+- Calibration via WinUSB bulk transfers; timeout (-7) after re-plug is non-fatal. Falls back to default calibration
 
 ### SDL Hint: `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2`
 
@@ -1174,8 +1174,8 @@ Output `SDL3.dll` is copied to `PadForge.App/Resources/SDL3/x64/`.
 
 ## See Also
 
-- [[Architecture Overview]] — Why SDL3 (not DirectInput or raw XInput), SDL3 hints
-- [[Engine Library]] — `SdlDeviceWrapper`, `ISdlInputDevice`, `CustomInputState`, `HapticEffectStrategy`
-- [[Input Pipeline]] — Step 1 (SDL enumeration), Step 2 (SDL state reading), force feedback
-- [[Build and Publish]] — `SDL3.dll` and `libusb-1.0.dll` content items, native DLL deployment
-- [[Virtual Controllers]] — ViGEm filtering in Step 1 to avoid re-opening virtual controllers
+- [[Architecture Overview]]: Why SDL3 (not DirectInput or raw XInput), SDL3 hints
+- [[Engine Library]]: `SdlDeviceWrapper`, `ISdlInputDevice`, `CustomInputState`, `HapticEffectStrategy`
+- [[Input Pipeline]]: Step 1 (SDL enumeration), Step 2 (SDL state reading), force feedback
+- [[Build and Publish]]: `SDL3.dll` and `libusb-1.0.dll` content items, native DLL deployment
+- [[Virtual Controllers]]: ViGEm filtering in Step 1 to avoid re-opening virtual controllers

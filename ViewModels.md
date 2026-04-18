@@ -31,12 +31,12 @@ public abstract class ViewModelBase : ObservableObject
 
 The constructor subscribes to `Strings.CultureChanged` for live language switching. When the UI language changes, every ViewModel's `OnCultureChanged()` runs, letting derived classes refresh culture-dependent text.
 
-`Strings.CultureChanged` uses a **weak event pattern** — instance-method subscribers are stored as `(WeakReference<Target>, MethodInfo)` pairs, so short-lived ViewModels can be garbage-collected without unsubscribing. Dead entries are pruned on each raise. Static-method subscribers use strong references.
+`Strings.CultureChanged` uses a **weak event pattern**. Instance-method subscribers are stored as `(WeakReference<Target>, MethodInfo)` pairs, so short-lived ViewModels can be garbage-collected without unsubscribing. Dead entries are pruned on each raise. Static-method subscribers use strong references.
 
 ```csharp
 protected ViewModelBase()
 {
-    Strings.CultureChanged += OnCultureChanged;  // weak — no GC leak
+    Strings.CultureChanged += OnCultureChanged;  // weak. No GC leak
 }
 
 protected virtual void OnCultureChanged() { }
@@ -1400,9 +1400,9 @@ public ProfileShortcutViewModel(
 | `ButtonComboDisplay` | `string` (computed) | Human-readable trigger combo. Joins entries with " + ", resolving each to a friendly name (e.g., "A (Xbox Controller) + LT+ (Xbox Controller)"). During recording, appends countdown. |
 
 Name resolution helpers:
-- `ResolveButtonName(int index, Guid deviceGuid)` — gamepad-type devices use standard names (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) for indices 0–10. Keyboard devices resolve via `VirtualKey` enum. Others fall back to "Button N".
-- `ResolveAxisName(int index, Guid deviceGuid, AxisTriggerDirection direction)` — gamepad axes use LX/LY/LT/RX/RY/RT names with +/– suffix. Others use "Axis N+/–".
-- `ResolveDeviceName(Guid deviceGuid)` — returns `ResolvedName` from `UserDevices`, or `null` for `Guid.Empty`.
+- `ResolveButtonName(int index, Guid deviceGuid)`. Gamepad-type devices use standard names (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) for indices 0–10. Keyboard devices resolve via `VirtualKey` enum. Others fall back to "Button N".
+- `ResolveAxisName(int index, Guid deviceGuid, AxisTriggerDirection direction)`. Gamepad axes use LX/LY/LT/RX/RY/RT names with +/– suffix. Others use "Axis N+/–".
+- `ResolveDeviceName(Guid deviceGuid)`. Returns `ResolvedName` from `UserDevices`, or `null` for `Guid.Empty`.
 
 ### Recording State
 
@@ -1423,7 +1423,7 @@ Name resolution helpers:
 
 | Command | Action |
 |---------|--------|
-| `DeleteCommand` | Invokes `_deleteCallback` — removes this shortcut from the list. |
+| `DeleteCommand` | Invokes `_deleteCallback`. Removes this shortcut from the list. |
 | `ClearCommand` | Sets `Data.TriggerEntries = null`, updates display, saves. |
 
 ---
@@ -1657,11 +1657,11 @@ Serializable DTO. All properties have `[XmlAttribute]`.
 
 ## See Also
 
-- [[Architecture Overview]] — MVVM design philosophy, `CommunityToolkit.Mvvm` usage
-- [[XAML Views]] — View counterparts: `DashboardPage`, `PadPage`, `DevicesPage`, `SettingsPage`
-- [[Services Layer]] — `InputService`, `SettingsService`, `DeviceService` consumed by ViewModels
-- [[Engine Library]] — `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState`, `PadSetting`
-- [[Settings and Serialization]] — `SettingsManager` data synced to/from ViewModels by `SettingsService`
-- [[Input Pipeline]] — `InputManager` state reflected in `PadViewModel` output snapshots
-- [[2D Overlay System]] — `ControllerModel2DView`, `ControllerSchematicView` bound to `PadViewModel`
-- [[3D Model System]] — `ControllerModelView` bound to `PadViewModel`
+- [[Architecture Overview]]: MVVM design philosophy, `CommunityToolkit.Mvvm` usage
+- [[XAML Views]]: View counterparts: `DashboardPage`, `PadPage`, `DevicesPage`, `SettingsPage`
+- [[Services Layer]]: `InputService`, `SettingsService`, `DeviceService` consumed by ViewModels
+- [[Engine Library]]: `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState`, `PadSetting`
+- [[Settings and Serialization]]: `SettingsManager` data synced to/from ViewModels by `SettingsService`
+- [[Input Pipeline]]: `InputManager` state reflected in `PadViewModel` output snapshots
+- [[2D Overlay System]]: `ControllerModel2DView`, `ControllerSchematicView` bound to `PadViewModel`
+- [[3D Model System]]: `ControllerModelView` bound to `PadViewModel`

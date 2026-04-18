@@ -20,8 +20,8 @@ Each slot has its own:
 
 Add a slot from either location:
 
-- **[[Dashboard]]** — Click the **Add Controller** card at the bottom of the controller list.
-- **Sidebar** — Click the **+** button in the controller section.
+- **[[Dashboard]]**. Click the **Add Controller** card at the bottom of the controller list.
+- **Sidebar**. Click the **+** button in the controller section.
 
 Both open the **Add Controller popup**. Pick the type you want.
 
@@ -41,8 +41,8 @@ Both open the **Add Controller popup**. Pick the type you want.
 
 Each type button uses the **TypeSwitchButton** style with a dark gray hover effect. A button appears faded (opacity 0.35) when:
 
-- **Driver not installed** — The cursor changes to a "no" icon (Cursor.No) and the tooltip names the missing driver. See [[Driver Management]].
-- **Type at capacity** — The cursor changes to a "no" icon and the tooltip shows the limit.
+- **Driver not installed**. The cursor changes to a "no" icon (Cursor.No) and the tooltip names the missing driver. See [[Driver Management]].
+- **Type at capacity**. The cursor changes to a "no" icon and the tooltip shows the limit.
 
 The **Add Controller** card disappears when all 16 slots are in use or every type is at capacity.
 
@@ -163,8 +163,8 @@ Most users need 1-4 slots. The 16-slot cap covers advanced setups like arcade ca
 
 The Windows **XInput API** only exposes **4 Xbox-type controllers**. This is a Windows limitation.
 
-- **4 or fewer Xbox 360 slots** — Every game sees all of them.
-- **More than 4 Xbox 360 slots** — All 16 exist and work. **XInput** games detect only the first 4; **SDL/DirectInput/raw HID** games see all 16.
+- **4 or fewer Xbox 360 slots**. Every game sees all of them.
+- **More than 4 Xbox 360 slots**. All 16 exist and work. **XInput** games detect only the first 4; **SDL/DirectInput/raw HID** games see all 16.
 - DualShock 4 slots are unaffected by XInput limits.
 - DirectInput, Keyboard+Mouse, and MIDI slots are unaffected.
 
@@ -229,12 +229,12 @@ You can override grouping by dragging slots manually.
 
 Click a controller card on the [[Dashboard]] or its sidebar entry to open the slot's configuration page:
 
-- [[3D and 2D Visualization]] — Interactive controller model
-- [[Button and Axis Mappings]] — Map physical inputs to virtual outputs
-- [[Stick Deadzones]] — Thumbstick deadzone and response curves
-- [[Trigger Deadzones]] — Trigger range and deadzone
-- [[Force Feedback]] — Rumble passthrough and strength
-- [[Macros]] — Button combo triggers and action sequences
+- [[3D and 2D Visualization]]: Interactive controller model
+- [[Button and Axis Mappings]]: Map physical inputs to virtual outputs
+- [[Stick Deadzones]]: Thumbstick deadzone and response curves
+- [[Trigger Deadzones]]: Trigger range and deadzone
+- [[Force Feedback]]: Rumble passthrough and strength
+- [[Macros]]: Button combo triggers and action sequences
 
 ---
 
@@ -244,14 +244,14 @@ A single physical controller can feed input into **multiple slots at once**.
 
 ### Use Cases
 
-- **Split output** — One controller drives an Xbox 360 slot (for the game) and a MIDI slot (for music) simultaneously.
-- **Mirrored output** — Same controller into two Xbox 360 slots so two in-game characters move identically.
-- **Sim rigs** — Route one HOTAS to multiple DirectInput slots with different axis configurations.
+- **Split output**. One controller drives an Xbox 360 slot (for the game) and a MIDI slot (for music) simultaneously.
+- **Mirrored output**. Same controller into two Xbox 360 slots so two in-game characters move identically.
+- **Sim rigs**. Route one HOTAS to multiple DirectInput slots with different axis configurations.
 
 ### How to Assign
 
-1. **[[Devices]] page** — Each device card shows numbered slot toggles. Click a number to assign or unassign.
-2. **Sidebar** — Drag a device onto a sidebar controller entry.
+1. **[[Devices]] page**. Each device card shows numbered slot toggles. Click a number to assign or unassign.
+2. **Sidebar**. Drag a device onto a sidebar controller entry.
 
 Each slot-device pairing has independent mappings, deadzones, and settings. The same controller in slot 1 and slot 3 can have completely different configurations.
 
@@ -259,15 +259,15 @@ Each slot-device pairing has independent mappings, deadzones, and settings. The 
 
 ## Related Pages
 
-- [[Dashboard]] — Virtual controller cards and engine status
-- [[Devices]] — Assign physical controllers to slots
-- [[Installation]] — First-time setup and driver installation
-- [[Profiles]] — Save and switch slot configurations per game
-- [[3D and 2D Visualization]] — Interactive controller model
-- [[Button and Axis Mappings]] — Map physical inputs to virtual outputs
-- [[Stick Deadzones]] — Thumbstick deadzone and response curves
-- [[Trigger Deadzones]] — Trigger range and deadzone
-- [[Force Feedback]] — Rumble passthrough and strength
-- [[Macros]] — Button combo triggers and action sequences
-- [[Settings]] — Engine, appearance, and driver configuration
-- [[Driver Management]] — Driver requirements per controller type
+- [[Dashboard]]: Virtual controller cards and engine status
+- [[Devices]]: Assign physical controllers to slots
+- [[Installation]]: First-time setup and driver installation
+- [[Profiles]]: Save and switch slot configurations per game
+- [[3D and 2D Visualization]]: Interactive controller model
+- [[Button and Axis Mappings]]: Map physical inputs to virtual outputs
+- [[Stick Deadzones]]: Thumbstick deadzone and response curves
+- [[Trigger Deadzones]]: Trigger range and deadzone
+- [[Force Feedback]]: Rumble passthrough and strength
+- [[Macros]]: Button combo triggers and action sequences
+- [[Settings]]: Engine, appearance, and driver configuration
+- [[Driver Management]]: Driver requirements per controller type

@@ -39,11 +39,11 @@ flowchart TD
 ```
 
 **Source files:**
-- `PadForge.App/Services/SettingsService.cs` — XML load/save, serialization DTOs
-- `PadForge.App/Common/SettingsManager.cs` — thread-safe collections, slot management
-- `PadForge.Engine/Data/PadSetting.cs` — mapping configuration model
-- `PadForge.Engine/Data/UserDevice.cs` — physical device record
-- `PadForge.Engine/Data/UserSetting.cs` — device-to-slot linkage
+- `PadForge.App/Services/SettingsService.cs`. XML load/save, serialization DTOs
+- `PadForge.App/Common/SettingsManager.cs`. Thread-safe collections, slot management
+- `PadForge.Engine/Data/PadSetting.cs`. Mapping configuration model
+- `PadForge.Engine/Data/UserDevice.cs`. Physical device record
+- `PadForge.Engine/Data/UserSetting.cs`. Device-to-slot linkage
 
 ---
 
@@ -72,8 +72,8 @@ XML document with `SettingsFileData` as the root element (serialized as `<PadFor
 
 `SettingsService.FindSettingsFile()` search order:
 
-1. `PadForge.xml` — preferred
-2. `Settings.xml` — legacy fallback
+1. `PadForge.xml`. Preferred
+2. `Settings.xml`. Legacy fallback
 3. If neither exists, creates `PadForge.xml` in the application directory
 
 ### SettingsFileData (Root DTO)
@@ -517,8 +517,8 @@ private void LoadFromDevice(ISdlInputDevice wrapper)
 ```
 
 Shared logic:
-1. `LoadInstance()` — identity (InstanceGuid, Name, ProductGuid)
-2. `LoadCapabilities()` — axes, buttons, hats, type
+1. `LoadInstance()`. Identity (InstanceGuid, Name, ProductGuid)
+2. `LoadCapabilities()`. Axes, buttons, hats, type
 3. `RawButtonCount = Math.Max(wrapper.RawButtonCount, wrapper.NumButtons)`
 4. Sensor flags (`HasGyro`, `HasAccel`)
 5. `VendorId`, `ProdId`, `DevicePath`, `SerialNumber`
@@ -598,7 +598,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 - **Deduplication:** On save, identical checksums serialize only once
 - **Change detection:** Any property change produces a new checksum
 
-#### ComputeChecksum() — What Is Included
+#### ComputeChecksum(). What Is Included
 
 `ComputeChecksum()` builds a pipe-delimited string from **all** behavior-affecting properties in fixed order:
 
@@ -611,10 +611,10 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 7. **Audio bass rumble** (5): AudioRumbleEnabled, AudioRumbleSensitivity, AudioRumbleCutoffHz, AudioRumbleLeftMotor, AudioRumbleRightMotor
 8. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
 9. **Threshold** (1): AxisToButtonThreshold
-10. **vJoy custom mappings** — Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
-11. **MIDI custom mappings** — Same sorted key=value format
-12. **KBM custom mappings** — Same sorted key=value format
-13. **Mapping deadzones** — Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
+10. **vJoy custom mappings**. Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
+11. **MIDI custom mappings**. Same sorted key=value format
+12. **KBM custom mappings**. Same sorted key=value format
+13. **Mapping deadzones**. Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
 
 The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
@@ -822,10 +822,10 @@ vJoy, MIDI, and KB+M use dictionary-based storage for arbitrary key counts. All 
 #### vJoy Custom Mappings
 
 Custom vJoy with arbitrary axis/button/POV counts. Keys:
-- `VJoyAxis0`, `VJoyAxis0Neg` — axis mappings (positive and negative directions)
-- `VJoyBtn0`, `VJoyBtn5` — button mappings
-- `VJoyPov0Up`, `VJoyPov0Down`, `VJoyPov0Left`, `VJoyPov0Right` — POV directions
-- `VJoyStick{N}DzX`, `VJoyStick{N}DzY`, `VJoyStick{N}AdzX`, etc. — per-stick deadzone/calibration settings
+- `VJoyAxis0`, `VJoyAxis0Neg`. Axis mappings (positive and negative directions)
+- `VJoyBtn0`, `VJoyBtn5`. Button mappings
+- `VJoyPov0Up`, `VJoyPov0Down`, `VJoyPov0Left`, `VJoyPov0Right`. POV directions
+- `VJoyStick{N}DzX`, `VJoyStick{N}DzY`, `VJoyStick{N}AdzX`, etc.. Per-stick deadzone/calibration settings
 
 ```csharp
 [XmlArray("VJoyMappings")]
@@ -836,8 +836,8 @@ public VJoyMappingEntry[] VJoyMappingEntries { get; set; }
 #### MIDI Mappings
 
 MIDI output. Keys:
-- `MidiCC0`, `MidiCC0Neg` — CC (Control Change) mappings for axes
-- `MidiNote0`, `MidiNote5` — Note mappings for buttons
+- `MidiCC0`, `MidiCC0Neg`. CC (Control Change) mappings for axes
+- `MidiNote0`, `MidiNote5`. Note mappings for buttons
 
 ```csharp
 [XmlArray("MidiMappings")]
@@ -848,10 +848,10 @@ public VJoyMappingEntry[] MidiMappingEntries { get; set; }
 #### KBM (Keyboard+Mouse) Mappings
 
 Keyboard+Mouse output. Keys:
-- `KbmKey{VK:X2}` — keyboard key by VK hex (e.g., `KbmKey41` = VK_A)
-- `KbmMouseX/XNeg/Y/YNeg` — mouse movement axes
-- `KbmMBtn0`–`KbmMBtn4` — mouse buttons (LMB, RMB, MMB, X1, X2)
-- `KbmScroll`, `KbmScrollNeg` — scroll wheel
+- `KbmKey{VK:X2}`. Keyboard key by VK hex (e.g., `KbmKey41` = VK_A)
+- `KbmMouseX/XNeg/Y/YNeg`. Mouse movement axes
+- `KbmMBtn0`–`KbmMBtn4`. Mouse buttons (LMB, RMB, MMB, X1, X2)
+- `KbmScroll`, `KbmScrollNeg`. Scroll wheel
 
 ```csharp
 [XmlArray("KbmMappings")]
@@ -862,12 +862,12 @@ public VJoyMappingEntry[] KbmMappingEntries { get; set; }
 #### Mapping Deadzones
 
 Per-mapping deadzone overrides. Each entry sets the deadzone threshold for a specific target mapping, overriding the global `AxisToButtonThreshold`. Keys are target setting names from any VC type:
-- `ButtonA`, `DPadUp`, `LeftShoulder` — standard gamepad mappings
-- `VJoyBtn0`, `VJoyPov0Up` — vJoy mappings
-- `KbmKey41`, `KbmMBtn0` — KB+M mappings
-- `MidiNote0` — MIDI mappings
+- `ButtonA`, `DPadUp`, `LeftShoulder`. Standard gamepad mappings
+- `VJoyBtn0`, `VJoyPov0Up`. VJoy mappings
+- `KbmKey41`, `KbmMBtn0`. KB+M mappings
+- `MidiNote0`. MIDI mappings
 
-Values are deadzone percentages 0–100. Entries at the default value (50) are **not stored** — only non-default overrides are serialized.
+Values are deadzone percentages 0–100. Entries at the default value (50) are **not stored**. Only non-default overrides are serialized.
 
 ```xml
 <MappingDeadZones>
@@ -932,13 +932,13 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 | **Threshold** (1) | `AxisToButtonThreshold` |
 
 **Excluded:**
-- `PadSettingChecksum` — recomputed after copy
-- `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries` — deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()`/`FromJson()`
+- `PadSettingChecksum`. Recomputed after copy
+- `VJoyMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries`. Deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()`/`FromJson()`
 
 **Usage:**
-- `CopyFrom()` — copies all properties via reflection, then deep-copies mapping arrays
-- `ToJson()` — serializes properties + `__VJoyMappings`/`__MidiMappings`/`__KbmMappings`/`__MappingDeadZones` + layout metadata (`__OutputType`, `__IsCustomVJoy`) for clipboard
-- `FromJson()` — deserializes JSON, extracts layout metadata for cross-layout paste
+- `CopyFrom()`. Copies all properties via reflection, then deep-copies mapping arrays
+- `ToJson()`. Serializes properties + `__VJoyMappings`/`__MidiMappings`/`__KbmMappings`/`__MappingDeadZones` + layout metadata (`__OutputType`, `__IsCustomVJoy`) for clipboard
+- `FromJson()`. Deserializes JSON, extracts layout metadata for cross-layout paste
 
 ### Utility Methods
 
@@ -1043,7 +1043,7 @@ public class MidiSlotConfigData
 
 | Property | Default | Description |
 |---|---|---|
-| `SlotIndex` | — | Zero-based pad slot index |
+| `SlotIndex` |. | Zero-based pad slot index |
 | `Channel` | `1` | MIDI channel (1–16) |
 | `CcCount` | `6` | CC count (maps to axes) |
 | `StartCc` | `1` | First CC number |
@@ -1131,21 +1131,21 @@ public class ActionData
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `Type` | `MacroActionType` | — | `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll` |
+| `Type` | `MacroActionType` |. | `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll` |
 | `ButtonFlags` | `ushort` | `0` | Xbox button flags to press/release |
 | `CustomButtons` | `string` | `null` | Hex-encoded vJoy button words |
 | `KeyCode` | `int` | `0` | Virtual key code (single key) |
 | `KeyString` | `string` | `null` | Multi-key combo as `{Key1}{Key2}...` (e.g., `{LShiftKey}{A}`). Overrides `KeyCode`. |
 | `DurationMs` | `int` | `50` | Hold duration in ms |
 | `AxisValue` | `short` | `0` | Axis value for axis actions |
-| `AxisTarget` | `MacroAxisTarget` | — | Which axis to target (e.g., `LeftThumbX`) |
-| `AxisSource` | `MacroAxisSource` | — | `OutputController` (combined) or `InputDevice` (physical) |
+| `AxisTarget` | `MacroAxisTarget` |. | Which axis to target (e.g., `LeftThumbX`) |
+| `AxisSource` | `MacroAxisSource` |. | `OutputController` (combined) or `InputDevice` (physical) |
 | `SourceDeviceGuid` | `string` | `null` | Physical device GUID when `AxisSource == InputDevice` (N format) |
 | `SourceDeviceAxisIndex` | `int` | `0` | Axis index on source device |
 | `ProcessName` | `string` | `null` | Process name for AppVolume (e.g., "firefox") |
 | `VolumeLimit` | `int` | `100` | Max volume % for SystemVolume/AppVolume (1–100) |
 | `MouseSensitivity` | `float` | `10` | Pixels/scroll units per frame at full deflection |
-| `MouseButton` | `MacroMouseButton` | — | `Left`, `Right`, `Middle`, `X1`, `X2` |
+| `MouseButton` | `MacroMouseButton` |. | `Left`, `Right`, `Middle`, `X1`, `X2` |
 | `InvertAxis` | `bool` | `false` | Invert axis value |
 | `ShowVolumeOsd` | `bool` | `true` | Show Windows volume flyout on changes |
 
@@ -1235,7 +1235,7 @@ public class ProfileEntry
 
 **File:** `PadForge.App/Services/SettingsService.cs` (inner class)
 
-A global (not per-slot) macro entry — currently used for profile shortcuts and window toggle. Serialized inside `<GlobalMacros>` in the XML.
+A global (not per-slot) macro entry. Currently used for profile shortcuts and window toggle. Serialized inside `<GlobalMacros>` in the XML.
 
 ```csharp
 public class GlobalMacroData
@@ -1257,11 +1257,11 @@ public class GlobalMacroData
 | Property | Type | Description |
 |----------|------|-------------|
 | `Id` | `string` (attribute) | GUID without hyphens |
-| `SwitchMode` | `SwitchProfileMode` | What the shortcut does — see enum below |
+| `SwitchMode` | `SwitchProfileMode` | What the shortcut does. See enum below |
 | `TargetProfileId` | `string` | For `Specific` mode: target profile ID. `null` = default profile. |
 | `TriggerDeviceGuid` | `Guid` | Legacy device filter. `Guid.Empty` = any device. |
 | `TriggerEntries` | `TriggerButtonEntry[]` | Per-button device-tracked combo entries |
-| `LegacyTriggerRawButtons` | `int[]` | Old flat button indices — migrated to `TriggerEntries` on load via `MigrateLegacyTrigger()`. |
+| `LegacyTriggerRawButtons` | `int[]` | Old flat button indices. Migrated to `TriggerEntries` on load via `MigrateLegacyTrigger()`. |
 
 **Legacy migration:** `MigrateLegacyTrigger()` converts `LegacyTriggerRawButtons` into `TriggerButtonEntry[]`, copying the top-level `TriggerDeviceGuid` into each entry's `DeviceInstanceGuid`. Runs once on deserialization; the legacy array is left in XML until the next save overwrites it.
 
@@ -1302,7 +1302,7 @@ public class TriggerButtonEntry
 |-------|------|-------------|
 | `ButtonIndex` | `int` | Raw button index on the source device (when `IsAxis = false`) |
 | `DeviceInstanceGuid` | `Guid` | Instance GUID of the device this entry was recorded from |
-| `DeviceProductGuid` | `Guid` | Product GUID — enables fallback matching after reconnect |
+| `DeviceProductGuid` | `Guid` | Product GUID. Enables fallback matching after reconnect |
 | `IsAxis` | `bool` | `true` = axis trigger, `false` = button trigger |
 | `AxisIndex` | `int` | Axis index on the source device (when `IsAxis = true`) |
 | `AxisThreshold` | `float` | Normalized threshold (0.0–1.0) the axis must exceed |
@@ -1702,9 +1702,9 @@ On load, `RemoveAll(us => us.MapTo < 0)` purges stale entries with `MapTo == -1`
 
 ## See Also
 
-- [[Architecture Overview]] — `SettingsManager` vs `SettingsService` roles, slot system
-- [[Services Layer]] — `SettingsService` load/save lifecycle, auto-save, profile CRUD
-- [[Engine Library]] — `PadSetting`, `UserDevice`, `UserSetting` data model definitions
-- [[Input Pipeline]] — How `SettingsManager` slot arrays and `PadSetting` drive the mapping engine
-- [[ViewModels]] — ViewModel properties synced from `SettingsManager` by `SettingsService`
-- [[Virtual Controllers]] — Per-slot `VirtualControllerType` and vJoy/MIDI config serialization
+- [[Architecture Overview]]: `SettingsManager` vs `SettingsService` roles, slot system
+- [[Services Layer]]: `SettingsService` load/save lifecycle, auto-save, profile CRUD
+- [[Engine Library]]: `PadSetting`, `UserDevice`, `UserSetting` data model definitions
+- [[Input Pipeline]]: How `SettingsManager` slot arrays and `PadSetting` drive the mapping engine
+- [[ViewModels]]: ViewModel properties synced from `SettingsManager` by `SettingsService`
+- [[Virtual Controllers]]: Per-slot `VirtualControllerType` and vJoy/MIDI config serialization
