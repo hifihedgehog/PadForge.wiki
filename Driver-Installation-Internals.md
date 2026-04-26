@@ -50,11 +50,13 @@ graph TD
     MS -->|"GitHub API -> download EXE -> /install"| MS_SVC["Windows MIDI Services<br/>(Win11 24H2+)"]
     LC -.->|"Stop service . pnputil /uninstall-driver / msiexec /x"| OLD["ViGEmBus / vJoy<br/>(only if detected)"]
 
-    HM -.->|"runas UAC"| UAC1["UAC Prompt"]
-    HH -.->|"runas UAC"| UAC2["UAC Prompt"]
-    MS -.->|"Already elevated"| NOUAC["No UAC Needed"]
-    LC -.->|"runas UAC"| UAC3["UAC Prompt"]
+    HM -.-> ELEV["PadForge process<br/>(already elevated via app.manifest)"]
+    HH -.-> ELEV
+    MS -.-> ELEV
+    LC -.-> ELEV
 ```
+
+PadForge requires elevation at launch — `app.manifest` declares `<requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>`, so Windows shows the UAC shield on the icon and prompts once when the process starts. After that, every driver install/uninstall path runs inside the already-elevated process; there are no further UAC prompts mid-session.
 
 The OpenXInput shim (`xinput1_4.dll` and `devobj.dll` under `Resources/OpenXInput/x64/`) is **not** managed by `DriverInstaller`. It ships embedded inside `PadForge.exe` as plain content files; `App.xaml.cs` calls `SetDllDirectory` so the loader resolves PadForge's local copies first. Nothing to install or uninstall — the shim is removed when you delete the PadForge folder.
 
@@ -91,7 +93,7 @@ Private methods reused across all install/uninstall flows.
 | `ExtractEmbeddedResource` | `(string resourceFileName, string tempDir)` | Finds resource via case-insensitive `IndexOf` on `GetManifestResourceNames()`, streams to `{tempDir}\{resourceFileName}`. Throws `FileNotFoundException` (listing all resource names) if not found. |
 | `ExtractInstallerBundle` | `(string exePath, string tempDir)` | Runs WiX bootstrapper with `/extract` to unpack MSI into `{tempDir}\Extracted\`. Recreates directory if it exists. 60s timeout. |
 | `FindMsi` | `(string extractDir, string primaryName, string fallbackPattern)` | Searches recursively for MSI: exact name first, then glob fallback. Throws `FileNotFoundException` if neither matches. |
-| `RunElevated` | `(string fileName, string arguments)` | Launches process with `Verb = "runas"` (UAC prompt), hidden window, 180s timeout. Used by HIDMaestro, HidHide, and vJoy install. |
+| `RunElevated` | `(string fileName, string arguments)` | Launches a child process with `Verb = "runas"`, hidden window, 180s timeout. The PadForge process is already elevated via `app.manifest`, so Windows does not show a UAC prompt when launching the child. Used by HIDMaestro and HidHide install/uninstall. |
 | `RunMsiElevated` | `(string arguments)` | Wrapper: `RunElevated("msiexec.exe", arguments)`. |
 | `CleanupTempDir` | `(string tempDir)` | Recursive delete, swallows all exceptions. Called in `finally` blocks. |
 
@@ -114,11 +116,11 @@ flowchart TD
     C -->|No| D2[Find HIDMaestro.msi]
     D1 --> D3[Fallback: HIDMaestro*.msi glob]
     D2 --> D3
-    D3 --> E["msiexec /i {msiPath} /qb /norestart<br/>(UAC elevation via runas)"]
+    D3 --> E["msiexec /i {msiPath} /qb /norestart<br/>(runs in PadForge's elevated context)"]
     E --> F[Cleanup temp directory]
 ```
 
-**Flow:** Extract embedded bootstrapper to `%TEMP%\PadForge_HIDMaestro\`, run `/extract` to unpack MSI, find MSI (`HIDMaestro.x64.msi` on 64-bit, `HIDMaestro.msi` fallback, `HIDMaestro*.msi` glob), run `msiexec /i` with UAC elevation, clean up temp directory in `finally`.
+**Flow:** Extract embedded bootstrapper to `%TEMP%\PadForge_HIDMaestro\`, run `/extract` to unpack MSI, find MSI (`HIDMaestro.x64.msi` on 64-bit, `HIDMaestro.msi` fallback, `HIDMaestro*.msi` glob), run `msiexec /i` (inheriting PadForge's elevation), clean up temp directory in `finally`.
 
 ### UninstallHIDMaestro()
 
@@ -177,14 +179,14 @@ vJoy installation bypasses the Inno Setup installer entirely, using direct drive
 public static void InstallExtended()
 ```
 
-Runs everything in a single elevated PowerShell script (one UAC prompt).
+Runs everything in a single PowerShell child script. PadForge is already elevated via `app.manifest`, so the child inherits elevation without a separate UAC prompt.
 
 ```mermaid
 flowchart TD
     A[Extract vJoyDriver.zip<br/>to %TEMP%\PadForge_vJoy\] --> B
     B[FindExtendedOemInfs<br/>detect stale OEM .inf files] --> C
     C[Generate PadForge_vjoy_install.ps1] --> D
-    D["RunElevated powershell.exe<br/>-NoProfile -ExecutionPolicy Bypass<br/>(UAC prompt)"]
+    D["RunElevated powershell.exe<br/>-NoProfile -ExecutionPolicy Bypass<br/>(elevation inherited from PadForge)"]
 
     subgraph PS1["PowerShell Script Execution"]
         direction TB
@@ -331,7 +333,7 @@ Runs an elevated batch script:
 flowchart TD
     A[FindExtendedOemInfs<br/>detect OEM .inf files] --> B
     B[Generate PadForge_vjoy_uninstall.cmd] --> C
-    C["RunElevated cmd.exe /c script<br/>(UAC prompt)"]
+    C["RunElevated cmd.exe /c script<br/>(elevation inherited from PadForge)"]
 
     subgraph CMD["Batch Script Execution"]
         direction TB
@@ -600,7 +602,7 @@ Creates device nodes via PowerShell SetupAPI P/Invoke (same pattern as install).
 
 | Aspect | InstallExtended | CreateExtendedDevices |
 |---|---|---|
-| UAC | `RunElevated` with `Verb = "runas"` | No `runas` (app already elevated) |
+| Child-process spawn | `RunElevated` (uses `Verb = "runas"`; child inherits PadForge's elevation, no UAC prompt) | Direct `Process.Start` (no `runas` needed; same elevation context) |
 | `UpdateDriverForPlugAndPlayDevicesW` flags | `InstallFlags = 1` (INSTALLFLAG_FORCE) | `InstallFlags = 0` (no force) |
 | Service registration | Handled by `pnputil /add-driver` | Manually creates service registry key if missing |
 | Driver file copy | Extracted from ZIP | Copies `vjoy.sys` to `System32\drivers\` if missing |
@@ -733,14 +735,15 @@ Whitelist requires DOS device paths (`\Device\HarddiskVolumeN\...`), not regular
 
 ## Elevation Strategy
 
-PadForge auto-elevates when vJoy is installed (`App.xaml.cs`):
+PadForge requires elevation unconditionally — `app.manifest` declares `<requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>`, so Windows shows the UAC shield on the icon and prompts once when the process starts. The previous v2 approach of relaunching mid-session via `Verb = "runas"` (and the conditional auto-elevation tied to vJoy presence) is gone — every code path that needs admin runs inside the already-elevated process.
 
 | Scenario | Elevation Method | UAC Prompts |
 |---|---|---|
-| HIDMaestro/HidHide install/uninstall | `msiexec` via `RunElevated` with `Verb = "runas"` | 1 per operation |
-| vJoy install | Single elevated PowerShell script via `RunElevated` | 1 |
-| vJoy runtime (CreateExtendedDevices, etc.) | App already elevated | 0 |
-| MIDI Services install | App already elevated; direct `Process.Start` | 0 |
+| PadForge launch | `app.manifest` `requireAdministrator` | 1 (per launch, if UAC is enabled) |
+| HIDMaestro install/uninstall | `msiexec` via `RunElevated` (child inherits PadForge's elevation) | 0 |
+| HidHide install/uninstall | `msiexec` via `RunElevated` (child inherits PadForge's elevation) | 0 |
+| MIDI Services install | Direct `Process.Start` (app already elevated) | 0 |
+| Driver runtime operations (HM device lifecycle, HidHide whitelist edits, etc.) | App already elevated | 0 |
 
 ---
 
