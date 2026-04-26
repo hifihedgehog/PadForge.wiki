@@ -1,4 +1,4 @@
-# Settings
+﻿# Settings
 
 Configures language, appearance, engine behavior, window options, drivers, and the settings file. Access it from the sidebar.
 
@@ -100,7 +100,7 @@ Launches PadForge when you log into Windows via a startup folder shortcut.
 
 ## Driver Management
 
-Each optional driver (**HidHide**, **ViGEmBus**, **vJoy**, **Windows MIDI Services**) has a card showing:
+Each optional driver (**HidHide**, **HIDMaestro**, **vJoy**, **Windows MIDI Services**) has a card showing:
 
 - **Status indicator**. Green = installed. Red = not installed.
 - **Version**. Installed version (when applicable).
@@ -111,13 +111,13 @@ Each optional driver (**HidHide**, **ViGEmBus**, **vJoy**, **Windows MIDI Servic
 | Driver | Purpose | Install when... | Safe to skip when... |
 |--------|---------|-----------------|----------------------|
 | **HidHide** | Hides physical controllers from games. Prevents double input. | Games see both physical and virtual controllers. | MIDI-only output or no double-input issues. |
-| **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers. | You want Xbox or PlayStation output (most common). | Only DirectInput, MIDI, or Keyboard+Mouse needed. |
+| **HIDMaestro** | Creates virtual Microsoft and PlayStation controllers. | You want Xbox or PlayStation output (most common). | Only DirectInput, MIDI, or Keyboard+Mouse needed. |
 | **vJoy** | Creates custom DirectInput virtual joysticks. | DirectInput output for older games, flight sims, or custom layouts. | Xbox/PlayStation output covers your games. |
 | **Windows MIDI Services** | MIDI virtual controller output. Requires Windows 11 24H2+. | Sending MIDI to DAWs, synths, or creative apps. | No MIDI use, or on Windows 10 / older Windows 11. |
 
 ### Uninstall safety guards
 
-PadForge blocks uninstalling a driver while slots use it. For example, ViGEmBus "Uninstall" is disabled if any slot is Xbox 360 or DualShock 4. Delete or switch those [[Controller Slots|slots]] first.
+PadForge blocks uninstalling a driver while slots use it. For example, HIDMaestro "Uninstall" is disabled if any slot is Xbox 360 or DualShock 4. Delete or switch those [[Controller Slots|slots]] first.
 
 ### HidHide Whitelisted Applications
 

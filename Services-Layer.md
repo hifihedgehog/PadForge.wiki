@@ -1,4 +1,4 @@
-# Services Layer
+﻿# Services Layer
 
 Five service classes bridge **PadForge.Engine** with the **WPF UI layer**. All live in `PadForge.App/Services/` and run on the WPF dispatcher thread unless noted otherwise.
 
@@ -128,8 +128,8 @@ graph TB
 
 | Direction | Mechanism | Frequency |
 |-----------|-----------|-----------|
-| Engine -> UI | InputService reads `CombinedOutputStates[]`, `VibrationStates[]`, `CombinedVJoyRawStates[]`, `CombinedMidiRawStates[]`, `CombinedKbmRawStates[]` | 30 Hz (UI timer) |
-| UI -> Engine | InputService writes `SlotControllerTypes[]`, `SlotVJoyConfigs[]`, `MacroSnapshots[]`, `_midiConfigs[]` | 30 Hz (SyncViewModelToPadSettings) |
+| Engine -> UI | InputService reads `CombinedOutputStates[]`, `VibrationStates[]`, `CombinedExtendedRawStates[]`, `CombinedMidiRawStates[]`, `CombinedKbmRawStates[]` | 30 Hz (UI timer) |
+| UI -> Engine | InputService writes `SlotControllerTypes[]`, `SlotExtendedConfigs[]`, `MacroSnapshots[]`, `_midiConfigs[]` | 30 Hz (SyncViewModelToPadSettings) |
 | UI -> PadSetting | InputService pushes deadzone, force feedback, mapping values to PadSetting objects | 30 Hz (SyncViewModelToPadSettings) |
 | Engine event -> UI | `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred` marshalled via `Dispatcher.BeginInvoke` | On engine event |
 | Settings file -> Memory | SettingsService deserializes XML into SettingsManager collections | On load |
@@ -185,9 +185,9 @@ public InputService(MainViewModel mainVm)
 
 Startup sequence:
 
-1. **Cleanup stale ViGEm nodes**. Removes USB device nodes from previous sessions (crash recovery).
+1. **Cleanup stale HIDMaestro nodes**. Removes USB device nodes from previous sessions (crash recovery).
 2. **Create InputManager**. Sets `PollingIntervalMs` from `SettingsViewModel.PollingRateMs`.
-3. **Copy slot config**. Copies `SlotControllerTypes[]`, VJoy/MIDI configs from PadViewModels to engine. Calls `PreInitializeVigemCounts()` so the ViGEm device filter catches VCs on the first cycle.
+3. **Copy slot config**. Copies `SlotControllerTypes[]`, Extended/MIDI configs from PadViewModels to engine. Calls `PreInitializeVigemCounts()` so the HIDMaestro device filter catches VCs on the first cycle.
 4. **Subscribe to engine events**. `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`.
 5. **Subscribe to ViewModel changes**. `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
 6. **Create ForegroundMonitorService**. Subscribes to `ProfileSwitchRequired`.
@@ -200,7 +200,7 @@ Startup sequence:
 13. **Start UI timer**. 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
 14. **Update state**. Sets `IsEngineRunning = true`, enters idle if no slots created.
 
-#### `Stop(bool preserveVJoyNodes = false)`
+#### `Stop(bool preserveExtendedNodes = false)`
 
 1. Stops UI timer and unsubscribes from its Tick event.
 2. Unsubscribes from all ViewModel property change events.
@@ -208,11 +208,11 @@ Startup sequence:
 4. Disposes ForegroundMonitorService.
 5. Stops DSU server, web controller server, audio bass detector.
 6. Calls `RemoveDeviceHiding()` (HidHide blacklist cleanup + input hook teardown).
-7. Unsubscribes from engine events, calls `_inputManager.Stop(preserveVJoyNodes)` and `_inputManager.Dispose()`.
+7. Unsubscribes from engine events, calls `_inputManager.Stop(preserveExtendedNodes)` and `_inputManager.Dispose()`.
 8. Updates MainViewModel state (sets engine status to "Stopped", marks all device rows offline).
-9. If `!preserveVJoyNodes`, removes all vJoy device nodes (up to 3 second timeout).
+9. If `!preserveExtendedNodes`, removes all vJoy device nodes (up to 3 second timeout).
 
-**`preserveVJoyNodes`** is set when the engine will restart immediately (e.g., output type change), avoiding a 10+ second device node removal/recreation cycle.
+**`preserveExtendedNodes`** is set when the engine will restart immediately (e.g., output type change), avoiding a 10+ second device node removal/recreation cycle.
 
 #### `Dispose()`
 
@@ -243,7 +243,7 @@ For each of the 16 slots:
 | Slot type | Source array | Update call |
 |-----------|-------------|-------------|
 | All | `CombinedOutputStates[i]`, `VibrationStates[i]` | `padVm.UpdateFromEngineState()` |
-| Custom vJoy | `CombinedVJoyRawStates[i]` | `padVm.UpdateFromVJoyRawState()` |
+| Custom vJoy | `CombinedExtendedRawStates[i]` | `padVm.UpdateFromExtendedRawState()` |
 | MIDI | `CombinedMidiRawStates[i]` | `padVm.UpdateFromMidiRawState()` |
 | KB+M | `CombinedKbmRawStates[i]` | Sets `padVm.KbmOutputSnapshot` |
 
@@ -305,7 +305,7 @@ Primary runtime sync path. For each pad slot:
 
 1. **Always synced** (even with no device selected):
    - `SlotControllerTypes[i]` from `padVm.OutputType`
-   - VJoy config via `SyncVJoyConfigToSlot()`
+   - Extended config via `SyncExtendedConfigToSlot()`
    - MIDI config via `_inputManager._midiConfigs[i]`
 
 2. **Per-device sync** (when a device is selected):
@@ -374,7 +374,7 @@ Synchronizes `DevicesViewModel.Devices` with `SettingsManager.UserDevices`:
 
 #### `IsVirtualOrShadowDevice(UserDevice)` (private, static)
 
-Filters virtual controllers from the device list (defense-in-depth; Step 1 already filters ViGEm). Checks name for "ViGEm"/"Virtual Gamepad", path for "vigem"/"virtual", and the `IsHidden` flag.
+Filters virtual controllers from the device list (defense-in-depth; Step 1 already filters HIDMaestro). Checks name for "HIDMaestro"/"Virtual Gamepad", path for "vigem"/"virtual", and the `IsHidden` flag.
 
 #### `PopulateDeviceRow(DeviceRowViewModel, UserDevice)` (private)
 
@@ -404,7 +404,7 @@ When the user selects a different device in a pad slot's dropdown:
 
 #### `OnMappingsRebuilt(PadViewModel)`
 
-When mappings are rebuilt (OutputType or vJoy preset change), reloads mapping descriptors from PadSetting without touching deadzone or force feedback settings.
+When mappings are rebuilt (OutputType or HIDMaestro profile change), reloads mapping descriptors from PadSetting without touching deadzone or force feedback settings.
 
 ### Copy / Paste Settings
 
@@ -455,7 +455,7 @@ Called each UI tick during recording. Reads state per `TriggerSource`:
 | Source | Behavior |
 |--------|----------|
 | InputDevice | Scans raw buttons/POVs from mapped devices; first press locks `_recordingDeviceGuid` |
-| Numbered (custom vJoy) | Accumulates from `CombinedVJoyRawStates` |
+| Numbered (custom vJoy) | Accumulates from `CombinedExtendedRawStates` |
 | OutputController | Accumulates from `CombinedOutputStates` Xbox button bitmask |
 
 Axis detection: 25% threshold, 3-cycle hold confirmation (same as RecorderService).
@@ -466,7 +466,7 @@ Axis detection: 25% threshold, 3-cycle hold confirmation (same as RecorderServic
 
 1. Checks `Dashboard.EnableDsuMotionServer` and engine existence.
 2. Creates `DsuMotionServer`, subscribes to `StatusChanged`.
-3. Validates port (1024–65535; default 26760).
+3. Validates port (1024â€“65535; default 26760).
 4. Starts server. On success assigns to `_inputManager.DsuServer`; on failure disposes.
 
 #### `StopDsuServer()` (private)
@@ -481,7 +481,7 @@ Axis detection: 25% threshold, 3-cycle hold confirmation (same as RecorderServic
 1. Checks `Dashboard.EnableWebController` and engine existence.
 2. Creates `WebControllerServer`, subscribes to `StatusChanged`, `DeviceConnected`, `DeviceDisconnected`.
 3. Device connect/disconnect calls `_inputManager.RegisterExternalDevice()` / `UnregisterExternalDevice()`.
-4. Validates port (1024–65535; default 8080), starts server.
+4. Validates port (1024â€“65535; default 8080), starts server.
 
 #### `StopWebServer()` (private)
 
@@ -542,14 +542,14 @@ Sets `_inputManager.IsIdle` based on whether any slot is created, enabled, and h
 Captures current runtime state:
 1. Flushes all PadViewModel values to PadSettings.
 2. Collects `ProfileEntry` (InstanceGuid, ProductGuid, MapTo, checksum) and deduplicated `PadSetting` clones.
-3. Captures `SlotCreated[]`, `SlotEnabled[]`, `SlotControllerTypes[]`, VJoy/MIDI configs, DSU/web server settings.
+3. Captures `SlotCreated[]`, `SlotEnabled[]`, `SlotControllerTypes[]`, Extended/MIDI configs, DSU/web server settings.
 
 #### `ApplyProfile(ProfileData profile)` (public)
 
 Restores a profile:
 1. **Topology**. Sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`; unassigns devices from destroyed slots.
 2. **Device assignments**. Resets all `MapTo = -1`, applies entries (InstanceGuid match, ProductGuid fallback, creates UserSetting if needed).
-3. **VJoy/MIDI configs**. Restores preset and custom counts.
+3. **Extended/MIDI configs**. Restores preset and custom counts.
 4. **Server settings**. Sets DSU and web controller enable/port.
 5. **Rebuilds UI**. `UpdatePadDeviceInfo()`, reloads PadSettings, refreshes Devices page.
 
@@ -599,7 +599,7 @@ public void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `Start` | `void Start()` | Creates engine, starts all subsystems, begins UI timer |
-| `Stop` | `void Stop(bool preserveVJoyNodes = false)` | Stops engine and all subsystems |
+| `Stop` | `void Stop(bool preserveExtendedNodes = false)` | Stops engine and all subsystems |
 | `Dispose` | `void Dispose()` | Calls Stop() for cleanup |
 | `RefreshSlotSummaryProperties` | `void RefreshSlotSummaryProperties(IEnumerable<UserDevice> devices = null)` | Updates dashboard slot summary cards |
 | `RefreshDeviceList` | `void RefreshDeviceList()` | Full re-sync of device list UI |
@@ -609,7 +609,7 @@ public void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right
 | `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid)` | Sends brief test rumble |
 | `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)` | Sends selective test rumble |
 | `ApplyPadSettingToCurrentDevice` | `void ApplyPadSettingToCurrentDevice(int padIndex, PadSetting source)` | Applies copied PadSetting |
-| `ApplyPadSettingToCurrentDeviceTranslated` | `void ApplyPadSettingToCurrentDeviceTranslated(int padIndex, PadSetting source, VirtualControllerType sourceType, bool sourceIsCustomVJoy, VirtualControllerType targetType, bool targetIsCustomVJoy)` | Applies with cross-layout translation |
+| `ApplyPadSettingToCurrentDeviceTranslated` | `void ApplyPadSettingToCurrentDeviceTranslated(int padIndex, PadSetting source, VirtualControllerType sourceType, bool sourceIsCustomExtended, VirtualControllerType targetType, bool targetIsCustomExtended)` | Applies with cross-layout translation |
 | `FlushAllPadViewModels` | `void FlushAllPadViewModels()` | Saves all ViewModel state to PadSettings |
 | `GetCurrentPadSetting` | `PadSetting GetCurrentPadSetting(int padIndex)` | Gets PadSetting for selected device |
 | `StartMacroTriggerRecording` | `void StartMacroTriggerRecording(MacroItem macro, int padIndex)` | Starts macro trigger recording |
@@ -732,7 +732,7 @@ Search order (all relative to `AppDomain.CurrentDomain.BaseDirectory`):
 
 #### `LoadAppSettings(AppSettingsData)` (private)
 
-Pushes to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimized`, `StartAtLogin`, `EnablePollingOnFocusLoss`, `PollingRateMs`, theme, language, input hiding, auto-profile switching, slot types, VJoy/MIDI configs, DSU/web server settings.
+Pushes to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimized`, `StartAtLogin`, `EnablePollingOnFocusLoss`, `PollingRateMs`, theme, language, input hiding, auto-profile switching, slot types, Extended/MIDI configs, DSU/web server settings.
 
 **Critical load order**: `SlotCreated[]` and `SlotEnabled[]` must load BEFORE `OutputType`, because OutputType fires PropertyChanged which reads SlotCreated.
 
@@ -753,7 +753,7 @@ Calls `SaveToFile(_settingsFilePath)`.
 #### `SaveToFile(string filePath)` (public)
 
 1. `UpdatePadSettingsFromViewModels()` pushes all ViewModel values to PadSettings.
-2. Flushes VJoy/MIDI/KBM mapping dictionaries to serializable arrays, recomputes checksums.
+2. Flushes Extended/MIDI/KBM mapping dictionaries to serializable arrays, recomputes checksums.
 3. **`FlushMappingDeadZones()`**. Collects per-mapping deadzone values from all PadViewModels and writes them into the corresponding PadSetting objects before serialization.
 4. Updates active profile snapshot via `UpdateActiveProfileSnapshot()`.
 5. Collects devices, user settings, deduplicated pad settings (under locks), app settings, macros, profiles.
@@ -880,7 +880,7 @@ Removes all slot assignments for a device.
 Creates the next available slot:
 1. Sets `OutputType` before `SlotCreated` (order matters for sidebar rebuild).
 2. vJoy: resets to Xbox 360 preset to prevent stale config leaks.
-3. Returns slot index (0–15) or -1 if full.
+3. Returns slot index (0â€“15) or -1 if full.
 
 #### `DeleteSlot(int slotIndex)` (public)
 
@@ -1156,7 +1156,7 @@ User drags slider on Pad page
         |-- ApplyProfile(target)            [load incoming profile]
         |     |-- Set SlotCreated/Enabled/OutputType
         |     |-- Reset all MapTo = -1, apply profile entries
-        |     |-- Apply VJoy/MIDI configs
+        |     |-- Apply Extended/MIDI configs
         |     |-- Apply DSU/Web server settings
         |     |-- UpdatePadDeviceInfo()
         |     |-- Reload PadSettings into ViewModels

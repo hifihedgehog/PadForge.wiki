@@ -1,6 +1,6 @@
-# 3D Model System
+﻿# 3D Model System
 
-Renders interactive Xbox 360 and DualShock 4 controller models from Wavefront OBJ meshes using [HelixToolkit.WPF](https://github.com/helix-toolkit/helix-toolkit). Adapted from [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) (CC BY-NC-SA 4.0).
+Renders interactive Microsoft and PlayStation controller models from Wavefront OBJ meshes using [HelixToolkit.WPF](https://github.com/helix-toolkit/helix-toolkit). Adapted from [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) (CC BY-NC-SA 4.0).
 
 **Namespace:** `PadForge.Models3D` (model classes), `PadForge.Views` (view)
 
@@ -202,7 +202,7 @@ Calls `base("XBOX360")`.
 | `ColorPlasticBlue` | `#6ac4f6` | X button |
 | `ColorPlasticYellow` | `#faa51f` | Y button |
 
-Face button overlays (`B1Button`–`B4Button`) use transparent variants (`Alpha = 150`) so the base button color shows through.
+Face button overlays (`B1Button`â€“`B4Button`) use transparent variants (`Alpha = 150`) so the base button color shows through.
 
 ### Rotation Points
 
@@ -217,9 +217,9 @@ Face button overlays (`B1Button`–`B4Button`) use transparent variants (`Alpha 
 
 ### Material Assignment Order
 
-1. Face button overlays (`B1Button`–`B4Button`) get transparent color materials and register into `ButtonMap` alongside base meshes for joint highlighting.
+1. Face button overlays (`B1Button`â€“`B4Button`) get transparent color materials and register into `ButtonMap` alongside base meshes for joint highlighting.
 2. `SpecialLED` gets green transparent material.
-3. Base face buttons (`B1.obj`–`B4.obj`) get opaque color materials.
+3. Base face buttons (`B1.obj`â€“`B4.obj`) get opaque color materials.
 4. Guide button gets silver material.
 5. White parts: `MainBody`, `LeftMotor`, `RightMotor`, `LeftShoulderBottom`, `RightShoulderBottom`.
 6. Remaining parts default to black.
@@ -394,7 +394,7 @@ Fired when the user clicks a mappable 3D element. The string argument is the Pad
 | `_isRightDragging` | `bool` | Right-drag active (panning) |
 | `_rightDragLast` | `Point` | Last mouse position during drag |
 | `_modelYaw` | `double` | Yaw rotation (degrees, Z axis) |
-| `_modelPitch` | `double` | Pitch rotation (degrees, X axis, clamped &minus;60–60) |
+| `_modelPitch` | `double` | Pitch rotation (degrees, X axis, clamped &minus;60â€“60) |
 | `_touchDragId` | `int?` | First touch ID (rotation) |
 | `_touchSecondId` | `int?` | Second touch ID (pinch-to-zoom) |
 | `_touchSecondLast` | `Point` | Last second-touch position |
@@ -419,8 +419,8 @@ public void Unbind()
 private void EnsureModel()
 ```
 
-Selects model from `OutputType` and `VJoyConfig.Preset`:
-- `DualShock4` or `VJoy` with `Preset == DualShock4` -> `"DS4"`
+Selects model from `OutputType` and `ExtendedConfig.Preset`:
+- `DualShock4` or `Extended` with `Preset == DualShock4` -> `"DS4"`
 - All others -> `"XBOX360"`
 
 Returns immediately if the current model matches. Otherwise disposes the old model, creates the new one, and assigns to `ModelVisual3D.Content`.
@@ -465,7 +465,7 @@ private void UpdateJoystick(
     Vector3D rotationPoint, float maxAngleDeg)
 ```
 
-1. Normalizes raw values (`short.MaxValue`) to &minus;1–1 range.
+1. Normalizes raw values (`short.MaxValue`) to &minus;1â€“1 range.
 2. **Gradient highlight**: Blends default/highlight materials by deflection magnitude via `GradientHighlight()`.
 3. **Rotation**: `AxisAngleRotation3D` for X (around Z) and Y (around X), centered at `rotationPoint`. Both ring and thumb meshes share the same `Transform3DGroup`.
 
@@ -480,7 +480,7 @@ private void UpdateTrigger(
     ref float prevAngle)
 ```
 
-1. **Gradient color**: Blends default/highlight materials by trigger value (0–1).
+1. **Gradient color**: Blends default/highlight materials by trigger value (0â€“1).
 2. **Rotation**: `AxisAngleRotation3D` around X axis at `rotationPoint`. Max angle: `-maxAngleDeg * value`.
 3. **Change detection**: Skips update if angle delta < 0.01 degrees.
 
@@ -512,7 +512,7 @@ Turntable rotation (left-drag) and camera panning (right-drag) via Preview (tunn
 
 Rotation is applied to `ModelVisual3D.Transform` (not the camera), keeping lighting screen-relative:
 - **Yaw**: axis `(0,0,1)`, angle = `_modelYaw`
-- **Pitch**: axis `(1,0,0)`, angle = `_modelPitch` (clamped &minus;60–+60 degrees)
+- **Pitch**: axis `(1,0,0)`, angle = `_modelPitch` (clamped &minus;60â€“+60 degrees)
 - **Sensitivity**: 0.5 degrees per pixel. "Reset View" sets both to 0.
 
 **Touch details:**
@@ -637,7 +637,7 @@ Applied to `ModelVisual3D.Transform` (not the camera) so lighting stays screen-r
 | Transform | Axis | Source | Clamp |
 |-----------|------|--------|-------|
 | Yaw | Z (0,0,1) | Left-drag horizontal | None |
-| Pitch | X (1,0,0) | Left-drag vertical | &minus;60–+60 degrees |
+| Pitch | X (1,0,0) | Left-drag vertical | &minus;60â€“+60 degrees |
 
 ### Joystick Tilt Transform
 

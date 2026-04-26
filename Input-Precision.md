@@ -1,4 +1,4 @@
-# Input Precision
+﻿# Input Precision
 
 PadForge's input pipeline is designed for precision-critical applications like flight simulators, racing wheels, and HOTAS setups. This page details the polling architecture, axis value pipeline, deadzone math, and output fidelity at each stage.
 
@@ -84,7 +84,7 @@ signed = (short)(unsigned - 32768)
 | Resolution | 65536 positions |
 | Conversion | Lossless linear shift (inverse of Stage 2) |
 
-Triggers use `ushort` (0–65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the deadzone pipeline and output to vJoy (scaled to 15-bit 0–32767). Xbox 360 and DualShock 4 virtual controllers downscale to `byte` (0–255) at the final ViGEm output stage. This is a protocol constraint of those controller formats, not a PadForge limitation.
+Triggers use `ushort` (0â€“65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the deadzone pipeline and output to vJoy (scaled to 15-bit 0â€“32767). Microsoft and PlayStation virtual controllers downscale to `byte` (0â€“255) at the final HIDMaestro output stage. This is a protocol constraint of those controller formats, not a PadForge limitation.
 
 ### Stage 4: Deadzone Processing (64-bit floating point)
 
@@ -119,13 +119,13 @@ vjoyValue = (signedValue + 32768) / 2
 | Resolution | 32768 positions |
 | Bits | 15 effective bits |
 
-The division by 2 maps the full signed 16-bit range into vJoy's standard HID logical range (0–32767). This is inherent to the vJoy HID descriptor format, not a PadForge design choice.
+The division by 2 maps the full signed 16-bit range into vJoy's standard HID logical range (0â€“32767). This is inherent to the vJoy HID descriptor format, not a PadForge design choice.
 
-**15-bit resolution exceeds the physical precision of all consumer controller hardware.** Typical controller ADCs (analog-to-digital converters) provide 10–12 bits of effective resolution. The 15-bit output preserves every bit the hardware can produce.
+**15-bit resolution exceeds the physical precision of all consumer controller hardware.** Typical controller ADCs (analog-to-digital converters) provide 10â€“12 bits of effective resolution. The 15-bit output preserves every bit the hardware can produce.
 
-### Stage 5 (Alt): ViGEm Output (native)
+### Stage 5 (Alt): HIDMaestro Output (native)
 
-For Xbox 360 and DualShock 4 virtual controllers via ViGEmBus, the `Gamepad` struct is submitted directly. No additional conversion. The signed 16-bit values pass through to the virtual device as-is.
+For Microsoft and PlayStation virtual controllers via HIDMaestro, the `Gamepad` struct is submitted directly. No additional conversion. The signed 16-bit values pass through to the virtual device as-is.
 
 ---
 
@@ -137,10 +137,10 @@ PadForge's deadzone processing uses the same math as x360ce, validated over year
 
 | Parameter | Range | Default | Effect |
 |-----------|-------|---------|--------|
-| Deadzone | 0–100% | 0% | Input below this threshold maps to zero |
-| Anti-Deadzone | 0–100% | 0% | Minimum output value. Eliminates the game's built-in deadzone |
-| Linear | -100–100% | 0% | Response curve: negative = more sensitive near center, positive = less sensitive |
-| Max Range | 0–100% | 100% | Limits maximum output |
+| Deadzone | 0â€“100% | 0% | Input below this threshold maps to zero |
+| Anti-Deadzone | 0â€“100% | 0% | Minimum output value. Eliminates the game's built-in deadzone |
+| Linear | -100â€“100% | 0% | Response curve: negative = more sensitive near center, positive = less sensitive |
+| Max Range | 0â€“100% | 100% | Limits maximum output |
 
 ### Default Settings = Bit-Perfect
 
@@ -150,9 +150,9 @@ When all parameters are at their defaults, the deadzone function detects this an
 
 When any parameter is non-zero (or max range < 100%), the value enters the double-precision pipeline:
 
-1. **Normalize** to 0.0–1.0 range (double division)
+1. **Normalize** to 0.0â€“1.0 range (double division)
 2. **Apply deadzone**. Values below threshold map to 0.0
-3. **Rescale** remaining range to fill 0.0–1.0
+3. **Rescale** remaining range to fill 0.0â€“1.0
 4. **Apply anti-deadzone**. Shift minimum output up
 5. **Apply linear curve**. Power function for response shaping
 6. **Apply max range**. Scale down maximum
@@ -164,7 +164,7 @@ Every step uses `double` arithmetic. The only quantization occurs at the final i
 
 ## POV Hat Support
 
-PadForge uses **continuous POV** values (0–35900 in hundredths of degrees) rather than discrete 4-way POV. This provides full 8-way diagonal support:
+PadForge uses **continuous POV** values (0â€“35900 in hundredths of degrees) rather than discrete 4-way POV. This provides full 8-way diagonal support:
 
 | Direction | Value |
 |-----------|-------|
@@ -186,11 +186,11 @@ PadForge uses **continuous POV** values (0–35900 in hundredths of degrees) rat
 
 PadForge submits all axes, buttons, and POV values in a **single `UpdateVJD` call per frame** per virtual controller. This is a single kernel IOCTL that writes the entire `JoystickPositionV2` struct atomically.
 
-The alternative. Calling individual `SetAxis`, `SetBtn`, `SetDiscPov` functions. Would issue one kernel IOCTL per call (~1–2 ms each), degrading a 1000 Hz loop to ~11 Hz with just two controllers. PadForge avoids this entirely.
+The alternative. Calling individual `SetAxis`, `SetBtn`, `SetDiscPov` functions. Would issue one kernel IOCTL per call (~1â€“2 ms each), degrading a 1000 Hz loop to ~11 Hz with just two controllers. PadForge avoids this entirely.
 
-### ViGEm: Direct Struct Submit
+### HIDMaestro: Direct Struct Submit
 
-Xbox 360 and DualShock 4 virtual controllers receive their state via a single `SubmitReport` call per frame, passing the complete gamepad struct in one operation.
+Microsoft and PlayStation virtual controllers receive their state via a single `SubmitReport` call per frame, passing the complete gamepad struct in one operation.
 
 ---
 

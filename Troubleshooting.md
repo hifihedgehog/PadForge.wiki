@@ -1,4 +1,4 @@
-# Troubleshooting
+﻿# Troubleshooting
 
 Common problems and fixes. If your issue is not listed, check [GitHub Issues](https://github.com/hifihedgehog/PadForge/issues).
 
@@ -37,8 +37,8 @@ Common problems and fixes. If your issue is not listed, check [GitHub Issues](ht
 
 **A slot is created and a device assigned, but games do not detect the virtual controller.**
 
-1. Install **ViGEmBus** from [[Settings]] for Xbox 360 or DualShock 4 output.
-2. Install **vJoy** from [[Settings]] for DirectInput (vJoy) output.
+1. Install **HIDMaestro** from [[Settings]] for Xbox 360 or DualShock 4 output.
+2. Install **vJoy** from [[Settings]] for Extended (HIDMaestro) output.
 3. Install **Windows MIDI Services** from [[Settings]] for MIDI output.
 4. Confirm the slot is enabled. The power icon on the Dashboard card should be green.
 5. Confirm the engine is running. The Dashboard should show "Running" with a green icon.
@@ -104,7 +104,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 1. Run PadForge as administrator. vJoy requires elevation. If the UAC prompt was cancelled, right-click PadForge.exe and select "Run as administrator."
 2. Verify the vJoy driver shows "Installed" on the [[Settings]] page.
-3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create a DirectInput (vJoy) slot on the Dashboard first.
+3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create a Extended (HIDMaestro) slot on the Dashboard first.
 4. Restart PadForge after installing the vJoy driver.
 5. If the status bar shows "No free vJoy devices," restart PadForge.
 
@@ -227,7 +227,7 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 **PadForge does not start, closes immediately, or shows a UAC prompt every time.**
 
 1. UAC expected when vJoy is installed. PadForge relaunches elevated for device node management.
-2. Clicking "No" on UAC lets PadForge run without elevation. Xbox 360, DualShock 4, MIDI, and Keyboard+Mouse work, but DirectInput (vJoy) output does not.
+2. Clicking "No" on UAC lets PadForge run without elevation. Xbox 360, DualShock 4, MIDI, and Keyboard+Mouse work, but Extended (HIDMaestro) output does not.
 3. Uninstall vJoy from [[Settings]] to skip the UAC prompt entirely.
 4. PadForge allows only one instance. Check Task Manager for existing PadForge processes.
 5. PadForge requires the **.NET 10 Desktop Runtime**. Download it from Microsoft if missing.
@@ -374,7 +374,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 |---|---|
 | No devices | Check USB, cable, Device Manager |
 | Detected but no mapping | Assign to slot, check source dropdown |
-| No virtual controller in game | Install ViGEmBus / vJoy / MIDI Services |
+| No virtual controller in game | Install HIDMaestro / vJoy / MIDI Services |
 | Double input | Install HidHide, enable "Hide devices from games" |
 | BLE controller not hidden | Update to PadForge v2.2.1+ for BLE HidHide support |
 | Wrong button mapping | Force raw joystick mode, re-record |

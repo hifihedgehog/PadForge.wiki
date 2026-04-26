@@ -1,4 +1,4 @@
-# Profiles
+﻿# Profiles
 
 Profiles switch your entire controller configuration automatically when games change. Set up a profile once; PadForge handles the rest.
 
@@ -12,12 +12,12 @@ Each profile captures a complete snapshot:
 
 | Setting | Details |
 |---------|---------|
-| **Virtual controller topology** | Created slots, enabled slots, and each slot's type (Xbox 360, DualShock 4, DirectInput (vJoy), MIDI, or Keyboard+Mouse) |
+| **Virtual controller topology** | Created slots, enabled slots, and each slot's type (Xbox 360, DualShock 4, Extended (HIDMaestro), MIDI, or Keyboard+Mouse) |
 | **Button and axis mappings** | Every per-device mapping for every slot ([[Button and Axis Mappings]]) |
 | **Deadzones** | Per-axis [[Stick Deadzones]] and per-trigger [[Trigger Deadzones]] |
 | **Force feedback** | [[Force Feedback]] configuration per slot |
 | **Macros** | All [[Macros]] definitions. Triggers, actions, and conditions |
-| **DirectInput (vJoy) configurations** | Per-slot axis count, button count, and POV settings |
+| **Extended (HIDMaestro) configurations** | Per-slot axis count, button count, and POV settings |
 
 When PadForge switches profiles, **all of these settings change at once**. Physical devices stay connected. Only the virtual controller configuration changes.
 
@@ -90,7 +90,7 @@ Each profile shows badges for virtual controller counts by type:
 
 - **Xbox**. Xbox 360 slot count
 - **DS4**. DualShock 4 slot count
-- **DirectInput**. DirectInput (vJoy) slot count
+- **DirectInput**. Extended (HIDMaestro) slot count
 - **MIDI**. MIDI slot count
 - **KB+M**. Keyboard+Mouse slot count
 
@@ -161,7 +161,7 @@ The notification slides up from the taskbar edge and slides down when it dismiss
 | Scenario | Setup |
 |----------|-------|
 | **Racing game with custom deadzones** | Create a "Forza" profile with wider trigger deadzones and a specific stick curve. Associate with `ForzaHorizon5.exe`. Auto-switches on launch; reverts on Alt-Tab. |
-| **Flight sim with DirectInput (vJoy)** | Create an "MSFS" profile using a DirectInput (vJoy) slot instead of Xbox 360. Map axes to flight stick axes. Associate with `FlightSimulator.exe`. Normal games keep the Default Xbox 360 profile. |
+| **Flight sim with Extended (HIDMaestro)** | Create an "MSFS" profile using a Extended (HIDMaestro) slot instead of Xbox 360. Map axes to flight stick axes. Associate with `FlightSimulator.exe`. Normal games keep the Default Xbox 360 profile. |
 | **Emulators sharing one profile** | Create an "Emulators" profile and add `Dolphin.exe`, `Cemu.exe`, and `Ryujinx.exe`. All three activate the same configuration. |
 | **Macros for one game only** | Create a profile with D-pad-to-keyboard macros for an MMO. Associate with the MMO executable. Default has no macros, so they only activate when that game is in focus. |
 

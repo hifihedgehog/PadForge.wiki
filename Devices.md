@@ -1,4 +1,4 @@
-# Devices
+﻿# Devices
 
 The Devices page lists every physical input device PadForge detects. Select a device to inspect its identity, view live raw input, assign it to [[Controller Slots|virtual controller]] slots, or configure input hiding and raw mode.
 
@@ -90,7 +90,7 @@ Drag a device card from the left panel onto a sidebar slot card. This assigns th
 ### What Happens on Assignment
 
 1. The slot's [[Controller Slots|virtual controller]] is created if it does not exist
-2. A default [[Button and Axis Mappings|mapping]] is generated based on device type and output type (Xbox 360, DualShock 4, DirectInput (vJoy), etc.)
+2. A default [[Button and Axis Mappings|mapping]] is generated based on device type and output type (Xbox 360, DualShock 4, Extended (HIDMaestro), etc.)
 3. For gamepads and joysticks, "Hide from games" is auto-enabled if HidHide is installed
 4. Slot badges update immediately
 
@@ -352,7 +352,7 @@ Controls the maximum physical travel (0-100%) that maps to full output. If the s
 - Click **Refresh** to re-scan
 - Verify the device appears in Device Manager or joy.cpl
 - For Bluetooth controllers, confirm pairing in Windows Bluetooth settings
-- PadForge filters out its own [[Controller Slots|virtual controllers]] (ViGEm, vJoy) automatically
+- PadForge filters out its own [[Controller Slots|virtual controllers]] (HIDMaestro, vJoy) automatically
 - Some devices need manufacturer-specific drivers
 
 ### Device Appears but Shows No Input

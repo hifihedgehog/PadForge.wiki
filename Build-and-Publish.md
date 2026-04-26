@@ -1,4 +1,4 @@
-# Build and Publish
+﻿# Build and Publish
 
 Build, publish, and release reference for PadForge.
 
@@ -8,37 +8,37 @@ Build, publish, and release reference for PadForge.
 
 ```
 PadForge.sln
-├── PadForge.Engine/          Class library (net10.0-windows)
-│   ├── Common/               SDL3 P/Invoke, input types, device wrappers
-│   ├── Data/                 PadSetting, UserDevice, UserSetting
-│   └── Properties/           AssemblyInfo.cs
-│
-├── PadForge.App/             WPF application (net10.0-windows10.0.26100.0)
-│   ├── Common/               SettingsManager, DriverInstaller, InputManager pipeline
-│   ├── Views/                XAML pages and code-behind
-│   ├── ViewModels/           MVVM ViewModels
-│   ├── Services/             InputService, SettingsService, DeviceService, etc.
-│   ├── WebAssets/             HTML/CSS/JS for browser virtual controller
-│   ├── Models3D/             3D model classes + OBJ meshes (3DModels/)
-│   ├── Models2D/             2D overlay layout classes
-│   ├── 2DModels/             PNG overlay images (DS4/, XBOX360/)
-│   ├── Converter/            WPF value converters
-│   ├── Controls/             Custom controls (RangeSlider)
-│   ├── Resources/            Icons, SDL3 DLL, embedded driver installers, localization
-│   └── Properties/           AssemblyInfo.cs
-│
-├── nuget-local/              Local NuGet source (MIDI Services SDK)
-├── nuget.config               Registers nuget.org + nuget-local/ as package sources
-│
-└── tools/
-    ├── DsuDiag/              DSU/Cemuhook diagnostic client
-    ├── vJoy/Test/            vJoy device creation + input test
-    ├── vJoy/FfbTest/         DirectInput FFB test tool
-    ├── vJoy/SDK/             vJoy SDK headers and libraries
-    ├── deploy.ps1            Build + deploy to C:\PadForge
-    ├── deploy_and_restart.ps1  Deploy + restart running instance
-    ├── capture_screenshots.ps1 Automated wiki screenshot capture
-    └── (50+ diagnostic/test scripts for vJoy, UI automation, etc.)
+â”œâ”€â”€ PadForge.Engine/          Class library (net10.0-windows)
+â”‚   â”œâ”€â”€ Common/               SDL3 P/Invoke, input types, device wrappers
+â”‚   â”œâ”€â”€ Data/                 PadSetting, UserDevice, UserSetting
+â”‚   â””â”€â”€ Properties/           AssemblyInfo.cs
+â”‚
+â”œâ”€â”€ PadForge.App/             WPF application (net10.0-windows10.0.26100.0)
+â”‚   â”œâ”€â”€ Common/               SettingsManager, DriverInstaller, InputManager pipeline
+â”‚   â”œâ”€â”€ Views/                XAML pages and code-behind
+â”‚   â”œâ”€â”€ ViewModels/           MVVM ViewModels
+â”‚   â”œâ”€â”€ Services/             InputService, SettingsService, DeviceService, etc.
+â”‚   â”œâ”€â”€ WebAssets/             HTML/CSS/JS for browser virtual controller
+â”‚   â”œâ”€â”€ Models3D/             3D model classes + OBJ meshes (3DModels/)
+â”‚   â”œâ”€â”€ Models2D/             2D overlay layout classes
+â”‚   â”œâ”€â”€ 2DModels/             PNG overlay images (DS4/, XBOX360/)
+â”‚   â”œâ”€â”€ Converter/            WPF value converters
+â”‚   â”œâ”€â”€ Controls/             Custom controls (RangeSlider)
+â”‚   â”œâ”€â”€ Resources/            Icons, SDL3 DLL, embedded driver installers, localization
+â”‚   â””â”€â”€ Properties/           AssemblyInfo.cs
+â”‚
+â”œâ”€â”€ nuget-local/              Local NuGet source (MIDI Services SDK)
+â”œâ”€â”€ nuget.config               Registers nuget.org + nuget-local/ as package sources
+â”‚
+â””â”€â”€ tools/
+    â”œâ”€â”€ DsuDiag/              DSU/Cemuhook diagnostic client
+    â”œâ”€â”€ vJoy/Test/            vJoy device creation + input test
+    â”œâ”€â”€ vJoy/FfbTest/         DirectInput FFB test tool
+    â”œâ”€â”€ vJoy/SDK/             vJoy SDK headers and libraries
+    â”œâ”€â”€ deploy.ps1            Build + deploy to C:\PadForge
+    â”œâ”€â”€ deploy_and_restart.ps1  Deploy + restart running instance
+    â”œâ”€â”€ capture_screenshots.ps1 Automated wiki screenshot capture
+    â””â”€â”€ (50+ diagnostic/test scripts for vJoy, UI automation, etc.)
 ```
 
 ## Prerequisites
@@ -201,7 +201,7 @@ App and Engine versions are **independent**. App tracks user-facing releases, En
 | **ModernWpfUI** | 0.9.6 | nuget.org | Fluent Design theme for WPF (dark mode, NavigationView, controls) |
 | **HelixToolkit.Core.Wpf** | 2.27.3 | nuget.org | 3D viewport rendering (OBJ model loading, camera, lighting) |
 | **CommunityToolkit.Mvvm** | 8.2.2 | nuget.org | MVVM: `ObservableObject`, `RelayCommand`, `[ObservableProperty]` |
-| **Nefarius.ViGEm.Client** | 1.21.256 | nuget.org | ViGEm virtual Xbox 360 and DualShock 4 controller client API |
+| **Nefarius.HIDMaestro** | 1.21.256 | nuget.org | HIDMaestro virtual Microsoft and PlayStation controller client API |
 | **NAudio.Wasapi** | 2.2.1 | nuget.org | WASAPI loopback audio capture for bass-driven rumble detection |
 | **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | **nuget-local/** | Windows MIDI Services SDK for virtual MIDI device creation |
 
@@ -273,14 +273,14 @@ Compiled into the assembly. **Not** visible as separate files in the output.
 ### Driver Installers (EmbeddedResource)
 
 ```xml
-<EmbeddedResource Include="Resources\ViGEmBus_1.22.0_x64_x86_arm64.exe" />
+<EmbeddedResource Include="Resources\HIDMaestro_1.22.0_x64_x86_arm64.exe" />
 <EmbeddedResource Include="Resources\HidHide_1.5.230_x64.exe" />
 <EmbeddedResource Include="Resources\vJoyDriver.zip" />
 ```
 
 | Resource | Size | Purpose |
 |----------|------|---------|
-| `ViGEmBus_1.22.0_x64_x86_arm64.exe` | ViGEmBus installer | Virtual Xbox 360 / DS4 controller driver |
+| `HIDMaestro_1.22.0_x64_x86_arm64.exe` | HIDMaestro installer | Virtual Xbox 360 / DS4 controller driver |
 | `HidHide_1.5.230_x64.exe` | HidHide installer | Hides physical controllers from other applications |
 | `vJoyDriver.zip` | vJoy driver archive | Virtual joystick driver (extracted to `C:\Program Files\vJoy\`) |
 
@@ -501,7 +501,7 @@ Standalone diagnostic utilities and development scripts.
 | Tool | Command | Framework | Dependencies | Purpose |
 |------|---------|-----------|--------------|---------|
 | **DsuDiag** | `cd tools/DsuDiag && dotnet run` | net8.0 | None | Real-time DSU/Cemuhook UDP client for verifying gyro/accel axis mapping |
-| **VJoyTest** | `cd tools/vJoy/Test && dotnet run -- axes=6 buttons=11 povs=1` | net8.0-windows (win-x64) | None (P/Invoke) | Creates vJoy device, runs input test with WinMM readback |
+| **ExtendedTest** | `cd tools/vJoy/Test && dotnet run -- axes=6 buttons=11 povs=1` | net8.0-windows (win-x64) | None (P/Invoke) | Creates vJoy device, runs input test with WinMM readback |
 | **FfbTest** | `cd tools/vJoy/FfbTest && dotnet run` | net8.0 | SharpDX 4.2.0, SharpDX.DirectInput 4.2.0 | DirectInput FFB test (ConstantForce + Sine). Uses `HWND_MESSAGE` for Exclusive cooperative level. |
 
 ### Development Scripts
@@ -540,5 +540,5 @@ The remaining ~50 scripts are ad-hoc utilities for vJoy lifecycle, UI automation
 - [[Engine Library]]: Shared data types, SDL3 P/Invoke, device wrappers
 - [[Settings and Serialization]]: XML persistence, data models
 - [[SDL3 Integration]]: Custom SDL3 fork, build instructions
-- [[Driver Installation Internals]]: Embedded driver resources (ViGEmBus, HidHide, vJoyDriver.zip)
+- [[Driver Installation Internals]]: Embedded driver resources (HIDMaestro, HidHide, vJoyDriver.zip)
 - [[DSU Protocol Implementation]]: `DsuDiag` diagnostic tool in `tools/`

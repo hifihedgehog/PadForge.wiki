@@ -1,4 +1,4 @@
-# Button and Axis Mappings
+﻿# Button and Axis Mappings
 
 The Mappings tab defines which physical input controls which virtual output. Every button, axis, trigger, and D-pad direction can be mapped individually.
 
@@ -18,7 +18,7 @@ The grid is the core of this page. One row per virtual output, one column per ac
 | **Record** | Press a button or move an axis on your controller and PadForge fills in Source automatically. |
 | **Clear** | Removes the mapping for this row, resets the deadzone to 50% (default), and syncs the Source dropdown back to blank. |
 | **Options** | **Inv** (Invert) and **Half** (Half-axis) checkboxes for axis rows. See [Modifiers](#modifiers). |
-| **Axis-to-Button Deadzone** | Slider (0–100%) controlling how far an axis must move before a discrete output activates. Only enabled for axis-to-button mappings. See [Axis-to-Button Deadzone](#axis-to-button-deadzone). |
+| **Axis-to-Button Deadzone** | Slider (0â€“100%) controlling how far an axis must move before a discrete output activates. Only enabled for axis-to-button mappings. See [Axis-to-Button Deadzone](#axis-to-button-deadzone). |
 
 > **Tip:** The Value column reflects deadzone, center offset, and max range settings in real time. What you see is what the game gets.
 
@@ -32,7 +32,7 @@ Each row's **Source** dropdown lists every physical input available on the selec
 
 - **Recognized gamepads** (Xbox, DualSense, DualShock 4, Switch Pro, etc.) show friendly names: "A", "B", "Left Stick X", "Right Trigger", etc.
 - **Raw / unrecognized devices** (generic joysticks, racing wheels, flight sticks, Force Raw Joystick Mode) show numbered names: "Button 0", "Axis 0", "POV 0 Up", etc.
-- **All raw buttons** are listed, including those beyond the standard gamepad set of 11. Devices like the DualShock 3 (via DsHidMini SDF) expose up to 17 raw buttons. Buttons 11–16 all appear in the dropdown for mapping.
+- **All raw buttons** are listed, including those beyond the standard gamepad set of 11. Devices like the DualShock 3 (via DsHidMini SDF) expose up to 17 raw buttons. Buttons 11â€“16 all appear in the dropdown for mapping.
 - **Offline devices** preserve their last known inputs. If a controller is disconnected, its dropdown still shows the full input list from the previous session, so you can edit mappings without the device plugged in.
 
 Selecting an input assigns it immediately. Same result as recording. The blank entry at the top clears the mapping.
@@ -100,7 +100,7 @@ Flips the axis direction. Pushing a stick up produces a "down" value, and vice v
 ### Half (Half-axis)
 
 Treats the input as half-range (0 to max) instead of full-range (-max to +max). Use this when:
-- Mapping a trigger (0–100%) to a full stick axis (-100% to +100%).
+- Mapping a trigger (0â€“100%) to a full stick axis (-100% to +100%).
 - Mapping a stick axis to a trigger where only positive deflection should register.
 
 ### Descriptor prefixes
@@ -121,7 +121,7 @@ Recognized gamepads show friendly names instead. You will only see these prefixe
 
 When an analog axis is mapped to a discrete output (button, D-pad direction, keyboard key, MIDI note, or vJoy/DirectInput button), the **Axis-to-Button Deadzone** column controls how far the axis must travel before the output activates. This prevents small joystick movements from accidentally triggering button presses.
 
-- Each row has its own slider (0–100%) with an editable text field and a reset button.
+- Each row has its own slider (0â€“100%) with an editable text field and a reset button.
 - The default is **50%**. The axis must pass the halfway point to activate.
 - The column is only enabled when the source is an axis or slider and the target is a discrete output. Axis-to-axis mappings (sticks, triggers, mouse movement, MIDI CCs) are unaffected. Use the [[Stick Deadzones]] and [[Trigger Deadzones]] tabs for those.
 - Setting the deadzone to a higher value (e.g., 80%) requires a firmer push before the button activates. A lower value (e.g., 20%) makes it more sensitive.
@@ -182,8 +182,8 @@ Copy From and Paste translate mappings between controller types automatically:
 
 | Translation | Example |
 |-------------|---------|
-| **Xbox to DualShock** | A → Cross, B → Circle, X → Square, Y → Triangle, LB → L1, RB → R1, etc. |
-| **DualShock to Xbox** | Cross → A, Circle → B, Square → X, Triangle → Y, etc. |
+| **Xbox to DualShock** | A â†’ Cross, B â†’ Circle, X â†’ Square, Y â†’ Triangle, LB â†’ L1, RB â†’ R1, etc. |
+| **DualShock to Xbox** | Cross â†’ A, Circle â†’ B, Square â†’ X, Triangle â†’ Y, etc. |
 | **To/from DirectInput** | Translated via the standardized gamepad mapping |
 
 Both buttons and axes are translated. Pasting to the same controller type applies mappings with no changes.
@@ -194,14 +194,14 @@ Both buttons and axes are translated. Pasting to the same controller type applie
 
 ## Custom DirectInput Mappings
 
-When a slot uses DirectInput (vJoy) with the **Custom** preset, the mapping grid adjusts dynamically to match your configured layout:
+When a slot uses Extended (HIDMaestro) with the **Custom** preset, the mapping grid adjusts dynamically to match your configured layout:
 
 | Category | Rows shown | Axis pool |
 |----------|-----------|-----------|
-| **Sticks** | X and Y per stick (0–4 sticks) | 2 axes per stick |
-| **Triggers** | One per trigger (0–8 triggers) | 1 axis per trigger |
-| **Buttons** | One per button (0–128 buttons) |. |
-| **POVs** | Four directions per POV hat (0–4 hats) |. |
+| **Sticks** | X and Y per stick (0â€“4 sticks) | 2 axes per stick |
+| **Triggers** | One per trigger (0â€“8 triggers) | 1 axis per trigger |
+| **Buttons** | One per button (0â€“128 buttons) |. |
+| **POVs** | Four directions per POV hat (0â€“4 hats) |. |
 
 Sticks and triggers share a pool of 8 axes. Example: 2 sticks (4 axes) + 2 triggers (2 axes) = 6 of 8 used. Changing the DirectInput configuration rebuilds the mapping grid automatically.
 

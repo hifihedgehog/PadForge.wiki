@@ -1,4 +1,4 @@
-# Dashboard
+﻿# Dashboard
 
 The Dashboard is PadForge's home screen. It shows engine status, virtual controllers, connected devices, and driver health at a glance.
 
@@ -120,7 +120,7 @@ Shows installation status of each optional driver: name on the left, status on t
 | Driver / Service | Purpose | When to install |
 |-----------------|---------|-----------------|
 | **HidHide** | Hides physical controllers from games (prevents double input). | Games receive duplicate input. |
-| **ViGEmBus** | Creates virtual Xbox 360 and DualShock 4 controllers. | You want Xbox or PlayStation output (most common). |
+| **HIDMaestro** | Creates virtual Microsoft and PlayStation controllers. | You want Xbox or PlayStation output (most common). |
 | **vJoy** | Creates custom DirectInput virtual joysticks. | Older DirectInput games, flight sims, or custom layouts. |
 | **Windows MIDI Services** | MIDI virtual controller output. Requires Windows 11 24H2+. | Sending MIDI to DAWs, synths, or VJ tools. |
 

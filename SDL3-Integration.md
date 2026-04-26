@@ -1,4 +1,4 @@
-# SDL3 Integration
+﻿# SDL3 Integration
 
 PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, and the custom SDL3 fork for Switch 2 Pro Controller support.
 
@@ -6,20 +6,20 @@ PadForge uses SDL3 as its sole input backend for all controller types, including
 flowchart TD
     START[SDL_GetJoysticks<br/>returns uint instanceId array] --> LOOP{For each instanceId}
     LOOP --> VIGEM_CHECK{In _filteredVigemInstanceIds?}
-    VIGEM_CHECK -->|Yes| SKIP1[Skip<br/>known ViGEm output device]
+    VIGEM_CHECK -->|Yes| SKIP1[Skip<br/>known HIDMaestro output device]
     VIGEM_CHECK -->|No| OPEN_CHECK{In _openedSdlInstanceIds?}
     OPEN_CHECK -->|Yes| SKIP2[Skip<br/>already tracked]
     OPEN_CHECK -->|No| OPEN[SdlDeviceWrapper.Open]
     OPEN --> VJOY_CHECK{VID=0x1234 PID=0xBEAD?}
     VJOY_CHECK -->|Yes| SKIP3[Skip<br/>own vJoy output device]
-    VJOY_CHECK -->|No| ISVIG{IsViGEmVirtualDevice?<br/>path contains vigem/virtual}
+    VJOY_CHECK -->|No| ISVIG{IsHIDMaestroVirtualDevice?<br/>path contains vigem/virtual}
     ISVIG -->|Yes| FILTER[Add to _filteredVigemInstanceIds<br/>Dispose wrapper]
     ISVIG -->|No| FORCERAW{ForceRawMode set<br/>for this device?}
-    FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
+    FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes Â· raw buttons Â· raw hats]
     FORCERAW -->|No| GP_CHECK{SDL_IsGamepad?}
-    GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes · 11 buttons · 1 hat<br/>sensors · mapped button filtering]
-    GP_CHECK -->|No| JOYSTICK[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
-    RAW --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice · IsOnline = true<br/>add to _openedSdlInstanceIds]
+    GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes Â· 11 buttons Â· 1 hat<br/>sensors Â· mapped button filtering]
+    GP_CHECK -->|No| JOYSTICK[SDL_OpenJoystick<br/>raw axes Â· raw buttons Â· raw hats]
+    RAW --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice Â· IsOnline = true<br/>add to _openedSdlInstanceIds]
     GAMEPAD --> TRACK
     JOYSTICK --> TRACK
     TRACK --> LOOP
@@ -44,7 +44,7 @@ flowchart TD
 - `PadForge.Engine/Common/RawInputListener.cs`. Windows Raw Input for keyboard/mouse
 - `PadForge.Engine/Common/ISdlInputDevice.cs`. Common device interface
 - `PadForge.App/Common/Input/InputManager.cs`. SDL initialization, hints, polling loop
-- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`. Enumeration, ViGEm filtering
+- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`. Enumeration, HIDMaestro filtering
 - `PadForge.App/Common/Input/InputManager.Step2.UpdateInputStates.cs`. State reading, force feedback
 - `PadForge.App/gamecontrollerdb_padforge.txt`. Custom gamepad mappings
 
@@ -53,7 +53,7 @@ flowchart TD
 - [SDL3 P/Invoke Layer](#sdl3-pinvoke-layer)
 - [SDL3 Initialization and Hints](#sdl3-initialization-and-hints)
 - [Device Enumeration Flow (Step 1)](#device-enumeration-flow-step-1)
-- [Device Filtering (ViGEm, vJoy)](#device-filtering-vigem-vjoy)
+- [Device Filtering (HIDMaestro, vJoy)](#device-filtering-vigem-vjoy)
 - [SdlDeviceWrapper Class](#sdldevicewrapper-class)
 - [Gamepad vs Joystick API](#gamepad-vs-joystick-api)
 - [Sensor Support (Gyro / Accelerometer)](#sensor-support-gyro--accelerometer)
@@ -364,12 +364,12 @@ Runs every ~2s (`EnumerationIntervalMs = 2000`) on the background polling thread
 ```
 SDL_GetJoysticks() -> uint[] joystickIds
     |
-    Build HashSet<uint> currentInstanceIds (for ViGEm cleanup later)
+    Build HashSet<uint> currentInstanceIds (for HIDMaestro cleanup later)
     |
     For each instanceId in joystickIds:
     |
     |   1. Is it in _filteredVigemInstanceIds?
-    |       YES -> Skip (known ViGEm output device, never re-open)
+    |       YES -> Skip (known HIDMaestro output device, never re-open)
     |
     |   2. Is it in _openedSdlInstanceIds?
     |       YES -> Skip (already open and tracked)
@@ -395,7 +395,7 @@ SDL_GetJoysticks() -> uint[] joystickIds
     |       |
     |       Open() failed? -> Dispose wrapper, continue to next
     |
-    |   4. IsViGEmVirtualDevice(wrapper)?
+    |   4. IsHIDMaestroVirtualDevice(wrapper)?
     |       |-- YES: Log, add to _filteredVigemInstanceIds, Dispose wrapper
     |       |-- NO:  Continue
     |
@@ -431,17 +431,17 @@ Each tracked SDL instance ID is checked via `IsAttached` (`SDL_JoystickConnected
 
 Keyboard/mouse disconnection is detected by comparing tracked handles against `RawInputListener.EnumerateKeyboards()`/`EnumerateMice()`, using the same `MarkDeviceOffline()` path.
 
-### ViGEm Filtering Tracking Sets
+### HIDMaestro Filtering Tracking Sets
 
 ```csharp
 // Devices already opened. Keyed on SDL instance ID (uint)
 private readonly HashSet<uint> _openedSdlInstanceIds = new();
 
-// Devices identified as ViGEm virtual controllers. Never re-opened
+// Devices identified as HIDMaestro virtual controllers. Never re-opened
 private readonly HashSet<uint> _filteredVigemInstanceIds = new();
 ```
 
-`_filteredVigemInstanceIds` prevents a critical rumble-killing bug. Without it, each 2s enumeration cycle would open ViGEm devices to identify them, then close them. SDL3's `SDL_CloseJoystick()` calls `XInputSetState(slot, 0, 0)` as cleanup, which triggers `FeedbackReceived(0, 0)` on the ViGEm bus. Killing active rumble. By remembering ViGEm IDs, they are never re-opened.
+`_filteredVigemInstanceIds` prevents a critical rumble-killing bug. Without it, each 2s enumeration cycle would open HIDMaestro devices to identify them, then close them. SDL3's `SDL_CloseJoystick()` calls `XInputSetState(slot, 0, 0)` as cleanup, which triggers `FeedbackReceived(0, 0)` on the HIDMaestro bus. Killing active rumble. By remembering HIDMaestro IDs, they are never re-opened.
 
 The set is pruned each cycle via `IntersectWith(currentInstanceIds)` to remove IDs for destroyed virtual controllers.
 
@@ -461,12 +461,12 @@ All lookups use manual `for` loops (not LINQ) to avoid closure allocations in th
 
 ---
 
-## Device Filtering (ViGEm, vJoy)
+## Device Filtering (HIDMaestro, vJoy)
 
 **File:** `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`
-**Method:** `private bool IsViGEmVirtualDevice(SdlDeviceWrapper wrapper)`
+**Method:** `private bool IsHIDMaestroVirtualDevice(SdlDeviceWrapper wrapper)`
 
-PadForge's virtual controllers (ViGEm Xbox 360, ViGEm DS4, vJoy) appear as real input devices to SDL. They must be filtered during enumeration to prevent feedback loops (reading own output as input, causing exponential controller creation).
+PadForge's virtual controllers (HIDMaestro Xbox 360, HIDMaestro DS4, vJoy) appear as real input devices to SDL. They must be filtered during enumeration to prevent feedback loops (reading own output as input, causing exponential controller creation).
 
 Filtering runs **after** device open because some criteria (VID/PID, device path) require an opened handle.
 
@@ -476,24 +476,24 @@ Checks are evaluated in order; first match returns `true` (device filtered):
 
 | # | Method | Criteria | Rationale |
 |---|--------|----------|-----------|
-| 1 | **Device path** | Path contains `"vigem"` or `"virtual"` (case-insensitive) | Primary ViGEm detection. ViGEm's bus enumerator includes these strings in device paths |
-| 2 | **Zero VID/PID** | VID=0, PID=0, `IsGameController`, and VCs active/expected | ViGEm devices may report 0/0 via SDL pre-open queries. Only filters when PadForge has VCs |
+| 1 | **Device path** | Path contains `"vigem"` or `"virtual"` (case-insensitive) | Primary HIDMaestro detection. HIDMaestro's bus enumerator includes these strings in device paths |
+| 2 | **Zero VID/PID** | VID=0, PID=0, `IsGameController`, and VCs active/expected | HIDMaestro devices may report 0/0 via SDL pre-open queries. Only filters when PadForge has VCs |
 | 3 | **vJoy VID/PID** | VID=0x1234, PID=0xBEAD | Always filtered. PadForge must never read its own vJoy output. SDL opening HID can interfere with vJoyInterface.dll writes |
-| 4 | **Xbox 360 VID/PID** | VID=0x045E, PID=0x028E, and Xbox 360 VCs active/expected | ViGEm emulates this exact VID/PID. Modern Xbox controllers use different PIDs (0B12, 0B13, 0B20) |
-| 5 | **DS4 VID/PID** | VID=0x054C, PID=0x05C4, and DS4 VCs active/expected | ViGEm emulates DS4v1 PID. Real DS4v2 and DualSense use different PIDs |
+| 4 | **Xbox 360 VID/PID** | VID=0x045E, PID=0x028E, and Xbox 360 VCs active/expected | HIDMaestro emulates this exact VID/PID. Modern Xbox controllers use different PIDs (0B12, 0B13, 0B20) |
+| 5 | **DS4 VID/PID** | VID=0x054C, PID=0x05C4, and DS4 VCs active/expected | HIDMaestro emulates DS4v1 PID. Real DS4v2 and DualSense use different PIDs |
 
 ### Counter-Based Filtering for Xbox 360 and DS4
 
 Xbox 360 and DS4 filters use `Math.Max(_activeCount, _expectedCount)` to cover the window between intent-to-create and actual creation:
 
-- **`_activeCount`**: Live ViGEm VCs of this type (from Step 5)
+- **`_activeCount`**: Live HIDMaestro VCs of this type (from Step 5)
 - **`_expectedCount`**: Slots configured for this type (from `SlotControllerTypes[]`)
 
-When `Math.Max() > 0`, **all** matching VID/PID devices are filtered. This is intentionally aggressive. Without it, stale ViGEm nodes could slip through during the create gap, causing SDL to open them as input and trigger exponential controller growth.
+When `Math.Max() > 0`, **all** matching VID/PID devices are filtered. This is intentionally aggressive. Without it, stale HIDMaestro nodes could slip through during the create gap, causing SDL to open them as input and trigger exponential controller growth.
 
 ### Why Not PnP Tree Walking
 
-ViGEm DS4 devices use ViGEm Bus's own enumerator, not `USB\VID_054C&PID_05C4` in the registry. PnP tree walking is unreliable for distinguishing real from virtual. The counter-based approach is simpler and more reliable.
+HIDMaestro DS4 devices use HIDMaestro Bus's own enumerator, not `USB\VID_054C&PID_05C4` in the registry. PnP tree walking is unreliable for distinguishing real from virtual. The counter-based approach is simpler and more reliable.
 
 ---
 
@@ -1052,7 +1052,7 @@ Each mapping entry is a `target:source` pair where:
 
 ### SDL GUID Format
 
-The 32-character hex GUID encodes VID, PID, and a CRC of the device name. **Bytes 2–3 are a CRC16, not zero**. The same VID/PID can have different GUIDs depending on the driver-reported name. Introduced in SDL 2.0.12 to disambiguate devices with identical VID/PID but different capabilities.
+The 32-character hex GUID encodes VID, PID, and a CRC of the device name. **Bytes 2â€“3 are a CRC16, not zero**. The same VID/PID can have different GUIDs depending on the driver-reported name. Introduced in SDL 2.0.12 to disambiguate devices with identical VID/PID but different capabilities.
 
 ### Current Mappings
 
@@ -1178,4 +1178,4 @@ Output `SDL3.dll` is copied to `PadForge.App/Resources/SDL3/x64/`.
 - [[Engine Library]]: `SdlDeviceWrapper`, `ISdlInputDevice`, `CustomInputState`, `HapticEffectStrategy`
 - [[Input Pipeline]]: Step 1 (SDL enumeration), Step 2 (SDL state reading), force feedback
 - [[Build and Publish]]: `SDL3.dll` and `libusb-1.0.dll` content items, native DLL deployment
-- [[Virtual Controllers]]: ViGEm filtering in Step 1 to avoid re-opening virtual controllers
+- [[Virtual Controllers]]: HIDMaestro filtering in Step 1 to avoid re-opening virtual controllers

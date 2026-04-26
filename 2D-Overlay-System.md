@@ -1,6 +1,6 @@
-# 2D Overlay System
+﻿# 2D Overlay System
 
-PNG overlays on a WPF Canvas show live controller state for Xbox 360 and DualShock 4 layouts. Custom vJoy controllers use a procedurally generated schematic view. Keyboard+Mouse and MIDI types have dedicated preview views.
+PNG overlays on a WPF Canvas show live controller state for Microsoft and PlayStation layouts. Custom vJoy controllers use a procedurally generated schematic view. Keyboard+Mouse and MIDI types have dedicated preview views.
 
 ---
 
@@ -15,7 +15,7 @@ ControllerOverlayLayout.cs   (auto-generated C# layout data)
         v
 ControllerModel2DView.xaml.cs (2D PNG overlay view)
 
-VJoySlotConfig.ComputeAxisLayout()
+ExtendedSlotConfig.ComputeAxisLayout()
         |
         v
 ControllerSchematicView.xaml.cs (procedural vJoy view)
@@ -39,7 +39,7 @@ MidiPreviewView.xaml.cs         (piano + CC slider view)
 |-----------|------|--------|
 | `OutputType == KeyboardMouse` | **KBMPreviewView** | Hidden |
 | `OutputType == Midi` | **MidiPreviewView** | Hidden |
-| Custom vJoy (`VJoyConfig.IsGamepadPreset == false`) | **ControllerSchematicView** | Hidden |
+| Custom vJoy (`ExtendedConfig.IsGamepadPreset == false`) | **ControllerSchematicView** | Hidden |
 | Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == true` | **ControllerModel2DView** | Visible |
 | Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == false` | **ControllerModelView** (3D) | Visible |
 
@@ -226,7 +226,7 @@ private void EnsureModel()
 
 Same logic as the 3D view:
 - `DualShock4` -> `"DS4"`
-- `VJoy` with `Preset == DualShock4` -> `"DS4"`
+- `Extended` with `Preset == DualShock4` -> `"DS4"`
 - All others -> `"XBOX360"`
 
 Returns immediately if unchanged; otherwise calls `BuildCanvas()`.
@@ -310,7 +310,7 @@ lt.X = lx * _stickMaxTravel;
 lt.Y = -ly * _stickMaxTravel;  // Y inverted for screen coordinates
 ```
 
-Raw short values (-32768–32767) are normalized to -1–1. `StickMaxTravel` is 30 px for Xbox 360, 25 px for DS4.
+Raw short values (-32768â€“32767) are normalized to -1â€“1. `StickMaxTravel` is 30 px for Xbox 360, 25 px for DS4.
 
 ### Click-to-Record
 
@@ -485,13 +485,13 @@ public void Bind(PadViewModel vm)
 public void Unbind()
 ```
 
-Also subscribes to `_vm.VJoyConfig.PropertyChanged` so the layout rebuilds when axis/button counts change.
+Also subscribes to `_vm.ExtendedConfig.PropertyChanged` so the layout rebuilds when axis/button counts change.
 
 Property change handling:
-- `VJoyOutputSnapshot` -> sets `_dirty` flag
+- `ExtendedOutputSnapshot` -> sets `_dirty` flag
 - `OutputType` -> calls `RebuildLayout()`
 - `CurrentRecordingTarget` -> calls `UpdateFlashTarget()`
-- Any `VJoyConfig` property -> calls `RebuildLayout()`
+- Any `ExtendedConfig` property -> calls `RebuildLayout()`
 
 ### RebuildLayout()
 
@@ -501,7 +501,7 @@ private void RebuildLayout()
 
 Clears all widget lists and canvas children, then recreates widgets.
 
-**Axis index assignment** via `VJoySlotConfig.ComputeAxisLayout()`:
+**Axis index assignment** via `ExtendedSlotConfig.ComputeAxisLayout()`:
 - `stickAxisX[]` / `stickAxisY[]`. HID axis indices for each stick pair
 - `triggerAxis[]`. HID axis indices for standalone triggers
 
@@ -542,10 +542,10 @@ Creates:
 
 | Condition | Target |
 |-----------|--------|
-| `\|dx\| > \|dy\|`, `dx > 0` | `VJoyAxis{axisXIdx}` (positive X) |
-| `\|dx\| > \|dy\|`, `dx <= 0` | `VJoyAxis{axisXIdx}Neg` (negative X) |
-| `\|dy\| > \|dx\|`, `dy > 0` | `VJoyAxis{axisYIdx}` (positive Y = down) |
-| `\|dy\| > \|dx\|`, `dy <= 0` | `VJoyAxis{axisYIdx}Neg` (negative Y = up) |
+| `\|dx\| > \|dy\|`, `dx > 0` | `ExtendedAxis{axisXIdx}` (positive X) |
+| `\|dx\| > \|dy\|`, `dx <= 0` | `ExtendedAxis{axisXIdx}Neg` (negative X) |
+| `\|dy\| > \|dx\|`, `dy > 0` | `ExtendedAxis{axisYIdx}` (positive Y = down) |
+| `\|dy\| > \|dx\|`, `dy <= 0` | `ExtendedAxis{axisYIdx}Neg` (negative Y = up) |
 
 #### CreateTriggerWidget
 
@@ -558,7 +558,7 @@ Creates:
 2. **Fill bar** (`Rectangle`). Accent-colored, height 0 initially, grows from bottom
 3. **Label**. "TN" above the bar
 
-**Click-to-record:** fires `VJoyAxis{axisIdx}`.
+**Click-to-record:** fires `ExtendedAxis{axisIdx}`.
 
 #### CreatePovWidget
 
@@ -573,7 +573,7 @@ Creates:
 
 **Hover:** direction arrow rotated to mouse quadrant (0/90/180/270 degrees).
 
-**Click-to-record:** quadrant detection fires `VJoyPov{index}Up`, `Down`, `Left`, or `Right`.
+**Click-to-record:** quadrant detection fires `ExtendedPov{index}Up`, `Down`, `Left`, or `Right`.
 
 #### CreateButtonWidget
 
@@ -585,32 +585,32 @@ Creates:
 1. **Circle** (`Ellipse`). Dim stroke, dark background, hand cursor
 2. **Label** (`TextBlock`). Button number (1-indexed) centered in circle
 
-**Click-to-record:** fires `VJoyBtn{index}`.
+**Click-to-record:** fires `ExtendedBtn{index}`.
 
 ### Click-to-Record Target Names
 
 | Widget | Target Format | Quadrant-Based |
 |--------|---------------|----------------|
-| Stick | `VJoyAxis{X}` / `VJoyAxis{X}Neg` | Yes (X vs Y, positive vs negative) |
-| Trigger | `VJoyAxis{N}` | No |
-| POV | `VJoyPov{N}Up` / `Down` / `Left` / `Right` | Yes (4 cardinal directions) |
-| Button | `VJoyBtn{N}` | No |
+| Stick | `ExtendedAxis{X}` / `ExtendedAxis{X}Neg` | Yes (X vs Y, positive vs negative) |
+| Trigger | `ExtendedAxis{N}` | No |
+| POV | `ExtendedPov{N}Up` / `Down` / `Left` / `Right` | Yes (4 cardinal directions) |
+| Button | `ExtendedBtn{N}` | No |
 
 ### Per-Frame Rendering
 
-`CompositionTarget.Rendering` handler reads `VJoyOutputSnapshot` from `PadViewModel`:
+`CompositionTarget.Rendering` handler reads `ExtendedOutputSnapshot` from `PadViewModel`:
 
 **Sticks:**
 ```csharp
-double nx = (raw.Axes[w.AxisXIndex] - (double)short.MinValue) / 65535.0;  // 0–1
+double nx = (raw.Axes[w.AxisXIndex] - (double)short.MinValue) / 65535.0;  // 0â€“1
 double dotX = w.X + nx * (StickSize - 10);
 ```
 
-Maps `VJoyRawState.Axes[index]` from signed short (-32768–32767) to 0–1 normalized, positioning the dot within the stick circle.
+Maps `ExtendedRawState.Axes[index]` from signed short (-32768â€“32767) to 0â€“1 normalized, positioning the dot within the stick circle.
 
 **Triggers:**
 ```csharp
-double value = (raw.Axes[w.AxisIndex] - (double)short.MinValue) / 65535.0;  // 0–1
+double value = (raw.Axes[w.AxisIndex] - (double)short.MinValue) / 65535.0;  // 0â€“1
 double fillH = Math.Clamp(value, 0, 1) * (TriggerHeight - 4);
 w.Fill.Height = fillH;
 Canvas.SetTop(w.Fill, w.Y + TriggerHeight - 2 - fillH);  // Grows from bottom
@@ -618,7 +618,7 @@ Canvas.SetTop(w.Fill, w.Y + TriggerHeight - 2 - fillH);  // Grows from bottom
 
 **POVs:**
 ```csharp
-int povValue = raw.Povs[w.PovIndex];  // Centidegrees (0–35900) or -1
+int povValue = raw.Povs[w.PovIndex];  // Centidegrees (0â€“35900) or -1
 if (povValue >= 0 && povValue <= 36000)
 {
     w.Arrow.Visibility = Visibility.Visible;
@@ -653,7 +653,7 @@ private void ApplyFlashState(bool highlight)
 **POV direction mapping:**
 
 ```csharp
-string dir = target.Substring($"VJoyPov{w.PovIndex}".Length);  // "Up", "Down", "Left", "Right"
+string dir = target.Substring($"ExtendedPov{w.PovIndex}".Length);  // "Up", "Down", "Left", "Right"
 double angle = dir switch
 {
     "Up" => 0,
@@ -914,7 +914,7 @@ Note labels (e.g., "C4", "F#5") placed below white keys only. Uses a 12-element 
 
 **CC sliders:**
 ```csharp
-double value = raw.CcValues[w.CcIndex] / 127.0;  // 0–1
+double value = raw.CcValues[w.CcIndex] / 127.0;  // 0â€“1
 double fillH = Math.Clamp(value, 0, 1) * (CcBarHeight - 4);
 w.Fill.Height = fillH;
 Canvas.SetTop(w.Fill, w.Y + CcBarHeight - 2 - fillH);  // Grows from bottom
@@ -956,7 +956,7 @@ All five views share the same architecture:
 2. **Bind/Unbind lifecycle**. `PadPage.BindActiveModelView()` calls `Unbind()` on all five, then `Bind(vm)` on the active one. Only one view processes `CompositionTarget.Rendering` at a time.
 3. **Dirty-flag rendering**. `CompositionTarget.Rendering` gated by `_dirty`, set by `PropertyChanged`.
 4. **Interactions**. Click-to-record, hover highlight, flash animation (Map All). Same target names across views.
-5. **Model selection** (2D/3D only). `EnsureModel()` maps `OutputType + VJoyConfig.Preset` to `"XBOX360"` or `"DS4"`.
+5. **Model selection** (2D/3D only). `EnsureModel()` maps `OutputType + ExtendedConfig.Preset` to `"XBOX360"` or `"DS4"`.
 
 Key differences:
 
@@ -968,7 +968,7 @@ Key differences:
 | Flash rate | 400 ms | 400 ms | 400 ms | 400 ms | 400 ms |
 | Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom vJoy | KeyboardMouse | MIDI |
 | Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) | None (procedural) |
-| Config rebuild | Model type change | Model type change | VJoyConfig change | OutputType change | MidiConfig change |
+| Config rebuild | Model type change | Model type change | ExtendedConfig change | OutputType change | MidiConfig change |
 
 ---
 
@@ -978,5 +978,5 @@ Key differences:
 - [[ViewModels]]: `PadViewModel` properties bound by all five preview views
 - [[XAML Views]]: `PadPage` hosts and switches between 2D, 3D, schematic, KBM, and MIDI views
 - [[Virtual Controllers]]: Output type determines which preview view is active
-- [[Engine Library]]: `Gamepad`, `VJoyRawState`, `KbmRawState`, `MidiRawState` snapshot structs
+- [[Engine Library]]: `Gamepad`, `ExtendedRawState`, `KbmRawState`, `MidiRawState` snapshot structs
 - [[Build and Publish]]: 2D PNG assets (`2DModels/`) included as WPF `Resource` items

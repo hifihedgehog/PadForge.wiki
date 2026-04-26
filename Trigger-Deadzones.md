@@ -1,4 +1,4 @@
-# Trigger Deadzones
+﻿# Trigger Deadzones
 
 The Triggers tab controls how trigger input is processed. Each trigger has independent floor, ceiling, anti-deadzone, and sensitivity curve settings.
 
@@ -34,7 +34,7 @@ The physical trigger only needs to reach the ceiling to register as 100% output.
 
 ### Rescaling
 
-Output is linearly rescaled between floor and ceiling, so you always get the full 0–100% virtual range within your chosen physical range.
+Output is linearly rescaled between floor and ceiling, so you always get the full 0â€“100% virtual range within your chosen physical range.
 
 Example (floor 8%, ceiling 60%):
 
@@ -119,9 +119,9 @@ Fine analog control across the full range.
 
 | Setting | Left Trigger (Brake) | Right Trigger (Throttle) |
 |---------|---------------------|--------------------------|
-| Floor | 0–5% | 0–5% |
+| Floor | 0â€“5% | 0â€“5% |
 | Ceiling | 100% | 100% |
-| Anti-Deadzone | 0–5% | 0–5% |
+| Anti-Deadzone | 0â€“5% | 0â€“5% |
 | Sensitivity Curve | **S-Curve** or **Smooth** | **S-Curve** or **Smooth** |
 
 Full physical range with a curve that adds precision at partial press.
@@ -132,9 +132,9 @@ Fire trigger must reach full output as fast as possible.
 
 | Setting | Left Trigger (Aim) | Right Trigger (Fire) |
 |---------|--------------------|--------------------|
-| Floor | 0–5% | 0% |
-| Ceiling | 80–100% | 40–60% |
-| Anti-Deadzone | 10–15% | 15–25% |
+| Floor | 0â€“5% | 0% |
+| Ceiling | 80â€“100% | 40â€“60% |
+| Anti-Deadzone | 10â€“15% | 15â€“25% |
 | Sensitivity Curve | **Linear** or **Smooth** | **Aggressive** or **Instant** |
 
 Low fire ceiling means you only press halfway. Aggressive sensitivity makes light presses send high values. Keep the aim trigger range wider for control.
@@ -145,9 +145,9 @@ Triggers used as binary buttons (jump, dash, ability). Snappy feel.
 
 | Setting | Both Triggers |
 |---------|---------------|
-| Floor | 5–10% |
-| Ceiling | 70–80% |
-| Anti-Deadzone | 10–20% |
+| Floor | 5â€“10% |
+| Ceiling | 70â€“80% |
+| Anti-Deadzone | 10â€“20% |
 | Sensitivity Curve | **Aggressive** |
 
 ### Flight sims. Smooth analog throttle
@@ -178,7 +178,7 @@ All sliders support **0.1% precision** (one decimal place). Each row has two inp
 | Field | Description |
 |-------|-------------|
 | **Percentage** | Human-friendly value (e.g., 12.5 for 12.5%) |
-| **Digit** | Raw 16-bit axis unit (0–65535). Reference: 0 = 0%, 32768 = 50%, 65535 = 100%. |
+| **Digit** | Raw 16-bit axis unit (0â€“65535). Reference: 0 = 0%, 32768 = 50%, 65535 = 100%. |
 
 Changes apply immediately.
 
@@ -200,8 +200,8 @@ When a slot uses DirectInput with the **Custom** preset, the Triggers tab adjust
 |--------------|---------|
 | 0 | Triggers tab is empty |
 | 1 | Controls for Trigger 1 only |
-| 2 | Controls for Trigger 1 and 2 (same as Xbox 360 / DualShock 4) |
-| 3–8 | Controls for each additional trigger (each uses 1 of 8 axes shared with sticks) |
+| 2 | Controls for Trigger 1 and 2 (same as Microsoft / PlayStation) |
+| 3â€“8 | Controls for each additional trigger (each uses 1 of 8 axes shared with sticks) |
 
 Each trigger gets independent range slider, anti-deadzone, sensitivity curve, and live value bar.
 

@@ -1,50 +1,50 @@
-# Architecture Overview
+﻿# Architecture Overview
 
 High-level architecture: solution structure, project layout, design philosophy, threading model, data flow, dependencies, and build system.
 
 ```mermaid
 graph TB
     subgraph "Presentation Layer. PadForge.App"
-        UI[WPF Views<br/>Dashboard · Pad · Devices · Settings · Profiles · About]
-        VM[ViewModels<br/>PadViewModel · DashboardViewModel · DevicesViewModel · SettingsViewModel]
+        UI[WPF Views<br/>Dashboard Â· Pad Â· Devices Â· Settings Â· Profiles Â· About]
+        VM[ViewModels<br/>PadViewModel Â· DashboardViewModel Â· DevicesViewModel Â· SettingsViewModel]
     end
 
     subgraph "Services Layer. PadForge.App"
-        IS[InputService<br/>Engine lifecycle · 30Hz UI sync]
-        SS[SettingsService<br/>XML load/save · auto-save · profiles]
-        DS[DeviceService<br/>Device list sync · HidHide]
+        IS[InputService<br/>Engine lifecycle Â· 30Hz UI sync]
+        SS[SettingsService<br/>XML load/save Â· auto-save Â· profiles]
+        DS[DeviceService<br/>Device list sync Â· HidHide]
         RS[RecorderService<br/>Input mapping recorder]
         FMS[ForegroundMonitorService<br/>Per-app profile switching]
     end
 
     subgraph "Engine. PadForge.App/Common/Input"
-        IM[InputManager<br/>Polling loop · Steps 1–6]
-        ABD[AudioBassDetector<br/>WASAPI loopback · IIR filter]
+        IM[InputManager<br/>Polling loop Â· Steps 1â€“6]
+        ABD[AudioBassDetector<br/>WASAPI loopback Â· IIR filter]
     end
 
     subgraph "Virtual Controllers"
-        X360[Xbox 360<br/>ViGEm]
-        DS4C[DualShock 4<br/>ViGEm]
+        X360[Xbox 360<br/>HIDMaestro]
+        DS4C[DualShock 4<br/>HIDMaestro]
         VJ[vJoy<br/>DirectInput FFB]
         KBM[Keyboard+Mouse<br/>SendInput]
         MIDI[MIDI<br/>Windows MIDI Services]
     end
 
     subgraph "Data Layer. PadForge.Engine"
-        PS[PadSetting · UserSetting · UserDevice<br/>Gamepad · Vibration · MotionSnapshot]
+        PS[PadSetting Â· UserSetting Â· UserDevice<br/>Gamepad Â· Vibration Â· MotionSnapshot]
         SDL[SdlDeviceWrapper<br/>SDL3 P/Invoke]
-        RIL[RawInputListener<br/>Keyboard · Mouse]
-        IHM[InputHookManager<br/>LL hooks · input suppression]
+        RIL[RawInputListener<br/>Keyboard Â· Mouse]
+        IHM[InputHookManager<br/>LL hooks Â· input suppression]
     end
 
     subgraph "External Systems"
         SDL3[SDL3.dll<br/>Custom fork]
-        VGM[ViGEmBus Driver]
+        VGM[HIDMaestro Driver]
         VJD[vJoy Driver]
         HH[HidHide Driver]
         WASAPI[Windows Audio<br/>WASAPI Loopback]
-        DSU_CLIENT[DSU Clients<br/>Cemu · Dolphin]
-        BROWSER[Web Browsers<br/>Phone · tablet]
+        DSU_CLIENT[DSU Clients<br/>Cemu Â· Dolphin]
+        BROWSER[Web Browsers<br/>Phone Â· tablet]
     end
 
     UI --> VM
@@ -108,26 +108,26 @@ PadForge.App/
   Common/
     ControllerIcons.cs                # SVG path data for controller type icons (Xbox, DS4, vJoy)
     CurveLut.cs                       # Sensitivity curve LUT generation (per-axis response curves)
-    DriverInstaller.cs                # InstallVJoy(), UninstallVJoy(). SetupAPI-based driver management
+    DriverInstaller.cs                # InstallExtended(), UninstallExtended(). SetupAPI-based driver management
     HidHideController.cs              # HidHide IOCTL API: blacklist/whitelist/cloaking via \\.\HidHide
     MarqueeBehavior.cs                # WPF attached behavior for scrolling/marquee text animation
     SettingsManager.cs                # Slot arrays, profiles, PadSetting defaults, partial class (see below)
     StartupHelper.cs                  # Run-at-startup registry helper (HKCU\...\Run)
-    VirtualKey.cs                     # Windows VK code → display name lookup table
+    VirtualKey.cs                     # Windows VK code â†’ display name lookup table
 
     Input/
       AudioBassDetector.cs            # WASAPI loopback capture + 8th-order IIR bass extraction
       InputManager.cs                 # Core partial class: fields, Start/Stop, PollingLoop, IDisposable
       InputManager.Step1.UpdateDevices.cs       # Device enumeration (SDL3 + Raw Input)
       InputManager.Step2.UpdateInputStates.cs   # Input state reading + force feedback
-      InputManager.Step3.UpdateOutputStates.cs  # Mapping engine (descriptor → OutputState)
+      InputManager.Step3.UpdateOutputStates.cs  # Mapping engine (descriptor â†’ OutputState)
       InputManager.Step4.CombineOutputStates.cs # Multi-device merge per slot
       InputManager.Step4b.EvaluateMacros.cs     # Macro trigger/action state machine
-      InputManager.Step5.VirtualDevices.cs      # ViGEm + vJoy + MIDI + KBM virtual controller lifecycle
+      InputManager.Step5.VirtualDevices.cs      # HIDMaestro + vJoy + MIDI + KBM virtual controller lifecycle
       InputManager.Step6.RetrieveOutputStates.cs # Copy combined states for UI display
-      Xbox360VirtualController.cs     # IVirtualController for ViGEm Xbox 360
-      DS4VirtualController.cs         # IVirtualController for ViGEm DualShock 4
-      VJoyVirtualController.cs        # IVirtualController for vJoy (direct P/Invoke, FFB)
+      Xbox360VirtualController.cs     # IVirtualController for HIDMaestro Xbox 360
+      DS4VirtualController.cs         # IVirtualController for HIDMaestro DualShock 4
+      ExtendedVirtualController.cs        # IVirtualController for vJoy (direct P/Invoke, FFB)
       MidiVirtualController.cs        # IVirtualController for Windows MIDI Services
       KeyboardMouseVirtualController.cs # IVirtualController for Win32 SendInput (KB+Mouse)
       InputEventArgs.cs               # Event args for input state change notifications
@@ -135,12 +135,12 @@ PadForge.App/
       InputExceptionEventArgs.cs      # Event args wrapping InputException
 
   Services/
-    InputService.cs                   # Bridge: InputManager (engine thread) ↔ UI (30Hz timer)
+    InputService.cs                   # Bridge: InputManager (engine thread) â†” UI (30Hz timer)
     SettingsService.cs                # Settings load/save, applies PadSettings to InputManager
     DeviceService.cs                  # Device list UI sync (ObservableCollection from UserDevices)
     DsuMotionServer.cs                # UDP server on port 26760. DSU/Cemuhook motion protocol
     ForegroundMonitorService.cs       # Polls GetForegroundWindow at 30Hz for per-app profile switching
-    RecorderService.cs                # Input mapping recorder (physical input → mapping descriptors)
+    RecorderService.cs                # Input mapping recorder (physical input â†’ mapping descriptors)
     WebControllerServer.cs            # Embedded HTTP+WebSocket server for browser-based virtual controllers
 
   ViewModels/
@@ -156,7 +156,7 @@ PadForge.App/
     MidiSlotConfig.cs                 # Per-slot MIDI config: channel, velocity, CC/note counts
     StickConfigItem.cs                # Thumbstick deadzone / anti-deadzone / linear config
     TriggerConfigItem.cs              # Trigger deadzone / anti-deadzone / max range config
-    VJoySlotConfig.cs                 # vJoy HID descriptor config: axis/button/POV/stick/trigger counts
+    ExtendedSlotConfig.cs                 # vJoy HID descriptor config: axis/button/POV/stick/trigger counts
 
   Views/
     DashboardPage.xaml(.cs)           # Card-based dashboard with per-slot status and 3D/2D preview
@@ -195,15 +195,15 @@ PadForge.App/
     RangeSlider.cs                    # Dual-thumb range slider (deadzone min/max)
 
   Converter/
-    BoolToColorConverter.cs           # bool → SolidColorBrush
-    BoolToVisibilityConverter.cs      # bool → Visible / Collapsed
+    BoolToColorConverter.cs           # bool â†’ SolidColorBrush
+    BoolToVisibilityConverter.cs      # bool â†’ Visible / Collapsed
     CrossGeometryConverter.cs         # Cross/X geometry for close buttons
-    NormToCanvasConverter.cs          # Normalized float → Canvas pixel coordinate
-    NormToTriggerHeightConverter.cs   # Trigger value → bar height
-    NullToCollapsedConverter.cs       # null → Collapsed, non-null → Visible
-    PercentToSizeConverter.cs         # Percentage → pixel size
+    NormToCanvasConverter.cs          # Normalized float â†’ Canvas pixel coordinate
+    NormToTriggerHeightConverter.cs   # Trigger value â†’ bar height
+    NullToCollapsedConverter.cs       # null â†’ Collapsed, non-null â†’ Visible
+    PercentToSizeConverter.cs         # Percentage â†’ pixel size
     SlopedWedgeGeometryConverter.cs   # Wedge geometry for trigger visuals
-    StringToVisibilityConverter.cs    # Non-empty string → Visible, empty → Collapsed
+    StringToVisibilityConverter.cs    # Non-empty string â†’ Visible, empty â†’ Collapsed
 
   Resources/
     ControllerIcons.xaml              # XAML resource dictionary with controller icon geometries
@@ -224,7 +224,7 @@ PadForge.App/
       Strings.zh-Hans.resx           # Simplified Chinese
     SDL3/x64/SDL3.dll                 # SDL3 native library (custom fork)
     SDL3/x64/libusb-1.0.dll           # libusb for HIDAPI backend (Switch 2 support)
-    ViGEmBus_1.22.0_x64_x86_arm64.exe # Embedded ViGEmBus installer
+    HIDMaestro_1.22.0_x64_x86_arm64.exe # Embedded HIDMaestro installer
     HidHide_1.5.230_x64.exe           # Embedded HidHide installer
     vJoyDriver.zip                     # Embedded vJoy driver files (vjoy.sys, vjoy.inf, etc.)
     vJoySetup_v2.2.2.0_Win10_Win11.exe # Optional standalone vJoy installer
@@ -260,7 +260,7 @@ PadForge.Engine/
     DeviceObjectItem.cs         # Metadata for one axis/button/hat on a device
     DeviceEffectItem.cs         # Metadata for a force feedback effect on a device
     ForceFeedbackState.cs       # Per-device rumble: change detection, haptic effect lifecycle
-    GamepadTypes.cs             # Gamepad struct (XInput layout), VJoyRawState, MidiRawState, KbmRawState, Vibration, MotionSnapshot
+    GamepadTypes.cs             # Gamepad struct (XInput layout), ExtendedRawState, MidiRawState, KbmRawState, Vibration, MotionSnapshot
     InputTypes.cs               # Enums: DeviceObjectTypeFlags, ObjectAspect, MapType, ObjectGuid, InputDeviceType
     VirtualControllerTypes.cs   # VirtualControllerType enum, IVirtualController interface
     RumbleLogger.cs             # Diagnostic logger for rumble/FFB (disabled by default)
@@ -310,7 +310,7 @@ tools/
 | Gamepad database | SDL's `gamecontrollerdb` + PadForge's `gamecontrollerdb_padforge.txt` auto-map hundreds of controllers |
 | HIDAPI backend | Reads exotic controllers (Switch 2 Pro via custom fork) that no Windows API supports natively |
 
-The native XInput P/Invoke (`xinput1_4.dll`) in Step 5 is used **only** for detecting which XInput slot (0–3) a new ViGEm Xbox 360 virtual controller occupies. It never reads input.
+The native XInput P/Invoke (`xinput1_4.dll`) in Step 5 is used **only** for detecting which XInput slot (0â€“3) a new HIDMaestro Xbox 360 virtual controller occupies. It never reads input.
 
 Key SDL3 hints:
 
@@ -321,9 +321,9 @@ SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH2, "1");         // Switch 2 Pro (cus
 // NEVER set SDL_HINT_JOYSTICK_RAWINPUT. Conflicts with XInput enumeration
 ```
 
-### Why ViGEm (not ScpVBus)
+### Why HIDMaestro (not ScpVBus)
 
-Virtual Xbox 360 and DualShock 4 controllers use **ViGEmBus**:
+Virtual Microsoft and PlayStation controllers use **HIDMaestro**:
 
 | Advantage | Detail |
 |---|---|
@@ -367,16 +367,16 @@ Dependencies are wired manually in `App.xaml.cs` and `MainWindow.xaml.cs`:
 
 ```
 App.OnStartup()
-  → Single-instance mutex check
-  → Early language restore (regex parse of PadForge.xml before full load)
-  → Auto-elevation if vJoy driver installed
-  → new MainWindow()
-      → Creates MainViewModel (root VM with Pads[] array)
-      → Creates SettingsService, InputService, RecorderService, DeviceService
-      → Wires ViewModel events → service handlers
-      → SettingsService.Initialize() loads PadForge.xml
-      → InputService.Start() creates InputManager, starts polling thread
-      → Async Raw Input enumeration (keyboard/mouse on background thread)
+  â†’ Single-instance mutex check
+  â†’ Early language restore (regex parse of PadForge.xml before full load)
+  â†’ Auto-elevation if vJoy driver installed
+  â†’ new MainWindow()
+      â†’ Creates MainViewModel (root VM with Pads[] array)
+      â†’ Creates SettingsService, InputService, RecorderService, DeviceService
+      â†’ Wires ViewModel events â†’ service handlers
+      â†’ SettingsService.Initialize() loads PadForge.xml
+      â†’ InputService.Start() creates InputManager, starts polling thread
+      â†’ Async Raw Input enumeration (keyboard/mouse on background thread)
 ```
 
 ### App Branding Bar
@@ -396,7 +396,7 @@ A **static data container** shared between engine and UI threads:
 - **`UserDevices`** / **`UserSettings`** collections (`SyncRoot` locking)
 - **Slot arrays**: `SlotCreated[]`, `SlotEnabled[]`
 - **Profile data**: `Profiles`, `ActiveProfileId`, `EnableAutoProfileSwitching`
-- **Per-type limits**: `MaxXbox360Slots`, `MaxDS4Slots`, `MaxVJoySlots`, etc.
+- **Per-type limits**: `MaxXbox360Slots`, `MaxDS4Slots`, `MaxExtendedSlots`, etc.
 - **Helpers**: `CreateDefaultPadSetting()`, `SwapSlots()`, `FindSlotForDevice()`
 
 Partial class split across:
@@ -426,13 +426,13 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 | File | Stage | Responsibility |
 |---|---|---|
 | `InputManager.cs` | Core | Fields, constants, `Start()`/`Stop()`, `PollingLoop()`, `IDisposable`, motion snapshots, DSU broadcast |
-| `InputManager.Step1.UpdateDevices.cs` | Step 1 | SDL device enumeration, open/close, ViGEm filtering, `UserDevices`/`UserSettings` collection classes |
+| `InputManager.Step1.UpdateDevices.cs` | Step 1 | SDL device enumeration, open/close, HIDMaestro filtering, `UserDevices`/`UserSettings` collection classes |
 | `InputManager.Step2.UpdateInputStates.cs` | Step 2 | Read `CustomInputState` per device, apply FFB from `VibrationStates[]` + audio bass |
-| `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Map `CustomInputState` → `OutputState` via `PadSetting` descriptors (deadzones, curves, inversion, range clamping) |
+| `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Map `CustomInputState` â†’ `OutputState` via `PadSetting` descriptors (deadzones, curves, inversion, range clamping) |
 | `InputManager.Step4.CombineOutputStates.cs` | Step 4 | Merge device OutputStates per slot into `CombinedOutputStates[]` (max-wins axes, OR buttons) |
 | `InputManager.Step4b.EvaluateMacros.cs` | Step 4b | Evaluate macro triggers, execute actions (button/axis overrides, volume OSD, toggle) |
-| `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController`, submit `CombinedOutputStates[]` to ViGEm/vJoy/MIDI/KBM, XInput slot detection |
-| `InputManager.Step6.RetrieveOutputStates.cs` | Step 6 | Copy `CombinedOutputStates[]` → `RetrievedOutputStates[]` for UI |
+| `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController`, submit `CombinedOutputStates[]` to HIDMaestro/vJoy/MIDI/KBM, XInput slot detection |
+| `InputManager.Step6.RetrieveOutputStates.cs` | Step 6 | Copy `CombinedOutputStates[]` â†’ `RetrievedOutputStates[]` for UI |
 
 `SettingsManager` is also a partial class. Its collection types are declared alongside the Step 1 code that populates them.
 
@@ -471,8 +471,8 @@ Runs the 6-step pipeline (see [[Input Pipeline]]). Uses a 3-tier sleep strategy 
 - Reads `RetrievedOutputStates[]` / `RetrievedKbmRawStates[]` for dashboard/schematic display
 - Reads `UserDevice.InputState` for Devices page live visualization (only when visible)
 - Pushes macro snapshots from PadViewModels to `MacroSnapshots[]`
-- Updates `SlotControllerTypes[]`, `SlotVJoyConfigs[]`, `SlotVJoyIsCustom[]`, `_midiConfigs[]`
-- Syncs device list from `UserDevices` → `DevicesViewModel` (via `DeviceService`)
+- Updates `SlotControllerTypes[]`, `SlotExtendedConfigs[]`, `SlotExtendedIsCustom[]`, `_midiConfigs[]`
+- Syncs device list from `UserDevices` â†’ `DevicesViewModel` (via `DeviceService`)
 - Updates dashboard statistics (frequency, device count, online status)
 - Runs macro trigger recording
 
@@ -480,7 +480,7 @@ All WPF binding occurs on this thread. Engine results use atomic reference swap 
 
 ### 3. WASAPI Audio Thread (AudioBassDetector)
 
-`AudioBassDetector` uses NAudio's `WasapiCapture` in loopback mode. NAudio's internal capture thread delivers audio buffers via `DataAvailable`. The callback runs an 8th-order cascaded IIR low-pass filter (configurable cutoff, default 80 Hz) and updates a volatile `_bassEnergy` float (0.0–1.0). The engine reads this in Step 2 via `AudioBassDetector.BassEnergy` and merges it with game rumble via `max()`.
+`AudioBassDetector` uses NAudio's `WasapiCapture` in loopback mode. NAudio's internal capture thread delivers audio buffers via `DataAvailable`. The callback runs an 8th-order cascaded IIR low-pass filter (configurable cutoff, default 80 Hz) and updates a volatile `_bassEnergy` float (0.0â€“1.0). The engine reads this in Step 2 via `AudioBassDetector.BassEnergy` and merges it with game rumble via `max()`.
 
 Implements `IMMNotificationClient` to restart capture on default audio device change.
 
@@ -501,7 +501,7 @@ Per-device state tracked via `RAWINPUT.header.hDevice` in concurrent dictionarie
 
 ### 5. DSU Receive Thread
 
-`DsuMotionServer` uses `UdpClient.ReceiveAsync()` on a background task for DSU client subscriptions (Cemu, Dolphin). Motion data is broadcast by the engine thread after Step 2 (no separate send thread). DSU protocol limited to 4 slots; slots 4–15 skip broadcast.
+`DsuMotionServer` uses `UdpClient.ReceiveAsync()` on a background task for DSU client subscriptions (Cemu, Dolphin). Motion data is broadcast by the engine thread after Step 2 (no separate send thread). DSU protocol limited to 4 slots; slots 4â€“15 skip broadcast.
 
 ### 6. Input Hook Thread (InputHookManager, on demand)
 
@@ -532,11 +532,11 @@ Created when the web controller server is enabled. Runs an `HttpListener` accept
 | Shared State | Writer | Reader | Sync |
 |---|---|---|---|
 | `UserDevices.Items` | Engine (Step 1) | UI, Engine | `SyncRoot` lock |
-| `UserSettings.Items` | UI thread | Engine (Steps 2–5) | `SyncRoot` lock |
+| `UserSettings.Items` | UI thread | Engine (Steps 2â€“5) | `SyncRoot` lock |
 | `UserDevice.InputState` | Engine (Step 2) | UI timer | Atomic ref swap |
 | `CombinedOutputStates[]` | Engine (Step 4) | Engine (Steps 5, 6) | Single-thread write |
 | `RetrievedOutputStates[]` | Engine (Step 6) | UI timer | Value copy (struct) |
-| `VibrationStates[]` | ViGEm callback | Engine (Step 2) | Volatile fields |
+| `VibrationStates[]` | HIDMaestro callback | Engine (Step 2) | Volatile fields |
 | `MacroSnapshots[]` | UI timer | Engine (Step 4b) | Atomic ref swap |
 | `SlotControllerTypes[]` | UI timer | Engine (Step 5) | Volatile read |
 | `MotionSnapshots[]` | Engine (loop) | DSU broadcast | Same thread |
@@ -553,86 +553,86 @@ Physical controller to game:
 
 ```
 Physical Controller (USB/Bluetooth)
-  │
-  ▼
+  â”‚
+  â–¼
 SDL3.dll (HID / XInput / HIDAPI backend)
-  │
-  ▼
+  â”‚
+  â–¼
 Step 1: UpdateDevices()
-  │  SDL_GetJoysticks() → open new devices → SdlDeviceWrapper
-  │  Filter ViGEm virtual controllers (VID/PID + device path)
-  │  Filter vJoy virtual controllers (VID 0x1234 / PID 0xBEAD)
-  │  Update UserDevices collection (add new, mark disconnected)
-  │
-  ▼
+  â”‚  SDL_GetJoysticks() â†’ open new devices â†’ SdlDeviceWrapper
+  â”‚  Filter HIDMaestro virtual controllers (VID/PID + device path)
+  â”‚  Filter vJoy virtual controllers (VID 0x1234 / PID 0xBEAD)
+  â”‚  Update UserDevices collection (add new, mark disconnected)
+  â”‚
+  â–¼
 Step 2: UpdateInputStates()
-  │  For each online device:
-  │    SdlDeviceWrapper.GetCurrentState() → CustomInputState
-  │    Store as UserDevice.InputState (atomic swap)
-  │  Apply force feedback: VibrationStates[] + AudioBass → physical rumble
-  │
-  ▼
+  â”‚  For each online device:
+  â”‚    SdlDeviceWrapper.GetCurrentState() â†’ CustomInputState
+  â”‚    Store as UserDevice.InputState (atomic swap)
+  â”‚  Apply force feedback: VibrationStates[] + AudioBass â†’ physical rumble
+  â”‚
+  â–¼
 Step 3: UpdateOutputStates()
-  │  For each UserSetting (device → slot binding):
-  │    Read PadSetting descriptors (axis/button/POV mappings)
-  │    Apply per-mapping deadzones (activation threshold per mapping row)
-  │    Apply global deadzones, sensitivity curves, inversion, range clamping
-  │    CustomInputState → per-device OutputState (Gamepad struct)
-  │
-  ▼
+  â”‚  For each UserSetting (device â†’ slot binding):
+  â”‚    Read PadSetting descriptors (axis/button/POV mappings)
+  â”‚    Apply per-mapping deadzones (activation threshold per mapping row)
+  â”‚    Apply global deadzones, sensitivity curves, inversion, range clamping
+  â”‚    CustomInputState â†’ per-device OutputState (Gamepad struct)
+  â”‚
+  â–¼
 Step 4: CombineOutputStates()
-  │  For each slot (0–15):
-  │    Merge all device OutputStates mapped to this slot
-  │    Axes: max absolute value wins
-  │    Buttons: OR (any device pressing = pressed)
-  │    Also produces VJoyRawState, MidiRawState, KbmRawState
-  │
-  ▼
+  â”‚  For each slot (0â€“15):
+  â”‚    Merge all device OutputStates mapped to this slot
+  â”‚    Axes: max absolute value wins
+  â”‚    Buttons: OR (any device pressing = pressed)
+  â”‚    Also produces ExtendedRawState, MidiRawState, KbmRawState
+  â”‚
+  â–¼
 Step 4b: EvaluateMacros()
-  │  For each slot with macros:
-  │    Check triggers against CombinedOutputStates
-  │    Execute actions: button overrides, axis overrides, volume OSD, toggle
-  │    Modify CombinedOutputStates in-place
-  │
-  ▼
+  â”‚  For each slot with macros:
+  â”‚    Check triggers against CombinedOutputStates
+  â”‚    Execute actions: button overrides, axis overrides, volume OSD, toggle
+  â”‚    Modify CombinedOutputStates in-place
+  â”‚
+  â–¼
 Step 5: UpdateVirtualDevices()
-  │  For each created slot:
-  │    Create/destroy IVirtualController if type changed or slot toggled
-  │    Submit CombinedOutputStates[i] → virtual controller
-  │    Xbox 360: ViGEmBus → XInput slot
-  │    DS4: ViGEmBus → DirectInput HID device
-  │    vJoy: UpdateVJD() → vJoy driver → DirectInput HID device
-  │    KBM: SendInput() → Win32 keyboard/mouse events
-  │    MIDI: Windows MIDI Services → virtual MIDI port
-  │
-  ▼
+  â”‚  For each created slot:
+  â”‚    Create/destroy IVirtualController if type changed or slot toggled
+  â”‚    Submit CombinedOutputStates[i] â†’ virtual controller
+  â”‚    Xbox 360: HIDMaestro â†’ XInput slot
+  â”‚    DS4: HIDMaestro â†’ DirectInput HID device
+  â”‚    vJoy: UpdateVJD() â†’ vJoy driver â†’ DirectInput HID device
+  â”‚    KBM: SendInput() â†’ Win32 keyboard/mouse events
+  â”‚    MIDI: Windows MIDI Services â†’ virtual MIDI port
+  â”‚
+  â–¼
 Step 6: RetrieveOutputStates()
-  │  Copy CombinedOutputStates[] → RetrievedOutputStates[]
-  │  Copy CombinedKbmRawStates[] → RetrievedKbmRawStates[]
-  │  (Value copy, consumed by UI timer at 30 Hz)
-  │
-  ▼
+  â”‚  Copy CombinedOutputStates[] â†’ RetrievedOutputStates[]
+  â”‚  Copy CombinedKbmRawStates[] â†’ RetrievedKbmRawStates[]
+  â”‚  (Value copy, consumed by UI timer at 30 Hz)
+  â”‚
+  â–¼
 Game reads virtual controller via XInput / DirectInput / SDL / raw HID
 ```
 
-### Reverse data flow (game rumble → physical controller):
+### Reverse data flow (game rumble â†’ physical controller):
 
 ```
 Game sends rumble via XInput / DirectInput FFB
-  │
-  ▼
-ViGEmBus FeedbackReceived callback (ViGEm thread)
-  │  Writes to VibrationStates[slotIndex]
-  │
-  ▼ (or)
+  â”‚
+  â–¼
+HIDMaestro FeedbackReceived callback (HIDMaestro thread)
+  â”‚  Writes to VibrationStates[slotIndex]
+  â”‚
+  â–¼ (or)
 vJoy FFB callback (IOCTL thread)
-  │  FfbCallback → FfbDeviceState → VibrationStates[slotIndex]
-  │
-  ▼
+  â”‚  FfbCallback â†’ FfbDeviceState â†’ VibrationStates[slotIndex]
+  â”‚
+  â–¼
 Step 2: ApplyForceFeedback() (engine thread)
-  │  Reads VibrationStates[slot] for each device in that slot
-  │  max(gameRumble, audioBass) → SdlDeviceWrapper.SetRumble()
-  │  SDL3 → USB rumble command → physical controller
+  â”‚  Reads VibrationStates[slot] for each device in that slot
+  â”‚  max(gameRumble, audioBass) â†’ SdlDeviceWrapper.SetRumble()
+  â”‚  SDL3 â†’ USB rumble command â†’ physical controller
 ```
 
 ---
@@ -644,7 +644,7 @@ Step 2: ApplyForceFeedback() (engine thread)
 | **ModernWpfUI** | 0.9.6 | Fluent Design theme (Windows 11-style UI) |
 | **HelixToolkit.Core.Wpf** | 2.27.3 | 3D viewport for controller model visualization |
 | **CommunityToolkit.Mvvm** | 8.2.2 | MVVM: ObservableObject, RelayCommand, source generators |
-| **Nefarius.ViGEm.Client** | 1.21.256 | ViGEmBus client for virtual Xbox 360 and DS4 |
+| **Nefarius.HIDMaestro** | 1.21.256 | HIDMaestro client for virtual Xbox 360 and DS4 |
 | **NAudio.Wasapi** | 2.2.1 | WASAPI loopback capture for bass-driven rumble |
 | **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | Windows MIDI Services SDK for virtual MIDI devices |
 
@@ -653,7 +653,7 @@ Native libraries loaded via direct P/Invoke (no NuGet):
 | Library | DllImport | Notes |
 |---|---|---|
 | `SDL3.dll` | `SDL3Minimal.cs` | Custom fork with Switch 2 Pro support, in `Resources/SDL3/x64/` |
-| `vJoyInterface.dll` | `VJoyVirtualController.cs` | `NativeLibrary.TryLoad` fallback from `C:\Program Files\vJoy\` |
+| `vJoyInterface.dll` | `ExtendedVirtualController.cs` | `NativeLibrary.TryLoad` fallback from `C:\Program Files\vJoy\` |
 | `xinput1_4.dll` | `InputManager.Step5` | XInput slot mask detection only. Never reads input |
 
 ---
@@ -686,7 +686,7 @@ Embedded resources (extracted at install/runtime):
 
 | Resource | Content |
 |---|---|
-| `ViGEmBus_1.22.0_x64_x86_arm64.exe` | ViGEmBus installer |
+| `HIDMaestro_1.22.0_x64_x86_arm64.exe` | HIDMaestro installer |
 | `HidHide_1.5.230_x64.exe` | HidHide installer |
 | `vJoyDriver.zip` | vJoy driver files (vjoy.sys, vjoy.inf, vjoy.cat, hidkmdf.sys, vJoyInterface.dll) |
 | `3DModels/**/*.obj` | 3D controller mesh assets |
@@ -756,7 +756,7 @@ WPF updates all bound text when `ChangeCulture()` fires `PropertyChanged`.
 | `RawInputListener` | `Engine/Common/RawInputListener.cs` | Static | Per-device keyboard/mouse input via hidden window |
 | `RumbleLogger` | `Engine/Common/RumbleLogger.cs` | Static | Diagnostic logger (disabled by default) |
 | `InputManager` | `Common/Input/InputManager.cs` | Singleton | Polling loop, 6-step pipeline, virtual controller lifecycle |
-| `InputService` | `Services/InputService.cs` | Singleton | UI–engine bridge, 30Hz timer, macro recording, DSU/web lifecycle |
+| `InputService` | `Services/InputService.cs` | Singleton | UIâ€“engine bridge, 30Hz timer, macro recording, DSU/web lifecycle |
 | `SettingsService` | `Services/SettingsService.cs` | Singleton | XML persistence, auto-save, profile CRUD, ViewModel sync |
 | `DeviceService` | `Services/DeviceService.cs` | Singleton | Device list sync, HidHide whitelist management |
 
@@ -770,13 +770,13 @@ Up to **16 virtual controller slots** (`MaxPads = 16`). Per-type limits:
 |---|---|---|
 | Xbox 360 | 16 | `MaxXbox360Slots = MaxPads` |
 | DualShock 4 | 16 | `MaxDS4Slots = MaxPads` |
-| vJoy | 16 | `MaxVJoySlots = 16` (vJoy driver limit) |
+| vJoy | 16 | `MaxExtendedSlots = 16` (vJoy driver limit) |
 | MIDI | 16 | `MaxMidiSlots = MaxPads` |
 | Keyboard+Mouse | 16 | `MaxKeyboardMouseSlots = MaxPads` |
 
 The "Add Controller" button hides when all 16 slots are in use.
 
-> **XInput visibility**: The XInput API addresses only slots 0–3. Xbox 360 VCs beyond slot 3 still work but may be invisible to XInput-only games. DirectInput, SDL, and raw HID see all 16. DS4 and vJoy are unaffected.
+> **XInput visibility**: The XInput API addresses only slots 0â€“3. Xbox 360 VCs beyond slot 3 still work but may be invisible to XInput-only games. DirectInput, SDL, and raw HID see all 16. DS4 and vJoy are unaffected.
 
 Per-slot state arrays in `SettingsManager`:
 
@@ -789,17 +789,17 @@ Per-slot state arrays in `InputManager`:
 
 ```csharp
 public Gamepad[] CombinedOutputStates;          // Step 4 output
-public VJoyRawState[] CombinedVJoyRawStates;    // Step 4 output (custom vJoy)
+public ExtendedRawState[] CombinedExtendedRawStates;    // Step 4 output (custom vJoy)
 public MidiRawState[] CombinedMidiRawStates;    // Step 4 output (MIDI)
 public KbmRawState[] CombinedKbmRawStates;      // Step 4 output (KeyboardMouse)
 public Gamepad[] RetrievedOutputStates;          // Step 6 output (UI display)
 public KbmRawState[] RetrievedKbmRawStates;     // Step 6 output (KBM UI preview)
-public Vibration[] VibrationStates;              // ViGEm feedback
+public Vibration[] VibrationStates;              // HIDMaestro feedback
 public MotionSnapshot[] MotionSnapshots;         // DSU motion data
 public MacroItem[][] MacroSnapshots;             // Macro definitions
 public VirtualControllerType[] SlotControllerTypes;  // Configured type
-internal VJoyVirtualController.VJoyDeviceConfig[] SlotVJoyConfigs;  // vJoy HID config
-internal bool[] SlotVJoyIsCustom;                // Custom vs gamepad preset
+internal ExtendedVirtualController.ExtendedDeviceConfig[] SlotExtendedConfigs;  // vJoy HID config
+internal bool[] SlotExtendedIsCustom;                // Custom vs gamepad preset
 internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 ```
 

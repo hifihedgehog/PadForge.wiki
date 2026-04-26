@@ -1,4 +1,4 @@
-# Controller Slots
+﻿# Controller Slots
 
 ## What Is a Slot?
 
@@ -8,7 +8,7 @@ PadForge supports up to **16 slots**.
 
 Each slot has its own:
 
-- Controller type (Xbox 360, DualShock 4, DirectInput, Keyboard+Mouse, or MIDI)
+- Controller type (Microsoft, PlayStation, Extended, Keyboard+Mouse, or MIDI)
 - [[Button and Axis Mappings]]
 - [[Stick Deadzones]] and [[Trigger Deadzones]]
 - [[Force Feedback]] / rumble settings
@@ -31,8 +31,8 @@ Both open the **Add Controller popup**. Pick the type you want.
 
 | Button | Creates |
 |--------|---------|
-| **Xbox controller icon** | Xbox 360 virtual gamepad (requires ViGEmBus) |
-| **PlayStation controller icon** | DualShock 4 virtual gamepad (requires ViGEmBus) |
+| **Xbox controller icon** | Xbox 360 virtual gamepad (requires HIDMaestro) |
+| **PlayStation controller icon** | DualShock 4 virtual gamepad (requires HIDMaestro) |
 | **Joystick icon** | DirectInput virtual joystick (requires vJoy) |
 | **Keyboard icon** | Keyboard+Mouse output (no driver needed) |
 | **Musical note icon** | MIDI output device (requires Windows MIDI Services) |
@@ -56,7 +56,7 @@ You pick the type when creating a slot. You can also switch an existing slot's t
 
 | | |
 |---|---|
-| **Driver** | ViGEmBus |
+| **Driver** | HIDMaestro |
 | **Inputs** | 2 sticks, 2 triggers, 1 D-Pad, 11 buttons |
 | **Best for** | Most modern PC games |
 
@@ -66,13 +66,13 @@ The default choice. Nearly every modern PC game supports Xbox controllers native
 
 | | |
 |---|---|
-| **Driver** | ViGEmBus |
+| **Driver** | HIDMaestro |
 | **Inputs** | 2 sticks, 2 triggers, 1 D-Pad, 14 buttons |
 | **Best for** | PlayStation ports, PS button prompts, touchpad/gyro apps |
 
 Use this for PlayStation PC ports with Circle/Cross/Triangle/Square prompts, emulators needing touchpad or light bar, or streaming motion data via the [[DSU Motion Server]].
 
-### DirectInput (vJoy)
+### Extended (HIDMaestro)
 
 | | |
 |---|---|
@@ -84,9 +84,9 @@ A customizable virtual joystick. A configuration bar on the slot's page sets exa
 
 Many simulation titles (DCS World, MSFS, X-Plane, iRacing) work best with DirectInput devices. This type also supports DirectInput [[Force Feedback|force feedback]].
 
-![DirectInput (vJoy) controller configuration bar with axis and button counts](images/pad-vjoy-configbar.png)
+![Extended (HIDMaestro) controller configuration bar with axis and button counts](images/pad-vjoy-configbar.png)
 
-![DirectInput (vJoy) schematic view showing sticks, triggers, buttons, and POV](images/pad-vjoy-schematic.png)
+![Extended (HIDMaestro) schematic view showing sticks, triggers, buttons, and POV](images/pad-vjoy-schematic.png)
 
 ### Keyboard+Mouse
 
@@ -151,8 +151,8 @@ Up to **16 slots total** across all types. Any mix is allowed within each type's
 
 | Type | Max Slots | Reason |
 |------|:---------:|--------|
-| **Xbox 360** | 16 | ViGEm creates all 16. XInput games see only the first 4; SDL/DirectInput games see all 16. |
-| **DualShock 4** | 16 | ViGEm creates all 16. SDL/DirectInput games see all of them. |
+| **Xbox 360** | 16 | HIDMaestro creates all 16. XInput games see only the first 4; SDL/DirectInput games see all 16. |
+| **DualShock 4** | 16 | HIDMaestro creates all 16. SDL/DirectInput games see all of them. |
 | **DirectInput** | 16 | vJoy driver limit |
 | **Keyboard+Mouse** | 16 | Capped at overall slot count |
 | **MIDI** | 16 | Capped at overall slot count |
@@ -168,7 +168,7 @@ The Windows **XInput API** only exposes **4 Xbox-type controllers**. This is a W
 - DualShock 4 slots are unaffected by XInput limits.
 - DirectInput, Keyboard+Mouse, and MIDI slots are unaffected.
 
-**Tip:** For more than 4 local-multiplayer gamepads, mix Xbox 360 and DualShock 4 slots, or use DirectInput (no 4-controller limit).
+**Tip:** For more than 4 local-multiplayer gamepads, mix Microsoft and PlayStation slots, or use DirectInput (no 4-controller limit).
 
 ### DSU/Cemuhook 4-Slot Limit
 
