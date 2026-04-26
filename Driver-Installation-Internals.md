@@ -1,5 +1,10 @@
 ﻿# Driver Installation Internals
 
+
+> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+
+---
+
 PadForge installs, detects, and uninstalls four drivers/services: HIDMaestro (virtual Xbox 360/DS4), HidHide (device hiding), vJoy (virtual joystick), and Windows MIDI Services (virtual MIDI output). All logic lives in one static class with embedded installer resources.
 
 **File:** `PadForge.App/Common/DriverInstaller.cs`

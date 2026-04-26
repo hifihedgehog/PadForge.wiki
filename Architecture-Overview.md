@@ -2,49 +2,53 @@
 
 High-level architecture: solution structure, project layout, design philosophy, threading model, data flow, dependencies, and build system.
 
+> **Note for v3:** This page describes the cross-cutting architecture and project layout. The day-to-day virtual-controller lifecycle (HIDMaestro thread-pool create/destroy, OpenXInput shim, bubble-up cascade, inactivity timeout) is documented in [[HIDMaestro Deep Dive]] — that's the canonical v3 source. Some implementation detail in the deeper subsections of this page still describes v2 mechanics under v3 names; treat the diagrams and high-level flow as current, and cross-check specific class names against the source.
+
 ```mermaid
 graph TB
     subgraph "Presentation Layer. PadForge.App"
-        UI[WPF Views<br/>Dashboard Â· Pad Â· Devices Â· Settings Â· Profiles Â· About]
-        VM[ViewModels<br/>PadViewModel Â· DashboardViewModel Â· DevicesViewModel Â· SettingsViewModel]
+        UI[WPF Views<br/>Dashboard . Pad . Devices . Settings . Profiles . About]
+        VM[ViewModels<br/>PadViewModel . DashboardViewModel . DevicesViewModel . SettingsViewModel]
     end
 
     subgraph "Services Layer. PadForge.App"
-        IS[InputService<br/>Engine lifecycle Â· 30Hz UI sync]
-        SS[SettingsService<br/>XML load/save Â· auto-save Â· profiles]
-        DS[DeviceService<br/>Device list sync Â· HidHide]
+        IS[InputService<br/>Engine lifecycle . 30Hz UI sync]
+        SS[SettingsService<br/>XML load/save . auto-save . profiles]
+        DS[DeviceService<br/>Device list sync . HidHide]
         RS[RecorderService<br/>Input mapping recorder]
         FMS[ForegroundMonitorService<br/>Per-app profile switching]
     end
 
     subgraph "Engine. PadForge.App/Common/Input"
-        IM[InputManager<br/>Polling loop Â· Steps 1â€“6]
-        ABD[AudioBassDetector<br/>WASAPI loopback Â· IIR filter]
+        IM[InputManager<br/>Polling loop . Steps 1-6]
+        HMP[HM lifecycle thread pool<br/>Create / Destroy off polling thread]
+        ABD[AudioBassDetector<br/>WASAPI loopback . IIR filter]
     end
 
     subgraph "Virtual Controllers"
-        X360[Xbox 360<br/>HIDMaestro]
-        DS4C[DualShock 4<br/>HIDMaestro]
-        VJ[vJoy<br/>DirectInput FFB]
-        KBM[Keyboard+Mouse<br/>SendInput]
+        MS[Microsoft<br/>Xbox 360 / One / Series / Elite / Adaptive]
+        SONY[PlayStation<br/>DS3 / DS4 / DualSense / DualSense Edge]
+        EXT[Extended<br/>Sticks . Wheels . Custom HID]
+        KBM[Keyboard+Mouse<br/>SendInput, no driver]
         MIDI[MIDI<br/>Windows MIDI Services]
     end
 
     subgraph "Data Layer. PadForge.Engine"
-        PS[PadSetting Â· UserSetting Â· UserDevice<br/>Gamepad Â· Vibration Â· MotionSnapshot]
+        PS[PadSetting . UserSetting . UserDevice<br/>Gamepad . Vibration . MotionSnapshot]
         SDL[SdlDeviceWrapper<br/>SDL3 P/Invoke]
-        RIL[RawInputListener<br/>Keyboard Â· Mouse]
-        IHM[InputHookManager<br/>LL hooks Â· input suppression]
+        RIL[RawInputListener<br/>Keyboard . Mouse]
+        IHM[InputHookManager<br/>LL hooks . input suppression]
     end
 
     subgraph "External Systems"
-        SDL3[SDL3.dll<br/>Custom fork]
-        VGM[HIDMaestro Driver]
-        VJD[vJoy Driver]
+        SDL3[SDL3.dll<br/>Custom fork: HM filter + Switch 2 Pro]
+        OXI[OpenXInput<br/>xinput1_4 / devobj shim]
+        HM[HIDMaestro<br/>UMDF2 user-mode driver, 225+ profiles]
         HH[HidHide Driver]
+        WMS[Windows MIDI Services]
         WASAPI[Windows Audio<br/>WASAPI Loopback]
-        DSU_CLIENT[DSU Clients<br/>Cemu Â· Dolphin]
-        BROWSER[Web Browsers<br/>Phone Â· tablet]
+        DSU_CLIENT[DSU Clients<br/>Cemu . Dolphin]
+        BROWSER[Web Browsers<br/>Phone . tablet]
     end
 
     UI --> VM
@@ -55,27 +59,33 @@ graph TB
     IS --> DS
     IS --> FMS
     RS --> IM
-    IM --> X360
-    IM --> DS4C
-    IM --> VJ
+    IM --> HMP
     IM --> KBM
     IM --> MIDI
+    HMP --> MS
+    HMP --> SONY
+    HMP --> EXT
     IM --> SDL
     IM --> RIL
     IM --> IHM
     ABD --> WASAPI
     SDL --> SDL3
-    X360 --> VGM
-    DS4C --> VGM
-    VJ --> VJD
+    SDL --> OXI
+    MS --> HM
+    SONY --> HM
+    EXT --> HM
+    MIDI --> WMS
     DS --> HH
     IM -.->|UDP 26760| DSU_CLIENT
     IM -.->|HTTP+WS| BROWSER
 
     style UI fill:#e1f5fe
     style IM fill:#f3e5f5
+    style HMP fill:#f3e5f5
     style PS fill:#e8f5e9
     style SDL3 fill:#fff3e0
+    style OXI fill:#fff3e0
+    style HM fill:#fff3e0
 ```
 
 ---
