@@ -121,14 +121,14 @@ Single-precision float represents every integer in the [-32768, +32767] range ex
 
 This is the path you use when building a custom controller in PadForge: an Extended slot backed by a HIDMaestro profile constructed via `HMProfileBuilder` (`AddStick`, `AddTrigger`, `AddButtons`, `AddHat`, FFB pages). It is the path with the fewest protocol constraints, and the standard data characteristics are:
 
-| Property | Sticks (default) | Triggers (default) |
-|----------|------------------|--------------------|
-| Type | unsigned 16-bit | unsigned 8-bit |
-| Range | 0 to 65535 | 0 to 255 |
-| Resolution | 65536 positions | 256 positions |
-| Bits | 16 effective bits | 8 effective bits |
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Type | unsigned 16-bit | unsigned 16-bit |
+| Range | 0 to 65535 | 0 to 65535 |
+| Resolution | 65536 positions | 65536 positions |
+| Bits | 16 effective bits | 16 effective bits |
 
-Sticks default to 16-bit unsigned (HID logical range [0..65535]). Triggers default to 8-bit unsigned and can be raised to 16-bit in 8-bit increments per profile; non-aligned sizes (e.g. 10-bit) are rejected by `HMProfileBuilder` because they force a Const pad item that Chromium's RawInput parser surfaces as a phantom axis.
+Both sticks and triggers are 16-bit unsigned (HID logical range [0..65535]) by default in PadForge's Extended profile builder. HIDMaestro requires axis bit depths to be a multiple of 8 — the only valid alternative is 8-bit. Non-aligned sizes (e.g. 10-bit) are rejected because they force a Const pad item that Chromium's RawInput parser surfaces as a phantom axis.
 
 **16-bit stick resolution exceeds the physical precision of every consumer controller on the market.** Typical analog-stick ADCs report 10–12 bits of effective resolution; HIDMaestro's 16-bit output preserves every bit the hardware can produce, with 16x the headroom of vJoy's old 15-bit (32768-position) format. This is the precision floor you can rely on for flight sticks and HOTAS — small stick deflections drive long-throw control surfaces — and for racing wheels where smooth sub-degree steering input reaches the simulator without quantization.
 
@@ -229,7 +229,7 @@ What you get from an Extended slot at default profile settings:
 |---------|-------|
 | Polling rate | 1000 Hz, sub-ms jitter (HR waitable timer preferred) |
 | Stick axis resolution | 65536 positions, unsigned 16-bit (HID logical range 0..65535) |
-| Trigger axis resolution | 256 positions, unsigned 8-bit (raisable to 65536 / 16-bit per profile) |
+| Trigger axis resolution | 65536 positions, unsigned 16-bit (HID logical range 0..65535) |
 | POV hat | 8-way continuous, hundredths of a degree (0..35900) |
 | Buttons | Up to 128 per profile |
 | Deadzone at defaults | Bit-perfect passthrough, zero processing |
