@@ -11,7 +11,7 @@
 #>
 
 param(
-    [string]$OutputDir = "C:\Users\sonic\GitHub\PadForge.wiki\images"
+    [string]$OutputDir = "C:\Users\sonic\OneDrive\Documents\GitHub\PadForge.wiki\images"
 )
 
 Set-StrictMode -Version Latest
@@ -213,22 +213,24 @@ function Nav {
     return $false
 }
 
-# Find controller slot: NavigationViewItem inside MenuItemsHost that isn't a known page
+# Find controller slot:
+# 1. Try sidebar nav by AutomationName "Pad1".."Pad16" (set via AutomationProperties.SetName).
+# 2. If WPF virtualization hides those, fall back to clicking the first card inside
+#    Dashboard's SlotsItemsControl (Border with Tag={Binding PadIndex}, has a
+#    PreviewMouseLeftButtonDown handler that fires SlotCardClicked). Caller is
+#    expected to have navigated to Dashboard first.
 function Find-Slot {
-    $skip = @("Dashboard", "Profiles", "Devices", "Add Controller", "About", "Settings",
-              "", "PadForge", "Toggle navigation", "Back", "Close Navigation")
-    # Search inside MenuItemsHost group first
-    $menuHost = Find-UIA -Aid "MenuItemsHost"
-    $searchIn = if ($menuHost) { $menuHost } else { $script:uiaWin }
-    $ct = [System.Windows.Automation.ControlType]::ListItem
-    $cond = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, $ct)
-    $all = $searchIn.FindAll($TD, $cond)
-    foreach ($item in $all) {
-        $n = $item.Current.Name
-        $cls = $item.Current.ClassName
-        if ($cls -eq "NavigationViewItem" -and $n -notin $skip) {
-            Write-Host "  Slot found: '$n' (class=$cls)"; return $item
+    for ($i = 1; $i -le 16; $i++) {
+        $el = Find-UIA -Name "Pad$i"
+        if ($el) { Write-Host "  Slot found via sidebar: 'Pad$i'"; return $el }
+    }
+    # Fallback: dashboard card
+    $slots = Find-UIA -Aid "SlotsItemsControl"
+    if ($slots) {
+        $children = $slots.FindAll($TC, [System.Windows.Automation.Condition]::TrueCondition)
+        if ($children -and $children.Count -gt 0) {
+            Write-Host "  Slot found via dashboard card (count=$($children.Count))"
+            return $children[0]
         }
     }
     return $null
@@ -346,26 +348,18 @@ if ($slot) {
     Cap "pad-controller-3d"
 
     # 5. 2D view toggle
-    # The ViewModeToggle button is inside HelixToolkit 3D airspace (not visible to UIA).
-    # Click at calculated position: PadPageView left + 20px, first tab bottom + 20px.
+    # ViewModeToggle has AutomationProperties.AutomationId="ViewModeToggle"
+    # so we can locate it via UIA regardless of resolution / DPI / window size.
     Write-Host "[5/13] Controller (2D view)"
-    $ppRect = $padPage.Current.BoundingRectangle
-    # Button is at Margin="8,8,0,0" from viewport top-left, which is below tabs
-    # First tab bottom = tab_y + tab_height. Tab is at y=294, height=72 -> bottom=330 (approx)
-    # At 200% DPI (192 DPI): XAML DIPs are 2x physical pixels
-    # Tab strip=72px, Border bottom margin=4px, Grid margin=8px, Button margin=16px, half button=28x24
-    $toggleX = [int]($ppRect.X + 52)
-    $toggleY = [int]($ppRect.Y + 124)
-    Write-Host "  Clicking 2D toggle at ($toggleX,$toggleY) [calculated from PadPageView]"
-    [Win32]::ForceFG($script:hwnd)
-    Start-Sleep -Milliseconds 100
-    [Win32]::ClickAt($toggleX, $toggleY)
-    Start-Sleep -Milliseconds 1000
-    Cap "pad-controller-2d"
-    # Click again to go back to 3D
-    Start-Sleep -Milliseconds 200
-    [Win32]::ClickAt($toggleX, $toggleY)
-    Start-Sleep -Milliseconds 500
+    $toggleEl = Find-UIA -Aid "ViewModeToggle" -CT ([System.Windows.Automation.ControlType]::Button)
+    if ($toggleEl) {
+        Click-El $toggleEl -Label "ViewModeToggle (3D->2D)" -Delay 1000
+        Cap "pad-controller-2d"
+        # Click again to go back to 3D
+        Click-El $toggleEl -Label "ViewModeToggle (2D->3D)" -Delay 500
+    } else {
+        Write-Host "  !! ViewModeToggle not found via UIA -- skipping 2D capture" -ForegroundColor Yellow
+    }
 
     # 6. Macros -- click into first macro + first action
     Write-Host "[6/13] Macros"
@@ -414,23 +408,62 @@ if ($slot) {
     Tab "Triggers"; Cap "pad-triggers"
 
     # 10. Force Feedback
-    Write-Host "[10/13] Force Feedback"
+    Write-Host "[10/N] Force Feedback"
     Tab "Force Feedback"; Cap "pad-forcefeedback"
 
 } else {
     Write-Host "  !! No controller slot found -- create one in PadForge first" -ForegroundColor Red
 }
 
-# 11. Settings
-Write-Host "[11/13] Settings"
+# Walk through ALL slots and capture their Controller-tab view, so we get
+# slot-type-specific screenshots (PlayStation, Extended/HIDMaestro, KBM, MIDI).
+# Cards are children of SlotsItemsControl; click the Nth child for slot N.
+function Cap-SlotControllerView {
+    param([int]$SlotNumber, [string]$OutName)
+    Nav "Dashboard"; Start-Sleep -Milliseconds 400
+    $slots = Find-UIA -Aid "SlotsItemsControl"
+    if (-not $slots) { Write-Host "  !! SlotsItemsControl missing" -ForegroundColor Red; return }
+    $children = $slots.FindAll($TC, [System.Windows.Automation.Condition]::TrueCondition)
+    $idx = $SlotNumber - 1
+    if ($children.Count -le $idx) {
+        Write-Host "  !! Only $($children.Count) slot cards (need slot $SlotNumber)" -ForegroundColor Yellow; return
+    }
+    Click-El $children[$idx] -Label "Slot $SlotNumber card" -Delay 1500 | Out-Null
+    # Click the Controller tab to land on the type-specific config view
+    Tab "Controller"; Start-Sleep -Milliseconds 600
+    Cap $OutName
+}
+
+Write-Host "[+] Slot-type-specific captures"
+Cap-SlotControllerView -SlotNumber 2 -OutName "pad-playstation-configbar"
+Cap-SlotControllerView -SlotNumber 3 -OutName "pad-extended-configbar"
+Cap-SlotControllerView -SlotNumber 4 -OutName "pad-kbm-preview"
+Cap-SlotControllerView -SlotNumber 5 -OutName "pad-midi-configbar"
+
+# 11. Settings (with sub-tab variants)
+Write-Host "[11/N] Settings"
 Nav "Settings"; Cap "settings"
+# Settings has sub-sections accessible by scrolling — capture HidHide and Drivers
+# by using Find-UIA on the section headers + scroll into view if needed.
+$hidhideHeader = Find-UIA -Name "HidHide"
+if ($hidhideHeader) {
+    try { $hidhideHeader.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch {}
+    Start-Sleep -Milliseconds 500
+    Cap "settings-hidhide"
+}
+$driversHeader = Find-UIA -Name "Drivers"
+if ($driversHeader) {
+    try { $driversHeader.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch {}
+    Start-Sleep -Milliseconds 500
+    Cap "settings-drivers"
+}
 
 # 12. About
-Write-Host "[12/13] About"
+Write-Host "[12/N] About"
 Nav "About"; Cap "about"
 
 # 13. Add Controller popup
-Write-Host "[13/13] Add Controller popup"
+Write-Host "[13/N] Add Controller popup"
 Nav "Dashboard"; Start-Sleep -Milliseconds 500
 $addEl = Find-UIA -Name "Add Controller"
 if ($addEl) {
