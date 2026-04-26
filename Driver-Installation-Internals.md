@@ -5,7 +5,13 @@
 
 ---
 
-PadForge installs, detects, and uninstalls four drivers/services: HIDMaestro (virtual Xbox 360/DS4), HidHide (device hiding), vJoy (virtual joystick), and Windows MIDI Services (virtual MIDI output). All logic lives in one static class with embedded installer resources.
+PadForge installs, detects, and uninstalls **three** drivers/services in v3:
+
+1. **HIDMaestro** — the user-mode UMDF2 driver that publishes virtual HID controllers from user-mode (replaces v2's ViGEmBus + vJoy combination).
+2. **HidHide** — the kernel-mode driver that hides physical controllers from games.
+3. **Windows MIDI Services** — virtual MIDI endpoints (only required for the MIDI virtual controller type).
+
+All logic lives in one static class with embedded installer resources. v3 also auto-detects ViGEmBus and vJoy on first launch and offers to clean them up via the legacy driver cleanup dialog (covered below).
 
 **File:** `PadForge.App/Common/DriverInstaller.cs`
 **Namespace:** `PadForge.Common`
@@ -15,14 +21,12 @@ PadForge installs, detects, and uninstalls four drivers/services: HIDMaestro (vi
 - [Architecture Overview](#architecture-overview)
 - [Embedded Resources](#embedded-resources)
 - [Shared Helpers](#shared-helpers)
-- [HIDMaestro](#vigembus)
+- [HIDMaestro](#hidmaestro)
 - [HidHide](#hidhide)
-- [vJoy](#vjoy)
 - [Windows MIDI Services](#windows-midi-services)
-- [Uninstall Guards](#uninstall-guards)
-- [vJoy Single-Node Architecture](#vjoy-single-node-architecture)
-- [vJoy Device Lifecycle (Runtime)](#vjoy-device-lifecycle-runtime)
+- [Legacy v2 driver cleanup (ViGEmBus, vJoy)](#legacy-v2-driver-cleanup)
 - [HidHide Runtime API (HidHideController)](#hidhide-runtime-api-hidhidecontroller)
+- [Uninstall Guards](#uninstall-guards)
 - [Elevation Strategy](#elevation-strategy)
 - [Temp Directories](#temp-directories)
 - [Error Handling and Rollback](#error-handling-and-rollback)
@@ -35,39 +39,45 @@ PadForge installs, detects, and uninstalls four drivers/services: HIDMaestro (vi
 graph TD
     subgraph DriverInstaller["DriverInstaller (static class)"]
         direction TB
-        VG["HIDMaestro<br/>Embedded EXE + MSI"]
-        HH["HidHide<br/>Embedded EXE + MSI"]
-        VJ["vJoy<br/>Embedded ZIP + SetupAPI"]
-        MS["MIDI Services<br/>GitHub API download"]
+        HM["HIDMaestro<br/>Embedded INF + driver bundle"]
+        HH["HidHide<br/>Embedded EXE bootstrapper"]
+        MS["Windows MIDI Services<br/>GitHub releases API download"]
+        LC["Legacy cleanup<br/>(detect + uninstall ViGEmBus, vJoy if present)"]
     end
 
-    VG -->|"/extract -> msiexec /i"| VIGEM_DRV["HIDMaestro Driver"]
-    HH -->|"/extract -> msiexec /i"| HH_DRV["HidHide Driver"]
-    VJ -->|"ZIP extract -> pnputil -> SetupAPI"| VJ_DRV["vjoy.sys"]
-    MS -->|"GitHub releases API -> download -> /install"| MS_SVC["MIDI Services"]
+    HM -->|"pnputil /add-driver INF /install"| HM_DRV["HIDMaestro UMDF2 driver<br/>(225+ profiles registered with the SDK)"]
+    HH -->|"silent EXE -> bundled MSI"| HH_DRV["HidHide kernel driver"]
+    MS -->|"GitHub API -> download EXE -> /install"| MS_SVC["Windows MIDI Services<br/>(Win11 24H2+)"]
+    LC -.->|"Stop service . pnputil /uninstall-driver / msiexec /x"| OLD["ViGEmBus / vJoy<br/>(only if detected)"]
 
-    VG -.->|"runas UAC"| UAC1["UAC Prompt"]
+    HM -.->|"runas UAC"| UAC1["UAC Prompt"]
     HH -.->|"runas UAC"| UAC2["UAC Prompt"]
-    VJ -.->|"Single elevated PS1"| UAC3["UAC Prompt"]
     MS -.->|"Already elevated"| NOUAC["No UAC Needed"]
+    LC -.->|"runas UAC"| UAC3["UAC Prompt"]
 ```
+
+The OpenXInput shim (`xinput1_4.dll` and `devobj.dll` under `Resources/OpenXInput/x64/`) is **not** managed by `DriverInstaller`. It ships embedded inside `PadForge.exe` as plain content files; `App.xaml.cs` calls `SetDllDirectory` so the loader resolves PadForge's local copies first. Nothing to install or uninstall — the shim is removed when you delete the PadForge folder.
 
 ---
 
 ## Embedded Resources
 
-| Resource Name | Type | Size | Purpose |
+| Resource | Type | Approximate size | Purpose |
 |---|---|---|---|
-| `HIDMaestro_1.22.0_x64_x86_arm64.exe` | EXE (WiX bootstrapper) | ~5 MB | HIDMaestro installer with bundled MSI |
-| `HidHide_1.5.230_x64.exe` | EXE (WiX bootstrapper) | ~3 MB | HidHide installer with bundled MSI |
-| `vJoyDriver.zip` | ZIP | ~200 KB | 5 files: vjoy.sys, hidkmdf.sys, vjoy.inf, vjoy.cat, vJoyInterface.dll |
+| `HIDMaestro` driver bundle (INF + driver files) | Bundle | varies by version | HIDMaestro UMDF2 user-mode driver. Installed via `pnputil /add-driver` + the HM SDK's profile registration. |
+| `HidHide_*_x64.exe` | EXE (WiX Burn bootstrapper) | ~3 MB | HidHide kernel driver. Bundled MSI extracted and run silently. |
+| `Resources/OpenXInput/x64/xinput1_4.dll` | DLL | ~150 KB | OpenXInput shim. **Not** an installer — copied alongside the EXE at publish time and loaded via `SetDllDirectory` at runtime. |
+| `Resources/OpenXInput/x64/devobj.dll` | DLL | ~50 KB | OpenXInput companion. Same flatten/load pattern as `xinput1_4.dll`. |
+
+Windows MIDI Services is **not** embedded — it's downloaded on demand from `api.github.com/repos/microsoft/MIDI/releases/latest` (~210 MB). The download path is ephemeral; nothing is bundled with PadForge.
 
 Declared in `PadForge.App.csproj`:
 
 ```xml
-<EmbeddedResource Include="Resources\HIDMaestro_1.22.0_x64_x86_arm64.exe" />
-<EmbeddedResource Include="Resources\HidHide_1.5.230_x64.exe" />
-<EmbeddedResource Include="Resources\vJoyDriver.zip" />
+<EmbeddedResource Include="Resources\HIDMaestro_*.exe" />
+<EmbeddedResource Include="Resources\HidHide_*_x64.exe" />
+<Content Include="Resources\OpenXInput\x64\xinput1_4.dll" />
+<Content Include="Resources\OpenXInput\x64\devobj.dll" />
 ```
 
 ---
