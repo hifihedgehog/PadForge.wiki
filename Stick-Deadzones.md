@@ -10,13 +10,13 @@ The Sticks tab controls how thumbstick input is processed. Each stick has indepe
 
 | Parameter | Range | Description |
 |-----------|-------|-------------|
-| **Deadzone X / Y** | 0â€“100% | Input below this threshold is ignored. Removes stick drift. Set per axis. |
-| **Anti-Deadzone X / Y** | 0â€“100% | Minimum output the instant the stick crosses the deadzone. Defeats in-game deadzones. Set per axis. |
-| **Linear** | 0â€“100% | Blends between the anti-deadzone curve (0%) and pure linear response (100%). Shared across both axes. |
+| **Deadzone X / Y** | 0–100% | Input below this threshold is ignored. Removes stick drift. Set per axis. |
+| **Anti-Deadzone X / Y** | 0–100% | Minimum output the instant the stick crosses the deadzone. Defeats in-game deadzones. Set per axis. |
+| **Linear** | 0–100% | Blends between the anti-deadzone curve (0%) and pure linear response (100%). Shared across both axes. |
 | **Deadzone Shape** | Dropdown | Geometric shape of the deadzone region. Circle, cross, wedges, or hybrid. |
 | **Sensitivity X / Y** | Preset or Custom | Per-axis curve applied after deadzone processing. Reshapes output across stick travel. |
-| **Center Offset X / Y** | -100â€“100% | Shifts the deadzone center to match the stick's actual resting position. Applied first. |
-| **Max Range X / Y** | 1â€“100% | Physical deflection treated as full output. Per-direction for asymmetric sticks. |
+| **Center Offset X / Y** | -100–100% | Shifts the deadzone center to match the stick's actual resting position. Applied first. |
+| **Max Range X / Y** | 1–100% | Physical deflection treated as full output. Per-direction for asymmetric sticks. |
 
 ### Processing Order
 
@@ -104,7 +104,7 @@ With Anti-Deadzone at 20%:
 | Inside deadzone | 0% |
 | Just past deadzone | Jumps to 20% |
 | Full deflection | 100% |
-| In between | Spread across 20â€“100% |
+| In between | Spread across 20–100% |
 
 **Formula:** `output = antiDeadZone + (stickInput * (1 - antiDeadZone))`
 
@@ -113,9 +113,9 @@ With Anti-Deadzone at 20%:
 | Anti-Deadzone | Effect | Use When |
 |----------------|--------|----------|
 | **0%** | No offset. Output starts at zero | Game has no internal deadzone |
-| **5â€“10%** | Small boost past minor game deadzones | Slight sluggishness when first moving the stick |
-| **15â€“25%** | Guarantees immediate response | Noticeable game deadzone eating small aim adjustments |
-| **30â€“50%** | Significant initial jump | Very aggressive built-in deadzones (older titles, some ports) |
+| **5–10%** | Small boost past minor game deadzones | Slight sluggishness when first moving the stick |
+| **15–25%** | Guarantees immediate response | Noticeable game deadzone eating small aim adjustments |
+| **30–50%** | Significant initial jump | Very aggressive built-in deadzones (older titles, some ports) |
 
 ### Finding the Right Value
 
@@ -133,8 +133,8 @@ The **Linear** slider blends between two response modes:
 | Linear | Behavior |
 |--------|----------|
 | **0%** (default) | Output follows the anti-deadzone curve. More precision near center, compressed range near full deflection. |
-| **25â€“50%** | Moderate blend. Some curve remains. Good middle ground for precision and speed. |
-| **75â€“100%** | Nearly or fully linear. Equal stick travel produces equal output change. Direct feel. |
+| **25–50%** | Moderate blend. Some curve remains. Good middle ground for precision and speed. |
+| **75–100%** | Nearly or fully linear. Equal stick travel produces equal output change. Direct feel. |
 
 If anti-deadzone is at 0%, the Linear slider has no effect. The response is already linear.
 
@@ -237,7 +237,7 @@ Each axis supports **independent max range values for each direction**. This add
 | **Min Range Y** | Downward deflection |
 | **Max Range Y** | Upward deflection |
 
-All values range from 1â€“100%, defaulting to 100%.
+All values range from 1–100%, defaulting to 100%.
 
 ### When to Use
 
@@ -284,7 +284,7 @@ Each slider supports **0.1% precision**. You can:
 
 - **Drag the slider** for quick adjustment
 - **Type a percentage** into the number field
-- **Type a raw digit value** (0â€“32768) for hardware-level precision
+- **Type a raw digit value** (0–32768) for hardware-level precision
 
 Changes apply immediately.
 
@@ -298,9 +298,9 @@ Starting points only. Use the preview and in-game testing to fine-tune.
 
 | Setting | Left Stick (Movement) | Right Stick (Aiming) |
 |---------|-----------------------|----------------------|
-| Deadzone | 5â€“8% | 3â€“6% (as low as possible) |
-| Anti-Deadzone | 0â€“5% | 10â€“20% |
-| Linear | 50â€“75% | 25â€“50% |
+| Deadzone | 5–8% | 3–6% (as low as possible) |
+| Anti-Deadzone | 0–5% | 10–20% |
+| Linear | 50–75% | 25–50% |
 | Shape | Scaled Radial | Hybrid or Scaled Radial |
 | Sensitivity | Linear or Smooth | S-Curve or Smooth |
 | Max Range | Calibrate to stick | Calibrate to stick |
@@ -311,9 +311,9 @@ Movement sticks are forgiving. Aim sticks need the tightest deadzone for micro-a
 
 | Setting | Left Stick (Steering) | Right Stick (Camera) |
 |---------|-----------------------|----------------------|
-| Deadzone | 3â€“8% | 5â€“10% |
+| Deadzone | 3–8% | 5–10% |
 | Anti-Deadzone | 0% | 0% |
-| Linear | 0â€“25% | 50% |
+| Linear | 0–25% | 50% |
 | Shape | Sloped Scaled Axial or Scaled Radial | Scaled Radial |
 | Sensitivity | Smooth or Delay | Linear |
 | Max Range | Calibrate to stick | 100% |
@@ -324,9 +324,9 @@ Zero anti-deadzone avoids sudden jumps. Smooth or Delay curves add precision nea
 
 | Setting | Left Stick (Pitch/Roll) | Right Stick (Yaw/Throttle) |
 |---------|-------------------------|----------------------------|
-| Deadzone | 2â€“5% (as low as possible) | 3â€“8% |
+| Deadzone | 2–5% (as low as possible) | 3–8% |
 | Anti-Deadzone | 0% | 0% |
-| Linear | 0â€“25% | 25â€“50% |
+| Linear | 0–25% | 25–50% |
 | Shape | Scaled Radial | Scaled Radial or Axial |
 | Sensitivity | Smooth or Delay | Smooth |
 | Max Range | Calibrate to stick | Calibrate to stick |
@@ -337,9 +337,9 @@ Flight controls are sensitive. Most time is spent making small corrections. Low 
 
 | Setting | Left Stick (Movement) | Right Stick (Camera) |
 |---------|-----------------------|----------------------|
-| Deadzone | 8â€“15% | 8â€“15% |
-| Anti-Deadzone | 5â€“15% | 0â€“10% |
-| Linear | 50â€“75% | 50% |
+| Deadzone | 8–15% | 8–15% |
+| Anti-Deadzone | 5–15% | 0–10% |
+| Linear | 50–75% | 50% |
 | Shape | Scaled Radial or Axial | Scaled Radial |
 | Sensitivity | Linear or Aggressive | Linear |
 | Max Range | 100% | 100% |
@@ -350,9 +350,9 @@ Platformers need instant response. Higher anti-deadzone and Aggressive sensitivi
 
 | Setting | Left Stick (Cursor/Selection) |
 |---------|-------------------------------|
-| Deadzone | 15â€“25% |
-| Anti-Deadzone | 10â€“20% |
-| Linear | 75â€“100% |
+| Deadzone | 15–25% |
+| Anti-Deadzone | 10–20% |
+| Linear | 75–100% |
 | Shape | Axial |
 | Sensitivity | Linear |
 | Max Range | 100% |
@@ -370,7 +370,7 @@ When a slot uses DirectInput with the **Custom** preset, the Sticks tab adjusts 
 | 0 | Sticks tab is empty |
 | 1 | Controls for Stick 1 only |
 | 2 | Controls for Stick 1 and Stick 2 (same as Microsoft / PlayStation) |
-| 3â€“4 | Additional sticks shown (each uses 2 of the 8 available axes shared with triggers) |
+| 3–4 | Additional sticks shown (each uses 2 of the 8 available axes shared with triggers) |
 
 Each stick gets its own independent deadzone, anti-deadzone, linear settings, and circular preview.
 

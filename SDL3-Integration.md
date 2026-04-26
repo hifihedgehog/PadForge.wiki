@@ -15,11 +15,11 @@ flowchart TD
     VJOY_CHECK -->|No| ISVIG{IsHIDMaestroVirtualDevice?<br/>path contains vigem/virtual}
     ISVIG -->|Yes| FILTER[Add to _filteredVigemInstanceIds<br/>Dispose wrapper]
     ISVIG -->|No| FORCERAW{ForceRawMode set<br/>for this device?}
-    FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes Â· raw buttons Â· raw hats]
+    FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
     FORCERAW -->|No| GP_CHECK{SDL_IsGamepad?}
-    GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes Â· 11 buttons Â· 1 hat<br/>sensors Â· mapped button filtering]
-    GP_CHECK -->|No| JOYSTICK[SDL_OpenJoystick<br/>raw axes Â· raw buttons Â· raw hats]
-    RAW --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice Â· IsOnline = true<br/>add to _openedSdlInstanceIds]
+    GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes · 11 buttons · 1 hat<br/>sensors · mapped button filtering]
+    GP_CHECK -->|No| JOYSTICK[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
+    RAW --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice · IsOnline = true<br/>add to _openedSdlInstanceIds]
     GAMEPAD --> TRACK
     JOYSTICK --> TRACK
     TRACK --> LOOP
@@ -1052,7 +1052,7 @@ Each mapping entry is a `target:source` pair where:
 
 ### SDL GUID Format
 
-The 32-character hex GUID encodes VID, PID, and a CRC of the device name. **Bytes 2â€“3 are a CRC16, not zero**. The same VID/PID can have different GUIDs depending on the driver-reported name. Introduced in SDL 2.0.12 to disambiguate devices with identical VID/PID but different capabilities.
+The 32-character hex GUID encodes VID, PID, and a CRC of the device name. **Bytes 2–3 are a CRC16, not zero**. The same VID/PID can have different GUIDs depending on the driver-reported name. Introduced in SDL 2.0.12 to disambiguate devices with identical VID/PID but different capabilities.
 
 ### Current Mappings
 

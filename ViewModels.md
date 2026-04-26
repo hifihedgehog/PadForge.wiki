@@ -57,8 +57,8 @@ Sidebar entry for one virtual controller. Shows controller type icon, slot numbe
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `PadIndex` | `int` | Zero-based pad slot index (0â€“15). Read-only. |
-| `Tag` | `string` | Navigation tag (`"Pad1"`â€“`"Pad16"`). Computed as `$"Pad{PadIndex + 1}"`. |
+| `PadIndex` | `int` | Zero-based pad slot index (0–15). Read-only. |
+| `Tag` | `string` | Navigation tag (`"Pad1"`–`"Pad16"`). Computed as `$"Pad{PadIndex + 1}"`. |
 | `SlotNumber` | `int` | 1-based controller number among active slots. |
 | `InstanceLabel` | `string` | Per-type instance label (e.g., `"1"`, `"2"`). |
 | `IconKey` | `string` | Resource key for controller type icon (e.g., `"XboxControllerIcon"`, `"DS4ControllerIcon"`, `"ExtendedControllerIcon"`, `"MidiControllerIcon"`, `"KeyboardMouseControllerIcon"`). |
@@ -91,8 +91,8 @@ Root ViewModel. Manages navigation state, 16 pad ViewModels, sidebar controller 
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `SelectedNavTag` | `string` | Current nav tag: `"Dashboard"`, `"Pad1"`â€“`"Pad16"`, `"Devices"`, `"Settings"`, `"About"`. Also notifies `IsPadPageSelected` and `SelectedPadIndex`. |
-| `IsPadPageSelected` | `bool` | True if a Pad page (Pad1â€“Pad16) is selected. Computed. |
+| `SelectedNavTag` | `string` | Current nav tag: `"Dashboard"`, `"Pad1"`–`"Pad16"`, `"Devices"`, `"Settings"`, `"About"`. Also notifies `IsPadPageSelected` and `SelectedPadIndex`. |
+| `IsPadPageSelected` | `bool` | True if a Pad page (Pad1–Pad16) is selected. Computed. |
 | `SelectedPadIndex` | `int` | Zero-based pad index for the selected Pad page, or -1. Computed. |
 | `SelectedPad` | `PadViewModel` | PadViewModel for the selected Pad page, or null. Computed. |
 
@@ -181,7 +181,7 @@ HIDMaestro is bundled with PadForge as a managed SDK and ships with the executab
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `EnableDsuMotionServer` | `bool` | `false` | DSU (cemuhook) motion server enabled. |
-| `DsuMotionServerPort` | `int` | `26760` | UDP port. Clamped to 1024â€“65535. |
+| `DsuMotionServerPort` | `int` | `26760` | UDP port. Clamped to 1024–65535. |
 | `DsuServerStatus` | `string` | `"Stopped"` | DSU server status. |
 
 ### Web Controller Server
@@ -189,7 +189,7 @@ HIDMaestro is bundled with PadForge as a managed SDK and ships with the executab
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `EnableWebController` | `bool` | `false` | Web controller server enabled. |
-| `WebControllerPort` | `int` | `8080` | HTTP/WebSocket port. Clamped to 1024â€“65535. |
+| `WebControllerPort` | `int` | `8080` | HTTP/WebSocket port. Clamped to 1024–65535. |
 | `WebControllerStatus` | `string` | `"Stopped"` | Web controller server status. |
 | `WebControllerClientCount` | `int` | `0` | Connected web controller clients. |
 
@@ -317,8 +317,8 @@ HIDMaestro is shipped as an embedded managed SDK (`Microsoft.HIDMaestro.SDK`). T
 | `StartMinimized` | `bool` | `false` | Start minimized. |
 | `StartAtLogin` | `bool` | `false` | Auto-start at login. |
 | `EnablePollingOnFocusLoss` | `bool` | `true` | Continue polling on focus loss. |
-| `PollingRateMs` | `int` | `1` | Polling interval in ms. Clamped to 1â€“16. |
-| `HmInactivityDestroyTimeoutSeconds` | `int` | `60` | Seconds the engine waits for any mapped device to return online before destroying an HM virtual controller and removing its slot. Clamped to 0â€“3600. `0` disables the timeout. Surviving HM VCs bubble down to keep XInput indices contiguous after a destroy. |
+| `PollingRateMs` | `int` | `1` | Polling interval in ms. Clamped to 1–16. |
+| `HmInactivityDestroyTimeoutSeconds` | `int` | `60` | Seconds the engine waits for any mapped device to return online before destroying an HM virtual controller and removing its slot. Clamped to 0–3600. `0` disables the timeout. Surviving HM VCs bubble down to keep XInput indices contiguous after a destroy. |
 | `EnableInputHiding` | `bool` | `true` | Master switch for device hiding (HidHide + input hooks). |
 
 ### Settings File
@@ -448,7 +448,7 @@ All detected input devices (online and offline) with raw input state for the sel
 | `IsMouseDevice` | `bool` | Selected device is a mouse. |
 | `MouseMotionX` | `double` | Mouse X motion. |
 | `MouseMotionY` | `double` | Mouse Y motion. |
-| `MouseScrollIntensity` | `double` | Normalized scroll intensity (âˆ’1 to 1). |
+| `MouseScrollIntensity` | `double` | Normalized scroll intensity (−1 to 1). |
 | `SelectedButtonTotal` | `int` | Button count on selected device. |
 | `HasRawData` | `bool` | Raw state data available. |
 
@@ -476,7 +476,7 @@ All detected input devices (online and offline) with raw input state for the sel
 | Command | CanExecute | Description |
 |---------|-----------|-------------|
 | `RefreshCommand` | always | Raises `RefreshRequested`. Force-refreshes device list. |
-| `AssignToSlotCommand` | `HasSelectedDevice` | `RelayCommand<int>`. Raises `AssignToSlotRequested` with slot index (0â€“15). |
+| `AssignToSlotCommand` | `HasSelectedDevice` | `RelayCommand<int>`. Raises `AssignToSlotRequested` with slot index (0–15). |
 | `ToggleSlotCommand` | `HasSelectedDevice` | `RelayCommand<int>`. Toggles slot assignment. Raises `ToggleSlotRequested`. |
 | `HideDeviceCommand` | `HasSelectedDevice` | Sets `IsHidden = true`, raises `HideDeviceRequested`. |
 | `RemoveDeviceCommand` | `HasSelectedDevice` | Removes device, raises `RemoveDeviceRequested`. |
@@ -519,7 +519,7 @@ Single slot toggle button on the Devices page.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `PadIndex` | `int` | Zero-based slot index (0â€“15). |
+| `PadIndex` | `int` | Zero-based slot index (0–15). |
 | `SlotNumber` | `int` | 1-based number among active slots. |
 | `IsAssigned` | `bool` | Selected device is assigned to this slot. |
 
@@ -533,8 +533,8 @@ Display item for a single axis value.
 |----------|------|-------------|
 | `Index` | `int` | Axis index. |
 | `Name` | `string` | Display name (e.g., `"Axis 0"`). |
-| `NormalizedValue` | `double` | Value normalized to 0.0â€“1.0. Bound to ProgressBar. |
-| `RawValue` | `int` | Raw value (0â€“65535). |
+| `NormalizedValue` | `double` | Value normalized to 0.0–1.0. Bound to ProgressBar. |
+| `RawValue` | `int` | Raw value (0–65535). |
 
 ### ButtonDisplayItem
 
@@ -582,9 +582,9 @@ Display item for a single POV hat switch.
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `Index` | `int` | - | POV hat index. |
-| `Centidegrees` | `int` | `-1` | Value in centidegrees (0â€“35900), or âˆ’1 for centered. Notifies `IsCentered` and `AngleDegrees`. |
+| `Centidegrees` | `int` | `-1` | Value in centidegrees (0–35900), or −1 for centered. Notifies `IsCentered` and `AngleDegrees`. |
 | `IsCentered` | `bool` | - | Computed: `Centidegrees < 0`. |
-| `AngleDegrees` | `double` | - | Computed: direction in degrees (0â€“359) for RotateTransform. |
+| `AngleDegrees` | `double` | - | Computed: direction in degrees (0–359) for RotateTransform. |
 
 ---
 
@@ -639,7 +639,7 @@ Single device row on the Devices page. Shows identification, status, capabilitie
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `AssignedSlots` | `List<int>` | Assigned pad slot indices (0â€“15). Set via `SetAssignedSlots()`. |
+| `AssignedSlots` | `List<int>` | Assigned pad slot indices (0–15). Set via `SetAssignedSlots()`. |
 | `SlotBadges` | `ObservableCollection<SlotBadge>` | Slot badges for XAML (icon + number). Rebuilt by `SetAssignedSlots()`. |
 | `IsUnassigned` | `bool` | Computed: true if `AssignedSlots` is empty. |
 
@@ -699,7 +699,7 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `PadIndex` | `int` | - | Zero-based slot index (0â€“15). Read-only. |
+| `PadIndex` | `int` | - | Zero-based slot index (0–15). Read-only. |
 | `SlotNumber` | `int` | `PadIndex + 1` | 1-based number among active slots. |
 | `SlotLabel` | `string` | - | Display label (e.g., `"Virtual Controller 1"`). |
 | `OutputType` | `VirtualControllerType` | `Microsoft` | Output type. Resets deadzones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
@@ -754,29 +754,29 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `LeftTrigger` | `double` | Left trigger (0.0â€“1.0). |
-| `RightTrigger` | `double` | Right trigger (0.0â€“1.0). |
-| `ThumbLX` | `double` | Left stick X (0.0â€“1.0, 0.5 = center). |
-| `ThumbLY` | `double` | Left stick Y (0.0â€“1.0, 0.5 = center, Y inverted). |
-| `ThumbRX` | `double` | Right stick X (0.0â€“1.0, 0.5 = center). |
-| `ThumbRY` | `double` | Right stick Y (0.0â€“1.0, 0.5 = center, Y inverted). |
+| `LeftTrigger` | `double` | Left trigger (0.0–1.0). |
+| `RightTrigger` | `double` | Right trigger (0.0–1.0). |
+| `ThumbLX` | `double` | Left stick X (0.0–1.0, 0.5 = center). |
+| `ThumbLY` | `double` | Left stick Y (0.0–1.0, 0.5 = center, Y inverted). |
+| `ThumbRX` | `double` | Right stick X (0.0–1.0, 0.5 = center). |
+| `ThumbRY` | `double` | Right stick Y (0.0–1.0, 0.5 = center, Y inverted). |
 
 **Raw values:**
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `RawThumbLX` | `short` | Raw left stick X (âˆ’32768 to 32767). |
+| `RawThumbLX` | `short` | Raw left stick X (−32768 to 32767). |
 | `RawThumbLY` | `short` | Raw left stick Y. |
 | `RawThumbRX` | `short` | Raw right stick X. |
 | `RawThumbRY` | `short` | Raw right stick Y. |
-| `RawLeftTrigger` | `ushort` | Raw left trigger (0â€“65535). |
-| `RawRightTrigger` | `ushort` | Raw right trigger (0â€“65535). |
+| `RawLeftTrigger` | `ushort` | Raw left trigger (0–65535). |
+| `RawRightTrigger` | `ushort` | Raw right trigger (0–65535). |
 
 **Per-device values (selected device only, for stick/trigger tab previews):**
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `DeviceThumbLX` | `double` | Selected device left stick X (0.0â€“1.0). |
+| `DeviceThumbLX` | `double` | Selected device left stick X (0.0–1.0). |
 | `DeviceThumbLY` | `double` | Selected device left stick Y. |
 | `DeviceThumbRX` | `double` | Selected device right stick X. |
 | `DeviceThumbRY` | `double` | Selected device right stick Y. |
@@ -784,7 +784,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | `DeviceRawThumbLY` | `short` | Selected device raw left stick Y. |
 | `DeviceRawThumbRX` | `short` | Selected device raw right stick X. |
 | `DeviceRawThumbRY` | `short` | Selected device raw right stick Y. |
-| `DeviceLeftTrigger` | `double` | Selected device left trigger (0.0â€“1.0). |
+| `DeviceLeftTrigger` | `double` | Selected device left trigger (0.0–1.0). |
 | `DeviceRightTrigger` | `double` | Selected device right trigger. |
 | `DeviceRawLeftTrigger` | `ushort` | Selected device raw left trigger. |
 | `DeviceRawRightTrigger` | `ushort` | Selected device raw right trigger. |
@@ -807,22 +807,22 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `ForceOverallGain` | `int` | `100` | 0â€“100 | Overall FFB gain %. |
-| `LeftMotorStrength` | `int` | `100` | 0â€“100 | Left motor strength %. |
-| `RightMotorStrength` | `int` | `100` | 0â€“100 | Right motor strength %. |
+| `ForceOverallGain` | `int` | `100` | 0–100 | Overall FFB gain %. |
+| `LeftMotorStrength` | `int` | `100` | 0–100 | Left motor strength %. |
+| `RightMotorStrength` | `int` | `100` | 0–100 | Right motor strength %. |
 | `SwapMotors` | `bool` | `false` | - | Swap left/right motor assignment. |
-| `LeftMotorDisplay` | `double` | `0` | 0â€“1 | Live left motor level (post-scaling). |
-| `RightMotorDisplay` | `double` | `0` | 0â€“1 | Live right motor level. |
+| `LeftMotorDisplay` | `double` | `0` | 0–1 | Live left motor level (post-scaling). |
+| `RightMotorDisplay` | `double` | `0` | 0–1 | Live right motor level. |
 
 **Audio Bass Rumble (per-device):**
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
 | `AudioRumbleEnabled` | `bool` | `false` | - | Audio-driven rumble from system bass frequencies. |
-| `AudioRumbleSensitivity` | `double` | `4.0` | 1â€“20 | Bass detection sensitivity multiplier. |
-| `AudioRumbleCutoffHz` | `double` | `80.0` | 20â€“200 | Low-pass cutoff (Hz) for bass extraction. |
-| `AudioRumbleLeftMotor` | `int` | `100` | 0â€“100 | Left motor strength for audio rumble. |
-| `AudioRumbleRightMotor` | `int` | `100` | 0â€“100 | Right motor strength for audio rumble. |
+| `AudioRumbleSensitivity` | `double` | `4.0` | 1–20 | Bass detection sensitivity multiplier. |
+| `AudioRumbleCutoffHz` | `double` | `80.0` | 20–200 | Low-pass cutoff (Hz) for bass extraction. |
+| `AudioRumbleLeftMotor` | `int` | `100` | 0–100 | Left motor strength for audio rumble. |
+| `AudioRumbleRightMotor` | `int` | `100` | 0–100 | Right motor strength for audio rumble. |
 | `AudioRumbleLevelMeter` | `double` | `0` | - | Live audio bass level meter. |
 
 **Reset commands:** `ResetForceAllCommand`, `ResetOverallGainCommand`, `ResetLeftMotorCommand`, `ResetRightMotorCommand`, `ResetAudioRumbleAllCommand`, `ResetAudioSensitivityCommand`, `ResetAudioCutoffCommand`, `ResetAudioLeftMotorCommand`, `ResetAudioRightMotorCommand`.
@@ -833,18 +833,18 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `LeftDeadZoneShape` | `int` | `2` (ScaledRadial) | 0â€“5 | Deadzone shape index. |
-| `LeftDeadZoneX` | `double` | `0` | 0â€“100 | X deadzone %. |
-| `LeftDeadZoneY` | `double` | `0` | 0â€“100 | Y deadzone %. |
-| `LeftAntiDeadZoneX` | `double` | `0` | 0â€“100 | X anti-deadzone %. |
-| `LeftAntiDeadZoneY` | `double` | `0` | 0â€“100 | Y anti-deadzone %. |
-| `LeftLinear` | `double` | `0` | 0â€“100 | Linear interpolation factor. |
-| `LeftMaxRangeX` | `double` | `100` | 1â€“100 | X max range (positive). |
-| `LeftMaxRangeY` | `double` | `100` | 1â€“100 | Y max range (positive). |
-| `LeftMaxRangeXNeg` | `double` | `100` | 1â€“100 | X max range (negative). |
-| `LeftMaxRangeYNeg` | `double` | `100` | 1â€“100 | Y max range (negative). |
-| `LeftCenterOffsetX` | `double` | `0` | âˆ’100 to 100 | X center offset %. |
-| `LeftCenterOffsetY` | `double` | `0` | âˆ’100 to 100 | Y center offset %. |
+| `LeftDeadZoneShape` | `int` | `2` (ScaledRadial) | 0–5 | Deadzone shape index. |
+| `LeftDeadZoneX` | `double` | `0` | 0–100 | X deadzone %. |
+| `LeftDeadZoneY` | `double` | `0` | 0–100 | Y deadzone %. |
+| `LeftAntiDeadZoneX` | `double` | `0` | 0–100 | X anti-deadzone %. |
+| `LeftAntiDeadZoneY` | `double` | `0` | 0–100 | Y anti-deadzone %. |
+| `LeftLinear` | `double` | `0` | 0–100 | Linear interpolation factor. |
+| `LeftMaxRangeX` | `double` | `100` | 1–100 | X max range (positive). |
+| `LeftMaxRangeY` | `double` | `100` | 1–100 | Y max range (positive). |
+| `LeftMaxRangeXNeg` | `double` | `100` | 1–100 | X max range (negative). |
+| `LeftMaxRangeYNeg` | `double` | `100` | 1–100 | Y max range (negative). |
+| `LeftCenterOffsetX` | `double` | `0` | −100 to 100 | X center offset %. |
+| `LeftCenterOffsetY` | `double` | `0` | −100 to 100 | Y center offset %. |
 
 **Right Stick:** Same pattern with `Right` prefix: `RightDeadZoneShape`, `RightDeadZoneX`, `RightDeadZoneY`, `RightAntiDeadZoneX`, `RightAntiDeadZoneY`, `RightLinear`, `RightMaxRangeX`, `RightMaxRangeY`, `RightMaxRangeXNeg`, `RightMaxRangeYNeg`, `RightCenterOffsetX`, `RightCenterOffsetY`.
 
@@ -865,12 +865,12 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `LeftTriggerDeadZone` | `double` | `0` | 0â€“100 | Left trigger deadzone %. |
-| `RightTriggerDeadZone` | `double` | `0` | 0â€“100 | Right trigger deadzone %. |
-| `LeftTriggerAntiDeadZone` | `double` | `0` | 0â€“100 | Left trigger anti-deadzone %. |
-| `RightTriggerAntiDeadZone` | `double` | `0` | 0â€“100 | Right trigger anti-deadzone %. |
-| `LeftTriggerMaxRange` | `double` | `100` | 1â€“100 | Left trigger max range %. |
-| `RightTriggerMaxRange` | `double` | `100` | 1â€“100 | Right trigger max range %. |
+| `LeftTriggerDeadZone` | `double` | `0` | 0–100 | Left trigger deadzone %. |
+| `RightTriggerDeadZone` | `double` | `0` | 0–100 | Right trigger deadzone %. |
+| `LeftTriggerAntiDeadZone` | `double` | `0` | 0–100 | Left trigger anti-deadzone %. |
+| `RightTriggerAntiDeadZone` | `double` | `0` | 0–100 | Right trigger anti-deadzone %. |
+| `LeftTriggerMaxRange` | `double` | `100` | 1–100 | Left trigger max range %. |
+| `RightTriggerMaxRange` | `double` | `100` | 1–100 | Right trigger max range %. |
 
 ### Dynamic Stick/Trigger Config Items
 
@@ -1025,7 +1025,7 @@ Single mapping row linking a physical input to an output target in the Pad page 
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `MappingDeadZone` | `int` | `50` | Axis activation threshold (0â€“100%). Input below this percentage is ignored for this mapping row. |
+| `MappingDeadZone` | `int` | `50` | Axis activation threshold (0–100%). Input below this percentage is ignored for this mapping row. |
 | `IsDeadZoneApplicable` | `bool` | - | Computed: true for axis-based mappings where a per-mapping deadzone is meaningful. |
 
 | Command | Description |
@@ -1117,7 +1117,7 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 |----------|------|---------|-------------|
 | `TriggerAxisTargets` | `MacroAxisTarget[]` | `[]` | Axes that must all exceed threshold. Not serialized. |
 | `TriggerAxisTargetList` | `string` | `null` | Serializable comma-separated form. |
-| `TriggerAxisThreshold` | `int` | `50` | Threshold % (1â€“100). |
+| `TriggerAxisThreshold` | `int` | `50` | Threshold % (1–100). |
 | `UsesAxisTrigger` | `bool` | - | Computed: `TriggerAxisTargets.Length > 0`. |
 | `TriggerAxisDirections` | `MacroAxisDirection[]` | `[]` | Direction filter per axis. Parallel array. Not serialized. |
 | `TriggerAxisDirectionList` | `string` | `null` | Serializable comma-separated form. |
@@ -1237,7 +1237,7 @@ Single action in a macro's sequence.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `AxisValue` | `short` | `0` | AxisSet: signed value (âˆ’32768 to 32767). |
+| `AxisValue` | `short` | `0` | AxisSet: signed value (−32768 to 32767). |
 | `AxisTarget` | `MacroAxisTarget` | `None` | Which axis to set/read. |
 | `InvertAxis` | `bool` | `false` | Invert axis value. |
 
@@ -1248,7 +1248,7 @@ Single action in a macro's sequence.
 | `ShowVolumeOsd` | `bool` | `true` | Trigger Windows volume OSD. |
 | `ProcessName` | `string` | `""` | AppVolume: target process name. |
 | `AudioProcessNames` | `ObservableCollection<string>` | empty | Processes with active audio sessions (suggestions). |
-| `VolumeLimit` | `int` | `100` | Max volume % (1â€“100). |
+| `VolumeLimit` | `int` | `100` | Max volume % (1–100). |
 
 | Command | Description |
 |---------|-------------|
@@ -1258,7 +1258,7 @@ Single action in a macro's sequence.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `MouseSensitivity` | `float` | `10f` | Pixels/scroll units per frame at full deflection (1â€“100). |
+| `MouseSensitivity` | `float` | `10f` | Pixels/scroll units per frame at full deflection (1–100). |
 | `MouseButton` | `MacroMouseButton` | `Left` | Mouse button for press/release. |
 | `MouseAccumulator` | `float` | `0` | Fractional pixel accumulator for sub-pixel precision. |
 
@@ -1304,7 +1304,7 @@ Checkbox for a single gamepad button. Reads/writes bits from the parent `MacroAc
 |----------|------|-------------|
 | `Label` | `string` | Button display name. |
 | `Flag` | `ushort` | Xbox/DS4 bitmask flag (0 for custom). |
-| `CustomIndex` | `int` | Extended button index (0-based). âˆ’1 = use Flag. |
+| `CustomIndex` | `int` | Extended button index (0-based). −1 = use Flag. |
 | `IsChecked` | `bool` | Button selected. Reads/writes parent's flags. |
 
 | Method | Description |
@@ -1372,8 +1372,8 @@ public ProfileShortcutViewModel(
 | `ButtonComboDisplay` | `string` (computed) | Human-readable trigger combo. Joins entries with " + ", resolving each to a friendly name (e.g., "A (Xbox Controller) + LT+ (Xbox Controller)"). During recording, appends countdown. |
 
 Name resolution helpers:
-- `ResolveButtonName(int index, Guid deviceGuid)`. Gamepad-type devices use standard names (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) for indices 0â€“10. Keyboard devices resolve via `VirtualKey` enum. Others fall back to "Button N".
-- `ResolveAxisName(int index, Guid deviceGuid, AxisTriggerDirection direction)`. Gamepad axes use LX/LY/LT/RX/RY/RT names with +/â€“ suffix. Others use "Axis N+/â€“".
+- `ResolveButtonName(int index, Guid deviceGuid)`. Gamepad-type devices use standard names (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) for indices 0–10. Keyboard devices resolve via `VirtualKey` enum. Others fall back to "Button N".
+- `ResolveAxisName(int index, Guid deviceGuid, AxisTriggerDirection direction)`. Gamepad axes use LX/LY/LT/RX/RY/RT names with +/– suffix. Others use "Axis N+/–".
 - `ResolveDeviceName(Guid deviceGuid)`. Returns `ResolvedName` from `UserDevices`, or `null` for `Guid.Empty`.
 
 ### Recording State
@@ -1417,7 +1417,7 @@ One thumbstick section in the Sticks tab. Gamepad presets: 0 = Left, 1 = Right. 
 
 ### Deadzone Configuration
 
-All percentage properties clamped to 0â€“100. Each has a `*Digit` companion for digit-based binding (signed 16-bit: +/âˆ’32768).
+All percentage properties clamped to 0–100. Each has a `*Digit` companion for digit-based binding (signed 16-bit: +/−32768).
 
 | Property (%) | Digit Property | Default | Description |
 |--------------|----------------|---------|-------------|
@@ -1425,13 +1425,13 @@ All percentage properties clamped to 0â€“100. Each has a `*Digit` companion
 | `DeadZoneY` | `DeadZoneYDigit` | `0` | Y deadzone percentage. |
 | `AntiDeadZoneX` | `AntiDeadZoneXDigit` | `0` | X anti-deadzone percentage. |
 | `AntiDeadZoneY` | `AntiDeadZoneYDigit` | `0` | Y anti-deadzone percentage. |
-| `MaxRangeX` | `MaxRangeXDigit` | `100` | X max range (positive), 1â€“100. |
-| `MaxRangeY` | `MaxRangeYDigit` | `100` | Y max range (positive), 1â€“100. |
-| `MaxRangeXNeg` | `MaxRangeXNegDigit` | `100` | X max range (negative), 1â€“100. |
-| `MaxRangeYNeg` | `MaxRangeYNegDigit` | `100` | Y max range (negative), 1â€“100. |
-| `CenterOffsetX` | `CenterOffsetXDigit` | `0` | X center offset, âˆ’100 to 100. |
-| `CenterOffsetY` | `CenterOffsetYDigit` | `0` | Y center offset, âˆ’100 to 100. |
-| `Linear` | - | `0` | Linear interpolation factor (0â€“100). |
+| `MaxRangeX` | `MaxRangeXDigit` | `100` | X max range (positive), 1–100. |
+| `MaxRangeY` | `MaxRangeYDigit` | `100` | Y max range (positive), 1–100. |
+| `MaxRangeXNeg` | `MaxRangeXNegDigit` | `100` | X max range (negative), 1–100. |
+| `MaxRangeYNeg` | `MaxRangeYNegDigit` | `100` | Y max range (negative), 1–100. |
+| `CenterOffsetX` | `CenterOffsetXDigit` | `0` | X center offset, −100 to 100. |
+| `CenterOffsetY` | `CenterOffsetYDigit` | `0` | Y center offset, −100 to 100. |
+| `Linear` | - | `0` | Linear interpolation factor (0–100). |
 
 ### Deadzone Shape
 
@@ -1476,12 +1476,12 @@ All percentage properties clamped to 0â€“100. Each has a `*Digit` companion
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `LiveX` | `double` | `0.5` | Live X (0.0â€“1.0 for Canvas). |
+| `LiveX` | `double` | `0.5` | Live X (0.0–1.0 for Canvas). |
 | `LiveY` | `double` | `0.5` | Live Y. |
 | `RawX` | `short` | `0` | Processed raw X. Notifies `RawDisplay`. |
 | `RawY` | `short` | `0` | Processed raw Y. |
 | `RawDisplay` | `string` | - | Computed: `"X: -1234 (50.0%)  Y: 5678 (58.7%)"`. |
-| `LiveInputX` | `double` | `0` | CurveEditor X input (0â€“1). |
+| `LiveInputX` | `double` | `0` | CurveEditor X input (0–1). |
 | `LiveInputY` | `double` | `0` | CurveEditor Y input. |
 
 ### Reset Commands
@@ -1493,7 +1493,7 @@ All percentage properties clamped to 0â€“100. Each has a `*Digit` companion
 | Method | Description |
 |--------|-------------|
 | `ApplyCurve(double, string)` | Applies spline LUT curve to a magnitude. Used by preview and Extended raw output. |
-| `BuildTriggerCurvePoints(string, double, double, int, int)` | Builds 0â€“1 curve points for trigger charts with deadzone flattened. Returns `PointCollection`. |
+| `BuildTriggerCurvePoints(string, double, double, int, int)` | Builds 0–1 curve points for trigger charts with deadzone flattened. Returns `PointCollection`. |
 
 ---
 
@@ -1513,12 +1513,12 @@ One trigger section in the Triggers tab. Gamepad presets: 0 = Left, 1 = Right. C
 
 ### Configuration
 
-All percentage properties clamped to 0â€“100 (except `MaxRange`: 1â€“100). Each has a `*Digit` companion for digit-based binding (unsigned 16-bit: 0â€“65535).
+All percentage properties clamped to 0–100 (except `MaxRange`: 1–100). Each has a `*Digit` companion for digit-based binding (unsigned 16-bit: 0–65535).
 
 | Property (%) | Digit Property | Default | Description |
 |--------------|----------------|---------|-------------|
 | `DeadZone` | `DeadZoneDigit` | `0` | Deadzone %. |
-| `MaxRange` | `MaxRangeDigit` | `100` | Max range % (1â€“100). |
+| `MaxRange` | `MaxRangeDigit` | `100` | Max range % (1–100). |
 | `AntiDeadZone` | `AntiDeadZoneDigit` | `0` | Anti-deadzone %. |
 
 ### Sensitivity Curve
@@ -1536,7 +1536,7 @@ All percentage properties clamped to 0â€“100 (except `MaxRange`: 1â€“1
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `LiveValue` | `double` | `0` | Processed trigger value (0.0â€“1.0). |
+| `LiveValue` | `double` | `0` | Processed trigger value (0.0–1.0). |
 | `RawValue` | `ushort` | `0` | Processed raw value. Notifies `RawDisplay`. |
 | `RawDisplay` | `string` | - | Computed: formatted display `"32768 (50.0%)"`. |
 | `LiveInputForCurve` | `double` | `0` | Live input for CurveEditor binding. |
@@ -1560,10 +1560,10 @@ Per-slot Extended-controller configuration. Drives stick/trigger/POV/button coun
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
 | `Preset` | `ExtendedPreset` | `Xbox360` | - | Preset. Calls `ApplyPresetDefaults()`. |
-| `ThumbstickCount` | `int` | `2` | 0â€“`(MaxAxes - TriggerCount) / 2` | Thumbsticks (2 axes each). |
-| `TriggerCount` | `int` | `2` | 0â€“`MaxAxes - ThumbstickCount * 2` | Triggers (1 axis each). |
-| `PovCount` | `int` | `1` | 0â€“4 | POV hat switches. |
-| `ButtonCount` | `int` | `11` | 0â€“128 | Buttons. |
+| `ThumbstickCount` | `int` | `2` | 0–`(MaxAxes - TriggerCount) / 2` | Thumbsticks (2 axes each). |
+| `TriggerCount` | `int` | `2` | 0–`MaxAxes - ThumbstickCount * 2` | Triggers (1 axis each). |
+| `PovCount` | `int` | `1` | 0–4 | POV hat switches. |
+| `ButtonCount` | `int` | `11` | 0–128 | Buttons. |
 | `TotalAxes` | `int` | - | - | Computed: `ThumbstickCount * 2 + TriggerCount` (max 8). |
 | `MaxThumbsticks` | `int` | - | - | Computed: max sticks given current triggers. |
 | `MaxTriggers` | `int` | - | - | Computed: max triggers given current sticks. |
@@ -1599,12 +1599,12 @@ Per-slot MIDI output configuration: CC/note counts, starting numbers, channel, a
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `Channel` | `int` | `1` | 1â€“16 | MIDI channel (1-based). |
-| `CcCount` | `int` | `6` | 0â€“`128 - StartCc` | CC output count. |
-| `StartCc` | `int` | `1` | 0â€“127 | Starting CC number. Re-clamps `CcCount`. |
-| `NoteCount` | `int` | `11` | 0â€“`128 - StartNote` | Note output count. |
-| `StartNote` | `int` | `60` | 0â€“127 | Starting note number. Re-clamps `NoteCount`. |
-| `Velocity` | `byte` | `127` | 0â€“127 | Note velocity for button presses. |
+| `Channel` | `int` | `1` | 1–16 | MIDI channel (1-based). |
+| `CcCount` | `int` | `6` | 0–`128 - StartCc` | CC output count. |
+| `StartCc` | `int` | `1` | 0–127 | Starting CC number. Re-clamps `CcCount`. |
+| `NoteCount` | `int` | `11` | 0–`128 - StartNote` | Note output count. |
+| `StartNote` | `int` | `60` | 0–127 | Starting note number. Re-clamps `NoteCount`. |
+| `Velocity` | `byte` | `127` | 0–127 | Note velocity for button presses. |
 
 | Method | Description |
 |--------|-------------|

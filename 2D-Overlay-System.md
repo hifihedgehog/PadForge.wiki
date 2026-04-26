@@ -310,7 +310,7 @@ lt.X = lx * _stickMaxTravel;
 lt.Y = -ly * _stickMaxTravel;  // Y inverted for screen coordinates
 ```
 
-Raw short values (-32768â€“32767) are normalized to -1â€“1. `StickMaxTravel` is 30 px for Xbox 360, 25 px for DS4.
+Raw short values (-32768–32767) are normalized to -1–1. `StickMaxTravel` is 30 px for Xbox 360, 25 px for DS4.
 
 ### Click-to-Record
 
@@ -602,15 +602,15 @@ Creates:
 
 **Sticks:**
 ```csharp
-double nx = (raw.Axes[w.AxisXIndex] - (double)short.MinValue) / 65535.0;  // 0â€“1
+double nx = (raw.Axes[w.AxisXIndex] - (double)short.MinValue) / 65535.0;  // 0–1
 double dotX = w.X + nx * (StickSize - 10);
 ```
 
-Maps `ExtendedRawState.Axes[index]` from signed short (-32768â€“32767) to 0â€“1 normalized, positioning the dot within the stick circle.
+Maps `ExtendedRawState.Axes[index]` from signed short (-32768–32767) to 0–1 normalized, positioning the dot within the stick circle.
 
 **Triggers:**
 ```csharp
-double value = (raw.Axes[w.AxisIndex] - (double)short.MinValue) / 65535.0;  // 0â€“1
+double value = (raw.Axes[w.AxisIndex] - (double)short.MinValue) / 65535.0;  // 0–1
 double fillH = Math.Clamp(value, 0, 1) * (TriggerHeight - 4);
 w.Fill.Height = fillH;
 Canvas.SetTop(w.Fill, w.Y + TriggerHeight - 2 - fillH);  // Grows from bottom
@@ -618,7 +618,7 @@ Canvas.SetTop(w.Fill, w.Y + TriggerHeight - 2 - fillH);  // Grows from bottom
 
 **POVs:**
 ```csharp
-int povValue = raw.Povs[w.PovIndex];  // Centidegrees (0â€“35900) or -1
+int povValue = raw.Povs[w.PovIndex];  // Centidegrees (0–35900) or -1
 if (povValue >= 0 && povValue <= 36000)
 {
     w.Arrow.Visibility = Visibility.Visible;
@@ -914,7 +914,7 @@ Note labels (e.g., "C4", "F#5") placed below white keys only. Uses a 12-element 
 
 **CC sliders:**
 ```csharp
-double value = raw.CcValues[w.CcIndex] / 127.0;  // 0â€“1
+double value = raw.CcValues[w.CcIndex] / 127.0;  // 0–1
 double fillH = Math.Clamp(value, 0, 1) * (CcBarHeight - 4);
 w.Fill.Height = fillH;
 Canvas.SetTop(w.Fill, w.Y + CcBarHeight - 2 - fillH);  // Grows from bottom

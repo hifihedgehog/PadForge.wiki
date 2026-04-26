@@ -176,29 +176,29 @@ Engine toggle, slot summary cards, DSU/Web settings, and driver status.
 
 ```
 ScrollViewer (Padding="24,0")
-  â””â”€ StackPanel (Margin="0,16,0,16")
-       â”œâ”€ Page header (icon + title)
-       â”œâ”€ "Input Engine" section header
-       â”œâ”€ CardBorder: Engine status card (Grid, 4 columns)
-       â”‚   â”œâ”€ Col 0: Power toggle button (E7E8 icon, color-coded)
-       â”‚   â”œâ”€ Col 1: EngineStatus text
-       â”‚   â”œâ”€ Col 2: PollingFrequencyText
-       â”‚   â””â”€ Col 3: Online/Total devices count
-       â”œâ”€ "Virtual Controllers" section header
-       â”œâ”€ ItemsControl (WrapPanel) â†’ SlotSummaries
-       â”‚   â””â”€ DataTemplate: slot card Border (220px wide)
-       â”‚       â”œâ”€ Row 0: Power btn + Gamepad icon + Slot # + Type buttons (Microsoft / PlayStation / Extended / KB+M / MIDI) + Instance label
-       â”‚       â”œâ”€ Row 1: DeviceName (marquee overflow)
-       â”‚       â””â”€ Row 2: StatusText + mapped/connected counts
-       â”œâ”€ "Add Controller" card (MouseLeftButtonUp â†’ AddControllerRequested)
-       â”œâ”€ "Motion Server" section (DSU)
-       â”‚   â””â”€ CardBorder: Enable toggle, port NumberBox, status dot, footer
-       â”œâ”€ "Web Controller" section
-       â”‚   â””â”€ CardBorder: Enable toggle, port NumberBox, status dot, footer
-       â””â”€ "Drivers" section
-           â””â”€ CardBorder (Grid, 2 rows Ã— 2 cols)
-               â”œâ”€ Row 0: HidHide status
-               â””â”€ Row 1: MIDI Services status
+  └─ StackPanel (Margin="0,16,0,16")
+       ├─ Page header (icon + title)
+       ├─ "Input Engine" section header
+       ├─ CardBorder: Engine status card (Grid, 4 columns)
+       │   ├─ Col 0: Power toggle button (E7E8 icon, color-coded)
+       │   ├─ Col 1: EngineStatus text
+       │   ├─ Col 2: PollingFrequencyText
+       │   └─ Col 3: Online/Total devices count
+       ├─ "Virtual Controllers" section header
+       ├─ ItemsControl (WrapPanel) → SlotSummaries
+       │   └─ DataTemplate: slot card Border (220px wide)
+       │       ├─ Row 0: Power btn + Gamepad icon + Slot # + Type buttons (Microsoft / PlayStation / Extended / KB+M / MIDI) + Instance label
+       │       ├─ Row 1: DeviceName (marquee overflow)
+       │       └─ Row 2: StatusText + mapped/connected counts
+       ├─ "Add Controller" card (MouseLeftButtonUp → AddControllerRequested)
+       ├─ "Motion Server" section (DSU)
+       │   └─ CardBorder: Enable toggle, port NumberBox, status dot, footer
+       ├─ "Web Controller" section
+       │   └─ CardBorder: Enable toggle, port NumberBox, status dot, footer
+       └─ "Drivers" section
+           └─ CardBorder (Grid, 2 rows × 2 cols)
+               ├─ Row 0: HidHide status
+               └─ Row 1: MIDI Services status
 ```
 
 ### Key Bindings
@@ -296,27 +296,27 @@ Per-slot configuration: custom tab strip, optional config bars, and 6 tab panels
 
 ```
 Grid (3 rows)
-â”œâ”€ Row 0 (Auto): Tab strip + device selector (Border with WrapPanel)
-â”‚   â”œâ”€ RadioButton "Controller" (Tag=0, AutomationId="TabController")
-â”‚   â”œâ”€ RadioButton "Macros" (Tag=1)
-â”‚   â”œâ”€ TabStripSeparator
-â”‚   â”œâ”€ ComboBox (MappedDevices dropdown with online status dots)
-â”‚   â”œâ”€ TabStripSeparator
-â”‚   â”œâ”€ RadioButton "Mappings" (Tag=2, AutomationId="MappingsTab")
-â”‚   â”œâ”€ RadioButton "Sticks" (Tag=3, x:Name="TabSticks")
-â”‚   â”œâ”€ RadioButton "Triggers" (Tag=4, x:Name="TabTriggers")
-â”‚   â””â”€ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback")
-â”œâ”€ Row 1 (Auto): Extended config bar OR MIDI config bar (conditionally visible)
-â”‚   â”œâ”€ ExtendedConfigBar (Visibility=Collapsed unless OutputType==Extended)
-â”‚   â””â”€ MidiConfigBar (Visibility=Collapsed unless OutputType==Midi)
-â”œâ”€ Invisible MappingsCountIndicator (for UI Automation)
-â””â”€ Row 2 (*): TabControl (hidden header via ControlTemplate)
-    â”œâ”€ TabItem 0: Controller
-    â”œâ”€ TabItem 1: Macros
-    â”œâ”€ TabItem 2: Mappings
-    â”œâ”€ TabItem 3: Sticks
-    â”œâ”€ TabItem 4: Triggers
-    â””â”€ TabItem 5: Force Feedback
+├─ Row 0 (Auto): Tab strip + device selector (Border with WrapPanel)
+│   ├─ RadioButton "Controller" (Tag=0, AutomationId="TabController")
+│   ├─ RadioButton "Macros" (Tag=1)
+│   ├─ TabStripSeparator
+│   ├─ ComboBox (MappedDevices dropdown with online status dots)
+│   ├─ TabStripSeparator
+│   ├─ RadioButton "Mappings" (Tag=2, AutomationId="MappingsTab")
+│   ├─ RadioButton "Sticks" (Tag=3, x:Name="TabSticks")
+│   ├─ RadioButton "Triggers" (Tag=4, x:Name="TabTriggers")
+│   └─ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback")
+├─ Row 1 (Auto): Extended config bar OR MIDI config bar (conditionally visible)
+│   ├─ ExtendedConfigBar (Visibility=Collapsed unless OutputType==Extended)
+│   └─ MidiConfigBar (Visibility=Collapsed unless OutputType==Midi)
+├─ Invisible MappingsCountIndicator (for UI Automation)
+└─ Row 2 (*): TabControl (hidden header via ControlTemplate)
+    ├─ TabItem 0: Controller
+    ├─ TabItem 1: Macros
+    ├─ TabItem 2: Mappings
+    ├─ TabItem 3: Sticks
+    ├─ TabItem 4: Triggers
+    └─ TabItem 5: Force Feedback
 ```
 
 ### Custom Styles (UserControl.Resources)
@@ -359,11 +359,11 @@ If the selected tab is hidden, the view auto-switches to Controller (index 0). `
 ### Controller Tab Type Icon
 
 Controller tab header shows a dynamic type icon via nested DataTriggers:
-- `Microsoft` â†’ `XboxControllerIcon` (Image)
-- `PlayStation` â†’ `DS4ControllerIcon` (Image)
-- `Extended` â†’ `ExtendedControllerIcon` (Image)
-- `Midi` â†’ `E8D6` glyph (music note, TextBlock, Image collapsed)
-- `KeyboardMouse` â†’ `E961` glyph (keyboard, TextBlock, Image collapsed)
+- `Microsoft` → `XboxControllerIcon` (Image)
+- `PlayStation` → `DS4ControllerIcon` (Image)
+- `Extended` → `ExtendedControllerIcon` (Image)
+- `Midi` → `E8D6` glyph (music note, TextBlock, Image collapsed)
+- `KeyboardMouse` → `E961` glyph (keyboard, TextBlock, Image collapsed)
 
 The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) retain their v2 names for backward compatibility with the icon dictionary; the matched DataTrigger values are the v3 enum names. `TypeInstanceLabel` shows the per-type instance number (e.g., "Microsoft 1").
 
@@ -417,20 +417,20 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 
 ```
 Grid (3 rows)
-â”œâ”€ Row 0 (*): Controller visualization area
-â”‚   â”œâ”€ ControllerModelView (3D, HelixToolkit)
-â”‚   â”œâ”€ ControllerModel2DView (2D overlays, Collapsed by default)
-â”‚   â”œâ”€ ControllerSchematicView (procedural Extended/HID layout, Collapsed)
-â”‚   â”œâ”€ MidiPreviewView (MIDI, Collapsed)
-â”‚   â”œâ”€ KBMPreviewView (KB+Mouse, Collapsed)
-â”‚   â””â”€ ViewModeToggle button (top-left, E8B9â†”F158 icon)
-â”œâ”€ Row 1 (Auto): Motor activity bars (MotorBarsGrid, 500px wide, centered)
-â”‚   â”œâ”€ Col 0: Left Motor label + bar (NormToTriggerHeightConverter, param 240)
-â”‚   â””â”€ Col 1: Right Motor label + bar
-â””â”€ Row 2 (Auto): Map All controls
-    â”œâ”€ "Map All" Button (MapAllCommand)
-    â”œâ”€ "Stop" Button (visible when IsMapAllActive)
-    â””â”€ MapAllPromptText (blue, SemiBold)
+├─ Row 0 (*): Controller visualization area
+│   ├─ ControllerModelView (3D, HelixToolkit)
+│   ├─ ControllerModel2DView (2D overlays, Collapsed by default)
+│   ├─ ControllerSchematicView (procedural Extended/HID layout, Collapsed)
+│   ├─ MidiPreviewView (MIDI, Collapsed)
+│   ├─ KBMPreviewView (KB+Mouse, Collapsed)
+│   └─ ViewModeToggle button (top-left, E8B9↔F158 icon)
+├─ Row 1 (Auto): Motor activity bars (MotorBarsGrid, 500px wide, centered)
+│   ├─ Col 0: Left Motor label + bar (NormToTriggerHeightConverter, param 240)
+│   └─ Col 1: Right Motor label + bar
+└─ Row 2 (Auto): Map All controls
+    ├─ "Map All" Button (MapAllCommand)
+    ├─ "Stop" Button (visible when IsMapAllActive)
+    └─ MapAllPromptText (blue, SemiBold)
 ```
 
 **View Switching Logic (`ApplyViewMode`):**
@@ -455,30 +455,30 @@ Grid (3 rows)
 
 ```
 Grid (3 columns)
-â”œâ”€ Col 0 (250px): Macro list panel
-â”‚   â”œâ”€ DockPanel.Top: Add/Remove buttons
-â”‚   â””â”€ ListBox (Macros, DisplayMemberPath="Name")
-â”œâ”€ Col 1 (Auto): GridSplitter (4px, draggable)
-â””â”€ Col 2 (*): Macro editor (ScrollViewer)
-    â””â”€ StackPanel (DataContext=SelectedMacro)
-        â”œâ”€ Name TextBox (UpdateSourceTrigger=PropertyChanged)
-        â”œâ”€ Enabled CheckBox
-        â”œâ”€ Trigger Mode ComboBox (OnPress/OnRelease/WhileHeld/Always)
-        â”œâ”€ Trigger Combination panel (hidden when Always mode)
-        â”‚   â”œâ”€ Trigger Source ComboBox (InputDevice/OutputController)
-        â”‚   â”œâ”€ Trigger display/recording text + Record button
-        â”‚   â”œâ”€ Recording hint text
-        â”‚   â”œâ”€ Axis threshold slider (1-100%, visible when UsesAxisTrigger)
-        â”‚   â”œâ”€ Axis direction ComboBox (Any/Positive/Negative, visible when UsesAxisTrigger)
-        â”‚   â””â”€ Consume trigger buttons CheckBox
-        â”œâ”€ Always mode description note
-        â”œâ”€ Separator
-        â””â”€ Action Sequence section
-            â”œâ”€ Add Action / Remove buttons
-            â”œâ”€ Actions ListBox (DisplayMemberPath="DisplayText")
-            â””â”€ Action editor Border (DataContext=SelectedAction)
-                â”œâ”€ Action Type ComboBox (12 types)
-                â””â”€ Type-specific panels (conditional visibility):
+├─ Col 0 (250px): Macro list panel
+│   ├─ DockPanel.Top: Add/Remove buttons
+│   └─ ListBox (Macros, DisplayMemberPath="Name")
+├─ Col 1 (Auto): GridSplitter (4px, draggable)
+└─ Col 2 (*): Macro editor (ScrollViewer)
+    └─ StackPanel (DataContext=SelectedMacro)
+        ├─ Name TextBox (UpdateSourceTrigger=PropertyChanged)
+        ├─ Enabled CheckBox
+        ├─ Trigger Mode ComboBox (OnPress/OnRelease/WhileHeld/Always)
+        ├─ Trigger Combination panel (hidden when Always mode)
+        │   ├─ Trigger Source ComboBox (InputDevice/OutputController)
+        │   ├─ Trigger display/recording text + Record button
+        │   ├─ Recording hint text
+        │   ├─ Axis threshold slider (1-100%, visible when UsesAxisTrigger)
+        │   ├─ Axis direction ComboBox (Any/Positive/Negative, visible when UsesAxisTrigger)
+        │   └─ Consume trigger buttons CheckBox
+        ├─ Always mode description note
+        ├─ Separator
+        └─ Action Sequence section
+            ├─ Add Action / Remove buttons
+            ├─ Actions ListBox (DisplayMemberPath="DisplayText")
+            └─ Action editor Border (DataContext=SelectedAction)
+                ├─ Action Type ComboBox (12 types)
+                └─ Type-specific panels (conditional visibility):
 ```
 
 **Macro Trigger Section:**
@@ -515,20 +515,20 @@ Grid (3 columns)
 
 ```
 Grid (2 rows)
-â”œâ”€ Row 0 (Auto): Toolbar
-â”‚   â”œâ”€ "Clear All" Button (ClearMappingsCommand)
-â”‚   â”œâ”€ "Copy" Button (CopySettingsCommand)
-â”‚   â”œâ”€ "Paste" Button (PasteSettingsCommand)
-â”‚   â”œâ”€ "Copy From" Button (CopyFromCommand)
-â”‚   â”œâ”€ "Map All" Button (MapAllCommand)
-â”‚   â””â”€ Hint text (italic, medium brush)
-â””â”€ Row 1 (*): DataGrid
-    â”œâ”€ Column: "Output" (TargetLabel text, 195px)
-    â”œâ”€ Column: "Source" (ComboBox dropdown, 215px)
-    â”œâ”€ Column: "Value" (CurrentValueText, 60px)
-    â”œâ”€ Column: Record button (ToggleRecordCommand, 100px)
-    â”œâ”€ Column: Clear button (ClearCommand, 100px)
-    â””â”€ Column: "Options" (Invert + Half checkboxes, 220px)
+├─ Row 0 (Auto): Toolbar
+│   ├─ "Clear All" Button (ClearMappingsCommand)
+│   ├─ "Copy" Button (CopySettingsCommand)
+│   ├─ "Paste" Button (PasteSettingsCommand)
+│   ├─ "Copy From" Button (CopyFromCommand)
+│   ├─ "Map All" Button (MapAllCommand)
+│   └─ Hint text (italic, medium brush)
+└─ Row 1 (*): DataGrid
+    ├─ Column: "Output" (TargetLabel text, 195px)
+    ├─ Column: "Source" (ComboBox dropdown, 215px)
+    ├─ Column: "Value" (CurrentValueText, 60px)
+    ├─ Column: Record button (ToggleRecordCommand, 100px)
+    ├─ Column: Clear button (ClearCommand, 100px)
+    └─ Column: "Options" (Invert + Half checkboxes, 220px)
 ```
 
 **DataGrid Properties:**
@@ -548,41 +548,41 @@ Grid (2 rows)
 
 ```
 ScrollViewer
-  â””â”€ ItemsControl (ItemsSource=StickConfigs, DataType=StickConfigItem)
-      â””â”€ per-stick StackPanel:
-          â”œâ”€ Title + "Reset All" button
-          â””â”€ Grid (2 columns)
-              â”œâ”€ Col 0 (*): Slider controls
-              â”‚   â”œâ”€ "Calibrate Center" button (click â†’ StartCalibration)
-              â”‚   â”œâ”€ Center Offset X (OffsetSlider, -100 to 100, + digit edit + reset)
-              â”‚   â”œâ”€ Center Offset Y (OffsetSlider + digit edit + reset)
-              â”‚   â”œâ”€ Deadzone Shape ComboBox (6 shapes)
-              â”‚   â”œâ”€ Deadzone X (DzSlider + % edit + digit edit + reset)
-              â”‚   â”œâ”€ Deadzone Y (DzSlider + % edit + digit edit + reset)
-              â”‚   â”œâ”€ Anti-Deadzone X (DzSlider + % edit + digit edit + reset)
-              â”‚   â”œâ”€ Anti-Deadzone Y (DzSlider + % edit + digit edit + reset)
-              â”‚   â”œâ”€ Linear (DzSlider + % edit + reset)
-              â”‚   â”œâ”€ "Sensitivity Curves" header + hint text
-              â”‚   â”œâ”€ Sensitivity X (preset ComboBox + reset)
-              â”‚   â”œâ”€ Sensitivity Y (preset ComboBox + reset)
-              â”‚   â”œâ”€ Min Range X/Left (1-100, DzSlider + % edit + digit edit + reset)
-              â”‚   â”œâ”€ Max Range X/Right (1-100, DzSlider + % edit + digit edit + reset)
-              â”‚   â”œâ”€ Min Range Y/Down (1-100, DzSlider + % edit + digit edit + reset)
-              â”‚   â””â”€ Max Range Y/Up (1-100, DzSlider + % edit + digit edit + reset)
-              â””â”€ Col 1 (Auto): Live preview panel (MinWidth=216)
-                  â”œâ”€ Stick position preview (212Ã—212 Border)
-                  â”‚   â”œâ”€ 200Ã—200 Ellipse background
-                  â”‚   â”œâ”€ Grid lines (crosshair + quadrant dashes)
-                  â”‚   â”œâ”€ Deadzone overlays (shape-dependent):
-                  â”‚   â”‚   â”œâ”€ Axial: yellow cross arms + red center rectangle
-                  â”‚   â”‚   â”œâ”€ Radial/ScaledRadial: red ellipse
-                  â”‚   â”‚   â”œâ”€ Sloped/SlopedScaled: yellow wedges (SlopedWedgeGeometryConverter)
-                  â”‚   â”‚   â””â”€ Hybrid: yellow wedges + red circle center
-                  â”‚   â””â”€ Blue stick position dot (11px, NormToCanvasConverter)
-                  â”œâ”€ RawDisplay text (centered, wrapping)
-                  â””â”€ CurveEditor pair (X-axis + Y-axis, 96px each)
-                      â”œâ”€ CurveEditor X: CurveString=SensitivityCurveX, DeadZone/MaxRange bindings
-                      â””â”€ CurveEditor Y: CurveString=SensitivityCurveY, DeadZone/MaxRange bindings
+  └─ ItemsControl (ItemsSource=StickConfigs, DataType=StickConfigItem)
+      └─ per-stick StackPanel:
+          ├─ Title + "Reset All" button
+          └─ Grid (2 columns)
+              ├─ Col 0 (*): Slider controls
+              │   ├─ "Calibrate Center" button (click → StartCalibration)
+              │   ├─ Center Offset X (OffsetSlider, -100 to 100, + digit edit + reset)
+              │   ├─ Center Offset Y (OffsetSlider + digit edit + reset)
+              │   ├─ Deadzone Shape ComboBox (6 shapes)
+              │   ├─ Deadzone X (DzSlider + % edit + digit edit + reset)
+              │   ├─ Deadzone Y (DzSlider + % edit + digit edit + reset)
+              │   ├─ Anti-Deadzone X (DzSlider + % edit + digit edit + reset)
+              │   ├─ Anti-Deadzone Y (DzSlider + % edit + digit edit + reset)
+              │   ├─ Linear (DzSlider + % edit + reset)
+              │   ├─ "Sensitivity Curves" header + hint text
+              │   ├─ Sensitivity X (preset ComboBox + reset)
+              │   ├─ Sensitivity Y (preset ComboBox + reset)
+              │   ├─ Min Range X/Left (1-100, DzSlider + % edit + digit edit + reset)
+              │   ├─ Max Range X/Right (1-100, DzSlider + % edit + digit edit + reset)
+              │   ├─ Min Range Y/Down (1-100, DzSlider + % edit + digit edit + reset)
+              │   └─ Max Range Y/Up (1-100, DzSlider + % edit + digit edit + reset)
+              └─ Col 1 (Auto): Live preview panel (MinWidth=216)
+                  ├─ Stick position preview (212×212 Border)
+                  │   ├─ 200×200 Ellipse background
+                  │   ├─ Grid lines (crosshair + quadrant dashes)
+                  │   ├─ Deadzone overlays (shape-dependent):
+                  │   │   ├─ Axial: yellow cross arms + red center rectangle
+                  │   │   ├─ Radial/ScaledRadial: red ellipse
+                  │   │   ├─ Sloped/SlopedScaled: yellow wedges (SlopedWedgeGeometryConverter)
+                  │   │   └─ Hybrid: yellow wedges + red circle center
+                  │   └─ Blue stick position dot (11px, NormToCanvasConverter)
+                  ├─ RawDisplay text (centered, wrapping)
+                  └─ CurveEditor pair (X-axis + Y-axis, 96px each)
+                      ├─ CurveEditor X: CurveString=SensitivityCurveX, DeadZone/MaxRange bindings
+                      └─ CurveEditor Y: CurveString=SensitivityCurveY, DeadZone/MaxRange bindings
 ```
 
 **Deadzone Shape Options (ComboBox index):**
@@ -611,19 +611,19 @@ Slider and TextBox both bind to the same property (e.g., `DeadZoneX`) with `Mode
 
 ```
 ScrollViewer
-  â””â”€ ItemsControl (ItemsSource=TriggerConfigs, DataType=TriggerConfigItem)
-      â””â”€ per-trigger StackPanel:
-          â”œâ”€ Title + "Reset All" button
-          â””â”€ Grid (2 columns)
-              â”œâ”€ Col 0 (*): Controls
-              â”‚   â”œâ”€ Range: RangeSlider (dual-thumb, DeadZone/MaxRange 0-100%)
-              â”‚   â”‚   + two TextBox edits (dz.max) + two digit edits + reset
-              â”‚   â”œâ”€ Anti-Deadzone (DzSlider 0-100% + % edit + digit edit + reset)
-              â”‚   â”œâ”€ "Sensitivity Curve" header + hint text
-              â”‚   â”œâ”€ Preset ComboBox (CurvePresetNames) + reset
-              â”‚   â””â”€ Live value bar (ProgressBar 0-1 + RawDisplay text)
-              â””â”€ Col 1 (Auto): CurveEditor (120px, IsSigned=False)
-                  â””â”€ CurveString=SensitivityCurve, DeadZone/MaxRange bindings
+  └─ ItemsControl (ItemsSource=TriggerConfigs, DataType=TriggerConfigItem)
+      └─ per-trigger StackPanel:
+          ├─ Title + "Reset All" button
+          └─ Grid (2 columns)
+              ├─ Col 0 (*): Controls
+              │   ├─ Range: RangeSlider (dual-thumb, DeadZone/MaxRange 0-100%)
+              │   │   + two TextBox edits (dz.max) + two digit edits + reset
+              │   ├─ Anti-Deadzone (DzSlider 0-100% + % edit + digit edit + reset)
+              │   ├─ "Sensitivity Curve" header + hint text
+              │   ├─ Preset ComboBox (CurvePresetNames) + reset
+              │   └─ Live value bar (ProgressBar 0-1 + RawDisplay text)
+              └─ Col 1 (Auto): CurveEditor (120px, IsSigned=False)
+                  └─ CurveString=SensitivityCurve, DeadZone/MaxRange bindings
 ```
 
 **RangeSlider**. Dual-thumb control for deadzone floor and max range ceiling:
@@ -635,25 +635,25 @@ ScrollViewer
 
 ```
 ScrollViewer
-  â””â”€ StackPanel
-      â”œâ”€ "Force Feedback / Rumble" header + "Reset All" button
-      â”œâ”€ Overall Gain slider (0-100%, ForceOverallGain)
-      â”œâ”€ Left Motor Strength slider (0-100%, LeftMotorStrength)
-      â”œâ”€ Right Motor Strength slider (0-100%, RightMotorStrength)
-      â”œâ”€ Swap Motors CheckBox (SwapMotors)
-      â”œâ”€ "Test Rumble" Button (TestRumbleCommand)
-      â”œâ”€ "Motor Activity" header
-      â”œâ”€ Left Motor live bar (ProgressBar 0-1, LeftMotorDisplay)
-      â”œâ”€ Right Motor live bar (ProgressBar 0-1, RightMotorDisplay)
-      â”œâ”€ Separator
-      â””â”€ Audio Bass Rumble section
-          â”œâ”€ "Audio Rumble" header + "Reset All" button + description
-          â”œâ”€ Enable CheckBox (AudioRumbleEnabled)
-          â”œâ”€ Sensitivity slider (1-20, AudioRumbleSensitivity, format F1)
-          â”œâ”€ Bass Cutoff slider (20-200 Hz, AudioRumbleCutoffHz, format F0)
-          â”œâ”€ Left Motor slider (0-100%, AudioRumbleLeftMotor)
-          â”œâ”€ Right Motor slider (0-100%, AudioRumbleRightMotor)
-          â””â”€ Level meter (ProgressBar 0-1, AudioRumbleLevelMeter)
+  └─ StackPanel
+      ├─ "Force Feedback / Rumble" header + "Reset All" button
+      ├─ Overall Gain slider (0-100%, ForceOverallGain)
+      ├─ Left Motor Strength slider (0-100%, LeftMotorStrength)
+      ├─ Right Motor Strength slider (0-100%, RightMotorStrength)
+      ├─ Swap Motors CheckBox (SwapMotors)
+      ├─ "Test Rumble" Button (TestRumbleCommand)
+      ├─ "Motor Activity" header
+      ├─ Left Motor live bar (ProgressBar 0-1, LeftMotorDisplay)
+      ├─ Right Motor live bar (ProgressBar 0-1, RightMotorDisplay)
+      ├─ Separator
+      └─ Audio Bass Rumble section
+          ├─ "Audio Rumble" header + "Reset All" button + description
+          ├─ Enable CheckBox (AudioRumbleEnabled)
+          ├─ Sensitivity slider (1-20, AudioRumbleSensitivity, format F1)
+          ├─ Bass Cutoff slider (20-200 Hz, AudioRumbleCutoffHz, format F0)
+          ├─ Left Motor slider (0-100%, AudioRumbleLeftMotor)
+          ├─ Right Motor slider (0-100%, AudioRumbleRightMotor)
+          └─ Level meter (ProgressBar 0-1, AudioRumbleLevelMeter)
 ```
 
 All Audio Rumble controls bind `IsEnabled="{Binding AudioRumbleEnabled}"`. Grayed out when off.
@@ -712,52 +712,52 @@ All detected input devices with raw input state visualization.
 
 ```
 Grid (Margin="24,16")
-â”œâ”€ Row 0 (Auto): Header
-â”‚   â”œâ”€ Icon (E772) + Title
-â”‚   â”œâ”€ Refresh Button (RefreshCommand)
-â”‚   â””â”€ Online/Total count display
-â””â”€ Row 1 (*): Main content (Grid, 2 columns)
-    â”œâ”€ Col 0 (*): Device card ListBox
-    â”‚   â””â”€ ListBoxItem with custom ControlTemplate (4px accent left bar on selection)
-    â”‚       â””â”€ Card Border (CornerRadius=8, Padding="12,10")
-    â”‚           â”œâ”€ Row 0, Col 0: Status dot + DeviceName (SemiBold, 13px)
-    â”‚           â”œâ”€ Row 0-1, Col 1: Slot badges (WrapPanel of numbered badges) or "Unassigned"
-    â”‚           â”œâ”€ Row 0-1, Col 2: Remove device Button (E711 Ã— icon)
-    â”‚           â””â”€ Row 1: DeviceType + VID:PID + CapabilitiesSummary
-    â””â”€ Col 1 (340px): Detail panel (Border with ScrollViewer)
-        â”œâ”€ Device identity section
-        â”‚   â”œâ”€ DeviceName (16px, SemiBold, wrapping)
-        â”‚   â”œâ”€ Product name, Type, Capabilities
-        â”‚   â”œâ”€ Instance GUID (marquee overflow)
-        â”‚   â”œâ”€ Instance Path (marquee, conditional StringToVisibility)
-        â”‚   â””â”€ VID:PID
-        â”œâ”€ Submit Mapping Button (joysticks only, opens GitHub issue template)
-        â”œâ”€ Separator
-        â”œâ”€ VC Assignment section
-        â”‚   â””â”€ WrapPanel of ToggleButtons (ActiveSlotItems, ToggleSlotCommand)
-        â”œâ”€ Separator
-        â”œâ”€ Input Mode section (gamepads only)
-        â”‚   â””â”€ "Force raw joystick mode" CheckBox (ForceRawJoystickMode)
-        â”œâ”€ Separator
-        â”œâ”€ Input Hiding section
-        â”‚   â”œâ”€ "Hide from games (HidHide)" CheckBox (HidHideEnabled)
-        â”‚   â””â”€ "Consume mapped inputs" CheckBox (ConsumeInputEnabled, ShowConsumeToggle)
-        â”œâ”€ Separator
-        â””â”€ Raw Input State section
-            â”œâ”€ Axes (joysticks/gamepads, hidden for keyboard/mouse)
-            â”‚   â””â”€ ItemsControl â†’ ProgressBar per axis (0-1, name + bar + raw value)
-            â”œâ”€ Buttons (joysticks/gamepads, hidden for keyboard/mouse)
-            â”‚   â””â”€ WrapPanel of 24Ã—24 circles, accent fill when pressed
-            â”œâ”€ Keyboard layout (keyboard devices only)
-            â”‚   â””â”€ Viewbox â†’ Canvas (556Ã—136) with positioned key Borders
-            â”œâ”€ Mouse preview (mouse devices only)
-            â”‚   â””â”€ Viewbox â†’ MousePreviewControl
-            â”œâ”€ D-Pad / POV hats (conditional on RawPovs.Count > 0)
-            â”‚   â””â”€ Horizontal StackPanel of compass indicators
-            â”‚       â”œâ”€ 36Ã—36 Ellipse background + center dot
-            â”‚       â””â”€ Accent-colored Line with RotateTransform(AngleDegrees), hidden when IsCentered
-            â”œâ”€ Gyroscope (HasGyroData, 3-column X/Y/Z grid, Consolas F3 format)
-            â””â”€ Accelerometer (HasAccelData, same layout as gyro)
+├─ Row 0 (Auto): Header
+│   ├─ Icon (E772) + Title
+│   ├─ Refresh Button (RefreshCommand)
+│   └─ Online/Total count display
+└─ Row 1 (*): Main content (Grid, 2 columns)
+    ├─ Col 0 (*): Device card ListBox
+    │   └─ ListBoxItem with custom ControlTemplate (4px accent left bar on selection)
+    │       └─ Card Border (CornerRadius=8, Padding="12,10")
+    │           ├─ Row 0, Col 0: Status dot + DeviceName (SemiBold, 13px)
+    │           ├─ Row 0-1, Col 1: Slot badges (WrapPanel of numbered badges) or "Unassigned"
+    │           ├─ Row 0-1, Col 2: Remove device Button (E711 × icon)
+    │           └─ Row 1: DeviceType + VID:PID + CapabilitiesSummary
+    └─ Col 1 (340px): Detail panel (Border with ScrollViewer)
+        ├─ Device identity section
+        │   ├─ DeviceName (16px, SemiBold, wrapping)
+        │   ├─ Product name, Type, Capabilities
+        │   ├─ Instance GUID (marquee overflow)
+        │   ├─ Instance Path (marquee, conditional StringToVisibility)
+        │   └─ VID:PID
+        ├─ Submit Mapping Button (joysticks only, opens GitHub issue template)
+        ├─ Separator
+        ├─ VC Assignment section
+        │   └─ WrapPanel of ToggleButtons (ActiveSlotItems, ToggleSlotCommand)
+        ├─ Separator
+        ├─ Input Mode section (gamepads only)
+        │   └─ "Force raw joystick mode" CheckBox (ForceRawJoystickMode)
+        ├─ Separator
+        ├─ Input Hiding section
+        │   ├─ "Hide from games (HidHide)" CheckBox (HidHideEnabled)
+        │   └─ "Consume mapped inputs" CheckBox (ConsumeInputEnabled, ShowConsumeToggle)
+        ├─ Separator
+        └─ Raw Input State section
+            ├─ Axes (joysticks/gamepads, hidden for keyboard/mouse)
+            │   └─ ItemsControl → ProgressBar per axis (0-1, name + bar + raw value)
+            ├─ Buttons (joysticks/gamepads, hidden for keyboard/mouse)
+            │   └─ WrapPanel of 24×24 circles, accent fill when pressed
+            ├─ Keyboard layout (keyboard devices only)
+            │   └─ Viewbox → Canvas (556×136) with positioned key Borders
+            ├─ Mouse preview (mouse devices only)
+            │   └─ Viewbox → MousePreviewControl
+            ├─ D-Pad / POV hats (conditional on RawPovs.Count > 0)
+            │   └─ Horizontal StackPanel of compass indicators
+            │       ├─ 36×36 Ellipse background + center dot
+            │       └─ Accent-colored Line with RotateTransform(AngleDegrees), hidden when IsCentered
+            ├─ Gyroscope (HasGyroData, 3-column X/Y/Z grid, Consolas F3 format)
+            └─ Accelerometer (HasAccelData, same layout as gyro)
 ```
 
 ### Key Bindings
@@ -939,52 +939,52 @@ Application settings in vertical `CardBorder` sections.
 
 ```
 ScrollViewer (Padding="24,16")
-  â””â”€ StackPanel
-      â”œâ”€ Page header (E713 gear icon + title)
-      â”œâ”€ Language card (CardBorder)
-      â”‚   â”œâ”€ Icon F2B7 + "Language" title + description
-      â”‚   â””â”€ ComboBox (AvailableLanguages, DisplayMemberPath="NativeName", Width=250)
-      â”œâ”€ Appearance card
-      â”‚   â”œâ”€ Icon E790 + "Appearance" title + description
-      â”‚   â”œâ”€ "Theme" label
-      â”‚   â””â”€ ComboBox (System Default / Light / Dark, SelectedIndex=SelectedThemeIndex)
-      â”œâ”€ Input Engine card
-      â”‚   â”œâ”€ Icon E9F5 + title + description
-      â”‚   â”œâ”€ Auto-start toggle (AutoStartEngine)
-      â”‚   â”œâ”€ Background polling toggle (EnablePollingOnFocusLoss)
-      â”‚   â”œâ”€ Polling interval: NumberBox 1-16ms (PollingRateMs)
-      â”‚   â””â”€ Hide devices toggle (EnableInputHiding)
-      â”œâ”€ Window card
-      â”‚   â”œâ”€ Icon E737 + title + description
-      â”‚   â”œâ”€ Minimize to tray (MinimizeToTray)
-      â”‚   â”œâ”€ Start minimized (StartMinimized)
-      â”‚   â””â”€ Start at login (StartAtLogin)
-      â”œâ”€ HidHide Driver card
-      â”‚   â”œâ”€ Icon ED1A + title + description
-      â”‚   â”œâ”€ Status: dot + HidHideStatusText + HidHideVersion
-      â”‚   â”œâ”€ Install/Uninstall buttons (visibility-toggled by IsHidHideInstalled)
-      â”‚   â””â”€ Whitelist section (only when installed):
-      â”‚       â”œâ”€ Title + description
-      â”‚       â”œâ”€ ListBox of HidHideWhitelistPaths (Consolas, 12px)
-      â”‚       â””â”€ Add/Remove buttons
-      â”œâ”€ HIDMaestro Driver card
-      â”‚   â”œâ”€ Icon E7FC + title + description
-      â”‚   â””â”€ Status: green dot + "Installed" + HIDMaestroVersion (no Install/Uninstall buttons; HIDMaestro is embedded in the binary)
-      â”œâ”€ Windows MIDI Services card
-      â”‚   â”œâ”€ Icon E8D6 + title + description
-      â”‚   â”œâ”€ Status: dot + MidiServicesStatusText + MidiServicesVersion
-      â”‚   â””â”€ Install/Uninstall buttons (Install disabled tooltip when IsMidiOsSupported=False)
-      â”œâ”€ Settings File card
-      â”‚   â”œâ”€ Icon E8A5 + title + description
-      â”‚   â”œâ”€ SettingsFilePath (Consolas, wrapping)
-      â”‚   â”œâ”€ Save / Reload / Reset to Defaults / Open Folder buttons
-      â”‚   â””â”€ "Unsaved changes" warning (orange, HasUnsavedChanges)
-      â””â”€ Diagnostics card
-          â”œâ”€ Icon E9D9 + title + description
-          â””â”€ Grid (140px label + value):
-              â”œâ”€ App Version (ApplicationVersion)
-              â”œâ”€ .NET Runtime (RuntimeVersion)
-              â””â”€ SDL Version (SdlVersion)
+  └─ StackPanel
+      ├─ Page header (E713 gear icon + title)
+      ├─ Language card (CardBorder)
+      │   ├─ Icon F2B7 + "Language" title + description
+      │   └─ ComboBox (AvailableLanguages, DisplayMemberPath="NativeName", Width=250)
+      ├─ Appearance card
+      │   ├─ Icon E790 + "Appearance" title + description
+      │   ├─ "Theme" label
+      │   └─ ComboBox (System Default / Light / Dark, SelectedIndex=SelectedThemeIndex)
+      ├─ Input Engine card
+      │   ├─ Icon E9F5 + title + description
+      │   ├─ Auto-start toggle (AutoStartEngine)
+      │   ├─ Background polling toggle (EnablePollingOnFocusLoss)
+      │   ├─ Polling interval: NumberBox 1-16ms (PollingRateMs)
+      │   └─ Hide devices toggle (EnableInputHiding)
+      ├─ Window card
+      │   ├─ Icon E737 + title + description
+      │   ├─ Minimize to tray (MinimizeToTray)
+      │   ├─ Start minimized (StartMinimized)
+      │   └─ Start at login (StartAtLogin)
+      ├─ HidHide Driver card
+      │   ├─ Icon ED1A + title + description
+      │   ├─ Status: dot + HidHideStatusText + HidHideVersion
+      │   ├─ Install/Uninstall buttons (visibility-toggled by IsHidHideInstalled)
+      │   └─ Whitelist section (only when installed):
+      │       ├─ Title + description
+      │       ├─ ListBox of HidHideWhitelistPaths (Consolas, 12px)
+      │       └─ Add/Remove buttons
+      ├─ HIDMaestro Driver card
+      │   ├─ Icon E7FC + title + description
+      │   └─ Status: green dot + "Installed" + HIDMaestroVersion (no Install/Uninstall buttons; HIDMaestro is embedded in the binary)
+      ├─ Windows MIDI Services card
+      │   ├─ Icon E8D6 + title + description
+      │   ├─ Status: dot + MidiServicesStatusText + MidiServicesVersion
+      │   └─ Install/Uninstall buttons (Install disabled tooltip when IsMidiOsSupported=False)
+      ├─ Settings File card
+      │   ├─ Icon E8A5 + title + description
+      │   ├─ SettingsFilePath (Consolas, wrapping)
+      │   ├─ Save / Reload / Reset to Defaults / Open Folder buttons
+      │   └─ "Unsaved changes" warning (orange, HasUnsavedChanges)
+      └─ Diagnostics card
+          ├─ Icon E9D9 + title + description
+          └─ Grid (140px label + value):
+              ├─ App Version (ApplicationVersion)
+              ├─ .NET Runtime (RuntimeVersion)
+              └─ SDL Version (SdlVersion)
 ```
 
 ### Key Bindings
@@ -1026,24 +1026,24 @@ Per-app profile management.
 
 ```
 ScrollViewer (Padding="24,16")
-  â””â”€ StackPanel
-      â”œâ”€ Page header (E8F1 people icon + title)
-      â””â”€ CardBorder
-          â”œâ”€ Icon E8F1 + "Management" title + description
-          â”œâ”€ Auto-switch CheckBox (EnableAutoProfileSwitching)
-          â”œâ”€ Active profile info (ActiveProfileInfo, SemiBold)
-          â”œâ”€ Profile ListBox (MinHeight=60, MaxHeight=300)
-          â”‚   â””â”€ ItemTemplate:
-          â”‚       â”œâ”€ Profile Name (SemiBold)
-          â”‚       â”œâ”€ Executables list (trimmed, collapsed when empty)
-          â”‚       â””â”€ Type count badges (horizontal StackPanel):
-          â”‚           â”œâ”€ Microsoft badge: Xbox SVG + XboxCount (collapsed when 0)
-          â”‚           â”œâ”€ PlayStation badge: PS SVG + DS4Count (collapsed when 0)
-          â”‚           â”œâ”€ Extended badge: Joystick SVG + ExtendedCount (collapsed when 0)
-          â”‚           â”œâ”€ MIDI badge: E8D6 glyph + MidiCount (collapsed when 0)
-          â”‚           â”œâ”€ KB+M badge: E961 glyph + KbmCount (collapsed when 0)
-          â”‚           â””â”€ "No slots" fallback (visible when HasNoSlots=True)
-          â””â”€ Action buttons: New / Save As / Edit / Load / Delete
+  └─ StackPanel
+      ├─ Page header (E8F1 people icon + title)
+      └─ CardBorder
+          ├─ Icon E8F1 + "Management" title + description
+          ├─ Auto-switch CheckBox (EnableAutoProfileSwitching)
+          ├─ Active profile info (ActiveProfileInfo, SemiBold)
+          ├─ Profile ListBox (MinHeight=60, MaxHeight=300)
+          │   └─ ItemTemplate:
+          │       ├─ Profile Name (SemiBold)
+          │       ├─ Executables list (trimmed, collapsed when empty)
+          │       └─ Type count badges (horizontal StackPanel):
+          │           ├─ Microsoft badge: Xbox SVG + XboxCount (collapsed when 0)
+          │           ├─ PlayStation badge: PS SVG + DS4Count (collapsed when 0)
+          │           ├─ Extended badge: Joystick SVG + ExtendedCount (collapsed when 0)
+          │           ├─ MIDI badge: E8D6 glyph + MidiCount (collapsed when 0)
+          │           ├─ KB+M badge: E961 glyph + KbmCount (collapsed when 0)
+          │           └─ "No slots" fallback (visible when HasNoSlots=True)
+          └─ Action buttons: New / Save As / Edit / Load / Delete
 ```
 
 ### Key Bindings
@@ -1075,19 +1075,19 @@ Added below the profile management card. Provides per-shortcut combo recording a
 
 ```
 CardBorder (Margin="0,20,0,0")
-  â””â”€ StackPanel
-      â”œâ”€ Icon E71B + "Shortcuts" title + description
-      â”œâ”€ ItemsControl (ItemsSource="{Binding ProfileShortcuts}")
-      â”‚   â””â”€ ItemTemplate (Grid, 5 columns):
-      â”‚       â”œâ”€ Col 0: Mode ComboBox (Next/Previous/Specific/ToggleWindow, Width=155)
-      â”‚       â”œâ”€ Col 1: Profile ComboBox (Specific only, Width=140, collapsed otherwise)
-      â”‚       â”œâ”€ Col 2: Device ComboBox (Width=220)
-      â”‚       â”œâ”€ Col 3: ButtonComboDisplay TextBlock (fills remaining, marquee-enabled)
-      â”‚       â””â”€ Col 4: Action buttons (Learn/Clear/Delete)
-      â”‚           â”œâ”€ Learn: Click="ShortcutLearn_Click", icon toggles Record/Stop
-      â”‚           â”œâ”€ Clear: Command="{Binding ClearCommand}", icon E75C
-      â”‚           â””â”€ Delete: Command="{Binding DeleteCommand}", icon E74D
-      â””â”€ "Add Shortcut" Button (Click="AddShortcut_Click")
+  └─ StackPanel
+      ├─ Icon E71B + "Shortcuts" title + description
+      ├─ ItemsControl (ItemsSource="{Binding ProfileShortcuts}")
+      │   └─ ItemTemplate (Grid, 5 columns):
+      │       ├─ Col 0: Mode ComboBox (Next/Previous/Specific/ToggleWindow, Width=155)
+      │       ├─ Col 1: Profile ComboBox (Specific only, Width=140, collapsed otherwise)
+      │       ├─ Col 2: Device ComboBox (Width=220)
+      │       ├─ Col 3: ButtonComboDisplay TextBlock (fills remaining, marquee-enabled)
+      │       └─ Col 4: Action buttons (Learn/Clear/Delete)
+      │           ├─ Learn: Click="ShortcutLearn_Click", icon toggles Record/Stop
+      │           ├─ Clear: Command="{Binding ClearCommand}", icon E75C
+      │           └─ Delete: Command="{Binding DeleteCommand}", icon E74D
+      └─ "Add Shortcut" Button (Click="AddShortcut_Click")
 ```
 
 ### Event Handlers (Code-Behind)
@@ -1114,7 +1114,7 @@ CardBorder (Margin="0,20,0,0")
 
 **Files:** `ProfileSwitchOverlay.xaml`, `ProfileSwitchOverlay.xaml.cs`
 
-Win11 volume OSDâ€“style flyout that appears above the taskbar during profile switches. Shows the profile name, then transitions through initializing/active/offline states.
+Win11 volume OSD–style flyout that appears above the taskbar during profile switches. Shows the profile name, then transitions through initializing/active/offline states.
 
 ### Window Properties
 
@@ -1127,14 +1127,14 @@ Non-activating, topmost, transparent-background overlay:
 ### Layout Structure
 
 ```
-Grid (ClipToBounds="True")           â† clips slide animation at taskbar edge
-  â””â”€ Grid x:Name="FlyoutPanel" (Margin="10,10,10,14")
-      â”œâ”€ ShadowBorder (CornerRadius=8, DropShadowEffect BlurRadius=15)
-      â””â”€ ContentBorder (CornerRadius=8, Background=#2D2E2E, Border=#141516)
-          â””â”€ Grid (Margin="16,13,16,13")
-              â””â”€ StackPanel (Horizontal)
-                  â”œâ”€ StatusIcon (Segoe Fluent Icons, 16px)
-                  â””â”€ StatusText (Segoe UI Variable Text, 14px)
+Grid (ClipToBounds="True")           ← clips slide animation at taskbar edge
+  └─ Grid x:Name="FlyoutPanel" (Margin="10,10,10,14")
+      ├─ ShadowBorder (CornerRadius=8, DropShadowEffect BlurRadius=15)
+      └─ ContentBorder (CornerRadius=8, Background=#2D2E2E, Border=#141516)
+          └─ Grid (Margin="16,13,16,13")
+              └─ StackPanel (Horizontal)
+                  ├─ StatusIcon (Segoe Fluent Icons, 16px)
+                  └─ StatusText (Segoe UI Variable Text, 14px)
 ```
 
 All color values pixel-measured from the native Win11 volume OSD at 2560x1600 / 150% DPI. Dark and light themes applied dynamically via `ApplyTheme()` using `ApplicationThemeManager.GetAppTheme()`.
@@ -1145,8 +1145,8 @@ All color values pixel-measured from the native Win11 volume OSD at 2560x1600 / 
 
 | Method | Direction | Duration | Easing |
 |--------|-----------|----------|--------|
-| `SlideIn()` | Y: 80 â†’ 0 | 300 ms | CubicEase (EaseOut) |
-| `SlideOut(Action onCompleted)` | Y: 0 â†’ 80 | 250 ms | CubicEase (EaseIn) |
+| `SlideIn()` | Y: 80 → 0 | 300 ms | CubicEase (EaseOut) |
+| `SlideOut(Action onCompleted)` | Y: 0 → 80 | 250 ms | CubicEase (EaseIn) |
 
 `SlideIn()` snaps `_slideTransform.Y = SlideTravel` (80) synchronously, then defers the animation to `DispatcherPriority.Loaded` so WPF does not coalesce start and end values into a single frame.
 
@@ -1155,18 +1155,18 @@ All color values pixel-measured from the native Win11 volume OSD at 2560x1600 / 
 The overlay progresses through up to four phases after `ShowProfileName(name)` is called:
 
 ```
-Profile Name (2s) â†’ Initializing (polling) â†’ Active (2s) â†’ Offline (2s) â†’ Hide
-                                                         â””â”€â†’ Hide (if no offline)
+Profile Name (2s) → Initializing (polling) → Active (2s) → Offline (2s) → Hide
+                                                         └─→ Hide (if no offline)
 ```
 
 | Phase | Icon | Text | Timer |
 |-------|------|------|-------|
-| **Profile** | `\uE8F1` (people) | Profile name | `_dismissTimer` 2 s â†’ start init monitor |
+| **Profile** | `\uE8F1` (people) | Profile name | `_dismissTimer` 2 s → start init monitor |
 | **Initializing** | `\uE895` (sync) | "Initializing" | `_initMonitorTimer` 33 ms polling `CheckInitState` |
-| **Active** | `\uE73E` (checkmark, accent color) | "Active" | `_dismissTimer` 2 s â†’ check offline |
-| **Offline** | `\uE7BA` (warning, #FFB900 amber) | "Controllers Offline" | `_dismissTimer` 2 s â†’ slide out + hide |
+| **Active** | `\uE73E` (checkmark, accent color) | "Active" | `_dismissTimer` 2 s → check offline |
+| **Offline** | `\uE7BA` (warning, #FFB900 amber) | "Controllers Offline" | `_dismissTimer` 2 s → slide out + hide |
 
-During the Initializing phase, `StatusIcon` plays a `DoubleAnimation` opacity flash (1.0 â†’ 0.3, 600 ms, `AutoReverse`, `RepeatBehavior.Forever`).
+During the Initializing phase, `StatusIcon` plays a `DoubleAnimation` opacity flash (1.0 → 0.3, 600 ms, `AutoReverse`, `RepeatBehavior.Forever`).
 
 ### Public API
 
@@ -1193,27 +1193,27 @@ Application identity, description, technologies, and license.
 
 ```
 ScrollViewer (Padding="24,16")
-  â””â”€ StackPanel
-      â”œâ”€ Page header (E946 info icon + title)
-      â”œâ”€ App identity card (centered, 24px padding)
-      â”‚   â”œâ”€ "PadForge" (28px, Bold)
-      â”‚   â”œâ”€ Subtitle (14px)
-      â”‚   â””â”€ Tagline (12px)
-      â”œâ”€ Description card (wrapping text, line height 22)
-      â”œâ”€ "Built With" section header (E74C checkmark icon)
-      â”œâ”€ Technologies card (Grid, 140px label + description, 10 rows):
-      â”‚   â”œâ”€ .NET 10
-      â”‚   â”œâ”€ SDL3
-      â”‚   â”œâ”€ Raw Input
-      â”‚   â”œâ”€ HIDMaestro
-      â”‚   â”œâ”€ OpenXInput
-      â”‚   â”œâ”€ HidHide
-      â”‚   â”œâ”€ MIDI Services
-      â”‚   â”œâ”€ HelixToolkit
-      â”‚   â”œâ”€ WPF UI
-      â”‚   â””â”€ MVVM Toolkit
-      â”œâ”€ "License" section header (E8D7 icon)
-      â””â”€ License card (12px wrapping text, 0.75 opacity)
+  └─ StackPanel
+      ├─ Page header (E946 info icon + title)
+      ├─ App identity card (centered, 24px padding)
+      │   ├─ "PadForge" (28px, Bold)
+      │   ├─ Subtitle (14px)
+      │   └─ Tagline (12px)
+      ├─ Description card (wrapping text, line height 22)
+      ├─ "Built With" section header (E74C checkmark icon)
+      ├─ Technologies card (Grid, 140px label + description, 10 rows):
+      │   ├─ .NET 10
+      │   ├─ SDL3
+      │   ├─ Raw Input
+      │   ├─ HIDMaestro
+      │   ├─ OpenXInput
+      │   ├─ HidHide
+      │   ├─ MIDI Services
+      │   ├─ HelixToolkit
+      │   ├─ WPF UI
+      │   └─ MVVM Toolkit
+      ├─ "License" section header (E8D7 icon)
+      └─ License card (12px wrapping text, 0.75 opacity)
 ```
 
 ### Code-Behind

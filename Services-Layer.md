@@ -466,7 +466,7 @@ Axis detection: 25% threshold, 3-cycle hold confirmation (same as RecorderServic
 
 1. Checks `Dashboard.EnableDsuMotionServer` and engine existence.
 2. Creates `DsuMotionServer`, subscribes to `StatusChanged`.
-3. Validates port (1024â€“65535; default 26760).
+3. Validates port (1024–65535; default 26760).
 4. Starts server. On success assigns to `_inputManager.DsuServer`; on failure disposes.
 
 #### `StopDsuServer()` (private)
@@ -481,7 +481,7 @@ Axis detection: 25% threshold, 3-cycle hold confirmation (same as RecorderServic
 1. Checks `Dashboard.EnableWebController` and engine existence.
 2. Creates `WebControllerServer`, subscribes to `StatusChanged`, `DeviceConnected`, `DeviceDisconnected`.
 3. Device connect/disconnect calls `_inputManager.RegisterExternalDevice()` / `UnregisterExternalDevice()`.
-4. Validates port (1024â€“65535; default 8080), starts server.
+4. Validates port (1024–65535; default 8080), starts server.
 
 #### `StopWebServer()` (private)
 
@@ -880,7 +880,7 @@ Removes all slot assignments for a device.
 Creates the next available slot:
 1. Sets `OutputType` before `SlotCreated` (order matters for sidebar rebuild).
 2. vJoy: resets to Xbox 360 preset to prevent stale config leaks.
-3. Returns slot index (0â€“15) or -1 if full.
+3. Returns slot index (0–15) or -1 if full.
 
 #### `DeleteSlot(int slotIndex)` (public)
 

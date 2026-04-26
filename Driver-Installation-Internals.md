@@ -1,7 +1,7 @@
 ﻿# Driver Installation Internals
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture — HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout — the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
 
 ---
 
@@ -355,7 +355,7 @@ flowchart TD
 
 | Step | Action | Detail |
 |---|---|---|
-| 1 | Remove device nodes (0000â€“0015) | `pnputil /remove-device /subtree` |
+| 1 | Remove device nodes (0000–0015) | `pnputil /remove-device /subtree` |
 | 2 | Wait 2s | Driver unload |
 | 3 | Stop service | `sc stop vjoy` |
 | 4 | Wait 2s | |
@@ -520,7 +520,7 @@ Guards are `Func<bool>` delegates on `SettingsViewModel`, injected by `MainWindo
 | 2 | 2 | 2 | 4 (2 phantom) | No |
 | 3 | 3 | 3 | 9 (6 phantom) | No |
 
-**Solution**: Always exactly 1 `ROOT\HIDCLASS` device node. Joystick count is controlled by `DeviceNN` registry keys (`Device01`â€“`Device{N}`), not device nodes. Scaling: update registry keys, then restart the node via remove+create. Enforced by `ExtendedVirtualController.EnsureDevicesAvailable()`, not by DriverInstaller.
+**Solution**: Always exactly 1 `ROOT\HIDCLASS` device node. Joystick count is controlled by `DeviceNN` registry keys (`Device01`–`Device{N}`), not device nodes. Scaling: update registry keys, then restart the node via remove+create. Enforced by `ExtendedVirtualController.EnsureDevicesAvailable()`, not by DriverInstaller.
 
 ---
 
@@ -585,7 +585,7 @@ private static bool WriteDeviceDescriptors(int requiredCount, ExtendedDeviceConf
 Writes HID report descriptors to `HKLM\SYSTEM\CurrentControlSet\services\vjoy\Parameters\`.
 
 1. Deletes excess `DeviceNN` subkeys where `NN > requiredCount`.
-2. For each device 1â€“`requiredCount`: uses per-device config if available, otherwise defaults to Xbox 360 layout (6 axes, 11 buttons, 1 POV). Builds binary descriptor via `BuildHidDescriptor()`.
+2. For each device 1–`requiredCount`: uses per-device config if available, otherwise defaults to Xbox 360 layout (6 axes, 11 buttons, 1 POV). Builds binary descriptor via `BuildHidDescriptor()`.
 3. **Change detection**: Compares existing `HidReportDescriptor` byte-by-byte. Only writes if different (avoids disturbing live devices).
 4. Writes `HidReportDescriptor` (REG_BINARY) + `HidReportDescriptorSize` (REG_DWORD).
 5. Returns `true` if any keys were modified.
@@ -649,7 +649,7 @@ Fully removes the vJoy device node (not just disable). Called when `requiredCoun
 
 | Step | Method | Why |
 |---|---|---|
-| 1 | `RelinquishAllDevices()` | Releases device IDs 1â€“16. Without this, `CM_Disable_DevNode` returns `CR_REMOVE_VETOED` (23). |
+| 1 | `RelinquishAllDevices()` | Releases device IDs 1–16. Without this, `CM_Disable_DevNode` returns `CR_REMOVE_VETOED` (23). |
 | 2 | `RefreshExtendedDllHandles()` | Sends `WM_DEVICECHANGE / DBT_DEVICEQUERYREMOVE` to vJoyInterface.dll's hidden window to close stale handles. Without this, DICS_DISABLE takes ~5s. |
 
 After removal, runs `pnputil /scan-devices` synchronously to clean up ghost child PDOs (must be synchronous to prevent racing with HIDMaestro VC creation).

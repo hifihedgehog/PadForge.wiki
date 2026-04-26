@@ -10,7 +10,7 @@ Shared class library of data types, interfaces, and enums used by both the Engin
 ```mermaid
 graph TB
     subgraph "Data Models. PadForge.Engine.Data"
-        PS[PadSetting<br/>mapping config Â· deadzones Â· curves]
+        PS[PadSetting<br/>mapping config · deadzones · curves]
         US[UserSetting<br/>device-to-slot linkage]
         UD[UserDevice<br/>physical device record]
         MT[MappingTranslation<br/>cross-layout Copy From]
@@ -19,14 +19,14 @@ graph TB
 
     subgraph "Output State Types. PadForge.Engine"
         GP[Gamepad<br/>XInput-layout struct]
-        VRS[ExtendedRawState<br/>arbitrary axes Â· 128 buttons Â· 4 POVs]
-        KRS[KbmRawState<br/>256 VK codes Â· mouse deltas]
-        MRS[MidiRawState<br/>128 notes Â· 128 CCs]
+        VRS[ExtendedRawState<br/>arbitrary axes · 128 buttons · 4 POVs]
+        KRS[KbmRawState<br/>256 VK codes · mouse deltas]
+        MRS[MidiRawState<br/>128 notes · 128 CCs]
     end
 
     subgraph "Device Wrappers. PadForge.Engine.Common"
         ISDI[ISdlInputDevice<br/>common interface]
-        SDW[SdlDeviceWrapper<br/>joystick/gamepad Â· rumble Â· haptic Â· sensors]
+        SDW[SdlDeviceWrapper<br/>joystick/gamepad · rumble · haptic · sensors]
         SKW[SdlKeyboardWrapper<br/>per-device keyboard]
         SMW[SdlMouseWrapper<br/>per-device mouse]
         WCD[WebControllerDevice<br/>browser gamepad]
@@ -38,7 +38,7 @@ graph TB
     end
 
     subgraph "Interfaces"
-        IVC[IVirtualController<br/>Create Â· Submit Â· Destroy]
+        IVC[IVirtualController<br/>Create · Submit · Destroy]
     end
 
     US -->|references| PS
@@ -262,7 +262,7 @@ public struct KbmRawState
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Dynamic-sized MIDI output state for `MidiVirtualController`. CC values: 0â€“127 (MIDI range). Notes: boolean (on/off).
+Dynamic-sized MIDI output state for `MidiVirtualController`. CC values: 0–127 (MIDI range). Notes: boolean (on/off).
 
 ```csharp
 public struct MidiRawState
@@ -402,9 +402,9 @@ public class CustomInputState
 
 | Array | Range | Center | Description |
 |-------|-------|--------|-------------|
-| `Axis` | 0â€“65535 | 32767 | 0â€“5 = X, Y, Z, Rx, Ry, Rz; 6â€“23 = additional |
-| `Sliders` | 0â€“65535 | 32767 | Overflow or dedicated slider controls |
-| `Povs` | 0â€“35900 or &minus;1 | &minus;1 | Centidegrees. &minus;1 = centered |
+| `Axis` | 0–65535 | 32767 | 0–5 = X, Y, Z, Rx, Ry, Rz; 6–23 = additional |
+| `Sliders` | 0–65535 | 32767 | Overflow or dedicated slider controls |
+| `Povs` | 0–35900 or &minus;1 | &minus;1 | Centidegrees. &minus;1 = centered |
 | `Buttons` | bool | false | 256 max (covers full Windows VK range) |
 | `Gyro` | float[3] | 0.0 | Radians/s. Gyro-capable devices only |
 | `Accel` | float[3] | 0.0 | m/s&sup2;. Accelerometer-capable devices only |
@@ -435,7 +435,7 @@ public struct CustomInputUpdate
 |-------|------|-------------|
 | `Type` | `MapType` | Input source type that changed |
 | `Index` | `int` | Zero-based index in the type's array (e.g., `Axis[0]`, `Buttons[5]`) |
-| `Value` | `int` | New value. Axes/sliders: 0â€“65535. POVs: centidegrees or &minus;1. Buttons: 1/0. |
+| `Value` | `int` | New value. Axes/sliders: 0–65535. POVs: centidegrees or &minus;1. Buttons: 1/0. |
 
 ---
 
@@ -472,7 +472,7 @@ Static constants and utility methods for `CustomInputState`.
 **File:** `PadForge.Engine/Common/ISdlInputDevice.cs`
 **Namespace:** `PadForge.Engine`
 
-Common interface for all SDL-based input device wrappers (joystick/gamepad, keyboard, mouse, web controller). Lets the pipeline (Steps 2â€“5) read state from any device type uniformly.
+Common interface for all SDL-based input device wrappers (joystick/gamepad, keyboard, mouse, web controller). Lets the pipeline (Steps 2–5) read state from any device type uniformly.
 
 ```csharp
 public interface ISdlInputDevice : IDisposable
@@ -586,7 +586,7 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `BuildProductGuid` | `static Guid BuildProductGuid(ushort vid, ushort pid)` | Synthetic GUID from VID+PID. bytes[0â€“1]=VID LE, [2â€“3]=PID LE, [4â€“15]=0x00. |
+| `BuildProductGuid` | `static Guid BuildProductGuid(ushort vid, ushort pid)` | Synthetic GUID from VID+PID. bytes[0–1]=VID LE, [2–3]=PID LE, [4–15]=0x00. |
 | `BuildInstanceGuid` | `static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid, uint instanceId, string serial = null)` | Deterministic GUID via MD5. Priority: VID+PID+Serial (stable), device path (wired), VID+PID+SDL ID (session-only). |
 | `HatToCentidegrees` | `static int HatToCentidegrees(byte hat)` | SDL hat bitmask to centidegrees (&minus;1 for centered). |
 | `DpadToCentidegrees` | `static int DpadToCentidegrees(bool up, bool down, bool left, bool right)` | 4 D-pad booleans to centidegrees (supports 8-way diagonals). |
@@ -711,7 +711,7 @@ Wraps a mouse device for unified input via `ISdlInputDevice`. State read from Ra
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from Raw Input enumeration. |
-| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads deltas via `ConsumeMouseDelta`, scroll via `ConsumeMouseScroll`, buttons via `GetMouseButtons` + `MergeHookedMouseState`. Axes = `AxisCenter + (delta * Scale)` clamped to 0â€“65535. |
+| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads deltas via `ConsumeMouseDelta`, scroll via `ConsumeMouseScroll`, buttons via `GetMouseButtons` + `MergeHookedMouseState`. Axes = `AxisCenter + (delta * Scale)` clamped to 0–65535. |
 | `GetDeviceObjects` | `DeviceObjectItem[]` | 3 `RelativeAxis` (X, Y, Scroll) + 5 `PushButton` (L, M, R, X1, X2). |
 | `GetInputDeviceType` | `int` | `InputDeviceType.Mouse` (18). |
 
@@ -736,7 +736,7 @@ Virtual input device for a browser-connected gamepad. Implements `ISdlInputDevic
 
 | Property | Value |
 |----------|-------|
-| Axes | 6 (LX, LY, LT, RX, RY, RT. 0â€“65535 range) |
+| Axes | 6 (LX, LY, LT, RX, RY, RT. 0–65535 range) |
 | Buttons | 11 (standard Xbox layout: A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide) |
 | POV Hats | 1 |
 | HasRumble | `true` (via browser Vibration API) |
@@ -756,7 +756,7 @@ Creates a web controller. `clientId` is a unique browser localStorage identifier
 
 | Event | Signature | Description |
 |-------|-----------|-------------|
-| `RumbleRequested` | `Action<ushort, ushort>` | Fired on `SetRumble`. Parameters: (lowFreq, highFreq), 0â€“65535. |
+| `RumbleRequested` | `Action<ushort, ushort>` | Fired on `SetRumble`. Parameters: (lowFreq, highFreq), 0–65535. |
 
 ### State Update Methods
 
@@ -966,8 +966,8 @@ Per-device force feedback (rumble) state with change detection. Only sends to ha
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `LeftMotorSpeed` | `ushort` | Last sent left (low-freq) motor speed, 0â€“65535. Read-only. |
-| `RightMotorSpeed` | `ushort` | Last sent right (high-freq) motor speed, 0â€“65535. Read-only. |
+| `LeftMotorSpeed` | `ushort` | Last sent left (low-freq) motor speed, 0–65535. Read-only. |
+| `RightMotorSpeed` | `ushort` | Last sent right (high-freq) motor speed, 0–65535. Read-only. |
 | `IsActive` | `bool` | Whether FFB is active on the device. Read-only. |
 
 ### Private Fields (Change Detection Cache)
@@ -1078,9 +1078,9 @@ public class Vibration
 | `HasDirectionalData` | `bool` | `false` | Directional FFB data available (HIDMaestro PID descriptor path) |
 | `EffectType` | `uint` | 0 | `FfbEffectTypes` constant |
 | `SignedMagnitude` | `short` | 0 | &minus;10000 to +10000. Negative = opposite direction. |
-| `Direction` | `ushort` | 0 | Polar HID units 0â€“32767 (0=N, ~8192=E, ~16384=S, ~24576=W) |
+| `Direction` | `ushort` | 0 | Polar HID units 0–32767 (0=N, ~8192=E, ~16384=S, ~24576=W) |
 | `Period` | `uint` | 0 | Period in ms (periodic effects) |
-| `DeviceGain` | `byte` | 255 | Device-level gain 0â€“255, on top of per-effect gain |
+| `DeviceGain` | `byte` | 255 | Device-level gain 0–255, on top of per-effect gain |
 | `HasConditionData` | `bool` | `false` | Per-axis condition data available |
 | `ConditionAxes` | `ConditionAxisData[]` | `null` | Per-axis coefficients (0=X, 1=Y) |
 | `ConditionAxisCount` | `int` | 0 | Valid entries (1 = wheel, 2 = joystick) |
@@ -1097,12 +1097,12 @@ Per-axis condition parameters for spring/damper/friction/inertia effects.
 ```csharp
 public struct ConditionAxisData
 {
-    public short PositiveCoefficient;    // 0â€“10000, force when displacement > center
-    public short NegativeCoefficient;    // 0â€“10000, force when displacement < center
+    public short PositiveCoefficient;    // 0–10000, force when displacement > center
+    public short NegativeCoefficient;    // 0–10000, force when displacement < center
     public short Offset;                 // -10000 to +10000, center offset
-    public uint DeadBand;                // 0â€“10000, dead band around center
-    public uint PositiveSaturation;      // 0â€“10000
-    public uint NegativeSaturation;      // 0â€“10000
+    public uint DeadBand;                // 0–10000, dead band around center
+    public uint PositiveSaturation;      // 0–10000
+    public uint NegativeSaturation;      // 0–10000
 }
 ```
 
@@ -1292,12 +1292,12 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 |----------|------|---------------|---------|-------------|
 | `LeftTrigger` | `string` | `[XmlElement]` | `""` | Mapping descriptor |
 | `RightTrigger` | `string` | `[XmlElement]` | `""` | Mapping descriptor |
-| `LeftTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0â€“100% |
-| `RightTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0â€“100% |
-| `LeftTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0â€“100% |
-| `RightTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0â€“100% |
-| `LeftTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1â€“100% |
-| `RightTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1â€“100% |
+| `LeftTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `RightTriggerDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `LeftTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `RightTriggerAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | 0–100% |
+| `LeftTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1–100% |
+| `RightTriggerMaxRange` | `string` | `[XmlElement]` | `"100"` | 1–100% |
 | `LeftTriggerSensitivityCurve` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100 (0=linear, +100=exp, &minus;100=log) |
 | `RightTriggerSensitivityCurve` | `string` | `[XmlElement]` | `"0"` | &minus;100 to 100 |
 
@@ -1318,19 +1318,19 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick deadzone X (0â€“100%) |
+| `LeftThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick deadzone X (0–100%) |
 | `LeftThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick deadzone Y |
 | `RightThumbDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick deadzone X |
 | `RightThumbDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick deadzone Y |
 | `LeftThumbDeadZoneShape` | `string` | `[XmlElement]` | `"2"` | DeadZoneShape enum value. 2 = ScaledRadial. |
 | `RightThumbDeadZoneShape` | `string` | `[XmlElement]` | `"2"` | DeadZoneShape enum value |
-| `LeftThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified (0â€“100%). Prefer per-axis X/Y. |
+| `LeftThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified (0–100%). Prefer per-axis X/Y. |
 | `RightThumbAntiDeadZone` | `string` | `[XmlElement]` | `"0"` | Legacy unified |
-| `LeftThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick anti-deadzone X (0â€“100%) |
+| `LeftThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Left stick anti-deadzone X (0–100%) |
 | `LeftThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Left stick anti-deadzone Y |
 | `RightThumbAntiDeadZoneX` | `string` | `[XmlElement]` | `"0"` | Right stick anti-deadzone X |
 | `RightThumbAntiDeadZoneY` | `string` | `[XmlElement]` | `"0"` | Right stick anti-deadzone Y |
-| `LeftThumbLinear` | `string` | `[XmlElement]` | `"0"` | Response curve (0â€“100%). 0=default, 100=fully linear. |
+| `LeftThumbLinear` | `string` | `[XmlElement]` | `"0"` | Response curve (0–100%). 0=default, 100=fully linear. |
 | `RightThumbLinear` | `string` | `[XmlElement]` | `"0"` | |
 
 ### Sensitivity Curve Settings
@@ -1346,7 +1346,7 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `LeftThumbMaxRangeX` | `string` | `[XmlElement]` | `"100"` | Left stick X max range (1â€“100%). Symmetric/positive direction. |
+| `LeftThumbMaxRangeX` | `string` | `[XmlElement]` | `"100"` | Left stick X max range (1–100%). Symmetric/positive direction. |
 | `LeftThumbMaxRangeY` | `string` | `[XmlElement]` | `"100"` | |
 | `RightThumbMaxRangeX` | `string` | `[XmlElement]` | `"100"` | |
 | `RightThumbMaxRangeY` | `string` | `[XmlElement]` | `"100"` | |
@@ -1369,27 +1369,27 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
 | `ForceType` | `string` | `[XmlElement]` | `"1"` | 0=Off, 1=SDL Rumble |
-| `ForceOverall` | `string` | `[XmlElement]` | `"100"` | Overall strength 0â€“100%. Multiplier for both motors. |
+| `ForceOverall` | `string` | `[XmlElement]` | `"100"` | Overall strength 0–100%. Multiplier for both motors. |
 | `ForceSwapMotor` | `string` | `[XmlElement]` | `"0"` | "0"=no swap, "1"=swap left/right motors |
-| `LeftMotorStrength` | `string` | `[XmlElement]` | `"100"` | Left (low-freq) motor strength 0â€“100% |
-| `RightMotorStrength` | `string` | `[XmlElement]` | `"100"` | Right (high-freq) motor strength 0â€“100% |
+| `LeftMotorStrength` | `string` | `[XmlElement]` | `"100"` | Left (low-freq) motor strength 0–100% |
+| `RightMotorStrength` | `string` | `[XmlElement]` | `"100"` | Right (high-freq) motor strength 0–100% |
 
 ### Audio Rumble Settings
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
 | `AudioRumbleEnabled` | `string` | `[XmlElement]` | `"0"` | Enable audio bass rumble. "0"=off, "1"=on. |
-| `AudioRumbleSensitivity` | `string` | `[XmlElement]` | `"4"` | Bass detection sensitivity (1â€“20) |
-| `AudioRumbleCutoffHz` | `string` | `[XmlElement]` | `"80"` | Low-pass cutoff Hz (40â€“200) |
-| `AudioRumbleLeftMotor` | `string` | `[XmlElement]` | `"100"` | Left motor strength for audio rumble (0â€“100%) |
-| `AudioRumbleRightMotor` | `string` | `[XmlElement]` | `"100"` | Right motor strength for audio rumble (0â€“100%) |
+| `AudioRumbleSensitivity` | `string` | `[XmlElement]` | `"4"` | Bass detection sensitivity (1–20) |
+| `AudioRumbleCutoffHz` | `string` | `[XmlElement]` | `"80"` | Low-pass cutoff Hz (40–200) |
+| `AudioRumbleLeftMotor` | `string` | `[XmlElement]` | `"100"` | Left motor strength for audio rumble (0–100%) |
+| `AudioRumbleRightMotor` | `string` | `[XmlElement]` | `"100"` | Right motor strength for audio rumble (0–100%) |
 
 ### Axis Configuration
 
 | Property | Type | Serialization | Default | Description |
 |----------|------|---------------|---------|-------------|
-| `AxisToButtonThreshold` | `string` | `[XmlElement]` | `"50"` | Threshold 0â€“100% for axis-as-button |
-| `MappingDeadZoneEntries` | `ExtendedMappingEntry[]` | `[XmlArray("MappingDeadZones")] [XmlArrayItem("Map")]` | `null` | Per-mapping axis-to-button thresholds. Keys = target names, values = 0â€“100%. |
+| `AxisToButtonThreshold` | `string` | `[XmlElement]` | `"50"` | Threshold 0–100% for axis-as-button |
+| `MappingDeadZoneEntries` | `ExtendedMappingEntry[]` | `[XmlArray("MappingDeadZones")] [XmlArrayItem("Map")]` | `null` | Per-mapping axis-to-button thresholds. Keys = target names, values = 0–100%. |
 | `LeftThumbAxisXInvert` | `string` | `[XmlElement]` | `"0"` | Invert left stick X. "0" or "1". |
 | `LeftThumbAxisYInvert` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbAxisXInvert` | `string` | `[XmlElement]` | `"0"` | |
@@ -1439,7 +1439,7 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 
 ### Per-Mapping Deadzones (Dictionary-based)
 
-Same pattern as Extended/MIDI/KBM mappings. Keys = target mapping names (e.g. `"LeftThumbAxisX"`), values = 0â€“100% threshold for axis-to-button activation. Default removal values: `"0"` or `"50"`.
+Same pattern as Extended/MIDI/KBM mappings. Keys = target mapping names (e.g. `"LeftThumbAxisX"`), values = 0–100% threshold for axis-to-button activation. Default removal values: `"0"` or `"50"`.
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
@@ -1504,7 +1504,7 @@ Links a physical device to a virtual controller slot and mapping. One per device
 | `InstanceName` | `string` | `[XmlElement]` | `""` | Instance name (for offline display) |
 | `ProductGuid` | `Guid` | `[XmlElement]` | | Product GUID for matching across sessions |
 | `ProductName` | `string` | `[XmlElement]` | `""` | Product name |
-| `MapTo` | `int` | `[XmlElement]` | `-1` | VC slot index (0â€“15). &minus;1 = unmapped. Raises `PropertyChanged`. |
+| `MapTo` | `int` | `[XmlElement]` | `-1` | VC slot index (0–15). &minus;1 = unmapped. Raises `PropertyChanged`. |
 | `PadSettingChecksum` | `string` | `[XmlElement]` | `""` | Links to a `PadSetting` |
 | `IsEnabled` | `bool` | `[XmlElement]` | `true` | Whether this mapping is enabled. Disabled = skipped in pipeline. |
 | `DateCreated` | `DateTime` | `[XmlElement]` | `DateTime.Now` | Creation timestamp |
@@ -1672,7 +1672,7 @@ public record MappingSlot(ControlCategory Category, int Position);
 | **Gamepad** (Microsoft / PlayStation / Extended gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Microsoft and PlayStation share property names. Buttons: A=0..Guide=10. Axes: LX=0..RT=5. |
 | **Extended Custom** | `ExtendedBtn0`, `ExtendedAxis2`, `ExtendedAxis2Neg`, `ExtendedPov0Up` | Indexed by position. POV 0 only maps to D-Pad. |
 | **MIDI** | `MidiNote0`, `MidiCC3`, `MidiCC3Neg` | No D-Pad support (returns `null`). |
-| **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmMouseXNeg`, `KbmKey20`, `KbmScroll` | Mouse buttons 0â€“4, VK codes, 3 mouse axes. D-Pad mapped to arrow keys. |
+| **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmMouseXNeg`, `KbmKey20`, `KbmScroll` | Mouse buttons 0–4, VK codes, 3 mouse axes. D-Pad mapped to arrow keys. |
 
 ### Internal Layout Kinds
 
@@ -1854,7 +1854,7 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 
 ### VirtualKeyName Array
 
-`string[256]` array of human-readable Windows VK code names. Built by `BuildVirtualKeyNames()`. Covers standard keys, modifiers, F1â€“F24, numpad, OEM keys. Used by `SdlKeyboardWrapper.GetDeviceObjects()` for button naming.
+`string[256]` array of human-readable Windows VK code names. Built by `BuildVirtualKeyNames()`. Covers standard keys, modifiers, F1–F24, numpad, OEM keys. Used by `SdlKeyboardWrapper.GetDeviceObjects()` for button naming.
 
 ### Core Function Categories
 

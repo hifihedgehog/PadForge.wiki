@@ -84,7 +84,7 @@ signed = (short)(unsigned - 32768)
 | Resolution | 65536 positions |
 | Conversion | Lossless linear shift (inverse of Stage 2) |
 
-Triggers use `ushort` (0â€“65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the deadzone pipeline and output to vJoy (scaled to 15-bit 0â€“32767). Microsoft and PlayStation virtual controllers downscale to `byte` (0â€“255) at the final HIDMaestro output stage. This is a protocol constraint of those controller formats, not a PadForge limitation.
+Triggers use `ushort` (0–65535), the same 16-bit resolution as stick axes. The full 16-bit range is preserved through the deadzone pipeline. Final on-the-wire bit depth depends on which HID protocol HIDMaestro encodes the report as. See Stage 5.
 
 ### Stage 4: Deadzone Processing (64-bit floating point)
 
@@ -104,28 +104,49 @@ output = (short)(processed * 32767.0) // back to integer
 
 **At default settings** (0% deadzone, 0% anti-deadzone, 0% linear, 100% max range), the deadzone function **returns immediately** without any floating-point math. The axis value passes through bit-for-bit unchanged. Zero processing, zero rounding error.
 
-### Stage 5: vJoy Output (15-bit unsigned)
+### Stage 5: HIDMaestro Output
 
-For vJoy (custom DirectInput) controllers, the signed 16-bit value is converted to vJoy's HID logical range:
+In v3, all virtual controllers (Microsoft, PlayStation, Extended) submit through HIDMaestro. PadForge converts the internal `Gamepad` struct (signed 16-bit sticks, unsigned 16-bit triggers) to normalized `float` at the SDK boundary:
 
 ```
-vjoyValue = (signedValue + 32768) / 2
+LeftStickX  = gp.ThumbLX / 32767f      // -1.0 .. +1.0
+LeftTrigger = gp.LeftTrigger / 65535f  //  0.0 .. +1.0
 ```
 
-| Property | Value |
-|----------|-------|
-| Type | `int` (unsigned range) |
-| Range | 0 to 32767 |
-| Resolution | 32768 positions |
-| Bits | 15 effective bits |
+Single-precision float represents every integer in the [-32768, +32767] range exactly (`float` mantissa is 24 bits), so this is lossless. HIDMaestro then encodes the report to whichever HID protocol the slot's profile uses. The wire bit depth depends on the protocol:
 
-The division by 2 maps the full signed 16-bit range into vJoy's standard HID logical range (0â€“32767). This is inherent to the vJoy HID descriptor format, not a PadForge design choice.
+#### Microsoft (Xbox 360 protocol)
 
-**15-bit resolution exceeds the physical precision of all consumer controller hardware.** Typical controller ADCs (analog-to-digital converters) provide 10â€“12 bits of effective resolution. The 15-bit output preserves every bit the hardware can produce.
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Type | signed 16-bit | unsigned 8-bit |
+| Range | -32768 to +32767 | 0 to 255 |
+| Resolution | 65536 positions | 256 positions |
 
-### Stage 5 (Alt): HIDMaestro Output (native)
+Sticks pass through at full input resolution. Triggers are downsampled to 8 bits because the Xbox 360 HID protocol uses one byte per trigger — a protocol constraint, not a PadForge limitation.
 
-For Microsoft and PlayStation virtual controllers via HIDMaestro, the `Gamepad` struct is submitted directly. No additional conversion. The signed 16-bit values pass through to the virtual device as-is.
+#### PlayStation (DS4 protocol)
+
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Type | unsigned 8-bit | unsigned 8-bit |
+| Range | 0 to 255 | 0 to 255 |
+| Resolution | 256 positions | 256 positions |
+
+Both sticks and triggers are 8-bit per the DS4 HID descriptor. Same protocol-constraint reason as above.
+
+#### Extended (HIDMaestro custom HID)
+
+| Property | Sticks (default) | Triggers (default) |
+|----------|------------------|--------------------|
+| Type | unsigned 16-bit | unsigned 8-bit |
+| Range | 0 to 65535 | 0 to 255 |
+| Resolution | 65536 positions | 256 positions |
+| Bits | 16 effective bits | 8 effective bits |
+
+For Extended slots that use a custom HID descriptor built via `HMProfileBuilder`, sticks default to 16-bit unsigned (logical range [0..65535]) and triggers to 8-bit unsigned. Triggers can be raised to 16-bit in 8-bit increments; non-aligned sizes (e.g. 10-bit) are blocked because they introduce phantom axes in Chromium's RawInput parser.
+
+**16-bit stick resolution exceeds the physical precision of every consumer controller on the market.** Typical analog-stick ADCs provide 10–12 bits of effective resolution. HIDMaestro's 16-bit output preserves every bit the hardware can produce, with 16x the headroom of vJoy's old 15-bit format. This matters for flight sticks and HOTAS where small stick deflections drive long-throw control surfaces, and for racing wheels where smooth sub-degree steering input shows up directly in the simulator.
 
 ---
 
@@ -137,10 +158,10 @@ PadForge's deadzone processing uses the same math as x360ce, validated over year
 
 | Parameter | Range | Default | Effect |
 |-----------|-------|---------|--------|
-| Deadzone | 0â€“100% | 0% | Input below this threshold maps to zero |
-| Anti-Deadzone | 0â€“100% | 0% | Minimum output value. Eliminates the game's built-in deadzone |
-| Linear | -100â€“100% | 0% | Response curve: negative = more sensitive near center, positive = less sensitive |
-| Max Range | 0â€“100% | 100% | Limits maximum output |
+| Deadzone | 0–100% | 0% | Input below this threshold maps to zero |
+| Anti-Deadzone | 0–100% | 0% | Minimum output value. Eliminates the game's built-in deadzone |
+| Linear | -100–100% | 0% | Response curve: negative = more sensitive near center, positive = less sensitive |
+| Max Range | 0–100% | 100% | Limits maximum output |
 
 ### Default Settings = Bit-Perfect
 
@@ -150,9 +171,9 @@ When all parameters are at their defaults, the deadzone function detects this an
 
 When any parameter is non-zero (or max range < 100%), the value enters the double-precision pipeline:
 
-1. **Normalize** to 0.0â€“1.0 range (double division)
+1. **Normalize** to 0.0–1.0 range (double division)
 2. **Apply deadzone**. Values below threshold map to 0.0
-3. **Rescale** remaining range to fill 0.0â€“1.0
+3. **Rescale** remaining range to fill 0.0–1.0
 4. **Apply anti-deadzone**. Shift minimum output up
 5. **Apply linear curve**. Power function for response shaping
 6. **Apply max range**. Scale down maximum
@@ -164,7 +185,7 @@ Every step uses `double` arithmetic. The only quantization occurs at the final i
 
 ## POV Hat Support
 
-PadForge uses **continuous POV** values (0â€“35900 in hundredths of degrees) rather than discrete 4-way POV. This provides full 8-way diagonal support:
+PadForge uses **continuous POV** values (0–35900 in hundredths of degrees) rather than discrete 4-way POV. This provides full 8-way diagonal support:
 
 | Direction | Value |
 |-----------|-------|
@@ -182,15 +203,11 @@ PadForge uses **continuous POV** values (0â€“35900 in hundredths of degrees
 
 ## Output Throughput
 
-### vJoy: Single-Call Batch Update
+### HIDMaestro: Single-Call Submit
 
-PadForge submits all axes, buttons, and POV values in a **single `UpdateVJD` call per frame** per virtual controller. This is a single kernel IOCTL that writes the entire `JoystickPositionV2` struct atomically.
+Every virtual controller submits its full state to HIDMaestro in one `HMController.SubmitState` call per frame, passing a complete `HMGamepadState` (or a custom-HID payload, for Extended profiles). HIDMaestro is consumer-driven — it forwards each call to the kernel as a single HID report write — so the throughput cost per frame is constant and independent of how many axes, buttons, or hats the profile uses.
 
-The alternative. Calling individual `SetAxis`, `SetBtn`, `SetDiscPov` functions. Would issue one kernel IOCTL per call (~1â€“2 ms each), degrading a 1000 Hz loop to ~11 Hz with just two controllers. PadForge avoids this entirely.
-
-### HIDMaestro: Direct Struct Submit
-
-Microsoft and PlayStation virtual controllers receive their state via a single `SubmitReport` call per frame, passing the complete gamepad struct in one operation.
+There is no per-axis or per-button kernel call. The 1000 Hz polling loop submits one frame per controller per cycle, and that scales linearly with slot count without the per-element IOCTL overhead that vJoy's old `SetAxis` / `SetBtn` / `SetDiscPov` API forced on its callers.
 
 ---
 
@@ -199,8 +216,8 @@ Microsoft and PlayStation virtual controllers receive their state via a single `
 | Concern | PadForge Behavior |
 |---------|-------------------|
 | Polling rate | 1000 Hz, sub-ms jitter (HR waitable timer preferred) |
-| Axis resolution (sticks) | 65536 positions input, 32768 positions vJoy output |
-| Axis resolution (triggers) | 65536 positions input, 32768 positions vJoy output, 256 positions Xbox 360/DS4 output |
+| Axis resolution (sticks) | 65536 positions input. 65536 positions out for Microsoft (signed 16-bit) and Extended (unsigned 16-bit, default). 256 positions out for PlayStation (DS4 protocol limit). |
+| Axis resolution (triggers) | 65536 positions input. 256 positions out for Microsoft / PlayStation / Extended at default. Extended can opt up to 65536 positions per profile. |
 | Deadzone at defaults | Bit-perfect passthrough, zero processing |
 | Deadzone precision | Double-precision (64-bit) floating point |
 | Response curve | Configurable linear curve with double-precision math |

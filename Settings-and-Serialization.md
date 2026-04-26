@@ -10,26 +10,26 @@ Developer reference for PadForge's settings persistence: XML file format, data m
 ```mermaid
 flowchart TD
     subgraph "Save Flow"
-        S1[User Action<br/>slider drag Â· mapping change Â· toggle] --> S2[SettingsService.MarkDirty]
+        S1[User Action<br/>slider drag · mapping change · toggle] --> S2[SettingsService.MarkDirty]
         S2 --> S3[250ms Debounce Timer<br/>restarts on each call]
         S3 --> S4[UpdatePadSettingsFromViewModels<br/>write ViewModel values to PadSettings]
-        S4 --> S5[Flush Mappings + UpdateChecksum<br/>Extended Â· MIDI Â· KBM dicts to arrays Â· MD5]
+        S4 --> S5[Flush Mappings + UpdateChecksum<br/>Extended · MIDI · KBM dicts to arrays · MD5]
         S5 --> S6[UpdateActiveProfileSnapshot<br/>deep clone to active profile if named]
-        S6 --> S7[Collect Data under SyncRoot<br/>Devices Â· Settings Â· PadSettings deduplicated]
-        S7 --> S8[Build DTOs<br/>AppSettings Â· Macros Â· Profiles]
+        S6 --> S7[Collect Data under SyncRoot<br/>Devices · Settings · PadSettings deduplicated]
+        S7 --> S8[Build DTOs<br/>AppSettings · Macros · Profiles]
         S8 --> S9[XmlSerializer.Serialize<br/>write PadForge.xml]
         S9 --> S10[IsDirty = false<br/>raise AutoSaved event]
     end
 
     subgraph "Load Flow"
         L1[LoadFromFile] --> L2[XmlSerializer.Deserialize<br/>stream to SettingsFileData]
-        L2 --> L3[Populate UserDevices<br/>lock Â· clear Â· add from XML]
-        L3 --> L4[Populate UserSettings<br/>match PadSetting by checksum Â· CloneDeep]
+        L2 --> L3[Populate UserDevices<br/>lock · clear · add from XML]
+        L3 --> L4[Populate UserSettings<br/>match PadSetting by checksum · CloneDeep]
         L4 --> L5[Purge Orphans<br/>remove stale MapTo entries]
         L5 --> L6[LoadAppSettings<br/>SlotCreated before OutputType]
-        L6 --> L7[LoadPadSettings<br/>deadzones Â· curves Â· ranges Â· mappings]
+        L6 --> L7[LoadPadSettings<br/>deadzones · curves · ranges · mappings]
         L7 --> L8[LoadMacros<br/>reconstruct from serialized data]
-        L8 --> L9[LoadProfiles<br/>Default profile Â· restore active profile topology]
+        L8 --> L9[LoadProfiles<br/>Default profile · restore active profile topology]
     end
 
     style S1 fill:#e1f5fe
@@ -556,7 +556,7 @@ Links a physical device (`InstanceGuid`) to a virtual controller slot (`MapTo`) 
 | `InstanceName` | `string` | `<InstanceName>` | `""` | Name at creation time. Shown when device is offline. |
 | `ProductGuid` | `Guid` | `<ProductGuid>` | `Guid.Empty` | Fallback matching when instance GUIDs change (e.g., different USB port). |
 | `ProductName` | `string` | `<ProductName>` | `""` | Product name. |
-| `MapTo` | `int` | `<MapTo>` | `-1` | Slot index (0â€“15). -1 = unmapped. Fires `PropertyChanged`. |
+| `MapTo` | `int` | `<MapTo>` | `-1` | Slot index (0–15). -1 = unmapped. Fires `PropertyChanged`. |
 | `PadSettingChecksum` | `string` | `<PadSettingChecksum>` | `""` | Links to a PadSetting record. Multiple UserSettings can share one checksum. |
 | `IsEnabled` | `bool` | `<IsEnabled>` | `true` | Active mapping. Disabled mappings are skipped. |
 | `DateCreated` | `DateTime` | `<DateCreated>` | `DateTime.Now` | Creation time. |
@@ -657,7 +657,7 @@ All mapping properties use string descriptors parsed by Step 3:
 | `"Button N"` | `"Button 0"` | Button at index N |
 | `"Axis N"` | `"Axis 1"` | Full-range axis at index N |
 | `"IAxis N"` | `"IAxis 1"` | Inverted axis |
-| `"HAxis N"` | `"HAxis 2"` | Half-axis, 0â€“100% range |
+| `"HAxis N"` | `"HAxis 2"` | Half-axis, 0–100% range |
 | `"IHAxis N"` | `"IHAxis 2"` | Inverted half-axis |
 | `"Slider N"` | `"Slider 0"` | Slider at index N |
 | `"POV N Dir"` | `"POV 0 Up"` | POV hat at index N, direction: Up, Down, Left, Right, UpRight, UpLeft, DownRight, DownLeft |
@@ -665,7 +665,7 @@ All mapping properties use string descriptors parsed by Step 3:
 
 Prefixes:
 - **I** (Invert): Flips axis direction. Applied by recorder auto-inversion.
-- **H** (Half): Maps full-range axis to 0â€“100% (triggers and unidirectional mappings).
+- **H** (Half): Maps full-range axis to 0–100% (triggers and unidirectional mappings).
 
 ### Complete PadSetting Property Reference
 
@@ -705,12 +705,12 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 |---|---|---|
 | `LeftTrigger` | `""` | Left trigger source mapping |
 | `RightTrigger` | `""` | Right trigger source mapping |
-| `LeftTriggerDeadZone` | `"0"` | Deadzone (0â€“100%). Below threshold treated as zero. |
-| `RightTriggerDeadZone` | `"0"` | Deadzone (0â€“100%). |
-| `LeftTriggerAntiDeadZone` | `"0"` | Anti-deadzone (0â€“100%). Offsets output minimum past game's built-in deadzone. |
-| `RightTriggerAntiDeadZone` | `"0"` | Anti-deadzone (0â€“100%). |
-| `LeftTriggerMaxRange` | `"100"` | Max range (1â€“100%). Full press maps to this ceiling. |
-| `RightTriggerMaxRange` | `"100"` | Max range (1â€“100%). |
+| `LeftTriggerDeadZone` | `"0"` | Deadzone (0–100%). Below threshold treated as zero. |
+| `RightTriggerDeadZone` | `"0"` | Deadzone (0–100%). |
+| `LeftTriggerAntiDeadZone` | `"0"` | Anti-deadzone (0–100%). Offsets output minimum past game's built-in deadzone. |
+| `RightTriggerAntiDeadZone` | `"0"` | Anti-deadzone (0–100%). |
+| `LeftTriggerMaxRange` | `"100"` | Max range (1–100%). Full press maps to this ceiling. |
+| `RightTriggerMaxRange` | `"100"` | Max range (1–100%). |
 
 #### Thumbstick Axis Mapping Properties
 
@@ -731,18 +731,18 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 
 | Property | Default | Description |
 |---|---|---|
-| `LeftThumbDeadZoneX` | `"0"` | Left stick DZ X (0â€“100%) |
-| `LeftThumbDeadZoneY` | `"0"` | Left stick DZ Y (0â€“100%) |
-| `RightThumbDeadZoneX` | `"0"` | Right stick DZ X (0â€“100%) |
-| `RightThumbDeadZoneY` | `"0"` | Right stick DZ Y (0â€“100%) |
+| `LeftThumbDeadZoneX` | `"0"` | Left stick DZ X (0–100%) |
+| `LeftThumbDeadZoneY` | `"0"` | Left stick DZ Y (0–100%) |
+| `RightThumbDeadZoneX` | `"0"` | Right stick DZ X (0–100%) |
+| `RightThumbDeadZoneY` | `"0"` | Right stick DZ Y (0–100%) |
 | `LeftThumbAntiDeadZone` | `"0"` | Legacy unified ADZ (migrated to per-axis on load) |
 | `RightThumbAntiDeadZone` | `"0"` | Legacy unified ADZ |
-| `LeftThumbAntiDeadZoneX` | `"0"` | Left stick ADZ X (0â€“100%) |
-| `LeftThumbAntiDeadZoneY` | `"0"` | Left stick ADZ Y (0â€“100%) |
-| `RightThumbAntiDeadZoneX` | `"0"` | Right stick ADZ X (0â€“100%) |
-| `RightThumbAntiDeadZoneY` | `"0"` | Right stick ADZ Y (0â€“100%) |
-| `LeftThumbLinear` | `"0"` | Left stick linearity (0â€“100). 0 = default curve, 100 = fully linear. |
-| `RightThumbLinear` | `"0"` | Right stick linearity (0â€“100). |
+| `LeftThumbAntiDeadZoneX` | `"0"` | Left stick ADZ X (0–100%) |
+| `LeftThumbAntiDeadZoneY` | `"0"` | Left stick ADZ Y (0–100%) |
+| `RightThumbAntiDeadZoneX` | `"0"` | Right stick ADZ X (0–100%) |
+| `RightThumbAntiDeadZoneY` | `"0"` | Right stick ADZ Y (0–100%) |
+| `LeftThumbLinear` | `"0"` | Left stick linearity (0–100). 0 = default curve, 100 = fully linear. |
+| `RightThumbLinear` | `"0"` | Right stick linearity (0–100). |
 
 #### Deadzone Shape
 
@@ -777,15 +777,15 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 
 | Property | Default | Description |
 |---|---|---|
-| `LeftThumbCenterOffsetX` | `"0"` | Left stick X center offset (-100â€“100%). Subtracted before DZ processing. |
+| `LeftThumbCenterOffsetX` | `"0"` | Left stick X center offset (-100–100%). Subtracted before DZ processing. |
 | `LeftThumbCenterOffsetY` | `"0"` | Left stick Y center offset |
 | `RightThumbCenterOffsetX` | `"0"` | Right stick X center offset |
 | `RightThumbCenterOffsetY` | `"0"` | Right stick Y center offset |
-| `LeftThumbMaxRangeX` | `"100"` | Left stick X max range (1â€“100%). Full deflection maps to this ceiling. |
+| `LeftThumbMaxRangeX` | `"100"` | Left stick X max range (1–100%). Full deflection maps to this ceiling. |
 | `LeftThumbMaxRangeY` | `"100"` | Left stick Y max range |
 | `RightThumbMaxRangeX` | `"100"` | Right stick X max range |
 | `RightThumbMaxRangeY` | `"100"` | Right stick Y max range |
-| `LeftThumbMaxRangeXNeg` | (null) | Left stick X negative max range (1â€“100%). Null = symmetric. |
+| `LeftThumbMaxRangeXNeg` | (null) | Left stick X negative max range (1–100%). Null = symmetric. |
 | `LeftThumbMaxRangeYNeg` | (null) | Left stick Y negative max range. Null = symmetric. |
 | `RightThumbMaxRangeXNeg` | (null) | Right stick X negative max range. Null = symmetric. |
 | `RightThumbMaxRangeYNeg` | (null) | Right stick Y negative max range. Null = symmetric. |
@@ -795,10 +795,10 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | Property | Default | Description |
 |---|---|---|
 | `ForceType` | `"1"` | 0 = Off, 1 = SDL Rumble. |
-| `ForceOverall` | `"100"` | Overall gain (0â€“100%). Multiplier for both motors. |
+| `ForceOverall` | `"100"` | Overall gain (0–100%). Multiplier for both motors. |
 | `ForceSwapMotor` | `"0"` | Swap left/right motors. 0 = no, 1 = yes. |
-| `LeftMotorStrength` | `"100"` | Left (low-freq) motor (0â€“100%). |
-| `RightMotorStrength` | `"100"` | Right (high-freq) motor (0â€“100%). |
+| `LeftMotorStrength` | `"100"` | Left (low-freq) motor (0–100%). |
+| `RightMotorStrength` | `"100"` | Right (high-freq) motor (0–100%). |
 
 #### Audio Rumble Properties
 
@@ -807,8 +807,8 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | `AudioRumbleEnabled` | `"0"` | Audio bass rumble. 0 = off, 1 = on. |
 | `AudioRumbleSensitivity` | `"4"` | Bass sensitivity (higher = more reactive). |
 | `AudioRumbleCutoffHz` | `"80"` | Low-pass cutoff (Hz) for bass extraction. |
-| `AudioRumbleLeftMotor` | `"100"` | Left motor for audio rumble (0â€“100%). |
-| `AudioRumbleRightMotor` | `"100"` | Right motor for audio rumble (0â€“100%). |
+| `AudioRumbleLeftMotor` | `"100"` | Left motor for audio rumble (0–100%). |
+| `AudioRumbleRightMotor` | `"100"` | Right motor for audio rumble (0–100%). |
 
 #### Axis Inversion and Threshold
 
@@ -818,7 +818,7 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | `LeftThumbAxisYInvert` | `"0"` | Invert left stick Y. |
 | `RightThumbAxisXInvert` | `"0"` | Invert right stick X. |
 | `RightThumbAxisYInvert` | `"0"` | Invert right stick Y. |
-| `AxisToButtonThreshold` | `"50"` | Axis-to-button threshold (0â€“100%). Axis must exceed this to register as pressed. |
+| `AxisToButtonThreshold` | `"50"` | Axis-to-button threshold (0–100%). Axis must exceed this to register as pressed. |
 
 ### Dictionary-Based Mapping Systems
 
@@ -855,7 +855,7 @@ public ExtendedMappingEntry[] MidiMappingEntries { get; set; }
 Keyboard+Mouse output. Keys:
 - `KbmKey{VK:X2}`. Keyboard key by VK hex (e.g., `KbmKey41` = VK_A)
 - `KbmMouseX/XNeg/Y/YNeg`. Mouse movement axes
-- `KbmMBtn0`â€“`KbmMBtn4`. Mouse buttons (LMB, RMB, MMB, X1, X2)
+- `KbmMBtn0`–`KbmMBtn4`. Mouse buttons (LMB, RMB, MMB, X1, X2)
 - `KbmScroll`, `KbmScrollNeg`. Scroll wheel
 
 ```csharp
@@ -872,7 +872,7 @@ Per-mapping deadzone overrides. Each entry sets the deadzone threshold for a spe
 - `KbmKey41`, `KbmMBtn0`. KB+M mappings
 - `MidiNote0`. MIDI mappings
 
-Values are deadzone percentages 0â€“100. Entries at the default value (50) are **not stored**. Only non-default overrides are serialized.
+Values are deadzone percentages 0–100. Entries at the default value (50) are **not stored**. Only non-default overrides are serialized.
 
 ```xml
 <MappingDeadZones>
@@ -1049,12 +1049,12 @@ public class MidiSlotConfigData
 | Property | Default | Description |
 |---|---|---|
 | `SlotIndex` |. | Zero-based pad slot index |
-| `Channel` | `1` | MIDI channel (1â€“16) |
+| `Channel` | `1` | MIDI channel (1–16) |
 | `CcCount` | `6` | CC count (maps to axes) |
 | `StartCc` | `1` | First CC number |
 | `NoteCount` | `11` | Note count (maps to buttons) |
 | `StartNote` | `60` | First note (Middle C) |
-| `Velocity` | `127` | Note-on velocity (0â€“127) |
+| `Velocity` | `127` | Note-on velocity (0–127) |
 
 ---
 
@@ -1106,7 +1106,7 @@ public class MacroData
 | `RepeatMode` | `MacroRepeatMode` | `Once`, `FixedCount`, or `UntilRelease` |
 | `TriggerCustomButtons` | `string` | Hex-encoded Extended button words (e.g., "00000003,...") |
 | `TriggerAxisTargets` | `string` | Comma-separated axis names (e.g., "LeftStickX,LeftTrigger") |
-| `TriggerAxisThreshold` | `int` | Axis threshold (1â€“100%, default 50). Normalized value must exceed to match. |
+| `TriggerAxisThreshold` | `int` | Axis threshold (1–100%, default 50). Normalized value must exceed to match. |
 | `TriggerPovs` | `string[]` | POV directions as `"povIndex:centidegrees"` (e.g., "0:0" = POV 0 Up). |
 
 ### ActionData
@@ -1148,7 +1148,7 @@ public class ActionData
 | `SourceDeviceGuid` | `string` | `null` | Physical device GUID when `AxisSource == InputDevice` (N format) |
 | `SourceDeviceAxisIndex` | `int` | `0` | Axis index on source device |
 | `ProcessName` | `string` | `null` | Process name for AppVolume (e.g., "firefox") |
-| `VolumeLimit` | `int` | `100` | Max volume % for SystemVolume/AppVolume (1â€“100) |
+| `VolumeLimit` | `int` | `100` | Max volume % for SystemVolume/AppVolume (1–100) |
 | `MouseSensitivity` | `float` | `10` | Pixels/scroll units per frame at full deflection |
 | `MouseButton` | `MacroMouseButton` |. | `Left`, `Right`, `Middle`, `X1`, `X2` |
 | `InvertAxis` | `bool` | `false` | Invert axis value |
@@ -1310,7 +1310,7 @@ public class TriggerButtonEntry
 | `DeviceProductGuid` | `Guid` | Product GUID. Enables fallback matching after reconnect |
 | `IsAxis` | `bool` | `true` = axis trigger, `false` = button trigger |
 | `AxisIndex` | `int` | Axis index on the source device (when `IsAxis = true`) |
-| `AxisThreshold` | `float` | Normalized threshold (0.0â€“1.0) the axis must exceed |
+| `AxisThreshold` | `float` | Normalized threshold (0.0–1.0) the axis must exceed |
 | `AxisDirection` | `AxisTriggerDirection` | Which direction the axis must deflect |
 
 ### AxisTriggerDirection
@@ -1449,7 +1449,7 @@ public static PadSetting CreateDefaultPadSetting(UserDevice ud,
 
 Creates a default PadSetting with auto-mapped inputs. Only auto-maps when `ud.CapType == InputDeviceType.Gamepad` and `ForceRawJoystickMode` is off. Non-gamepads get an empty PadSetting.
 
-**MIDI auto-mapping:** When `outputType == Midi`, maps 6 CCs (`MidiCC0`â€“`MidiCC5` from `Axis 0`â€“`Axis 5`) and 11 notes (`MidiNote0`â€“`MidiNote10` from `Button 0`â€“`Button 10`).
+**MIDI auto-mapping:** When `outputType == Midi`, maps 6 CCs (`MidiCC0`–`MidiCC5` from `Axis 0`–`Axis 5`) and 11 notes (`MidiNote0`–`MidiNote10` from `Button 0`–`Button 10`).
 
 **Standardized SDL3 Gamepad Layout (Microsoft / PlayStation / Extended gamepad preset):**
 

@@ -1,7 +1,7 @@
 ﻿# Input Pipeline
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture — HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout — the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
 
 ---
 
@@ -114,7 +114,7 @@ public partial class InputManager : IDisposable
 |---|---|---|
 | `_pollingThread` | `Thread` | Background thread running PollingLoop (AboveNormal priority, IsBackground=true) |
 | `_running` | `volatile bool` | Loop control flag; set false by `Stop()` to terminate |
-| `_idle` | `volatile bool` | When true, skips Steps 3â€“6 and sleeps at ~20 Hz. Step 2 still runs for Devices page preview. |
+| `_idle` | `volatile bool` | When true, skips Steps 3–6 and sleeps at ~20 Hz. Step 2 still runs for Devices page preview. |
 | `_sdlInitialized` | `bool` | Whether `SDL_Init` succeeded |
 | `_disposed` | `bool` | Disposal guard |
 | `_enumerationTimer` | `Stopwatch` | Time since last device enumeration |
@@ -122,7 +122,7 @@ public partial class InputManager : IDisposable
 | `_frequencyCounter` | `int` | Cycle counter for frequency measurement |
 | `_deviceSnapshotBuffer` | `UserDevice[]` | Pre-allocated buffer for Step 2 device snapshot (avoids LINQ/closure allocations). Grows dynamically. |
 | `_settingSnapshotBuffer` | `UserSetting[]` | Pre-allocated buffer for Step 3 settings snapshot |
-| `_padIndexBuffer` | `UserSetting[MaxPads]` | Pre-allocated buffer for `FindByPadIndex` lookups (Steps 2â€“5) |
+| `_padIndexBuffer` | `UserSetting[MaxPads]` | Pre-allocated buffer for `FindByPadIndex` lookups (Steps 2–5) |
 | `_instanceGuidBuffer` | `UserSetting[MaxPads]` | Pre-allocated buffer for `FindByInstanceGuid` lookups (Step 2 FFB) |
 
 ### Public State Arrays
@@ -141,7 +141,7 @@ public partial class InputManager : IDisposable
 | `TestRumbleTargetGuid` | `Guid[MaxPads]` | UI | Step 2 | When non-empty, restricts test rumble to one device GUID in the slot |
 | `CurrentFrequency` | `double` | Engine | UI | Measured polling frequency (Hz). Updated ~once/second. |
 | `IsRunning` | `bool` | Engine | UI | Whether the polling loop is active |
-| `IsIdle` | `bool` | UI (InputService) | Engine | When true, skips Steps 3â€“6 and runs at ~20 Hz. Set when no VC slots exist. |
+| `IsIdle` | `bool` | UI (InputService) | Engine | When true, skips Steps 3–6 and runs at ~20 Hz. Set when no VC slots exist. |
 | `DsuServer` | `DsuMotionServer` | InputService | Engine | DSU motion server. When set, broadcasts motion data after Step 2. |
 | `AudioBassDetector` | `AudioBassDetector` | InputService | Engine | Audio bass detector. When set, bass energy is combined with game rumble via `max()`. |
 
@@ -278,11 +278,11 @@ The polling loop uses a tiered sleep strategy, falling through to the next tier 
 |---|---|---|---|
 | **Tier 1** | High-Resolution Waitable Timer | Windows 10 1803+ | Near-zero (kernel sleep) |
 | **Tier 2** | Multimedia Timer + ManualResetEvent | All Windows | Near-zero (event wait) |
-| **Tier 3** | Thread.Sleep(1) + SpinWait | All Windows | ~1â€“3% of one core |
+| **Tier 3** | Thread.Sleep(1) + SpinWait | All Windows | ~1–3% of one core |
 
 **Tier 1: High-Resolution Waitable Timer**. `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (0x00000002). Sleeps at sub-ms granularity via the kernel scheduler without busy-waiting. The timer is set as a negative relative due time (100 ns intervals) via `SetWaitableTimerEx`, then the thread blocks on `WaitForSingleObject`. Leaves a 0.1 ms (`spinThresholdTicks`) gap before the target to spin-finish.
 
-**Tier 2: Multimedia Timer Fallback**. `timeSetEvent` creates a periodic callback that signals a `ManualResetEvent`. The thread blocks on `WaitOne(50)` until the callback fires. This is the x360ce-style approach. Precision is ~1â€“2 ms with `timeBeginPeriod(1)`. The callback delegate is prevented from GC via `GC.KeepAlive(mmTimerCb)` in `finally`.
+**Tier 2: Multimedia Timer Fallback**. `timeSetEvent` creates a periodic callback that signals a `ManualResetEvent`. The thread blocks on `WaitOne(50)` until the callback fires. This is the x360ce-style approach. Precision is ~1–2 ms with `timeBeginPeriod(1)`. The callback delegate is prevented from GC via `GC.KeepAlive(mmTimerCb)` in `finally`.
 
 **Tier 3: Thread.Sleep(1) + SpinWait**. Legacy fallback when both timers fail. `Thread.Sleep(1)` absorbs bulk wait when >1.5 ms remains (`sleepThresholdTicks`).
 
@@ -315,7 +315,7 @@ When no VC slots exist (`IsIdle == true`), the loop enters low-power mode:
 - Pumps `SDL_UpdateJoysticks()`
 - Runs `UpdateDevices()` every 5 seconds (instead of 2) so new controllers still appear on the Devices page
 - Runs `UpdateInputStates()` for Devices page raw input preview
-- Skips Steps 3â€“6
+- Skips Steps 3–6
 - Sleeps at ~20 Hz (`Thread.Sleep(50)`)
 - Reports `CurrentFrequency = 0`
 - On transition back to active: sets `firstCycle = true` for immediate enumeration, resets drift state to prevent burst cycles
@@ -584,7 +584,7 @@ public class SettingsCollection
 }
 ```
 
-**Hot-path optimization:** Non-allocating overloads fill pre-allocated buffers and return a count. Used in Steps 2â€“5 (~1000 calls/s) to avoid GC pressure. Allocating overloads exist for UI-thread use where convenience matters more.
+**Hot-path optimization:** Non-allocating overloads fill pre-allocated buffers and return a count. Used in Steps 2–5 (~1000 calls/s) to avoid GC pressure. Allocating overloads exist for UI-thread use where convenience matters more.
 
 ### SettingsManager Partial
 
@@ -662,7 +662,7 @@ private void UpdateInputStates()
 public DeviceObjectItem[] GetDeviceObjects()
 ```
 
-Returns the list of axes, buttons, and POVs exposed by the device for mapping UI. Uses `Math.Max(NumButtons, RawButtonCount)` to include raw buttons beyond the standard gamepad 11. Buttons 0â€“10 retain their gamepad-standard names (A, B, X, etc.); buttons 11 and above are labeled "Button N". This ensures devices like DS3 via DsHidMini SDF that report more than 11 raw buttons have all buttons available for mapping.
+Returns the list of axes, buttons, and POVs exposed by the device for mapping UI. Uses `Math.Max(NumButtons, RawButtonCount)` to include raw buttons beyond the standard gamepad 11. Buttons 0–10 retain their gamepad-standard names (A, B, X, etc.); buttons 11 and above are labeled "Button N". This ensures devices like DS3 via DsHidMini SDF that report more than 11 raw buttons have all buttons available for mapping.
 
 ### Force Feedback
 
@@ -726,7 +726,7 @@ private void UpdateOutputStates()
 
 **Thread safety:** Snapshots UserSettings under `SyncRoot`, then iterates without the lock. `OutputState` is a struct, so aligned field writes are atomic.
 
-**Error handling:** Per-setting try/catch. On exception, `OutputState` is NOT zeroed. The last valid state is preserved to prevent transient zeros from propagating through Steps 4â€“6.
+**Error handling:** Per-setting try/catch. On exception, `OutputState` is NOT zeroed. The last valid state is preserved to prevent transient zeros from propagating through Steps 4–6.
 
 ### Algorithm
 
@@ -753,7 +753,7 @@ Core mapping function. Processing order:
 
 1. **Buttons** (11 total): A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide. Each calls `MapToButtonPressed(state, ps.ButtonX)`
 2. **D-Pad**: If individual direction descriptors (`DPadUp`/`DPadDown`/`DPadLeft`/`DPadRight`) are set, each maps independently. Otherwise, the combined `DPad` descriptor extracts all 4 directions from a single POV hat via `MapDPadFromPov`.
-3. **Triggers**: `MapToTrigger(state, ps.LeftTrigger)` -> unsigned 0â€“65535
+3. **Triggers**: `MapToTrigger(state, ps.LeftTrigger)` -> unsigned 0–65535
 4. **Thumbsticks**: `MapToThumbAxisWithNeg(state, ps.LeftThumbAxisX, ps.LeftThumbAxisXNeg)` -> signed short. Y axes negated via `NegateAxis()` to convert from unsigned pipeline (0=up) to XInput convention (positive Y = up).
 5. **Snapshot raw mapped state** (`rawMapped = gp`). Captured before deadzone processing so the UI preview avoids double-processing
 6. **Trigger deadzones**: `ApplyTriggerDeadZone` with deadzone, anti-deadzone, max range, and optional sensitivity curve LUT
@@ -773,16 +773,16 @@ Core mapping function. Processing order:
 | Prefix | Meaning |
 |---|---|
 | `I` | Inverted. Axis values flipped |
-| `H` | Half-axis. Upper half (32768â€“65535) rescaled to full range |
+| `H` | Half-axis. Upper half (32768–65535) rescaled to full range |
 | `IH` | Inverted half-axis |
 
 **MapType values:**
 
 | MapType | Example | Description |
 |---|---|---|
-| `Axis` | `"Axis 1"` | Joystick axis (unsigned 0â€“65535) |
+| `Axis` | `"Axis 1"` | Joystick axis (unsigned 0–65535) |
 | `Button` | `"Button 0"` | Button press (digital, true/false -> 0 or 65535) |
-| `Slider` | `"Slider 0"` | Slider control (unsigned 0â€“65535) |
+| `Slider` | `"Slider 0"` | Slider control (unsigned 0–65535) |
 | `POV` | `"POV 0 Up"` | POV hat direction |
 
 **Pipe-separated OR logic:**
@@ -827,19 +827,19 @@ private static bool MapToButtonPressedSingle(CustomInputState state, string desc
 ```
 
 Parameters:
-- `deadZonePercent`. Per-mapping deadzone (0â€“100). When greater than zero, overrides the global threshold for this mapping. Enables per-axis activation thresholds on individual mapping rows.
+- `deadZonePercent`. Per-mapping deadzone (0–100). When greater than zero, overrides the global threshold for this mapping. Enables per-axis activation thresholds on individual mapping rows.
 - `globalThresholdPercent`. Global `AxisToButtonThreshold` (default 50%). Used when `deadZonePercent` is zero.
 
 | Source | Logic |
 |---|---|
 | Button | `state.Buttons[index]` |
-| Axis | Per-mapping deadzone if set (`deadZonePercent > 0`), otherwise global `AxisToButtonThreshold` (`globalThresholdPercent`, default 50%). Full-axis: threshold applied over 0â€“65535. Half-axis: threshold applies within the active half range only (see below). |
+| Axis | Per-mapping deadzone if set (`deadZonePercent > 0`), otherwise global `AxisToButtonThreshold` (`globalThresholdPercent`, default 50%). Full-axis: threshold applied over 0–65535. Half-axis: threshold applies within the active half range only (see below). |
 | Slider | Same as axis |
 | POV | `IsPovDirectionActive(state.Povs[index], direction)` |
 
-**Half-axis threshold adjustment**: When `desc.HalfAxis` is true, the threshold percentage applies within the active half range (center-to-edge), not the full 0â€“65535 range. This correctly maps centered joystick axes where the rest position is at midpoint (32768). The formula differs by direction:
-- **Non-inverted** (positive half, 32768â€“65535): `threshold = 32768 + 32767 * t` where `t` is the normalized threshold (0.0â€“1.0). For example, 50% threshold = 49151.
-- **Inverted** (negative half, 0â€“32767): `threshold = 32767 * (1 - t)`. For example, 50% threshold = 16383.
+**Half-axis threshold adjustment**: When `desc.HalfAxis` is true, the threshold percentage applies within the active half range (center-to-edge), not the full 0–65535 range. This correctly maps centered joystick axes where the rest position is at midpoint (32768). The formula differs by direction:
+- **Non-inverted** (positive half, 32768–65535): `threshold = 32768 + 32767 * t` where `t` is the normalized threshold (0.0–1.0). For example, 50% threshold = 49151.
+- **Inverted** (negative half, 0–32767): `threshold = 32767 * (1 - t)`. For example, 50% threshold = 16383.
 
 Multiple descriptors separated by `|` are OR'd.
 
@@ -850,8 +850,8 @@ private static bool IsPovDirectionActive(int povValue, string direction)
 ```
 
 Uses centidegree ranges with sector-based tolerances:
-- **Cardinals** (Up, Right, Down, Left): +/-67.5-degree tolerance (135-degree sector including adjacent diagonals). Example: "Up" matches 29250â€“35999 and 0â€“6750.
-- **Diagonals** (UpRight, DownRight, DownLeft, UpLeft): +/-22.5-degree tolerance (45-degree sector). Example: "UpRight" matches 2250â€“6750.
+- **Cardinals** (Up, Right, Down, Left): +/-67.5-degree tolerance (135-degree sector including adjacent diagonals). Example: "Up" matches 29250–35999 and 0–6750.
+- **Diagonals** (UpRight, DownRight, DownLeft, UpLeft): +/-22.5-degree tolerance (45-degree sector). Example: "UpRight" matches 2250–6750.
 
 ### D-Pad from POV
 
@@ -869,9 +869,9 @@ private static ushort MapToTrigger(CustomInputState state, string descriptor)
 private static ushort MapToTriggerSingle(CustomInputState state, string descriptor)
 ```
 
-Returns unsigned 16-bit (0â€“65535). Multiple descriptors: highest value wins (MAX).
+Returns unsigned 16-bit (0–65535). Multiple descriptors: highest value wins (MAX).
 
-- Full axis: `rawValue` directly (already 0â€“65535)
+- Full axis: `rawValue` directly (already 0–65535)
 - Half axis: upper half rescaled: `(rawValue - 32768) * 65535 / 32767`
 - Inverted: `65535 - rawValue` applied before conversion
 
@@ -883,7 +883,7 @@ private static short MapToThumbAxisSingle(CustomInputState state, string descrip
 private static short MapToThumbAxisWithNeg(CustomInputState state, string posDescriptor, string negDescriptor)
 ```
 
-Converts unsigned (0â€“65535) to signed (-32768 to 32767): `signed = rawValue - 32768`.
+Converts unsigned (0–65535) to signed (-32768 to 32767): `signed = rawValue - 32768`.
 
 When both `posDescriptor` and `negDescriptor` are set (typically for buttons mapped to axes):
 - Positive pressed only: `+32767`
@@ -944,13 +944,13 @@ private static ushort ApplyTriggerDeadZone(ushort value, double deadZone, double
     double maxRange, double[] lut = null)
 ```
 
-1. Normalize to 0.0â€“1.0
+1. Normalize to 0.0–1.0
 2. Deadzone: values below threshold zeroed
 3. Max range: cap input ceiling
 4. Remap from `[dzNorm, maxNorm]` to `[0, 1]`
 5. Sensitivity curve LUT (if provided)
 6. Anti-deadzone: offset output minimum
-7. Scale to 0â€“65535 and clamp
+7. Scale to 0–65535 and clamp
 
 ### Raw Value Extraction
 
@@ -958,7 +958,7 @@ private static ushort ApplyTriggerDeadZone(ushort value, double deadZone, double
 private static int GetRawValue(CustomInputState state, MappingDescriptor desc)
 ```
 
-Returns unsigned 0â€“65535:
+Returns unsigned 0–65535:
 
 | Source | Value |
 |---|---|
@@ -978,7 +978,7 @@ Uses dictionary-based mappings (`ps.GetExtendedMapping("ExtendedAxis0")`, etc.) 
 
 - **Axes**: Uses `MapToThumbAxisWithNeg` for each axis (signed short range). No `NegateAxis` needed. Unlike the gamepad path, the raw path has no second inversion in `SubmitRawState`.
 - **Buttons**: Uses `MapToButtonPressed` for each button, sets via `raw.SetButton(i, true)`
-- **POVs**: Direction buttons (`ExtendedPov0Up`, etc.) mapped to continuous POV values (0â€“35900 centidegrees, 0xFFFFFFFF = centered) via `DirectionToContinuousPov()`
+- **POVs**: Direction buttons (`ExtendedPov0Up`, etc.) mapped to continuous POV values (0–35900 centidegrees, 0xFFFFFFFF = centered) via `DirectionToContinuousPov()`
 - **Deadzones**: Applied per-stick and per-trigger using the same `ApplySingleDeadZone` / `ApplyTriggerDeadZone` methods
 
 ---
@@ -1062,7 +1062,7 @@ private void EvaluateMacros()
 
 ### Algorithm
 
-For each slot (0â€“15):
+For each slot (0–15):
 1. Read `MacroSnapshots[i]`. If null or empty, skip
 2. Delegate to type-specific evaluator:
    - `EvaluateSlotMacros(ref Gamepad, MacroItem[])` for standard slots (Xbox/DS4/Gamepad-preset vJoy/KBM)
@@ -1217,7 +1217,7 @@ All use Win32 `SendInput` with `INPUT_KEYBOARD` or `INPUT_MOUSE`. VK mapped to s
 
 **Trigger detection** uses `CheckGlobalMacroTrigger(GlobalMacroData gm)`, which iterates `gm.TriggerEntries[]`. A `TriggerButtonEntry[]` where each entry tracks which physical device it was recorded from. This enables cross-device combos (e.g., Button 0 on a gamepad + a key on a keyboard). Each entry can be either a button (`IsAxis = false`) or an axis deflection (`IsAxis = true`) with direction and threshold.
 
-For axis entries, the check normalizes the raw axis value to 0.0â€“1.0 and compares against the threshold:
+For axis entries, the check normalizes the raw axis value to 0.0–1.0 and compares against the threshold:
 - `AxisTriggerDirection.Positive`. Fires when `normalized >= threshold`
 - `AxisTriggerDirection.Negative`. Fires when `normalized <= threshold` (inverted sense)
 
@@ -1410,7 +1410,7 @@ private static extern uint XInputGetStateEx(uint dwUserIndex, ref XInputStateInt
 private static uint GetXInputConnectedSlotMask()
 ```
 
-Probes XInput slots 0â€“3 (API limit) via undocumented ordinal #100 (`XInputGetStateEx`, which reports Guide button unlike the public API). Returns a 4-bit mask. Used only to detect HIDMaestro Xbox 360 controller appear/disappear for slot assignment sync.
+Probes XInput slots 0–3 (API limit) via undocumented ordinal #100 (`XInputGetStateEx`, which reports Guide button unlike the public API). Returns a 4-bit mask. Used only to detect HIDMaestro Xbox 360 controller appear/disappear for slot assignment sync.
 
 ### Stale HIDMaestro Cleanup
 
@@ -1418,7 +1418,7 @@ Probes XInput slots 0â€“3 (API limit) via undocumented ordinal #100 (`XInpu
 public static void CleanupStaleVigemDevices()
 ```
 
-Called before `Start()`. Enumerates `XnaComposite` device class via `pnputil /enum-devices`, identifies HIDMaestro devices by short numeric serial (1â€“2 digits vs. real controllers' longer serials), removes via `pnputil /remove-device /subtree`. Cleans up orphaned nodes from crashed sessions.
+Called before `Start()`. Enumerates `XnaComposite` device class via `pnputil /enum-devices`, identifies HIDMaestro devices by short numeric serial (1–2 digits vs. real controllers' longer serials), removes via `pnputil /remove-device /subtree`. Cleans up orphaned nodes from crashed sessions.
 
 ### Pre-Initialize HIDMaestro Counts
 
@@ -1487,7 +1487,7 @@ Three concurrent threads:
 Physical Device (SDL3 / Raw Input / WebController)
     |
     v  [Step 2: GetCurrentState]
-CustomInputState (unsigned axes 0â€“65535, bool[] buttons, centidegree POVs, gyro/accel)
+CustomInputState (unsigned axes 0–65535, bool[] buttons, centidegree POVs, gyro/accel)
     |
     v  [Step 3: MapInputToGamepad / MapInputToExtendedRaw / MapInputToMidiRaw / MapInputToKbmRaw]
     |     Parse mapping descriptors, apply axis conversions, apply deadzones + curves

@@ -8,37 +8,37 @@ Build, publish, and release reference for PadForge.
 
 ```
 PadForge.sln
-â”œâ”€â”€ PadForge.Engine/          Class library (net10.0-windows)
-â”‚   â”œâ”€â”€ Common/               SDL3 P/Invoke, input types, device wrappers
-â”‚   â”œâ”€â”€ Data/                 PadSetting, UserDevice, UserSetting
-â”‚   â””â”€â”€ Properties/           AssemblyInfo.cs
-â”‚
-â”œâ”€â”€ PadForge.App/             WPF application (net10.0-windows10.0.26100.0)
-â”‚   â”œâ”€â”€ Common/               SettingsManager, DriverInstaller, InputManager pipeline
-â”‚   â”œâ”€â”€ Views/                XAML pages and code-behind
-â”‚   â”œâ”€â”€ ViewModels/           MVVM ViewModels
-â”‚   â”œâ”€â”€ Services/             InputService, SettingsService, DeviceService, etc.
-â”‚   â”œâ”€â”€ WebAssets/             HTML/CSS/JS for browser virtual controller
-â”‚   â”œâ”€â”€ Models3D/             3D model classes + OBJ meshes (3DModels/)
-â”‚   â”œâ”€â”€ Models2D/             2D overlay layout classes
-â”‚   â”œâ”€â”€ 2DModels/             PNG overlay images (DS4/, XBOX360/)
-â”‚   â”œâ”€â”€ Converter/            WPF value converters
-â”‚   â”œâ”€â”€ Controls/             Custom controls (RangeSlider)
-â”‚   â”œâ”€â”€ Resources/            Icons, SDL3 DLL, embedded driver installers, localization
-â”‚   â””â”€â”€ Properties/           AssemblyInfo.cs
-â”‚
-â”œâ”€â”€ nuget-local/              Local NuGet source (MIDI Services SDK)
-â”œâ”€â”€ nuget.config               Registers nuget.org + nuget-local/ as package sources
-â”‚
-â””â”€â”€ tools/
-    â”œâ”€â”€ DsuDiag/              DSU/Cemuhook diagnostic client
-    â”œâ”€â”€ vJoy/Test/            vJoy device creation + input test
-    â”œâ”€â”€ vJoy/FfbTest/         DirectInput FFB test tool
-    â”œâ”€â”€ vJoy/SDK/             vJoy SDK headers and libraries
-    â”œâ”€â”€ deploy.ps1            Build + deploy to C:\PadForge
-    â”œâ”€â”€ deploy_and_restart.ps1  Deploy + restart running instance
-    â”œâ”€â”€ capture_screenshots.ps1 Automated wiki screenshot capture
-    â””â”€â”€ (50+ diagnostic/test scripts for vJoy, UI automation, etc.)
+├── PadForge.Engine/          Class library (net10.0-windows)
+│   ├── Common/               SDL3 P/Invoke, input types, device wrappers
+│   ├── Data/                 PadSetting, UserDevice, UserSetting
+│   └── Properties/           AssemblyInfo.cs
+│
+├── PadForge.App/             WPF application (net10.0-windows10.0.26100.0)
+│   ├── Common/               SettingsManager, DriverInstaller, InputManager pipeline
+│   ├── Views/                XAML pages and code-behind
+│   ├── ViewModels/           MVVM ViewModels
+│   ├── Services/             InputService, SettingsService, DeviceService, etc.
+│   ├── WebAssets/             HTML/CSS/JS for browser virtual controller
+│   ├── Models3D/             3D model classes + OBJ meshes (3DModels/)
+│   ├── Models2D/             2D overlay layout classes
+│   ├── 2DModels/             PNG overlay images (DS4/, XBOX360/)
+│   ├── Converter/            WPF value converters
+│   ├── Controls/             Custom controls (RangeSlider)
+│   ├── Resources/            Icons, SDL3 DLL, embedded driver installers, localization
+│   └── Properties/           AssemblyInfo.cs
+│
+├── nuget-local/              Local NuGet source (MIDI Services SDK)
+├── nuget.config               Registers nuget.org + nuget-local/ as package sources
+│
+└── tools/
+    ├── DsuDiag/              DSU/Cemuhook diagnostic client
+    ├── vJoy/Test/            vJoy device creation + input test
+    ├── vJoy/FfbTest/         DirectInput FFB test tool
+    ├── vJoy/SDK/             vJoy SDK headers and libraries
+    ├── deploy.ps1            Build + deploy to C:\PadForge
+    ├── deploy_and_restart.ps1  Deploy + restart running instance
+    ├── capture_screenshots.ps1 Automated wiki screenshot capture
+    └── (50+ diagnostic/test scripts for vJoy, UI automation, etc.)
 ```
 
 ## Prerequisites
