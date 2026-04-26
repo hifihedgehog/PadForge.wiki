@@ -164,18 +164,26 @@ function Cap {
     # Park mouse in status bar to avoid hover highlights
     $r = New-Object Win32+RECT
     [Win32]::GetWindowRect($script:hwnd, [ref]$r) | Out-Null
+    $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
+    if ($w -le 0 -or $h -le 0) {
+        Write-Host "  !! Invalid window size ${w}x${h}, skipping $Name (PadForge window minimized/closed?)" -ForegroundColor Red
+        return
+    }
     [Win32]::MoveTo(($r.Right - 100), ($r.Bottom - 15))
     Start-Sleep -Milliseconds 200
-    $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
-    $bmp = New-Object System.Drawing.Bitmap($w, $h)
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($r.Left, $r.Top, 0, 0, [System.Drawing.Size]::new($w, $h))
-    $g.Dispose()
-    $p = Join-Path $script:OutputDir "$Name.png"
-    $bmp.Save($p, [System.Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-    $kb = [math]::Round((Get-Item $p).Length / 1024)
-    Write-Host "  >> $Name.png (${kb}KB)" -ForegroundColor Green
+    try {
+        $bmp = New-Object System.Drawing.Bitmap($w, $h)
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen($r.Left, $r.Top, 0, 0, [System.Drawing.Size]::new($w, $h))
+        $g.Dispose()
+        $p = Join-Path $script:OutputDir "$Name.png"
+        $bmp.Save($p, [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Dispose()
+        $kb = [math]::Round((Get-Item $p).Length / 1024)
+        Write-Host "  >> $Name.png (${kb}KB)" -ForegroundColor Green
+    } catch {
+        Write-Host "  !! Cap failed for $Name : $($_.Exception.Message)" -ForegroundColor Red
+    }
 }
 
 # Select a UIA element via SelectionItemPattern (no mouse click needed)
@@ -348,23 +356,20 @@ if ($slot) {
     Cap "pad-controller-3d"
 
     # 5. 2D view toggle
-    # ViewModeToggle is a sibling of HelixToolkit's 3D viewport inside the same
-    # parent Grid. UIA can't see anything *inside* the 3D airspace, but the
-    # parent Grid (AutomationId="ControllerModelHost") *is* visible to UIA and
-    # gives us its physical-px BoundingRectangle directly. The toggle button
-    # sits at Margin="8,8,0,0" with Padding="6,4" + a 16px Segoe MDL2 glyph,
-    # so its center is at offset (~26, ~24) DIPs from the Grid origin. Multiply
-    # by the system DPI scale to land on the right pixel.
+    # ViewModeToggle is in HelixToolkit's 3D airspace and not addressable by UIA
+    # AutomationId. The known-good calibration from prior sessions is
+    # `PadPageView.X + 52, .Y + 124` at 200% DPI. Scale linearly off that.
     Write-Host "[5/13] Controller (2D view)"
-    $modelHost = Find-UIA -Aid "ControllerModelHost"
-    if ($modelHost) {
-        $hostRect = $modelHost.Current.BoundingRectangle
+    $padPage2 = Find-UIA -Aid "PadPageView"
+    if ($padPage2) {
+        $ppRect = $padPage2.Current.BoundingRectangle
         $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
         $dpiScale = $g.DpiX / 96.0
         $g.Dispose()
-        $toggleX = [int]($hostRect.X + 26 * $dpiScale)
-        $toggleY = [int]($hostRect.Y + 24 * $dpiScale)
-        Write-Host "  Clicking 2D toggle at ($toggleX, $toggleY) [ControllerModelHost+(26,24) DIPs * scale=$dpiScale]"
+        # Offsets in DIPs (1.0x scale). 52/124 px at 200% DPI == 26/62 DIPs.
+        $toggleX = [int]($ppRect.X + 26 * $dpiScale)
+        $toggleY = [int]($ppRect.Y + 62 * $dpiScale)
+        Write-Host "  Clicking 2D toggle at ($toggleX, $toggleY) [PadPageView+(26,62) DIPs * scale=$dpiScale]"
         [Win32]::ForceFG($script:hwnd)
         Start-Sleep -Milliseconds 100
         [Win32]::ClickAt($toggleX, $toggleY)
@@ -375,7 +380,7 @@ if ($slot) {
         [Win32]::ClickAt($toggleX, $toggleY)
         Start-Sleep -Milliseconds 500
     } else {
-        Write-Host "  !! ControllerModelHost not found, skipping 2D" -ForegroundColor Yellow
+        Write-Host "  !! PadPageView not found, skipping 2D" -ForegroundColor Yellow
     }
 
     # 6. Macros -- click into first macro + first action
@@ -420,9 +425,46 @@ if ($slot) {
     Write-Host "[8/13] Sticks"
     Tab "Sticks"; Cap "pad-sticks"
 
+    # 8a/8b. Sticks dropdowns (deadzone shape, sensitivity preset).
+    # WPF Popup contents are not exposed to UIA, but the parent ComboBox
+    # supports ExpandCollapsePattern. Expand opens the popup visually,
+    # then we capture pixels and Collapse closes.
+    function Capture-DropdownByItemName {
+        param([string]$ProbeName, [string]$OutName)
+        $combos = Find-AllUIA -CT ([System.Windows.Automation.ControlType]::ComboBox)
+        foreach ($cb in $combos) {
+            try {
+                $ep = $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+                $ep.Expand()
+                Start-Sleep -Milliseconds 500
+                $hit = Find-UIA -Parent $cb -Name $ProbeName
+                if ($hit) {
+                    Cap $OutName
+                    $ep.Collapse()
+                    Start-Sleep -Milliseconds 200
+                    return $true
+                }
+                $ep.Collapse()
+                Start-Sleep -Milliseconds 100
+            } catch { }
+        }
+        Write-Host "  !! No combo with item '$ProbeName' found for $OutName" -ForegroundColor Yellow
+        return $false
+    }
+
+    Write-Host "[8a] Sticks: deadzone shape dropdown"
+    Capture-DropdownByItemName -ProbeName "Scaled Radial" -OutName "pad-sticks-deadzone-dropdown" | Out-Null
+
+    Write-Host "[8b] Sticks: sensitivity curve dropdown"
+    Capture-DropdownByItemName -ProbeName "S-Curve" -OutName "pad-sticks-sensitivity-dropdown" | Out-Null
+
     # 9. Triggers
     Write-Host "[9/13] Triggers"
     Tab "Triggers"; Cap "pad-triggers"
+
+    # 9a. Triggers sensitivity dropdown
+    Write-Host "[9a] Triggers: sensitivity curve dropdown"
+    Capture-DropdownByItemName -ProbeName "Aggressive" -OutName "pad-triggers-sensitivity-dropdown" | Out-Null
 
     # 10. Force Feedback
     Write-Host "[10/N] Force Feedback"
@@ -499,4 +541,52 @@ Write-Host "Screenshots in: $OutputDir"
 Write-Host ""
 Get-ChildItem "$OutputDir\*.png" | Sort-Object Name | ForEach-Object {
     Write-Host ("  {0} ({1}KB)" -f $_.Name, [math]::Round($_.Length / 1024))
+}
+
+# --- Web controller (Edge headless) ----------------------------------------
+# Capture web-landing.png and web-controller.png by launching Edge headless
+# against PadForge's embedded WebSocket server. PadForge must have
+# EnableWebController=true and the server listening on the configured port.
+Write-Host ""
+Write-Host "[+] Web controller (Edge headless)"
+
+$xml = Join-Path "C:\PadForge" "PadForge.xml"
+$webEnabled = $false
+$webPort = 8080
+if (Test-Path $xml) {
+    $content = Get-Content $xml -Raw
+    if ($content -match "<EnableWebController>(true|false)</EnableWebController>") { $webEnabled = ($matches[1] -eq "true") }
+    if ($content -match "<WebControllerPort>(\d+)</WebControllerPort>") { $webPort = [int]$matches[1] }
+}
+
+if (-not $webEnabled) {
+    Write-Host "  !! EnableWebController is false; skipping web captures (set it true in PadForge.xml + restart)" -ForegroundColor Yellow
+} else {
+    $edge = $null
+    foreach ($p in @(
+        "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        "C:\Program Files\Microsoft\Edge\Application\msedge.exe"
+    )) { if (Test-Path $p) { $edge = $p; break } }
+
+    if (-not $edge) {
+        Write-Host "  !! msedge.exe not found; skipping web captures" -ForegroundColor Yellow
+    } else {
+        $landing = Join-Path $script:OutputDir "web-landing.png"
+        $controller = Join-Path $script:OutputDir "web-controller.png"
+        Write-Host "  Edge headless -> http://localhost:$webPort/"
+        & $edge --headless --disable-gpu --hide-scrollbars `
+            --window-size=1280,720 `
+            --screenshot="$landing" `
+            "http://localhost:$webPort/" 2>$null | Out-Null
+        Start-Sleep -Seconds 2
+        Write-Host "  Edge headless -> http://localhost:$webPort/controller.html?layout=xbox360"
+        & $edge --headless --disable-gpu --hide-scrollbars `
+            --window-size=1280,720 `
+            --screenshot="$controller" `
+            "http://localhost:$webPort/controller.html?layout=xbox360" 2>$null | Out-Null
+        Start-Sleep -Seconds 2
+
+        if (Test-Path $landing)    { Write-Host "  >> web-landing.png    ($([math]::Round((Get-Item $landing).Length/1024))KB)" -ForegroundColor Green }
+        if (Test-Path $controller) { Write-Host "  >> web-controller.png ($([math]::Round((Get-Item $controller).Length/1024))KB)" -ForegroundColor Green }
+    }
 }
