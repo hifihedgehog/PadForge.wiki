@@ -1,21 +1,16 @@
 ﻿# Virtual Controllers
 
+Developer reference for the three `IVirtualController` implementations in v3: HIDMaestro-backed (one class for Microsoft / PlayStation / Extended), KeyboardMouse, and MIDI. Covers initialization, state submission, axis/button mapping formulas, rumble/FFB, driver interaction, and type-specific quirks.
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
-
----
-
-Developer reference for all five `IVirtualController` implementations: initialization, state submission, axis/button mapping formulas, rumble/FFB, driver interaction, error handling, and type-specific quirks.
+> **What changed from v2:** The three separate classes `Xbox360VirtualController`, `DS4VirtualController`, and `VJoyVirtualController` were collapsed into a single `HMaestroVirtualController` that takes the user-facing category (Microsoft / PlayStation / Extended) plus an HM profile at construction. ViGEmBus and vJoy as separate kernel drivers are gone; one HIDMaestro UMDF2 driver replaces both. For the lifecycle layer that wraps these classes (HM thread pool, inactivity timeout, bubble-up cascade), see [[HIDMaestro Deep Dive]].
 
 ## Contents
 
 - [Architecture Overview](#architecture-overview)
 - [IVirtualController Interface](#ivirtualcontroller-interface)
-- [Xbox360VirtualController](#xbox360virtualcontroller)
-- [DS4VirtualController](#ds4virtualcontroller)
-- [ExtendedVirtualController](#vjoyvirtualcontroller)
-- [MidiVirtualController](#midivirtualcontroller)
+- [HMaestroVirtualController](#hmaestrovirtualcontroller)
 - [KeyboardMouseVirtualController](#keyboardmousevirtualcontroller)
+- [MidiVirtualController](#midivirtualcontroller)
 
 ---
 
@@ -25,75 +20,69 @@ Developer reference for all five `IVirtualController` implementations: initializ
 graph TB
     subgraph Engine["PadForge.Engine (interface + types)"]
         IVC["IVirtualController<br/><i>interface</i>"]
+        VCT["VirtualControllerType<br/>Microsoft / PlayStation / Extended / Midi / KeyboardMouse"]
         GP["Gamepad struct<br/>(XInput layout)"]
-        VRS["ExtendedRawState"]
+        ERS["ExtendedRawState<br/>(dynamic axes/buttons/POVs)"]
         KRS["KbmRawState<br/>(256 VK + mouse)"]
         MRS["MidiRawState<br/>(CC + notes)"]
     end
 
     subgraph App["PadForge.App (implementations)"]
-        X360["Xbox360VirtualController<br/>HIDMaestro Xbox 360"]
-        DS4["DS4VirtualController<br/>HIDMaestro DualShock 4"]
-        VJ["ExtendedVirtualController<br/>Extended (HIDMaestro)"]
+        HMVC["HMaestroVirtualController<br/>One class for Microsoft / PlayStation / Extended<br/>(HMContext + HMProfile + Type at ctor)"]
         KBM["KeyboardMouseVirtualController<br/>Win32 SendInput"]
         MIDI["MidiVirtualController<br/>Windows MIDI Services"]
     end
 
     subgraph Drivers["OS / Driver Layer"]
-        VGM["HIDMaestro<br/>Kernel Driver"]
-        VJD["vJoy<br/>Kernel Driver"]
+        HM["HIDMaestro<br/>UMDF2 user-mode driver<br/>(225+ profiles)"]
         WIN["Windows<br/>Input Queue"]
         WMS["Windows MIDI<br/>Services"]
     end
 
-    IVC --> X360 & DS4 & VJ & KBM & MIDI
+    IVC --> HMVC & KBM & MIDI
+    VCT --> HMVC
 
-    GP -->|"SubmitGamepadState()"| X360
-    GP -->|"SubmitGamepadState()"| DS4
-    GP -->|"SubmitGamepadState()"| VJ
-    VRS -->|"SubmitRawState()"| VJ
+    GP -->|"SubmitGamepadState()"| HMVC
+    ERS -->|"SubmitRawReport()"| HMVC
     KRS -->|"SubmitKbmState()"| KBM
     MRS -->|"SubmitMidiRawState()"| MIDI
 
-    X360 -->|"SubmitReport()"| VGM
-    DS4 -->|"SubmitReport()"| VGM
-    VJ -->|"UpdateVJD()<br/><i>single IOCTL</i>"| VJD
+    HMVC -->|"HMController.SubmitGamepadState()<br/>or SubmitRawReport()"| HM
     KBM -->|"SendInput()<br/><i>per event</i>"| WIN
     MIDI -->|"SendSingleMessagePacket()<br/><i>per CC/note</i>"| WMS
 
-    VGM -.->|"FeedbackReceived<br/>(byte 0-255 motors)"| X360
-    VGM -.->|"FeedbackReceived<br/>(byte 0-255 motors)"| DS4
-    VJD -.->|"FfbGenCB<br/>(DirectInput FFB)"| VJ
+    HM -.->|"FeedbackReceived<br/>(motors / FFB)"| HMVC
 
     style IVC fill:#fff3e0
-    style VGM fill:#e8f5e9
-    style VJD fill:#e8f5e9
+    style VCT fill:#fff3e0
+    style HMVC fill:#f3e5f5
+    style HM fill:#e8f5e9
     style WIN fill:#e1f5fe
     style WMS fill:#f3e5f5
 ```
 
 ### Quick Comparison
 
-| Property | Xbox360 | DS4 | vJoy | KBM | MIDI |
-|---|---|---|---|---|---|
-| **Driver** | HIDMaestro | HIDMaestro | vjoy.sys | None | Windows MIDI Services |
-| **NuGet** | `Nefarius.HIDMaestro` | `Nefarius.HIDMaestro` | None (P/Invoke) | None (P/Invoke) | `Microsoft.Windows.Devices.Midi2` |
-| **Submit method** | `SubmitGamepadState` | `SubmitGamepadState` | `SubmitGamepadState` + `SubmitRawState` | `SubmitKbmState` | `SubmitMidiRawState` |
-| **Axis format** | short (-32768..32767) | byte (0..255, center=128) | int (0..32767) | short delta | byte CC (0..127) |
-| **Trigger format** | byte (0..255) | byte (0..255) | int (0..32767) | N/A | byte CC (0..127) |
-| **Button format** | Per-button API calls | Per-button API calls | Bitmask (128-bit) | Per-VK SendInput | Note On/Off |
-| **Rumble/FFB** | HIDMaestro callback | HIDMaestro callback | DirectInput FFB | No | No |
-| **Change detection** | `Gamepad.Equals()` | `Gamepad.Equals()` | None (always submits) | XOR per 64-bit word | Per CC/note value |
-| **Max instances** | 16 | 16 | 16 | 16 | 16 |
-| **Always available** | Requires HIDMaestro | Requires HIDMaestro | Requires vJoy driver | Yes | Requires MIDI Services |
+| Property | Microsoft / PlayStation / Extended | KBM | MIDI |
+|---|---|---|---|
+| **Class** | `HMaestroVirtualController` | `KeyboardMouseVirtualController` | `MidiVirtualController` |
+| **Backend** | HIDMaestro (UMDF2 user-mode driver) | Win32 SendInput (no driver) | Windows MIDI Services SDK |
+| **Required driver** | HIDMaestro | None | Windows MIDI Services (Win11 24H2+) |
+| **Submit methods** | `SubmitGamepadState(Gamepad)` for the three Xbox-shaped categories; `SubmitRawReport(byte[])` for Extended custom HID descriptors | `SubmitKbmState(KbmRawState)` | `SubmitMidiRawState(MidiRawState)` |
+| **Axis format at the SDK boundary** | `HMGamepadState` floats in [-1, 1] (XInput-style; Y inverted at the boundary so up is +Y) | short delta (mouse) | byte CC (0..127) |
+| **Button format** | `HMGamepadState` per-button bools | Per-VK `SendInput` | MIDI Note On/Off |
+| **Rumble/FFB** | `HMController.FeedbackReceived` event (rumble for Microsoft/PlayStation; full PID FFB for Extended) | No | No |
+| **Change detection** | None — HM is consumer-driven, every poll forwards a fresh frame (deduping risked dropping rapid press+release bursts between the game's HID reads) | XOR per 64-bit word in the keymask | Per CC/note value |
+| **Max instances** | 16 (across all three HM-backed categories combined, sharing the 16-slot total with KBM and MIDI) | 16 | 16 (limited by Windows MIDI Services) |
+| **Lifecycle** | HM `Connect()`/`Disconnect()` are off-polling-thread (wrapped in `Task.Run` by `Step5.VirtualDevices`); see [[HIDMaestro Deep Dive#Invariant 1]] | Synchronous | Synchronous |
 
 **Source files:**
-- `PadForge.Engine/Common/VirtualControllerTypes.cs`. Interface + enum
-- `PadForge.App/Common/Input/Xbox360VirtualController.cs`
-- `PadForge.App/Common/Input/DS4VirtualController.cs`
-- `PadForge.App/Common/Input/ExtendedVirtualController.cs`
-- `PadForge.App/Common/Input/KeyboardMouseVirtualController.cs`
-- `PadForge.App/Common/Input/MidiVirtualController.cs`
+- `PadForge.Engine/Common/VirtualControllerTypes.cs` — `IVirtualController` interface + `VirtualControllerType` enum (`[XmlEnum("Sony")]` preserves the on-disk name "Sony" for v2 PadForge.xml back-compat).
+- `PadForge.App/Common/Input/HMaestroVirtualController.cs` — single class for all three HM-backed categories.
+- `PadForge.App/Common/Input/KeyboardMouseVirtualController.cs` — Win32 SendInput, KbmRawState combine logic.
+- `PadForge.App/Common/Input/MidiVirtualController.cs` — Windows MIDI Services SDK, virtual endpoint creation.
+
+The lifecycle code that creates / destroys / reorders these instances per slot lives in `PadForge.App/Common/Input/InputManager.Step5.VirtualDevices.cs` and is documented under [[HIDMaestro Deep Dive#Lifecycle Step 5 invariants]] (HM thread pool, inactivity timeout, bubble-up cascade for mid-stack destroys, etc.).
 
 ---
 
