@@ -1,7 +1,7 @@
 ﻿# Engine Library
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **v3 (2026-04-26):** This page has been rewritten for v3. Implementation detail describes the HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade. The deeper architecture rationale lives in [[HIDMaestro Deep Dive]]. If something cited here drifts from the live source, the live source wins.
 
 ---
 
@@ -21,7 +21,7 @@ graph TB
         GP[Gamepad<br/>XInput-layout struct]
         VRS[ExtendedRawState<br/>arbitrary axes Â· 128 buttons Â· 4 POVs]
         KRS[KbmRawState<br/>256 VK codes Â· mouse deltas]
-        MRS[MidiRawState<br/>128 notes Â· 128 CCs Â· pitch bend]
+        MRS[MidiRawState<br/>128 notes Â· 128 CCs]
     end
 
     subgraph "Device Wrappers. PadForge.Engine.Common"
@@ -77,7 +77,7 @@ graph TB
 ## Table of Contents
 
 - [Gamepad](#gamepad) (GamepadTypes.cs)
-- [ExtendedRawState](#vjoyrawstate) (GamepadTypes.cs)
+- [ExtendedRawState](#extendedrawstate) (GamepadTypes.cs)
 - [KbmRawState](#kbmrawstate) (GamepadTypes.cs)
 - [MidiRawState](#midirawstate) (GamepadTypes.cs)
 - [VirtualControllerType](#virtualcontrollertype) (VirtualControllerTypes.cs)
@@ -102,7 +102,7 @@ graph TB
 - [InputHookManager](#inputhookmanager) (InputHookManager.cs)
 - [RawInputListener](#rawinputlistener) (RawInputListener.cs)
 - [PadSetting](#padsetting) (Data/PadSetting.cs)
-- [ExtendedMappingEntry](#vjoymappingentry) (Data/PadSetting.cs)
+- [ExtendedMappingEntry](#extendedmappingentry) (Data/PadSetting.cs)
 - [UserSetting](#usersetting) (Data/UserSetting.cs)
 - [UserDevice](#userdevice) (Data/UserDevice.cs)
 - [DeadZoneShape](#deadzoneshape) (Data/DeadZoneShape.cs)
@@ -172,7 +172,7 @@ public struct Gamepad
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Raw vJoy output state for custom (non-gamepad) configurations. Bypasses the fixed `Gamepad` struct to support arbitrary axis, button, and POV counts.
+Raw output state for Extended-category virtual controllers and custom HID descriptors. Bypasses the fixed `Gamepad` struct to support arbitrary axis, button, and POV counts. Step 5 forwards this directly to HIDMaestro via `HMaestroVirtualController.SubmitExtendedRawState`.
 
 ```csharp
 public struct ExtendedRawState
@@ -294,13 +294,15 @@ public struct MidiRawState
 ```csharp
 public enum VirtualControllerType
 {
-    Xbox360 = 0,
-    DualShock4 = 1,
+    Microsoft = 0,
+    [XmlEnum("Sony")] PlayStation = 1,
     Extended = 2,
     Midi = 3,
     KeyboardMouse = 4
 }
 ```
+
+Numeric values are preserved from v2 (`Xbox360 → Microsoft`, `DualShock4 → PlayStation`, `VJoy → Extended`) so v2 PadForge.xml files load unchanged. The `XmlEnum("Sony")` attribute keeps the on-disk name "Sony" for `PlayStation`.
 
 ---
 
@@ -309,15 +311,15 @@ public enum VirtualControllerType
 **File:** `PadForge.Engine/Common/VirtualControllerTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Abstraction for virtual controller operations. Implementations (in App assembly):
+Abstraction for virtual controller operations. v3 collapses Microsoft / PlayStation / Extended onto a single concrete class backed by HIDMaestro; MIDI and KB+M remain separate.
 
 | Class | Backend |
 |-------|---------|
-| `Xbox360VirtualController` | HIDMaestro |
-| `DS4VirtualController` | HIDMaestro |
-| `ExtendedVirtualController` | P/Invoke to `vJoyInterface.dll` |
-| `MidiVirtualController` | Windows MIDI Services SDK |
+| `HMaestroVirtualController` | HIDMaestro SDK (`HMContext`, `HMProfile`, `HMController`). Handles Microsoft, PlayStation, and Extended categories. Profile selected at construction. |
+| `MidiVirtualController` | Windows MIDI Services |
 | `KeyboardMouseVirtualController` | Win32 `SendInput` |
+
+`HMaestroVirtualController.Type` reports the user-facing category (Microsoft / PlayStation / Extended) so per-type counting in `InputService` keeps working without inspecting profile metadata.
 
 ```csharp
 public interface IVirtualController : IDisposable
@@ -1015,7 +1017,7 @@ Per-device force feedback (rumble) state with change detection. Only sends to ha
 **File:** `PadForge.Engine/Common/ForceFeedbackState.cs`
 **Namespace:** `PadForge.Engine`
 
-FFB effect type constants matching vJoy `FFBEType` enum. Defined in Engine so both Engine and App can reference them.
+FFB effect type constants matching the HID PID effect-type values used in HIDMaestro's PID descriptor path. Defined in Engine so both Engine and App can reference them.
 
 | Constant | Value | Description |
 |----------|-------|-------------|
@@ -1044,11 +1046,11 @@ Vibration/FFB state for a virtual controller slot. Carries scalar motor speeds (
 ```csharp
 public class Vibration
 {
-    // Scalar fields (HIDMaestro Xbox/DS4 callbacks and rumble path)
+    // Scalar fields (HIDMaestro XInput / HID rumble callback path)
     public ushort LeftMotorSpeed { get; set; }       // 0-65535, low-frequency heavy rumble
     public ushort RightMotorSpeed { get; set; }      // 0-65535, high-frequency light buzz
 
-    // Directional FFB fields (vJoy FFB callback for haptic devices)
+    // Directional FFB fields (HIDMaestro PID/FFB callback for haptic devices)
     public bool HasDirectionalData { get; set; }
     public uint EffectType { get; set; }             // FfbEffectTypes constant
     public short SignedMagnitude { get; set; }        // -10000 to +10000
@@ -1071,9 +1073,9 @@ public class Vibration
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `LeftMotorSpeed` | `ushort` | 0 | Left (low-freq) motor speed. Set by HIDMaestro callbacks. |
-| `RightMotorSpeed` | `ushort` | 0 | Right (high-freq) motor speed. Set by HIDMaestro callbacks. |
-| `HasDirectionalData` | `bool` | `false` | Directional FFB data available (vJoy path) |
+| `LeftMotorSpeed` | `ushort` | 0 | Left (low-freq) motor speed. Set by HIDMaestro `OutputReceived` callback. |
+| `RightMotorSpeed` | `ushort` | 0 | Right (high-freq) motor speed. Set by HIDMaestro `OutputReceived` callback. |
+| `HasDirectionalData` | `bool` | `false` | Directional FFB data available (HIDMaestro PID descriptor path) |
 | `EffectType` | `uint` | 0 | `FfbEffectTypes` constant |
 | `SignedMagnitude` | `short` | 0 | &minus;10000 to +10000. Negative = opposite direction. |
 | `Direction` | `ushort` | 0 | Polar HID units 0â€“32767 (0=N, ~8192=E, ~16384=S, ~24576=W) |
@@ -1393,9 +1395,9 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 | `RightThumbAxisXInvert` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbAxisYInvert` | `string` | `[XmlElement]` | `"0"` | |
 
-### vJoy Custom Mappings (Dictionary-based)
+### Extended Custom Mappings (Dictionary-based)
 
-For custom vJoy with arbitrary axis/button/POV counts. Keys: `"ExtendedAxis0"`, `"ExtendedAxis0Neg"`, `"ExtendedBtn0"`, `"ExtendedPov0Up"`. Values: mapping descriptors.
+For Extended slots with custom HID descriptors (arbitrary axis/button/POV counts). Keys: `"ExtendedAxis0"`, `"ExtendedAxis0Neg"`, `"ExtendedBtn0"`, `"ExtendedPov0Up"`. Values: mapping descriptors.
 
 | Property | Type | Serialization | Description |
 |----------|------|---------------|-------------|
@@ -1403,13 +1405,13 @@ For custom vJoy with arbitrary axis/button/POV counts. Keys: `"ExtendedAxis0"`, 
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetExtendedMapping` | `string GetExtendedMapping(string key)` | Gets a vJoy mapping value by key. Returns `""` if not found. |
-| `SetExtendedMapping` | `void SetExtendedMapping(string key, string value)` | Sets a vJoy mapping value. Empty/null removes the key. |
+| `GetExtendedMapping` | `string GetExtendedMapping(string key)` | Gets an Extended mapping value by key. Returns `""` if not found. |
+| `SetExtendedMapping` | `void SetExtendedMapping(string key, string value)` | Sets an Extended mapping value. Empty/null removes the key. |
 | `FlushExtendedMappings` | `void FlushExtendedMappings()` | Flushes in-memory dictionary back to serializable array. |
 
 ### MIDI Custom Mappings (Dictionary-based)
 
-Same pattern as vJoy. Keys: `"MidiCC0"`, `"MidiCC0Neg"`, `"MidiNote0"`, etc.
+Same pattern as Extended. Keys: `"MidiCC0"`, `"MidiCC0Neg"`, `"MidiNote0"`, etc.
 
 | Property | Type | Serialization | Description |
 |----------|------|---------------|-------------|
@@ -1437,7 +1439,7 @@ Keys: `"KbmKey41"` (VK_A), `"KbmMouseX"`, `"KbmMouseXNeg"`, `"KbmMBtn0"`, `"KbmS
 
 ### Per-Mapping Deadzones (Dictionary-based)
 
-Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"LeftThumbAxisX"`), values = 0â€“100% threshold for axis-to-button activation. Default removal values: `"0"` or `"50"`.
+Same pattern as Extended/MIDI/KBM mappings. Keys = target mapping names (e.g. `"LeftThumbAxisX"`), values = 0â€“100% threshold for axis-to-button activation. Default removal values: `"0"` or `"50"`.
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
@@ -1461,11 +1463,11 @@ Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"Left
 | `UpdateChecksum` | `void UpdateChecksum()` | Computes and stores checksum in `PadSettingChecksum`. |
 | `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves deadzone and FFB settings. |
 | `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty mapping descriptor strings. |
-| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isCustomExtended)` | JSON for clipboard. Embeds `__OutputType`, `__IsCustomExtended` metadata and mapping arrays. |
+| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isExtended)` | JSON for clipboard. Embeds `__OutputType`, `__IsExtended` metadata and mapping arrays. |
 | `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON. Returns null on invalid. |
 | `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also extracts source layout metadata. |
 | `CopyFrom` | `void CopyFrom(PadSetting source)` | Copies all properties. Deep-copies mapping arrays. |
-| `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, VirtualControllerType srcType, bool srcCustom, VirtualControllerType tgtType, bool tgtCustom)` | Cross-layout copy via `MappingTranslation`. Translates mapping properties by canonical position. |
+| `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, VirtualControllerType srcType, bool srcIsExtended, VirtualControllerType tgtType, bool tgtIsExtended)` | Cross-layout copy via `MappingTranslation`. Translates mapping properties by canonical position. |
 | `CloneDeep` | `PadSetting CloneDeep()` | Deep copy including checksum. |
 
 ---
@@ -1475,7 +1477,7 @@ Same pattern as vJoy/MIDI/KBM mappings. Keys = target mapping names (e.g. `"Left
 **File:** `PadForge.Engine/Data/PadSetting.cs`
 **Namespace:** `PadForge.Engine.Data`
 
-Key-value entry for vJoy/MIDI/KBM mapping and per-mapping deadzone XML persistence. Shared by all four dictionary-based systems.
+Key-value entry for Extended/MIDI/KBM mapping and per-mapping deadzone XML persistence. Shared by all four dictionary-based systems.
 
 ```csharp
 public class ExtendedMappingEntry
@@ -1514,7 +1516,7 @@ Links a physical device to a virtual controller slot and mapping. One per device
 |----------|------|---------------|-------------|
 | `OutputState` | `Gamepad` | `[XmlIgnore]` | Mapped output from Step 3. Written by background thread. |
 | `RawMappedState` | `Gamepad` | `[XmlIgnore]` | Pre-processing state (axis-selected, Y-negated, before DZ/ADZ/linear/range). For UI preview. |
-| `ExtendedRawOutputState` | `ExtendedRawState` | `[XmlIgnore]` | Mapped vJoy raw output for custom Extended slots. |
+| `ExtendedRawOutputState` | `ExtendedRawState` | `[XmlIgnore]` | Mapped raw output for Extended slots. Forwarded to HIDMaestro via `HMaestroVirtualController.SubmitExtendedRawState`. |
 | `MidiRawOutputState` | `MidiRawState` | `[XmlIgnore]` | Mapped MIDI raw output for MIDI slots. |
 | `KbmRawOutputState` | `KbmRawState` | `[XmlIgnore]` | Mapped KBM raw output for KeyboardMouse slots. |
 | `_cachedPadSetting` | `PadSetting` | `[XmlIgnore]` (internal) | Cached PadSetting reference set by SettingsManager. |
@@ -1658,28 +1660,28 @@ public record MappingSlot(ControlCategory Category, int Position);
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `GetPosition` | `static MappingSlot GetPosition(string propertyName, VirtualControllerType type, bool isCustomExtended)` | Property name to canonical `MappingSlot` |
-| `GetPropertyName` | `static string GetPropertyName(MappingSlot slot, VirtualControllerType type, bool isCustomExtended)` | Canonical `MappingSlot` to property name |
-| `IsSameLayout` | `static bool IsSameLayout(...)` | `true` if source and target share property names |
-| `GetLayoutLabel` | `static string GetLayoutLabel(VirtualControllerType type, bool isCustomExtended)` | Display label (e.g., "Xbox 360", "vJoy", "MIDI", "KB+M") |
+| `GetPosition` | `static MappingSlot GetPosition(string propertyName, VirtualControllerType type, bool isExtended)` | Property name to canonical `MappingSlot` |
+| `GetPropertyName` | `static string GetPropertyName(MappingSlot slot, VirtualControllerType type, bool isExtended)` | Canonical `MappingSlot` to property name |
+| `IsSameLayout` | `static bool IsSameLayout(VirtualControllerType srcType, bool srcIsExtended, VirtualControllerType tgtType, bool tgtIsExtended)` | `true` if source and target share property names |
+| `GetLayoutLabel` | `static string GetLayoutLabel(VirtualControllerType type, bool isExtended)` | Display label (e.g., "Xbox 360", "Extended", "MIDI", "KB+M") |
 
 ### Supported Layouts
 
 | Layout | Property Name Examples | Notes |
 |--------|----------------------|-------|
-| **Gamepad** (Xbox 360 / DS4 / HIDMaestro profile) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Xbox 360 and DS4 share property names. Buttons: A=0..Guide=10. Axes: LX=0..RT=5. |
-| **vJoy Custom** | `ExtendedBtn0`, `ExtendedAxis2`, `ExtendedAxis2Neg`, `ExtendedPov0Up` | Indexed by position. POV 0 only maps to D-Pad. |
+| **Gamepad** (Microsoft / PlayStation / Extended gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Microsoft and PlayStation share property names. Buttons: A=0..Guide=10. Axes: LX=0..RT=5. |
+| **Extended Custom** | `ExtendedBtn0`, `ExtendedAxis2`, `ExtendedAxis2Neg`, `ExtendedPov0Up` | Indexed by position. POV 0 only maps to D-Pad. |
 | **MIDI** | `MidiNote0`, `MidiCC3`, `MidiCC3Neg` | No D-Pad support (returns `null`). |
 | **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmMouseXNeg`, `KbmKey20`, `KbmScroll` | Mouse buttons 0â€“4, VK codes, 3 mouse axes. D-Pad mapped to arrow keys. |
 
 ### Internal Layout Kinds
 
 ```csharp
-private enum LayoutKind { Gamepad, ExtendedCustom, Midi, Kbm }
+private enum LayoutKind { Gamepad, Extended, Midi, Kbm }
 ```
 
-- Xbox360, DS4, and vJoy gamepad preset all resolve to `LayoutKind.Gamepad`.
-- vJoy with `isCustomExtended=true` resolves to `LayoutKind.ExtendedCustom`.
+- Microsoft, PlayStation, and Extended gamepad preset all resolve to `LayoutKind.Gamepad`.
+- Extended with `isExtended=true` (custom HID descriptor) resolves to `LayoutKind.Extended`.
 - `IsSameLayout` compares resolved `LayoutKind` values.
 
 ---
@@ -1893,4 +1895,4 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 - [[SDL3 Integration]]: SDL3 P/Invoke details, `SdlDeviceWrapper` usage, haptic strategies
 - [[Virtual Controllers]]: `IVirtualController` implementations consuming `Gamepad`, `ExtendedRawState`, `KbmRawState`, `MidiRawState`
 - [[Settings and Serialization]]: `PadSetting` XML persistence, `UserDevice`/`UserSetting` serialization
-- [[vJoy Deep Dive]]: `ExtendedVirtualController` FFB using `Vibration`, `FfbEffectTypes`
+- [[HIDMaestro Deep Dive]]: `HMaestroVirtualController` lifecycle, FFB through HM PID descriptors, OpenXInput shim

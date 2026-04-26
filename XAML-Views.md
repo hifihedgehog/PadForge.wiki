@@ -1,11 +1,11 @@
 ﻿# XAML Views Reference
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **v3 (2026-04-26):** This page has been rewritten for v3. Implementation detail describes the HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade. The deeper architecture rationale lives in [[HIDMaestro Deep Dive]]. If something cited here drifts from the live source, the live source wins.
 
 ---
 
-All views live in `PadForge.App/Views/` (`PadForge.Views` namespace), except `MainWindow.xaml` in `PadForge.App/`. Styled with [ModernWpfUI](https://github.com/Valkirie/ModernWpfUI) for Fluent Design.
+All views live in `PadForge.App/Views/` (`PadForge.Views` namespace), except `MainWindow.xaml` in `PadForge.App/`. Styled with [WPF UI 4.2 (Lepo.Wpf.Ui)](https://github.com/lepoco/wpfui) for Fluent 2 design.
 
 ## Contents
 
@@ -99,7 +99,7 @@ Built programmatically in `BuildNavigationItems()`. NavigationView items use 48p
 | `About` | About | `E946` FontIcon (info, footer) |
 
 Dynamic controller cards are appended after "Devices" (index 3 onward) via `RebuildControllerSection()`. Each `NavigationViewItem` contains:
-- Power/type glyph (Xbox/DS4/vJoy icon)
+- Power/type glyph (Microsoft / PlayStation / Extended / KB+M / MIDI icon)
 - Slot label ("Controller 1", etc.)
 - Device name subtitle
 - Delete button (visible on hover)
@@ -161,7 +161,7 @@ Semi-transparent overlay during driver install/uninstall:
 | Timer | Interval | Purpose |
 |-------|----------|---------|
 | `DispatcherTimer` | 33ms (~30Hz) | Calls `InputService.UpdateUI()` to push engine state into ViewModels |
-| `_driverStatusTimer` | 5s | Polls HIDMaestro/vJoy driver status for hot-plug detection |
+| `_driverStatusTimer` | 5s | Polls HidHide and Windows MIDI Services status for hot-plug detection. HIDMaestro is embedded so it has no install/uninstall poll |
 | `CompositionTarget.Rendering` | ~60fps | Used by all visualization views (3D, 2D, Schematic, MIDI, KBM, MousePreview) for per-frame visual updates |
 
 ---
@@ -187,7 +187,7 @@ ScrollViewer (Padding="24,0")
        â”œâ”€ "Virtual Controllers" section header
        â”œâ”€ ItemsControl (WrapPanel) â†’ SlotSummaries
        â”‚   â””â”€ DataTemplate: slot card Border (220px wide)
-       â”‚       â”œâ”€ Row 0: Power btn + Gamepad icon + Slot # + Type buttons (Xbox/PS/vJoy/KBM/MIDI) + Instance label
+       â”‚       â”œâ”€ Row 0: Power btn + Gamepad icon + Slot # + Type buttons (Microsoft / PlayStation / Extended / KB+M / MIDI) + Instance label
        â”‚       â”œâ”€ Row 1: DeviceName (marquee overflow)
        â”‚       â””â”€ Row 2: StatusText + mapped/connected counts
        â”œâ”€ "Add Controller" card (MouseLeftButtonUp â†’ AddControllerRequested)
@@ -196,11 +196,9 @@ ScrollViewer (Padding="24,0")
        â”œâ”€ "Web Controller" section
        â”‚   â””â”€ CardBorder: Enable toggle, port NumberBox, status dot, footer
        â””â”€ "Drivers" section
-           â””â”€ CardBorder (Grid, 4 rows Ã— 2 cols)
+           â””â”€ CardBorder (Grid, 2 rows Ã— 2 cols)
                â”œâ”€ Row 0: HidHide status
-               â”œâ”€ Row 1: MIDI Services status
-               â”œâ”€ Row 2: HIDMaestro status
-               â””â”€ Row 3: vJoy status
+               â””â”€ Row 1: MIDI Services status
 ```
 
 ### Key Bindings
@@ -218,7 +216,7 @@ ScrollViewer (Padding="24,0")
 | `DsuServerStatus` | `DashboardViewModel` | DSU status text |
 | `EnableWebController` | `DashboardViewModel` | Web controller enable checkbox |
 | `WebControllerPort` | `DashboardViewModel` | Web controller port |
-| `HidHideStatusText` / `HIDMaestroStatusText` / `ExtendedStatusText` / `MidiServicesStatusText` | `DashboardViewModel` | Driver status text |
+| `HidHideStatusText` / `MidiServicesStatusText` | `DashboardViewModel` | Driver status text shown on the Dashboard. HIDMaestro is embedded; its status appears on the Settings page only |
 
 ### Slot Card DataTemplate Bindings (SlotSummary)
 
@@ -249,7 +247,7 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 
 ### Type Switch Buttons
 
-5 type buttons per slot card (Xbox, PS, vJoy, KBM, MIDI) using a custom `TypeSwitchButton` style. Dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing driver) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
+5 type buttons per slot card (Microsoft, PlayStation, Extended, KB+M, MIDI) using a custom `TypeSwitchButton` style. Dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing prerequisite, e.g. MIDI without Windows MIDI Services) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
 
 ### UI Automation
 
@@ -265,9 +263,9 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 | `AddControllerCard_Click` | Border.MouseLeftButtonUp | Raises `AddControllerRequested` |
 | `DeleteSlot_Click` | Button.Click | Raises `DeleteSlotRequested(slotIndex)` |
 | `PowerToggle_Click` | Button.Click | Raises `SlotEnabledToggled(slotIndex, !IsEnabled)` |
-| `XboxType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Xbox360)`. Guarded by `IsHIDMaestroInstalled` |
-| `DS4Type_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, DualShock4)`. Guarded by `IsHIDMaestroInstalled` |
-| `ExtendedType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Extended)`. Guarded by `IsExtendedInstalled` |
+| `XboxType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Microsoft)`. HIDMaestro is embedded so no install gate |
+| `DS4Type_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, PlayStation)` |
+| `ExtendedType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Extended)` |
 | `KeyboardMouseType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, KeyboardMouse)` |
 | `MidiType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Midi)` |
 | `SlotCard_Loaded` | Border.Loaded | Wires `PreviewMouseLeftButtonDown` for drag start |
@@ -347,8 +345,8 @@ A `TabControl` with hidden header (custom `ControlTemplate` showing only `PART_S
 
 Tabs hidden by output type:
 
-| Tab | Xbox/DS4/vJoy | KB+Mouse | MIDI |
-|-----|---------------|----------|------|
+| Tab | Microsoft / PlayStation / Extended | KB+Mouse | MIDI |
+|-----|------------------------------------|----------|------|
 | Controller | Visible | Visible | Visible |
 | Macros | Visible | Visible | Visible |
 | Mappings | Visible | Visible | Visible |
@@ -361,13 +359,13 @@ If the selected tab is hidden, the view auto-switches to Controller (index 0). `
 ### Controller Tab Type Icon
 
 Controller tab header shows a dynamic type icon via nested DataTriggers:
-- `Xbox360` â†’ `XboxControllerIcon` (Image)
-- `DualShock4` â†’ `DS4ControllerIcon` (Image)
+- `Microsoft` â†’ `XboxControllerIcon` (Image)
+- `PlayStation` â†’ `DS4ControllerIcon` (Image)
 - `Extended` â†’ `ExtendedControllerIcon` (Image)
 - `Midi` â†’ `E8D6` glyph (music note, TextBlock, Image collapsed)
 - `KeyboardMouse` â†’ `E961` glyph (keyboard, TextBlock, Image collapsed)
 
-`TypeInstanceLabel` shows the per-type instance number (e.g., "Xbox 360 1").
+The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) retain their v2 names for backward compatibility with the icon dictionary; the matched DataTrigger values are the v3 enum names. `TypeInstanceLabel` shows the per-type instance number (e.g., "Microsoft 1").
 
 ### Multi-Device Selector
 
@@ -379,11 +377,11 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 |--------------|---------|---------|
 | `TabController` | RadioButton (tab 0) | Controller tab identification |
 | `MappingsTab` | RadioButton (tab 2) | Mappings tab identification |
-| `ExtendedPresetCombo` | ComboBox | HIDMaestro profile selection |
-| `ExtendedStickCountBox` | TextBox | vJoy custom thumbstick count |
-| `ExtendedTriggerCountBox` | TextBox | vJoy custom trigger count |
-| `ExtendedPovCountBox` | TextBox | vJoy custom POV count |
-| `ExtendedButtonCountBox` | TextBox | vJoy custom button count |
+| `HMaestroProfileCombo` | ComboBox | HIDMaestro profile selection (Microsoft / PlayStation / Extended slots) |
+| `ExtendedStickCountBox` | TextBox | Extended slot thumbstick count override |
+| `ExtendedTriggerCountBox` | TextBox | Extended slot trigger count override |
+| `ExtendedPovCountBox` | TextBox | Extended slot POV count override |
+| `ExtendedButtonCountBox` | TextBox | Extended slot button count override |
 | `MappingsCountIndicator` | TextBlock (invisible) | `AutomationProperties.Name` bound to `Mappings.Count` |
 | `DeadZoneShapeCombo` | ComboBox | Deadzone shape selector (Sticks tab) |
 | `SensitivityXCombo` | ComboBox | Sensitivity X preset (Sticks tab) |
@@ -402,8 +400,8 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 | `RightMotor_Click` | StackPanel.MouseLeftButtonDown | `padVm.FireTestRightMotor()` |
 | `MapAllStop_Click` | Button.Click | `padVm.StopMapAll()` |
 | `CalibrateCenter_Click` | Button.Click | `StickConfigItem.StartCalibration()` |
-| `ExtendedPresetCombo_SelectionChanged` | ComboBox.SelectionChanged | Re-automaps slot, sets `ExtendedConfig.Preset`, syncs custom fields |
-| `ExtendedCustomValue_Changed` | TextBox.LostFocus | Applies clamped vJoy custom values |
+| `ProfileCombo_PreviewKeyDown` | ComboBox.PreviewKeyDown | Forwards Enter/Esc on `HMaestroProfileCombo` and `ExtendedProfileCombo` to commit / dismiss |
+| `ExtendedCustomValue_Changed` | TextBox.LostFocus | Applies clamped Extended layout overrides (sticks/triggers/POVs/buttons) |
 | `ExtendedCustomValue_KeyDown` | TextBox.KeyDown(Enter) | Same as LostFocus apply |
 | `MidiConfig_Changed` | TextBox.LostFocus | Applies clamped MIDI config, rebuilds mappings if counts change |
 | `MidiConfig_KeyDown` | TextBox.KeyDown(Enter) | Same as LostFocus apply |
@@ -422,7 +420,7 @@ Grid (3 rows)
 â”œâ”€ Row 0 (*): Controller visualization area
 â”‚   â”œâ”€ ControllerModelView (3D, HelixToolkit)
 â”‚   â”œâ”€ ControllerModel2DView (2D overlays, Collapsed by default)
-â”‚   â”œâ”€ ControllerSchematicView (procedural vJoy, Collapsed)
+â”‚   â”œâ”€ ControllerSchematicView (procedural Extended/HID layout, Collapsed)
 â”‚   â”œâ”€ MidiPreviewView (MIDI, Collapsed)
 â”‚   â”œâ”€ KBMPreviewView (KB+Mouse, Collapsed)
 â”‚   â””â”€ ViewModeToggle button (top-left, E8B9â†”F158 icon)
@@ -437,17 +435,17 @@ Grid (3 rows)
 
 **View Switching Logic (`ApplyViewMode`):**
 
-| Output Type | vJoy Preset | User Pref | Active View | Toggle Visible |
-|-------------|-------------|-----------|-------------|----------------|
+| Output Type | HIDMaestro Profile | User Pref | Active View | Toggle Visible |
+|-------------|--------------------|-----------|-------------|----------------|
 | KeyboardMouse |. |. | KBMPreviewView | No |
 | Midi |. |. | MidiPreviewView | No |
-| Extended | Custom |. | ControllerSchematicView | No |
-| Extended | Xbox 360/DS4 | 2D | ControllerModel2DView | Yes |
-| Extended | Xbox 360/DS4 | 3D | ControllerModelView | Yes |
-| Xbox360 |. | 2D | ControllerModel2DView | Yes |
-| Xbox360 |. | 3D | ControllerModelView | Yes |
-| DualShock4 |. | 2D | ControllerModel2DView | Yes |
-| DualShock4 |. | 3D | ControllerModelView | Yes |
+| Extended | Custom HID layout |. | ControllerSchematicView | No |
+| Extended | Xbox / DS4 catalog | 2D | ControllerModel2DView | Yes |
+| Extended | Xbox / DS4 catalog | 3D | ControllerModelView | Yes |
+| Microsoft |. | 2D | ControllerModel2DView | Yes |
+| Microsoft |. | 3D | ControllerModelView | Yes |
+| PlayStation |. | 2D | ControllerModel2DView | Yes |
+| PlayStation |. | 3D | ControllerModelView | Yes |
 
 **`BindActiveModelView()`**: Unbinds all five views, subscribes the active view's `ControllerElementRecordRequested` event, then calls `Bind(vm)`. All views fire `ControllerElementRecordRequested` with a PadSetting target name for click-to-record.
 
@@ -660,19 +658,28 @@ ScrollViewer
 
 All Audio Rumble controls bind `IsEnabled="{Binding AudioRumbleEnabled}"`. Grayed out when off.
 
-### vJoy Config Bar
+### HIDMaestro Profile Bar
 
-Visible when `OutputType == Extended`. Centered horizontal `StackPanel`:
+`HMaestroProfileBar` is shown when `OutputType` is `Microsoft`, `PlayStation`, or `Extended` (any HM-backed slot). It contains the profile picker only:
 
 | Control | AutomationId | Binding |
 |---------|--------------|---------|
-| Preset ComboBox (Microsoft / PlayStation / Custom) | `ExtendedPresetCombo` | Index-based, `ExtendedPresetCombo_SelectionChanged` |
-| Thumbstick Count TextBox | `ExtendedStickCountBox` | `ExtendedConfig.ThumbstickCount` |
-| Trigger Count TextBox | `ExtendedTriggerCountBox` | `ExtendedConfig.TriggerCount` |
-| POV Count TextBox | `ExtendedPovCountBox` | `ExtendedConfig.PovCount` |
-| Button Count TextBox | `ExtendedButtonCountBox` | `ExtendedConfig.ButtonCount` |
+| Profile ComboBox | `HMaestroProfileCombo` | `ProfileId`, items from `AvailableProfiles` (HMaestro profile catalog) |
 
-Custom spinners visible only when preset = Custom. `_syncingExtendedConfig` guard prevents recursive updates. On preset change, `SettingsManager.ReAutoMapSlot()` runs before setting the preset to ensure correct mappings.
+The profile drives identity (VID/PID/product string) and layout (axes/buttons/POVs/touchpad/rumble) for the HM virtual.
+
+### Extended Config Bar
+
+`ExtendedConfigBar` is shown when `OutputType == Extended`. Stacked rows:
+
+| Row | Controls | Notes |
+|-----|----------|-------|
+| 1 | `ExtendedProfileCombo` + `ExtendedImportBtn` | Profile picker (same `AvailableProfiles` source) plus Import-From-Device |
+| 2 | `ExtendedCustomizeChk` + `ExtendedResetDefaultsBtn` | Master toggle for the rows below; reset reverts to catalog defaults |
+| 3 | `ExtendedProductStringBox`, `ExtendedOemOverrideChk`, `ExtendedVidBox`, `ExtendedPidBox` | Identity overrides |
+| 4 | `ExtendedStickCountBox`, `ExtendedTriggerCountBox`, `ExtendedPovCountBox`, `ExtendedButtonCountBox`, `ExtendedTouchpadChk`, `ExtendedRumbleChk` | Layout overrides |
+
+Override rows 3 and 4 are gated by `IsChecked={ElementName=ExtendedCustomizeChk}`, so toggling Customize off restores the catalog profile as-is. `_syncingExtendedConfig` guard prevents recursive updates inside `SyncExtendedConfigBar()`.
 
 ### MIDI Config Bar
 
@@ -814,7 +821,7 @@ Custom `ListBoxItem` `ControlTemplate`:
 |---------|---------|--------|
 | `RemoveDevice_Click` | Button.Click | Selects device, executes `RemoveDeviceCommand` |
 | `HidingToggle_Changed` | CheckBox.Checked/Unchecked | Shows warning flyout for mouse/keyboard enable; clears `LastRawStateDeviceGuid` for rebuild; calls `NotifyDeviceHidingChanged` |
-| `ShowHidingWarningFlyout` | (internal) | ModernWpf `Flyout` with warning icon, message, Proceed/Cancel buttons. Reverts checkbox immediately, re-checks only on Proceed. |
+| `ShowHidingWarningFlyout` | (internal) | WPF UI `Flyout` with warning icon, message, Proceed/Cancel buttons. Reverts checkbox immediately, re-checks only on Proceed. |
 | `SubmitMapping_Click` | Button.Click | Opens browser to GitHub issue template with device info pre-filled |
 | `DeviceCard_MouseDown` | PreviewMouseLeftButtonDown | Records drag start position; skips if inside a Button |
 | `DeviceCard_MouseMove` | PreviewMouseMove | Initiates `DragDrop.DoDragDrop` with `DeviceInstanceGuid` data when threshold exceeded |
@@ -962,12 +969,7 @@ ScrollViewer (Padding="24,16")
       â”‚       â””â”€ Add/Remove buttons
       â”œâ”€ HIDMaestro Driver card
       â”‚   â”œâ”€ Icon E7FC + title + description
-      â”‚   â”œâ”€ Status: dot + HIDMaestroStatusText + HIDMaestroVersion
-      â”‚   â””â”€ Install/Uninstall buttons
-      â”œâ”€ vJoy Driver card
-      â”‚   â”œâ”€ SVG joystick icon + title + description
-      â”‚   â”œâ”€ Status: dot + ExtendedStatusText + ExtendedVersion
-      â”‚   â””â”€ Install/Uninstall buttons
+      â”‚   â””â”€ Status: green dot + "Installed" + HIDMaestroVersion (no Install/Uninstall buttons; HIDMaestro is embedded in the binary)
       â”œâ”€ Windows MIDI Services card
       â”‚   â”œâ”€ Icon E8D6 + title + description
       â”‚   â”œâ”€ Status: dot + MidiServicesStatusText + MidiServicesVersion
@@ -1004,7 +1006,7 @@ ScrollViewer (Padding="24,16")
 | `HidHideWhitelistPaths` | Collection | Whitelist ListBox items |
 | `SelectedWhitelistPath` | object | Selected whitelist item |
 | `AddWhitelistPathCommand` / `RemoveWhitelistPathCommand` | ICommand | Whitelist management |
-| `IsHIDMaestroInstalled` / `IsExtendedInstalled` / `IsMidiServicesInstalled` | bool | Per-driver status |
+| `IsMidiServicesInstalled` / `IsMidiOsSupported` | bool | MIDI Services status; controls Install button visibility and disabled-tooltip |
 | `SaveCommand` / `ReloadCommand` / `ResetCommand` / `OpenSettingsFolderCommand` | ICommand | Settings file operations |
 | `HasUnsavedChanges` | bool | Orange warning visibility |
 
@@ -1035,11 +1037,11 @@ ScrollViewer (Padding="24,16")
           â”‚       â”œâ”€ Profile Name (SemiBold)
           â”‚       â”œâ”€ Executables list (trimmed, collapsed when empty)
           â”‚       â””â”€ Type count badges (horizontal StackPanel):
-          â”‚           â”œâ”€ Xbox badge: Xbox SVG + XboxCount (collapsed when 0)
-          â”‚           â”œâ”€ DS4 badge: PS SVG + DS4Count (collapsed when 0)
-          â”‚           â”œâ”€ vJoy badge: Joystick SVG + ExtendedCount (collapsed when 0)
+          â”‚           â”œâ”€ Microsoft badge: Xbox SVG + XboxCount (collapsed when 0)
+          â”‚           â”œâ”€ PlayStation badge: PS SVG + DS4Count (collapsed when 0)
+          â”‚           â”œâ”€ Extended badge: Joystick SVG + ExtendedCount (collapsed when 0)
           â”‚           â”œâ”€ MIDI badge: E8D6 glyph + MidiCount (collapsed when 0)
-          â”‚           â”œâ”€ KBM badge: E961 glyph + KbmCount (collapsed when 0)
+          â”‚           â”œâ”€ KB+M badge: E961 glyph + KbmCount (collapsed when 0)
           â”‚           â””â”€ "No slots" fallback (visible when HasNoSlots=True)
           â””â”€ Action buttons: New / Save As / Edit / Load / Delete
 ```
@@ -1199,15 +1201,16 @@ ScrollViewer (Padding="24,16")
       â”‚   â””â”€ Tagline (12px)
       â”œâ”€ Description card (wrapping text, line height 22)
       â”œâ”€ "Built With" section header (E74C checkmark icon)
-      â”œâ”€ Technologies card (Grid, 140px label + description, 9 rows):
+      â”œâ”€ Technologies card (Grid, 140px label + description, 10 rows):
       â”‚   â”œâ”€ .NET 10
       â”‚   â”œâ”€ SDL3
       â”‚   â”œâ”€ Raw Input
       â”‚   â”œâ”€ HIDMaestro
-      â”‚   â”œâ”€ vJoy
+      â”‚   â”œâ”€ OpenXInput
+      â”‚   â”œâ”€ HidHide
       â”‚   â”œâ”€ MIDI Services
       â”‚   â”œâ”€ HelixToolkit
-      â”‚   â”œâ”€ ModernWPF
+      â”‚   â”œâ”€ WPF UI
       â”‚   â””â”€ MVVM Toolkit
       â”œâ”€ "License" section header (E8D7 icon)
       â””â”€ License card (12px wrapping text, 0.75 opacity)
@@ -1268,19 +1271,20 @@ All converters in `PadForge.App/Converter/` (`PadForge.Converters` namespace), r
 <Application.Resources>
     <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ui:ThemeResources>           <!-- ModernWPF theme (Light/Dark/HighContrast) -->
-                <ui:ThemeResources.ThemeDictionaries>
-                    <!-- Per-theme brush overrides: RangeSliderThumbFill, PopupBackgroundBrush -->
-                </ui:ThemeResources.ThemeDictionaries>
-            </ui:ThemeResources>
-            <ui:XamlControlsResources />  <!-- ModernWPF control styles -->
+            <ui:ThemesDictionary Theme="Dark"/>     <!-- WPF UI theme dictionary -->
+            <ui:ControlsDictionary/>                <!-- WPF UI control styles -->
             <ResourceDictionary Source="/Resources/ControllerIcons.xaml"/>
+            <ResourceDictionary>
+                <SolidColorBrush x:Key="RangeSliderThumbFill" Color="#F0F0F0"/>
+            </ResourceDictionary>
         </ResourceDictionary.MergedDictionaries>
 
-        <!-- 14+ global converter registrations -->
+        <!-- ComboBox + DynamicScrollBar retemplates, then 14+ global converter registrations -->
     </ResourceDictionary>
 </Application.Resources>
 ```
+
+Theme is applied at runtime via `Wpf.Ui.Appearance.ApplicationThemeManager.Apply(...)` (Light / Dark) or `ApplySystemTheme()`. The `Theme="Dark"` attribute on `ThemesDictionary` is the design-time default.
 
 ### ControllerIcons.xaml
 
@@ -1313,16 +1317,15 @@ All icons use `DynamicResource SystemControlForegroundBaseHighBrush` for theme a
 - 1 = Light
 - 2 = Dark
 
-Applied via `ThemeManager.Current.ApplicationTheme` in `OnThemeChanged`.
+Applied via `Wpf.Ui.Appearance.ApplicationThemeManager.Apply(ApplicationTheme.Light|Dark)` or `ApplySystemTheme()` in `OnThemeChanged`. Code subscribes to `ApplicationThemeManager.Changed` to rebuild theme-aware brush caches in the visualization views (KBM, MIDI, Mouse, schematic).
 
 ### Custom Per-Theme Brushes
 
-Defined in `ThemeDictionaries` within `App.xaml`:
+Defined inline in `App.xaml`:
 
-| Brush Key | Light | Dark | Usage |
-|-----------|-------|------|-------|
-| `RangeSliderThumbFill` | `#F0F0F0` | `#F0F0F0` | RangeSlider custom thumb fill |
-| `PopupBackgroundBrush` | `#FFE0E0E0` | `#FF3A3A3A` | Add controller popup background |
+| Brush Key | Color | Usage |
+|-----------|-------|-------|
+| `RangeSliderThumbFill` | `#F0F0F0` | RangeSlider custom thumb fill |
 
 ---
 
@@ -1366,7 +1369,7 @@ Used for online/offline and installed/not-installed states:
 
 Codes used: `E713` settings, `E790` personalization, `E9F5` processing, `E737` star, `ED1A` shield, `E7FC` gamepad, `E8A5` save, `E9D9` bug, `E8F1` group, `E8B9` photo, `F158` 3D, `E946` info, `E772` devices, `E7E8` power, `E710` add, `E711` close, `E72C` undo, `E76C` right arrow, `E8D6` music, `E961` keyboard, `EC05` broadcast, `E774` globe, `ED5D` driver, `F2B7` language, `E8D7` document, `E74C` checkmark, `F404` home, `E7BA` warning.
 
-### ModernWPF NumberBox
+### WPF UI NumberBox
 
 Numeric input with inline spin buttons:
 
@@ -1486,11 +1489,11 @@ private void ExtendedPresetCombo_SelectionChanged(object sender, SelectionChange
 
 ## See Also
 
-- [[Architecture Overview]]: Application shell, page hosting, ModernWpfUI theme
+- [[Architecture Overview]]: Application shell, page hosting, WPF UI theme
 - [[ViewModels]]: `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
 - [[Services Layer]]: `InputService`, `SettingsService`, `DeviceService` wired in `MainWindow.xaml.cs`
 - [[2D Overlay System]]: `ControllerModel2DView`, `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
 - [[3D Model System]]: `ControllerModelView` (HelixToolkit 3D viewport)
 - [[Settings and Serialization]]: `PadSetting` descriptors driving mapping grid UI
-- [[Virtual Controllers]]: Output type selection UI for Xbox 360, DS4, vJoy, MIDI, KBM
-- [[Driver Installation Internals]]: Driver install/uninstall triggered from `SettingsPage`
+- [[Virtual Controllers]]: Output type selection UI for Microsoft, PlayStation, Extended, MIDI, KB+M (all HM-backed types are produced by `HMaestroVirtualController`)
+- [[Driver Installation Internals]]: HidHide and Windows MIDI Services install/uninstall triggered from `SettingsPage` (HIDMaestro is embedded; OpenXInput shim is unpacked next to `PadForge.exe`)

@@ -1,7 +1,7 @@
 ﻿# ViewModels Reference
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **v3 (2026-04-26):** This page has been rewritten for v3. Implementation detail describes the HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade. The deeper architecture rationale lives in [[HIDMaestro Deep Dive]]. If something cited here drifts from the live source, the live source wins.
 
 ---
 
@@ -107,7 +107,6 @@ Root ViewModel. Manages navigation state, 16 pad ViewModels, sidebar controller 
 | `EngineStatusBrush` | `Brush` | - | Computed: Green (#4CAF50) = Running, Amber (#FFB300) = Idle, Gray (#9E9E9E) = Stopped. Frozen (thread-safe). |
 | `PollingFrequency` | `double` | `0` | Current polling frequency in Hz. |
 | `ConnectedDeviceCount` | `int` | `0` | Connected input device count. |
-| `IsHIDMaestroInstalled` | `bool` | `false` | HIDMaestro installed. |
 
 ### Commands
 
@@ -168,16 +167,13 @@ Overview of all controller slots, engine status, connected devices, and driver s
 
 ### Driver Status
 
+HIDMaestro is bundled with PadForge as a managed SDK and ships with the executable, so the dashboard does not surface an install/uninstall row for it. HidHide and Windows MIDI Services are optional system drivers and have their own rows.
+
 | Property | Type | Description |
 |----------|------|-------------|
-| `IsHIDMaestroInstalled` | `bool` | HIDMaestro installed. Notifies `HIDMaestroStatusText`. |
-| `HIDMaestroStatusText` | `string` | Computed: `"Installed"` / `"Not installed"`. |
-| `HIDMaestroVersion` | `string` | HIDMaestro version. |
-| `IsHidHideInstalled` | `bool` | HidHide installed. |
+| `IsHidHideInstalled` | `bool` | HidHide installed. Notifies `HidHideStatusText`. |
 | `HidHideStatusText` | `string` | Computed: `"Installed"` / `"Not installed"`. |
-| `IsExtendedInstalled` | `bool` | vJoy installed. |
-| `ExtendedStatusText` | `string` | Computed: `"Installed"` / `"Not installed"`. |
-| `IsMidiServicesInstalled` | `bool` | Windows MIDI Services installed. |
+| `IsMidiServicesInstalled` | `bool` | Windows MIDI Services installed. Notifies `MidiServicesStatusText`. |
 | `MidiServicesStatusText` | `string` | Computed: `"Installed"` / `"Not installed"`. |
 
 ### DSU Motion Server
@@ -225,7 +221,7 @@ Summary card for one virtual controller slot on the Dashboard.
 | `IsEnabled` | `bool` | `true` | Slot enabled for output. |
 | `SlotNumber` | `int` | `1` | 1-based controller number among active slots. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. |
-| `OutputType` | `VirtualControllerType` | `Xbox360` | Virtual controller output type. |
+| `OutputType` | `VirtualControllerType` | `Microsoft` | Virtual controller output type. |
 
 ---
 
@@ -260,21 +256,11 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 ### Driver Status: HIDMaestro
 
+HIDMaestro is shipped as an embedded managed SDK (`Microsoft.HIDMaestro.SDK`). There is no separate driver to install or uninstall, so the SettingsViewModel only exposes a version string read from the bundled assembly at startup.
+
 | Property | Type | Description |
 |----------|------|-------------|
-| `IsHIDMaestroInstalled` | `bool` | HIDMaestro installed. Notifies `HIDMaestroStatusText` and refreshes commands. |
-| `HIDMaestroStatusText` | `string` | Computed: `"Installed"` / `"Not installed"`. |
-| `HIDMaestroVersion` | `string` | HIDMaestro version. |
-
-| Command | CanExecute | Description |
-|---------|-----------|-------------|
-| `InstallHIDMaestroCommand` | `!IsHIDMaestroInstalled` | Raises `InstallHIDMaestroRequested`. |
-| `UninstallHIDMaestroCommand` | `IsHIDMaestroInstalled && !HasAnyHIDMaestroSlots()` | Raises `UninstallHIDMaestroRequested`. |
-
-| Event | Description |
-|-------|-------------|
-| `InstallHIDMaestroRequested` | Install HIDMaestro. |
-| `UninstallHIDMaestroRequested` | Uninstall HIDMaestro. |
+| `HIDMaestroVersion` | `string` | HIDMaestro SDK version. Initialized from the embedded `HIDMaestro.Core` assembly via `GetEmbeddedHidMaestroVersion()`. |
 
 ### Driver Status: HidHide
 
@@ -300,24 +286,6 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 | `AddWhitelistPathRequested` | Add whitelist path (opens file dialog). |
 | `WhitelistChanged` | Whitelist was modified (add or remove). |
 
-### Driver Status: vJoy
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `IsExtendedInstalled` | `bool` | vJoy installed and DLL accessible. |
-| `ExtendedStatusText` | `string` | Computed: `"Installed"` / `"Not installed"`. |
-| `ExtendedVersion` | `string` | vJoy version. |
-
-| Command | CanExecute | Description |
-|---------|-----------|-------------|
-| `InstallExtendedCommand` | `!IsExtendedInstalled` | Raises `InstallExtendedRequested`. |
-| `UninstallExtendedCommand` | `IsExtendedInstalled && !HasAnyExtendedSlots()` | Raises `UninstallExtendedRequested`. |
-
-| Event | Description |
-|-------|-------------|
-| `InstallExtendedRequested` | Install vJoy. |
-| `UninstallExtendedRequested` | Uninstall vJoy. |
-
 ### Driver Status: Windows MIDI Services
 
 | Property | Type | Description |
@@ -336,11 +304,9 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 | Member | Type | Description |
 |--------|------|-------------|
-| `HasAnyHIDMaestroSlots` | `Func<bool>` | Set by MainWindow. True if any slot uses HIDMaestro. |
-| `HasAnyExtendedSlots` | `Func<bool>` | Set by MainWindow. True if any slot uses vJoy. |
-| `HasAnyMidiSlots` | `Func<bool>` | Set by MainWindow. True if any slot uses MIDI. |
-| `HasAnyHidHideDevices` | `Func<bool>` | Set by MainWindow. True if any device has HidHide enabled. |
-| `RefreshDriverGuards()` | method | Re-evaluates uninstall `CanExecute`. Call after slot creation/deletion/type changes. |
+| `HasAnyMidiSlots` | `Func<bool>` | Set by MainWindow. True if any slot uses MIDI. Blocks `UninstallMidiServicesCommand`. |
+| `HasAnyHidHideDevices` | `Func<bool>` | Set by MainWindow. True if any device has HidHide enabled. Blocks `UninstallHidHideCommand`. |
+| `RefreshDriverGuards()` | method | Re-evaluates uninstall `CanExecute` for HidHide and MIDI Services. Call after slot creation/deletion/type changes. |
 
 ### Engine Settings
 
@@ -352,6 +318,7 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 | `StartAtLogin` | `bool` | `false` | Auto-start at login. |
 | `EnablePollingOnFocusLoss` | `bool` | `true` | Continue polling on focus loss. |
 | `PollingRateMs` | `int` | `1` | Polling interval in ms. Clamped to 1â€“16. |
+| `HmInactivityDestroyTimeoutSeconds` | `int` | `60` | Seconds the engine waits for any mapped device to return online before destroying an HM virtual controller and removing its slot. Clamped to 0â€“3600. `0` disables the timeout. Surviving HM VCs bubble down to keep XInput indices contiguous after a destroy. |
 | `EnableInputHiding` | `bool` | `true` | Master switch for device hiding (HidHide + input hooks). |
 
 ### Settings File
@@ -735,16 +702,16 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 | `PadIndex` | `int` | - | Zero-based slot index (0â€“15). Read-only. |
 | `SlotNumber` | `int` | `PadIndex + 1` | 1-based number among active slots. |
 | `SlotLabel` | `string` | - | Display label (e.g., `"Virtual Controller 1"`). |
-| `OutputType` | `VirtualControllerType` | `Xbox360` | Output type. Resets deadzones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
+| `OutputType` | `VirtualControllerType` | `Microsoft` | Output type. Resets deadzones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. Set by `RefreshNavControllerItems`. |
-| `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Xbox 360, `1`=DS4, `2`=Extended, `3`=Midi, `4`=KBM). Maps directly to `VirtualControllerType` enum values. |
+| `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Microsoft, `1`=PlayStation, `2`=Extended, `3`=Midi, `4`=KeyboardMouse). Maps directly to `VirtualControllerType` enum values. |
 | `ConfigItemDirtyCallback` | `Action` | `null` | Called on config item change. Wired to `SettingsService.MarkDirty()`. |
 
-### vJoy Configuration
+### Extended Configuration
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `ExtendedConfig` | `ExtendedSlotConfig` | Per-slot vJoy config (preset, axis/button counts). Only meaningful when `OutputType == Extended`. Subscribes to `PropertyChanged` for dynamic rebuilds. |
+| `ExtendedConfig` | `ExtendedSlotConfig` | Per-slot Extended config (preset, axis/button/POV counts). Drives the HID descriptor handed to HIDMaestro for Extended slots. Only meaningful when `OutputType == Extended`. Subscribes to `PropertyChanged` for dynamic rebuilds. |
 
 ### MIDI Configuration
 
@@ -834,7 +801,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Method | Description |
 |--------|-------------|
-| `RebuildMappings()` | Rebuilds Mappings from `OutputType` and vJoy config. Dispatches to type-specific initializers. |
+| `RebuildMappings()` | Rebuilds Mappings from `OutputType` and Extended config. Dispatches to type-specific initializers. |
 
 ### Force Feedback / Rumble
 
@@ -907,7 +874,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 ### Dynamic Stick/Trigger Config Items
 
-Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 sticks, 2 triggers. Custom vJoy: N sticks, M triggers. KBM: 2 items (Mouse Movement, Scroll Wheel).
+Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 sticks, 2 triggers. Custom Extended: N sticks, M triggers. KBM: 2 items (Mouse Movement, Scroll Wheel).
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -981,7 +948,7 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 |--------|-------------|
 | `UpdateFromEngineState(Gamepad, Vibration)` | Updates combined slot output at 30 Hz. |
 | `UpdateDeviceState(Gamepad)` | Updates per-device stick/trigger values for tab previews. |
-| `UpdateFromExtendedRawState(ExtendedRawState)` | Updates combined output from vJoy raw state. |
+| `UpdateFromExtendedRawState(ExtendedRawState)` | Updates combined output from Extended raw state. |
 | `UpdateFromMidiRawState(MidiRawState)` | Updates MIDI preview snapshot. |
 | `OnMapAllItemCompleted()` | Advances Map All to next item after 500 ms delay. |
 | `StopMapAll()` | Stops Map All, clears state, raises `MapAllCancelRequested`. |
@@ -991,7 +958,7 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `ExtendedOutputSnapshot` | `ExtendedRawState` | Latest vJoy raw state for custom display. Updated at 30 Hz. |
+| `ExtendedOutputSnapshot` | `ExtendedRawState` | Latest Extended raw state for custom display. Updated at 30 Hz. |
 | `KbmOutputSnapshot` | `KbmRawState` | Latest KBM raw state. Updated at 30 Hz. |
 | `MidiOutputSnapshot` | `MidiRawState` | Latest MIDI raw state snapshot. |
 
@@ -1121,13 +1088,13 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `TriggerButtons` | `ushort` | `0` | Gamepad button bitmask (e.g., `Gamepad.A \| Gamepad.B`). All must be pressed. |
-| `TriggerCustomButtonWords` | `uint[]` | `new uint[4]` | Wide bitmask for custom vJoy (128 buttons, 4x32-bit). Not serialized. |
+| `TriggerCustomButtonWords` | `uint[]` | `new uint[4]` | Wide bitmask for custom Extended slots (128 buttons, 4x32-bit). Not serialized. |
 | `TriggerCustomButtons` | `string` | `null` | Serializable hex form (e.g., `"00000003,00000000,00000000,00000000"`). |
 | `UsesCustomTrigger` | `bool` | - | Computed: any custom trigger button set. |
 | `TriggerSource` | `MacroTriggerSource` | `InputDevice` | Record from physical device or virtual controller output. |
 | `TriggerDisplayText` | `string` | - | Computed: readable trigger combo with device name. |
 | `ButtonStyle` | `MacroButtonStyle` | `Xbox360` | Display name style. Not serialized. |
-| `CustomButtonCount` | `int` | `11` | Custom vJoy button count. Not serialized. |
+| `CustomButtonCount` | `int` | `11` | Custom Extended button count. Not serialized. |
 
 ### Trigger Condition (Raw Device Button)
 
@@ -1236,13 +1203,13 @@ Single action in a macro's sequence.
 | `ButtonFlags` | `ushort` | `0` | Xbox bitmask for gamepad presets. |
 | `ButtonStyle` | `MacroButtonStyle` | `Xbox360` | Display name style. Not serialized. |
 | `CustomButtonCount` | `int` | `11` | Numbered style button count. Not serialized. |
-| `CustomButtonWords` | `uint[]` | `new uint[4]` | Wide bitmask for vJoy (128 buttons). Not serialized. |
+| `CustomButtonWords` | `uint[]` | `new uint[4]` | Wide bitmask for Extended slots (128 buttons). Not serialized. |
 | `CustomButtons` | `string` | `null` | Serializable hex form. |
 | `ButtonOptions` | `IReadOnlyList<GamepadButtonOption>` | - | Computed: checkbox-bindable list. Lazy-built from style and count. |
 
 | Method | Description |
 |--------|-------------|
-| `SetCustomButton(int, bool)` | Sets/clears a custom vJoy button by 0-based index. |
+| `SetCustomButton(int, bool)` | Sets/clears a custom Extended button by 0-based index. |
 | `IsCustomButtonPressed(int)` | Returns whether a custom button is pressed. |
 | `HasCustomButtons` | Computed: any custom button is set. |
 
@@ -1331,13 +1298,13 @@ Single action in a macro's sequence.
 
 **File:** `MacroItem.cs`
 
-Checkbox for a single gamepad button. Reads/writes bits from the parent `MacroAction`'s `ButtonFlags` (or `CustomButtonWords` for vJoy).
+Checkbox for a single gamepad button. Reads/writes bits from the parent `MacroAction`'s `ButtonFlags` (or `CustomButtonWords` for Extended slots).
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `Label` | `string` | Button display name. |
 | `Flag` | `ushort` | Xbox/DS4 bitmask flag (0 for custom). |
-| `CustomIndex` | `int` | vJoy button index (0-based). âˆ’1 = use Flag. |
+| `CustomIndex` | `int` | Extended button index (0-based). âˆ’1 = use Flag. |
 | `IsChecked` | `bool` | Button selected. Reads/writes parent's flags. |
 
 | Method | Description |
@@ -1437,7 +1404,7 @@ Name resolution helpers:
 
 **File:** `StickConfigItem.cs`
 
-One thumbstick section in the Sticks tab. Gamepad presets: 0 = Left, 1 = Right. Custom vJoy: 0..N per `ThumbstickCount`.
+One thumbstick section in the Sticks tab. Gamepad presets: 0 = Left, 1 = Right. Custom Extended: 0..N per `ThumbstickCount`.
 
 ### Identity
 
@@ -1525,7 +1492,7 @@ All percentage properties clamped to 0â€“100. Each has a `*Digit` companion
 
 | Method | Description |
 |--------|-------------|
-| `ApplyCurve(double, string)` | Applies spline LUT curve to a magnitude. Used by preview and vJoy. |
+| `ApplyCurve(double, string)` | Applies spline LUT curve to a magnitude. Used by preview and Extended raw output. |
 | `BuildTriggerCurvePoints(string, double, double, int, int)` | Builds 0â€“1 curve points for trigger charts with deadzone flattened. Returns `PointCollection`. |
 
 ---
@@ -1534,7 +1501,7 @@ All percentage properties clamped to 0â€“100. Each has a `*Digit` companion
 
 **File:** `TriggerConfigItem.cs`
 
-One trigger section in the Triggers tab. Gamepad presets: 0 = Left, 1 = Right. Custom vJoy: 0..N per `TriggerCount`.
+One trigger section in the Triggers tab. Gamepad presets: 0 = Left, 1 = Right. Custom Extended: 0..N per `TriggerCount`.
 
 ### Identity
 
@@ -1584,7 +1551,7 @@ All percentage properties clamped to 0â€“100 (except `MaxRange`: 1â€“1
 
 **File:** `ExtendedSlotConfig.cs`
 
-Per-slot vJoy configuration. Drives stick/trigger/POV/button counts, HID descriptor generation, and mapping generation.
+Per-slot Extended-controller configuration. Drives stick/trigger/POV/button counts, the HID descriptor handed to HIDMaestro for Extended slots, and mapping generation.
 
 | Constant | Value | Description |
 |----------|-------|-------------|

@@ -1,7 +1,7 @@
 ﻿# Settings and Serialization
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture â€” HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout â€” the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **v3 (2026-04-26):** This page has been rewritten for v3. Implementation detail describes the HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade. The deeper architecture rationale lives in [[HIDMaestro Deep Dive]]. If something cited here drifts from the live source, the live source wins.
 
 ---
 
@@ -13,7 +13,7 @@ flowchart TD
         S1[User Action<br/>slider drag Â· mapping change Â· toggle] --> S2[SettingsService.MarkDirty]
         S2 --> S3[250ms Debounce Timer<br/>restarts on each call]
         S3 --> S4[UpdatePadSettingsFromViewModels<br/>write ViewModel values to PadSettings]
-        S4 --> S5[Flush Mappings + UpdateChecksum<br/>vJoy Â· MIDI Â· KBM dicts to arrays Â· MD5]
+        S4 --> S5[Flush Mappings + UpdateChecksum<br/>Extended Â· MIDI Â· KBM dicts to arrays Â· MD5]
         S5 --> S6[UpdateActiveProfileSnapshot<br/>deep clone to active profile if named]
         S6 --> S7[Collect Data under SyncRoot<br/>Devices Â· Settings Â· PadSettings deduplicated]
         S7 --> S8[Build DTOs<br/>AppSettings Â· Macros Â· Profiles]
@@ -293,7 +293,7 @@ public class SettingsFileData
     <EnableAutoProfileSwitching>false</EnableAutoProfileSwitching>
     <ActiveProfileId />
     <SlotControllerTypes>
-      <Type>0</Type>    <!-- VirtualControllerType enum: 0=Xbox360, 1=DS4, 2=Extended, 3=Midi, 4=KeyboardMouse -->
+      <Type>0</Type>    <!-- VirtualControllerType enum: 0=Microsoft, 1=PlayStation (XmlEnum="Sony" on disk), 2=Extended, 3=Midi, 4=KeyboardMouse -->
       <Type>1</Type>
     </SlotControllerTypes>
     <SlotCreated>
@@ -411,7 +411,7 @@ public class SettingsFileData
 
 2. **All PadSetting mapping/numeric properties are string-typed.** Matches the original x360ce XML format. Empty strings represent "unmapped."
 
-3. **Profiles are self-contained snapshots.** Each `ProfileData` stores its own `PadSettings[]`, `Entries[]`, slot topology, vJoy/MIDI configs, and server settings independently. Switching profiles replaces runtime state wholesale.
+3. **Profiles are self-contained snapshots.** Each `ProfileData` stores its own `PadSettings[]`, `Entries[]`, slot topology, Extended/MIDI configs, and server settings independently. Switching profiles replaces runtime state wholesale.
 
 4. **Default profile snapshot preservation.** When a named profile is active, `AppSettings.DefaultProfileSnapshot` stores the default profile's state for lossless restoration on restart. Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes` always represent the default profile; the active named profile's topology overwrites them at load time.
 
@@ -568,7 +568,7 @@ Links a physical device (`InstanceGuid`) to a virtual controller slot (`MapTo`) 
 |---|---|---|
 | `OutputState` | `Gamepad` | Mapped output from Step 3. Written by background thread, read by Step 4 and UI. |
 | `RawMappedState` | `Gamepad` | Axis-selected and Y-negated but before deadzone/anti-deadzone/linear/max range. Used by UI preview to avoid double-processing. |
-| `ExtendedRawOutputState` | `ExtendedRawState` | Raw vJoy output. Populated only for vJoy Custom preset slots. |
+| `ExtendedRawOutputState` | `ExtendedRawState` | Raw Extended (HIDMaestro custom-HID) output. Populated only for Extended slots running the Custom preset. |
 | `MidiRawOutputState` | `MidiRawState` | Raw MIDI output. Populated only for MIDI slots. |
 | `KbmRawOutputState` | `KbmRawState` | Raw KB+M output. Populated only for KeyboardMouse slots. |
 | `_cachedPadSetting` | `PadSetting` (internal) | Cached PadSetting. Set during load, accessed via `GetPadSetting()`/`SetPadSetting()`. |
@@ -616,7 +616,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 7. **Audio bass rumble** (5): AudioRumbleEnabled, AudioRumbleSensitivity, AudioRumbleCutoffHz, AudioRumbleLeftMotor, AudioRumbleRightMotor
 8. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
 9. **Threshold** (1): AxisToButtonThreshold
-10. **vJoy custom mappings**. Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
+10. **Extended custom mappings**. Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
 11. **MIDI custom mappings**. Same sorted key=value format
 12. **KBM custom mappings**. Same sorted key=value format
 13. **Mapping deadzones**. Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
@@ -822,11 +822,11 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 
 ### Dictionary-Based Mapping Systems
 
-vJoy, MIDI, and KB+M use dictionary-based storage for arbitrary key counts. All three share `ExtendedMappingEntry` as the serialization type and follow the same pattern: in-memory `Dictionary<string, string>` backed by a serializable `ExtendedMappingEntry[]`. Dictionary is lazily populated on first access and flushed to the array before serialization.
+Extended, MIDI, and KB+M use dictionary-based storage for arbitrary key counts. All three share `ExtendedMappingEntry` as the serialization type and follow the same pattern: in-memory `Dictionary<string, string>` backed by a serializable `ExtendedMappingEntry[]`. Dictionary is lazily populated on first access and flushed to the array before serialization.
 
-#### vJoy Custom Mappings
+#### Extended Custom Mappings
 
-Custom vJoy with arbitrary axis/button/POV counts. Keys:
+Extended (HIDMaestro custom-HID) slot with arbitrary axis/button/POV counts. Keys:
 - `ExtendedAxis0`, `ExtendedAxis0Neg`. Axis mappings (positive and negative directions)
 - `ExtendedBtn0`, `ExtendedBtn5`. Button mappings
 - `ExtendedPov0Up`, `ExtendedPov0Down`, `ExtendedPov0Left`, `ExtendedPov0Right`. POV directions
@@ -955,7 +955,7 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 | `ToJson` | `string ToJson(VirtualControllerType, bool)` | JSON for clipboard. Includes layout metadata. |
 | `FromJson` | `static PadSetting FromJson(string json, out ...)` | Deserialize JSON. Returns null on invalid input. Extracts layout metadata. |
 | `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors; preserves DZ, FFB, and other config. |
-| `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty descriptors from standard, vJoy, and MIDI. |
+| `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty descriptors from standard, Extended, and MIDI. |
 | `HasAnyMapping` | `bool` (property) | True if any mapping property has a non-empty descriptor. |
 
 ### Migration Methods
@@ -987,7 +987,7 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `Language` | `string` | `[XmlElement]` | `""` | Language code ("en", "fr", "ja"). Empty = system default. |
 | `EnableAutoProfileSwitching` | `bool` | `[XmlElement]` | `false` | Foreground-based auto profile switching |
 | `ActiveProfileId` | `string` | `[XmlElement]` | `null` | Active named profile ID (null = default) |
-| `SlotControllerTypes` | `int[]` | `[XmlArray][XmlArrayItem("Type")]` | `null` | Per-slot `VirtualControllerType` (0=Xbox360, 1=DS4, 2=Extended, 3=Midi, 4=KBM) |
+| `SlotControllerTypes` | `int[]` | `[XmlArray][XmlArrayItem("Type")]` | `null` | Per-slot `VirtualControllerType` (0=Microsoft, 1=PlayStation, 2=Extended, 3=Midi, 4=KeyboardMouse). Numeric values preserved from v2 so existing files load. |
 | `SlotCreated` | `bool[]` | `[XmlArray][XmlArrayItem("Created")]` | `null` | Which slots are created |
 | `SlotEnabled` | `bool[]` | `[XmlArray][XmlArrayItem("Enabled")]` | `null` | Which slots are enabled |
 | `EnableDsuMotionServer` | `bool` | `[XmlElement]` | `false` | DSU/Cemuhook motion server |
@@ -997,7 +997,7 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `Use2DControllerView` | `bool` | `[XmlElement]` | `false` | 2D controller view (instead of 3D) |
 | `EnableInputHiding` | `bool` | `[XmlElement]` | `true` | Master switch for HidHide + hooks. When false, no hiding occurs. |
 | `HidHideWhitelistPaths` | `string[]` | `[XmlArray][XmlArrayItem("Path")]` | `null` | HidHide whitelisted app paths. Null = empty. |
-| `ExtendedConfigs` | `ExtendedSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot vJoy config (preset, axis/button/POV counts) |
+| `ExtendedConfigs` | `ExtendedSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot Extended config (preset, axis/trigger/POV/button counts, HIDMaestro OEM/product overrides) |
 | `MidiConfigs` | `MidiSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot MIDI config (channel, CC/note ranges, velocity) |
 | `DefaultProfileSnapshot` | `ProfileData` | `[XmlElement]` | `null` | Default profile snapshot. Populated only when a named profile is active. See [Default Profile Snapshot](#default-profile-snapshot-mechanism). |
 
@@ -1104,7 +1104,7 @@ public class MacroData
 | `TriggerMode` | `MacroTriggerMode` | `OnPress`, `OnRelease`, `WhileHeld`, or `Always` |
 | `ConsumeTriggerButtons` | `bool` | Remove trigger buttons from output |
 | `RepeatMode` | `MacroRepeatMode` | `Once`, `FixedCount`, or `UntilRelease` |
-| `TriggerCustomButtons` | `string` | Hex-encoded vJoy button words (e.g., "00000003,...") |
+| `TriggerCustomButtons` | `string` | Hex-encoded Extended button words (e.g., "00000003,...") |
 | `TriggerAxisTargets` | `string` | Comma-separated axis names (e.g., "LeftStickX,LeftTrigger") |
 | `TriggerAxisThreshold` | `int` | Axis threshold (1â€“100%, default 50). Normalized value must exceed to match. |
 | `TriggerPovs` | `string[]` | POV directions as `"povIndex:centidegrees"` (e.g., "0:0" = POV 0 Up). |
@@ -1138,7 +1138,7 @@ public class ActionData
 |---|---|---|---|
 | `Type` | `MacroActionType` |. | `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll` |
 | `ButtonFlags` | `ushort` | `0` | Xbox button flags to press/release |
-| `CustomButtons` | `string` | `null` | Hex-encoded vJoy button words |
+| `CustomButtons` | `string` | `null` | Hex-encoded Extended button words |
 | `KeyCode` | `int` | `0` | Virtual key code (single key) |
 | `KeyString` | `string` | `null` | Multi-key combo as `{Key1}{Key2}...` (e.g., `{LShiftKey}{A}`). Overrides `KeyCode`. |
 | `DurationMs` | `int` | `50` | Hold duration in ms |
@@ -1160,7 +1160,7 @@ public class ActionData
 
 **File:** `PadForge.App/Services/SettingsService.cs` (inner class)
 
-Per-application profile. Complete snapshot of device assignments, PadSettings, macros, slot topology, vJoy/MIDI configs, and server settings.
+Per-application profile. Complete snapshot of device assignments, PadSettings, macros, slot topology, Extended/MIDI configs, and server settings.
 
 ### Complete Property Reference
 
@@ -1213,7 +1213,7 @@ public class ProfileData
 | `SlotCreated` | `bool[]` | Slot topology. Null on old profiles (topology skipped). |
 | `SlotEnabled` | `bool[]` | Slot enabled states. Null on old profiles. |
 | `SlotControllerTypes` | `int[]` | Per-slot controller types. Null on old profiles. |
-| `ExtendedConfigs` | `ExtendedSlotConfigData[]` | vJoy configs for this profile |
+| `ExtendedConfigs` | `ExtendedSlotConfigData[]` | Extended slot configs for this profile |
 | `MidiConfigs` | `MidiSlotConfigData[]` | MIDI configs for this profile |
 | `EnableDsuMotionServer` | `bool` | DSU server state |
 | `DsuMotionServerPort` | `int` | DSU port (default: 26760) |
@@ -1330,7 +1330,7 @@ public enum AxisTriggerDirection
 1. **Entries:** Creates `ProfileEntry` for each UserSetting.
 2. **PadSettings:** Deep clones (`CloneDeep()`), deduplicated by checksum via `HashSet`.
 3. **Slot topology:** Clones `SlotCreated`/`SlotEnabled`, collects `OutputType` per PadViewModel.
-4. **Type configs:** Snapshots vJoy/MIDI configs for created slots.
+4. **Type configs:** Snapshots Extended/MIDI configs for created slots.
 5. **Server settings:** DSU and web controller enable/port states.
 
 Called during `Save()` after checksum recomputation, so profiles always reflect latest edits.
@@ -1380,9 +1380,9 @@ lock (SettingsManager.UserDevices.SyncRoot)
 
 | Constant | Value | Description |
 |---|---|---|
-| `MaxXbox360Slots` | `MaxPads` (16) | Maximum Xbox 360 virtual controllers |
-| `MaxDS4Slots` | `MaxPads` (16) | Maximum DualShock 4 virtual controllers |
-| `MaxExtendedSlots` | 16 | Maximum vJoy virtual controllers |
+| `MaxXbox360Slots` | `MaxPads` (16) | Maximum Microsoft category virtual controllers (constant name kept from v2) |
+| `MaxDS4Slots` | `MaxPads` (16) | Maximum PlayStation category virtual controllers (constant name kept from v2) |
+| `MaxExtendedSlots` | 16 | Maximum Extended virtual controllers |
 | `MaxMidiSlots` | `MaxPads` (16) | Maximum MIDI virtual controllers |
 | `MaxKeyboardMouseSlots` | `MaxPads` (16) | Maximum Keyboard+Mouse virtual controllers |
 
@@ -1444,14 +1444,14 @@ Swaps all persisted slot data between two indices.
 
 ```csharp
 public static PadSetting CreateDefaultPadSetting(UserDevice ud,
-    VirtualControllerType outputType = VirtualControllerType.Xbox360)
+    VirtualControllerType outputType = VirtualControllerType.Microsoft)
 ```
 
 Creates a default PadSetting with auto-mapped inputs. Only auto-maps when `ud.CapType == InputDeviceType.Gamepad` and `ForceRawJoystickMode` is off. Non-gamepads get an empty PadSetting.
 
 **MIDI auto-mapping:** When `outputType == Midi`, maps 6 CCs (`MidiCC0`â€“`MidiCC5` from `Axis 0`â€“`Axis 5`) and 11 notes (`MidiNote0`â€“`MidiNote10` from `Button 0`â€“`Button 10`).
 
-**Standardized SDL3 Gamepad Layout (Xbox360/DS4/vJoy):**
+**Standardized SDL3 Gamepad Layout (Microsoft / PlayStation / Extended gamepad preset):**
 
 | Target | Source | Descriptor |
 |---|---|---|
@@ -1512,7 +1512,7 @@ Timer fires -> Save() -> SaveToFile(filePath)
     |      AudioRumble settings, deadzones (X/Y), anti-deadzones (X/Y),
     |      linear, sensitivity curves, max ranges (pos + neg), center offsets,
     |      trigger deadzones, trigger anti-deadzones, trigger max ranges
-    |    - Write vJoy custom stick/trigger settings for indices 2+ via SetExtendedMapping()
+    |    - Write Extended custom stick/trigger settings for indices 2+ via SetExtendedMapping()
     |    - Write mapping descriptors via SetPadSettingProperty() (reflection or dict)
     |
     v  Step 2: Flush dictionaries and recompute checksums
@@ -1526,7 +1526,7 @@ Timer fires -> Save() -> SaveToFile(filePath)
     v  Step 3: UpdateActiveProfileSnapshot()
     |  If a named profile is active, write current runtime state back to it:
     |    entries, PadSettings (deep cloned + deduplicated), slot topology,
-    |    vJoy/MIDI configs, DSU/web server settings
+    |    Extended/MIDI configs, DSU/web server settings
     |
     v  Step 4: Collect data under SyncRoot locks
     |    data.Devices = UserDevices.Items.ToArray()
@@ -1585,7 +1585,7 @@ LoadFromFile(filePath)
     |    - Load sensitivity curves, max ranges, call MigrateMaxRangeDirections()
     |    - Load center offsets, trigger settings
     |    - SyncAllConfigItemsFromVm()
-    |    - Load vJoy custom stick/trigger settings for indices 2+
+    |    - Load Extended custom stick/trigger settings for indices 2+
     |    - LoadMappingDescriptors() -- mapping rows from PadSetting
     |
     v  Step 7: LoadMacros(data.Macros)
@@ -1597,7 +1597,7 @@ LoadFromFile(filePath)
     |  If a named profile was active at shutdown:
     |    - Restore PendingDefaultSnapshot from appSettings.DefaultProfileSnapshot
     |    - Apply the named profile's topology (SlotCreated, SlotEnabled, types)
-    |    - Apply the named profile's vJoy/MIDI configs
+    |    - Apply the named profile's Extended/MIDI configs
 ```
 
 **Critical load order:** `SlotCreated` must load before `OutputType`. Setting `OutputType` fires `PropertyChanged` which calls `RefreshNavControllerItems()` which reads `SlotCreated[]`. Wrong order causes a double-rebuild crash.
@@ -1622,7 +1622,7 @@ Timer fires         -->  Save()  -->  AutoSaved event
 
 **Source file:** `PadForge.Engine/Data/MappingTranslation.cs`
 
-When copying mappings between different VC types (e.g., Xbox 360 to DS4, vJoy to MIDI), PadForge translates property names through a canonical positional system.
+When copying mappings between different VC types (e.g., Microsoft to PlayStation, Extended to MIDI), PadForge translates property names through a canonical positional system.
 
 ### How It Works
 
@@ -1631,18 +1631,18 @@ Each layout maps its property names (e.g., `ButtonA`, `ExtendedBtn0`, `MidiNote6
 1. Source property name -> source layout table -> `MappingSlot`
 2. `MappingSlot` -> target layout table -> target property name
 
-Example: Xbox 360 to vJoy custom: `ButtonA` -> `MappingSlot(Button, 0)` -> `ExtendedBtn0`.
+Example: Microsoft to Extended (Custom preset): `ButtonA` -> `MappingSlot(Button, 0)` -> `ExtendedBtn0`.
 
 ### Layout Groups
 
 | Layout | Types | Example Properties |
 |--------|-------|--------------------|
-| Gamepad | Xbox 360, DS4, vJoy (gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` |
-| vJoy Custom | vJoy with custom config | `ExtendedBtn0`, `ExtendedAxis0`, `ExtendedPov0Up` |
+| Gamepad | Microsoft, PlayStation, Extended (Xbox360 / DualShock4 preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` |
+| Extended Custom | Extended with Custom preset | `ExtendedBtn0`, `ExtendedAxis0`, `ExtendedPov0Up` |
 | MIDI | MIDI | `MidiNote0`, `MidiCC0` |
 | KB+M | Keyboard + Mouse | `KbmMBtn0`, `KbmMouseX`, `KbmKey20` |
 
-Xbox 360 and DS4 share property names, so `IsSameLayout()` skips translation between them.
+Microsoft and PlayStation share property names, so `IsSameLayout()` skips translation between them.
 
 Translation runs automatically during Pad page copy/paste when controller types differ.
 
@@ -1683,8 +1683,8 @@ Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 | Array | Null Default |
 |---|---|
 | `SlotEnabled` | All `true` |
-| `SlotControllerTypes` | Xbox360 (0). Uncreated slots skipped to prevent stale values. |
-| `ExtendedConfigs` | Xbox360 preset for all slots |
+| `SlotControllerTypes` | Microsoft (0). Uncreated slots skipped to prevent stale values. |
+| `ExtendedConfigs` | Xbox360 preset for all slots (preset name preserved from v2) |
 | `MidiConfigs` | Channel 1, 6 CCs at CC 1, 11 notes at note 60, velocity 127 |
 
 ### Anti-Deadzone Migration
@@ -1712,4 +1712,4 @@ On load, `RemoveAll(us => us.MapTo < 0)` purges stale entries with `MapTo == -1`
 - [[Engine Library]]: `PadSetting`, `UserDevice`, `UserSetting` data model definitions
 - [[Input Pipeline]]: How `SettingsManager` slot arrays and `PadSetting` drive the mapping engine
 - [[ViewModels]]: ViewModel properties synced from `SettingsManager` by `SettingsService`
-- [[Virtual Controllers]]: Per-slot `VirtualControllerType` and vJoy/MIDI config serialization
+- [[Virtual Controllers]]: Per-slot `VirtualControllerType` and Extended/MIDI config serialization
