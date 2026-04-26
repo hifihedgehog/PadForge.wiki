@@ -1,6 +1,8 @@
 ﻿# Input Precision
 
-PadForge's input pipeline is designed for precision-critical applications like flight simulators, racing wheels, and HOTAS setups. This page details the polling architecture, axis value pipeline, deadzone math, and output fidelity at each stage.
+This page describes the data characteristics of a custom controller built on a HIDMaestro Extended slot — the path most relevant to flight simulators, racing wheels, and HOTAS setups. It also covers the protocol-imposed bit depths of the Microsoft (Xbox 360) and PlayStation (DS4) virtual-controller types, so you can pick the slot type that matches your game's input requirements.
+
+The page is organized as the input value's journey: SDL3 read, internal representation, deadzone math, then HIDMaestro output.
 
 ---
 
@@ -106,36 +108,18 @@ output = (short)(processed * 32767.0) // back to integer
 
 ### Stage 5: HIDMaestro Output
 
-In v3, all virtual controllers (Microsoft, PlayStation, Extended) submit through HIDMaestro. PadForge converts the internal `Gamepad` struct (signed 16-bit sticks, unsigned 16-bit triggers) to normalized `float` at the SDK boundary:
+Every virtual controller submits through HIDMaestro. PadForge converts the internal `Gamepad` struct (signed 16-bit sticks, unsigned 16-bit triggers) to normalized `float` at the SDK boundary:
 
 ```
 LeftStickX  = gp.ThumbLX / 32767f      // -1.0 .. +1.0
 LeftTrigger = gp.LeftTrigger / 65535f  //  0.0 .. +1.0
 ```
 
-Single-precision float represents every integer in the [-32768, +32767] range exactly (`float` mantissa is 24 bits), so this is lossless. HIDMaestro then encodes the report to whichever HID protocol the slot's profile uses. The wire bit depth depends on the protocol:
+Single-precision float represents every integer in the [-32768, +32767] range exactly (`float` mantissa is 24 bits), so the conversion is lossless. HIDMaestro then encodes the report to whichever HID descriptor the slot's profile defines.
 
-#### Microsoft (Xbox 360 protocol)
+#### Extended slots (HIDMaestro custom HID) — the standard precision path
 
-| Property | Sticks | Triggers |
-|----------|--------|----------|
-| Type | signed 16-bit | unsigned 8-bit |
-| Range | -32768 to +32767 | 0 to 255 |
-| Resolution | 65536 positions | 256 positions |
-
-Sticks pass through at full input resolution. Triggers are downsampled to 8 bits because the Xbox 360 HID protocol uses one byte per trigger — a protocol constraint, not a PadForge limitation.
-
-#### PlayStation (DS4 protocol)
-
-| Property | Sticks | Triggers |
-|----------|--------|----------|
-| Type | unsigned 8-bit | unsigned 8-bit |
-| Range | 0 to 255 | 0 to 255 |
-| Resolution | 256 positions | 256 positions |
-
-Both sticks and triggers are 8-bit per the DS4 HID descriptor. Same protocol-constraint reason as above.
-
-#### Extended (HIDMaestro custom HID)
+This is the path you use when building a custom controller in PadForge: an Extended slot backed by a HIDMaestro profile constructed via `HMProfileBuilder` (`AddStick`, `AddTrigger`, `AddButtons`, `AddHat`, FFB pages). It is the path with the fewest protocol constraints, and the standard data characteristics are:
 
 | Property | Sticks (default) | Triggers (default) |
 |----------|------------------|--------------------|
@@ -144,9 +128,35 @@ Both sticks and triggers are 8-bit per the DS4 HID descriptor. Same protocol-con
 | Resolution | 65536 positions | 256 positions |
 | Bits | 16 effective bits | 8 effective bits |
 
-For Extended slots that use a custom HID descriptor built via `HMProfileBuilder`, sticks default to 16-bit unsigned (logical range [0..65535]) and triggers to 8-bit unsigned. Triggers can be raised to 16-bit in 8-bit increments; non-aligned sizes (e.g. 10-bit) are blocked because they introduce phantom axes in Chromium's RawInput parser.
+Sticks default to 16-bit unsigned (HID logical range [0..65535]). Triggers default to 8-bit unsigned and can be raised to 16-bit in 8-bit increments per profile; non-aligned sizes (e.g. 10-bit) are rejected by `HMProfileBuilder` because they force a Const pad item that Chromium's RawInput parser surfaces as a phantom axis.
 
-**16-bit stick resolution exceeds the physical precision of every consumer controller on the market.** Typical analog-stick ADCs provide 10–12 bits of effective resolution. HIDMaestro's 16-bit output preserves every bit the hardware can produce, with 16x the headroom of vJoy's old 15-bit format. This matters for flight sticks and HOTAS where small stick deflections drive long-throw control surfaces, and for racing wheels where smooth sub-degree steering input shows up directly in the simulator.
+**16-bit stick resolution exceeds the physical precision of every consumer controller on the market.** Typical analog-stick ADCs report 10–12 bits of effective resolution; HIDMaestro's 16-bit output preserves every bit the hardware can produce, with 16x the headroom of vJoy's old 15-bit (32768-position) format. This is the precision floor you can rely on for flight sticks and HOTAS — small stick deflections drive long-throw control surfaces — and for racing wheels where smooth sub-degree steering input reaches the simulator without quantization.
+
+POV hats use continuous values (0–35900 in hundredths of a degree) for full 8-way diagonal support. See [POV Hat Support](#pov-hat-support).
+
+#### Microsoft slots (Xbox 360 protocol)
+
+Microsoft slots emit the standard Xbox 360 HID report. Bit depth is fixed by the protocol, not by HIDMaestro:
+
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Type | signed 16-bit | unsigned 8-bit |
+| Range | -32768 to +32767 | 0 to 255 |
+| Resolution | 65536 positions | 256 positions |
+
+Sticks pass through at full input resolution. Triggers are downsampled to 8 bits because the Xbox 360 HID descriptor uses one byte per trigger.
+
+#### PlayStation slots (DS4 protocol)
+
+PlayStation slots emit the DualShock 4 HID report. Both sticks and triggers are 8-bit unsigned per the DS4 descriptor:
+
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Type | unsigned 8-bit | unsigned 8-bit |
+| Range | 0 to 255 | 0 to 255 |
+| Resolution | 256 positions | 256 positions |
+
+If you need 16-bit stick precision and PlayStation button labels at the same time, use an Extended slot with a custom DS4-style profile rather than a Microsoft/PlayStation slot — Extended profiles are not constrained by the original protocol's bit depth.
 
 ---
 
@@ -211,20 +221,25 @@ There is no per-axis or per-button kernel call. The 1000 Hz polling loop submits
 
 ---
 
-## Summary for Flight Sim Users
+## Summary: standard data characteristics for custom HIDMaestro controllers
 
-| Concern | PadForge Behavior |
-|---------|-------------------|
+What you get from an Extended slot at default profile settings:
+
+| Concern | Value |
+|---------|-------|
 | Polling rate | 1000 Hz, sub-ms jitter (HR waitable timer preferred) |
-| Axis resolution (sticks) | 65536 positions input. 65536 positions out for Microsoft (signed 16-bit) and Extended (unsigned 16-bit, default). 256 positions out for PlayStation (DS4 protocol limit). |
-| Axis resolution (triggers) | 65536 positions input. 256 positions out for Microsoft / PlayStation / Extended at default. Extended can opt up to 65536 positions per profile. |
+| Stick axis resolution | 65536 positions, unsigned 16-bit (HID logical range 0..65535) |
+| Trigger axis resolution | 256 positions, unsigned 8-bit (raisable to 65536 / 16-bit per profile) |
+| POV hat | 8-way continuous, hundredths of a degree (0..35900) |
+| Buttons | Up to 128 per profile |
 | Deadzone at defaults | Bit-perfect passthrough, zero processing |
 | Deadzone precision | Double-precision (64-bit) floating point |
 | Response curve | Configurable linear curve with double-precision math |
-| POV hat | 8-way continuous (hundredths of degrees) |
-| Output latency | Single kernel call per frame per controller |
+| Output latency | Single `HMController.SubmitState` call per frame per controller |
 | GC pauses | None. Zero allocations in polling loop |
 | Drift compensation | Wall-clock cumulative tracking, exact long-term Hz |
 | Thread priority | AboveNormal with OS timer resolution set to 1 ms |
 
-For maximum fidelity, leave deadzone, anti-deadzone, and linear settings at their defaults (all zero). This provides a completely transparent passthrough from your physical controller to the virtual device with no mathematical processing applied to the axis values.
+Microsoft (Xbox 360 protocol) keeps 16-bit sticks but downsamples triggers to 8-bit. PlayStation (DS4 protocol) is 8-bit on both. See Stage 5 for the full per-type breakdown.
+
+For maximum fidelity, leave deadzone, anti-deadzone, and linear settings at their defaults (all zero). The deadzone function returns immediately at defaults — no floating-point math, no quantization — and the raw SDL axis value reaches HIDMaestro bit-for-bit identical to what the hardware reported.
