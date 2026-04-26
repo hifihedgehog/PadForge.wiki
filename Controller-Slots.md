@@ -84,9 +84,7 @@ A customizable virtual joystick. A configuration bar on the slot's page sets exa
 
 Many simulation titles (DCS World, MSFS, X-Plane, iRacing) work best with DirectInput devices. This type also supports DirectInput [[Force Feedback|force feedback]].
 
-![Extended (HIDMaestro) controller configuration bar with axis and button counts](images/pad-vjoy-configbar.png)
-
-![Extended (HIDMaestro) schematic view showing sticks, triggers, buttons, and POV](images/pad-vjoy-schematic.png)
+![Extended (HIDMaestro) Controller view: profile / customize bar at top, procedural schematic of the live HID layout below](images/pad-extended-configbar.png)
 
 ### Keyboard+Mouse
 
