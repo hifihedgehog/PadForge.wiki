@@ -348,17 +348,34 @@ if ($slot) {
     Cap "pad-controller-3d"
 
     # 5. 2D view toggle
-    # ViewModeToggle has AutomationProperties.AutomationId="ViewModeToggle"
-    # so we can locate it via UIA regardless of resolution / DPI / window size.
+    # ViewModeToggle is a sibling of HelixToolkit's 3D viewport inside the same
+    # parent Grid. UIA can't see anything *inside* the 3D airspace, but the
+    # parent Grid (AutomationId="ControllerModelHost") *is* visible to UIA and
+    # gives us its physical-px BoundingRectangle directly. The toggle button
+    # sits at Margin="8,8,0,0" with Padding="6,4" + a 16px Segoe MDL2 glyph,
+    # so its center is at offset (~26, ~24) DIPs from the Grid origin. Multiply
+    # by the system DPI scale to land on the right pixel.
     Write-Host "[5/13] Controller (2D view)"
-    $toggleEl = Find-UIA -Aid "ViewModeToggle" -CT ([System.Windows.Automation.ControlType]::Button)
-    if ($toggleEl) {
-        Click-El $toggleEl -Label "ViewModeToggle (3D->2D)" -Delay 1000
+    $modelHost = Find-UIA -Aid "ControllerModelHost"
+    if ($modelHost) {
+        $hostRect = $modelHost.Current.BoundingRectangle
+        $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+        $dpiScale = $g.DpiX / 96.0
+        $g.Dispose()
+        $toggleX = [int]($hostRect.X + 26 * $dpiScale)
+        $toggleY = [int]($hostRect.Y + 24 * $dpiScale)
+        Write-Host "  Clicking 2D toggle at ($toggleX, $toggleY) [ControllerModelHost+(26,24) DIPs * scale=$dpiScale]"
+        [Win32]::ForceFG($script:hwnd)
+        Start-Sleep -Milliseconds 100
+        [Win32]::ClickAt($toggleX, $toggleY)
+        Start-Sleep -Milliseconds 1000
         Cap "pad-controller-2d"
-        # Click again to go back to 3D
-        Click-El $toggleEl -Label "ViewModeToggle (2D->3D)" -Delay 500
+        # Click again to go back to 3D so the rest of the captures show 3D
+        Start-Sleep -Milliseconds 200
+        [Win32]::ClickAt($toggleX, $toggleY)
+        Start-Sleep -Milliseconds 500
     } else {
-        Write-Host "  !! ViewModeToggle not found via UIA -- skipping 2D capture" -ForegroundColor Yellow
+        Write-Host "  !! ControllerModelHost not found, skipping 2D" -ForegroundColor Yellow
     }
 
     # 6. Macros -- click into first macro + first action
