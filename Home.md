@@ -10,12 +10,7 @@ PadForge turns any controller, keyboard, or mouse into a virtual Xbox, PlayStati
 
 ![Dashboard](images/dashboard.png)
 
-<a href="https://github.com/hifihedgehog/HIDMaestro">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/hidmaestro-logo-dark.png">
-  <img src="images/hidmaestro-logo-light.png" alt="HIDMaestro" width="96">
-</picture>
-</a>
+<a href="https://github.com/hifihedgehog/HIDMaestro"><img src="images/hidmaestro-logo-dark.png" alt="HIDMaestro" width="96"></a>
 
 *Powered by HIDMaestro &mdash; one driver, 225+ device profiles.*
 
