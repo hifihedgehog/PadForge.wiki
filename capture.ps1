@@ -42,6 +42,7 @@ public class Win32 {
     [DllImport("user32.dll", SetLastError = true)]
     public static extern uint SendInput(uint n, INPUT[] inp, int sz);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc p, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
     public delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
@@ -280,26 +281,30 @@ if (-not $proc) { Write-Error "PadForge is not running! Start PadForge first."; 
 $hwnd = $proc.MainWindowHandle
 Write-Host "PadForge PID=$($proc.Id) HWND=$hwnd"
 
-# Hide secondary PadForge windows (Touchpad overlay etc.) so they don't bleed
-# into screenshots. Track them so we can restore at the end.
+# Hide ONLY the PadForge Touchpad overlay window if it's currently visible —
+# it's the one secondary window that can bleed into screenshots. Do NOT touch
+# any other PadForge-owned window. Earlier versions of this script hid
+# everything (IME helpers, .NET broadcast windows, MediaContextNotificationWindow,
+# etc.) and then "restored" them with SW_SHOWNA, which actually MADE THEM VISIBLE
+# because they were never visible to begin with. Don't repeat that.
 $script:hiddenHwnds = New-Object System.Collections.ArrayList
 $enumCb = [Win32+EnumWindowsProc]{
     param($h, $l)
+    if (-not [Win32]::IsWindowVisible($h)) { return $true }   # skip already-hidden
     $pid_ = 0
     [Win32]::GetWindowThreadProcessId($h, [ref]$pid_) | Out-Null
-    if ($pid_ -eq $proc.Id -and $h -ne $hwnd) {
-        $sb = New-Object System.Text.StringBuilder 256
-        [Win32]::GetWindowText($h, $sb, 256) | Out-Null
-        $title = $sb.ToString()
-        if ($title -ne "PadForge") {
-            [Win32]::ShowWindow($h, 0) | Out-Null
-            [void]$script:hiddenHwnds.Add($h)
-        }
+    if ($pid_ -ne $proc.Id -or $h -eq $hwnd) { return $true }
+    $sb = New-Object System.Text.StringBuilder 256
+    [Win32]::GetWindowText($h, $sb, 256) | Out-Null
+    $title = $sb.ToString()
+    if ($title -eq "PadForge Touchpad") {
+        [Win32]::ShowWindow($h, 0) | Out-Null
+        [void]$script:hiddenHwnds.Add($h)
     }
     return $true
 }
 [Win32]::EnumWindows($enumCb, [IntPtr]::Zero) | Out-Null
-Write-Host "Hidden $($script:hiddenHwnds.Count) secondary windows for clean captures"
+Write-Host "Hidden $($script:hiddenHwnds.Count) PadForge Touchpad overlay window(s) for clean captures"
 
 [Win32]::ForceFG($hwnd)
 [Win32]::ShowWindow($hwnd, 3) | Out-Null  # SW_MAXIMIZE
@@ -568,9 +573,9 @@ if ($addEl) {
 # --- Cleanup ------------------------------------------------------------------
 [Win32]::SetWindowPos($hwnd, [Win32]::NOTOPMOST, 0, 0, 0, 0, 0x0003) | Out-Null
 
-# Restore secondary windows we hid
+# Restore the touchpad overlay we hid (only — see top-of-script comment)
 foreach ($h in $script:hiddenHwnds) {
-    [Win32]::ShowWindow($h, 8) | Out-Null  # SW_SHOWNA
+    [Win32]::ShowWindow($h, 5) | Out-Null  # SW_SHOW
 }
 
 Write-Host ""
