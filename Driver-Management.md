@@ -1,115 +1,92 @@
 # Driver Management
 
-All optional drivers install and uninstall from the **Settings** page. No separate downloads or external installers needed. Everything is bundled.
+PadForge ships with the **HIDMaestro** runtime built in &mdash; that's the engine that creates every virtual controller you add to the Dashboard except Keyboard+Mouse. HIDMaestro is required, not optional. Two genuinely-optional drivers (HidHide and Windows MIDI Services) install separately from the **Settings** page if you need their features.
 
 ![Driver management cards](images/settings-drivers.png)
 
 ---
 
-## Overview
+## What's required vs. optional
 
-| Driver / Service | Purpose | Required For |
-|-----------------|---------|--------------|
-| **ViGEmBus** | Virtual Xbox 360 and DualShock 4 controllers recognized as real gamepads | Xbox 360 and DualShock 4 output |
-| **vJoy** | Virtual DirectInput joysticks with configurable buttons, axes, POV hats, and force feedback | DirectInput (vJoy) output |
-| **HidHide** | Hides physical controllers from games so only virtual ones are visible | Preventing double input |
-| **Windows MIDI Services** | Virtual MIDI devices for controlling music software via gamepad | MIDI output |
+| Component | Status | Purpose |
+|-----------|--------|---------|
+| **HIDMaestro** | **Required** for any virtual controller other than Keyboard+Mouse. Installed once from Settings on first run. | The runtime that dynamically instantiates virtual HID devices matching the controller "shape" you pick (Xbox Series, DualSense, Logitech wheel, etc.) for each slot. 225+ device profiles. |
+| **OpenXInput** | **Bundled inside PadForge.exe.** No install, no setting. | Filters PadForge's own virtual controllers from its own XInput view so SDL doesn't loop them back as physical inputs. |
+| **Keyboard+Mouse** | **Built in.** No driver. | Maps controller inputs to keyboard / mouse via Win32 SendInput. |
+| **HidHide** | Optional. Install when you see double input in games. | Hides physical controllers from games so they only see the virtual ones. |
+| **Windows MIDI Services** | Optional. Install only if you need the MIDI virtual controller type. | Virtual MIDI endpoints for sending notes / CC to DAWs and music software. Requires Windows 11 24H2+. |
 
-**Keyboard+Mouse** output requires no driver and is always available.
+> **Coming from PadForge v2?** ViGEmBus and vJoy are gone. HIDMaestro replaces both. On first v3 launch, PadForge detects them and offers to uninstall them via the legacy driver cleanup dialog. There is no v2-to-v3 path that keeps either.
 
 ---
 
-## Status Indicators
+## Status indicators
 
 Each driver card on the Settings page shows a colored dot:
 
 | Indicator | Meaning |
 |-----------|---------|
-| **Green**. "Installed" | Driver ready. Version number shown below. |
-| **Red**. "Not Installed" | Driver must be installed before that output type works. |
+| **Green** &mdash; "Installed" | Driver ready. Version number shown below. |
+| **Red** &mdash; "Not Installed" | Driver must be installed before that output type works. |
 
 The [[Dashboard]] also shows a condensed driver status summary.
 
 ---
 
-## Behavior When Drivers Are Missing
+## Behavior when drivers are missing
 
 PadForge runs without errors regardless of which drivers are installed. Missing drivers only disable features that need them.
 
 | Missing Driver | Effect |
 |---------------|--------|
-| **ViGEmBus** | Xbox 360 and DualShock 4 buttons dimmed in "Add Controller" popup. All other types work. |
-| **vJoy** | DirectInput (vJoy) button dimmed in "Add Controller" popup. No admin elevation on startup. All other types work. |
+| **HIDMaestro** | Microsoft, PlayStation, and Extended buttons dimmed in "Add Controller" popup. Keyboard+Mouse and (if installed) MIDI still work. |
 | **HidHide** | "Hide from games" toggle has no effect. Games may see both physical and virtual controllers. |
 | **MIDI Services** | MIDI button dimmed (or hidden on unsupported Windows versions). All other types work. |
 
 ---
 
-## Auto-Elevation (Administrator Privileges)
+## Auto-elevation (administrator privileges)
 
-### Driver Install / Uninstall
+PadForge auto-requests elevation (UAC prompt) on startup because HIDMaestro INF install/uninstall and HidHide whitelist management both need administrator access.
 
-Every driver operation requires a one-time UAC prompt (standard Windows behavior for system driver changes).
+- **Accept UAC**: PadForge runs elevated; everything works normally.
+- **Decline UAC**: PadForge opens without elevation. Already-installed drivers continue to work, but any operation that touches driver state (install, uninstall, HidHide whitelist edit) is unavailable until you relaunch and accept the prompt.
 
-### vJoy Startup Elevation
-
-vJoy requires ongoing admin access for device node management. When vJoy is installed, PadForge automatically relaunches elevated on every startup.
-
-- **Accept UAC:** PadForge runs elevated; vJoy works normally.
-- **Decline UAC:** PadForge opens without elevation. Xbox 360, DualShock 4, Keyboard+Mouse, and MIDI still work. vJoy does not.
-- **Uninstall vJoy:** PadForge stops requesting admin on next launch.
-
-### Without vJoy
-
-Without vJoy, PadForge runs as a normal application. UAC prompts appear only during explicit install/uninstall operations.
+Driver install / uninstall operations themselves trigger the standard Windows UAC dialog regardless of whether PadForge is already elevated.
 
 ---
 
-## ViGEmBus
+## HIDMaestro
 
-Virtual Xbox 360 and DualShock 4 controllers that Windows and games treat identically to real hardware. The most commonly needed driver.
+A single user-mode UMDF2 (User-Mode Driver Framework 2) bus driver that publishes virtual HID controllers from user-mode. Each non-MIDI, non-Keyboard+Mouse virtual slot maps to one HIDMaestro **device profile**, which bundles a USB VID/PID, product/OEM strings, a HID report descriptor, and (where applicable) FFB PID descriptor pages.
 
-**Install to:**
-- Create Xbox 360 virtual controllers (the most widely compatible output for PC games)
-- Create DualShock 4 virtual controllers (for touchpad, light bar, or motion via DSU)
-- Remap one controller type to another (e.g., PlayStation input appearing as Xbox output)
+**The 225+ profiles cover:**
 
-### Installing
-
-1. Open **Settings** > scroll to **ViGEmBus Driver** > click **Install** > approve UAC.
-2. Status dot turns green. No restart needed. Create Xbox 360 or DualShock 4 slots immediately.
-
-### Uninstalling
-
-1. Delete all Xbox 360 and DualShock 4 slots from the Dashboard first (Uninstall stays disabled while any exist).
-2. Open **Settings** > scroll to **ViGEmBus Driver** > click **Uninstall** > approve UAC.
-
----
-
-## vJoy
-
-Virtual DirectInput joysticks with fully customizable axes, buttons, POV hats, and PID force feedback. Games using the older DirectInput API (flight sims, racing sims, older titles) recognize vJoy devices as standard joysticks.
+- Xbox 360 / Xbox One / Xbox Series / Elite / Adaptive
+- DualShock 3 / DualShock 4 / DualSense / DualSense Edge
+- Logitech G-series wheels (G29, G920, G923, G27, etc.)
+- Thrustmaster / Fanatec wheels and pedals
+- HOTAS sticks (Thrustmaster Warthog, Logitech X52, etc.)
+- Hori, 8BitDo, PowerA, third-party gamepads
+- A "Custom" profile that lets the Extended category build a HID descriptor from scratch (up to 8 axes, 128 buttons, 4 POV hats)
 
 **Install for:**
-- Flight sims (DCS World, IL-2 Sturmovik, MSFS in DirectInput mode)
-- Racing games expecting DirectInput joystick/wheel input
-- Applications that only support DirectInput
-- Force feedback through DirectInput
-- More than 11 buttons (up to 128), extra analog sticks, or multiple POV hats
 
-If all games support Xbox controllers, ViGEmBus is simpler.
+- Any Microsoft (Xbox), PlayStation, or Extended virtual controller
+- Force feedback through DirectInput (PID effects)
+- Custom HID descriptors for niche games or development work
 
 ### Installing
 
-1. Open **Settings** > scroll to **vJoy Driver** > click **Install** > approve UAC.
-2. Status dot turns green. PadForge restarts and requests admin privileges (approve UAC).
-3. No system restart needed. Create DirectInput (vJoy) slots immediately.
+1. Open **Settings** > scroll to **HIDMaestro** > click **Install** > approve UAC.
+2. PadForge runs `pnputil` to register the HIDMaestro INF. Status dot turns green. No restart needed. Add Microsoft / PlayStation / Extended slots immediately from the Dashboard.
 
 ### Uninstalling
 
-1. Delete all DirectInput (vJoy) slots from the Dashboard first.
-2. Open **Settings** > scroll to **vJoy Driver** > click **Uninstall** > approve UAC.
-3. After restart, PadForge no longer requests admin privileges.
+1. Delete all Microsoft, PlayStation, and Extended slots from the Dashboard first (Uninstall stays disabled while any exist).
+2. Open **Settings** > scroll to **HIDMaestro** > click **Uninstall** > approve UAC.
+
+For deeper detail on what PadForge sends to HIDMaestro and how the lifecycle works, see [[HIDMaestro Deep Dive]].
 
 ---
 
@@ -118,6 +95,7 @@ If all games support Xbox controllers, ViGEmBus is simpler.
 Hides physical controllers from applications so games see only PadForge's virtual controllers. Solves the "double input" problem where every press registers twice because games detect both the real and virtual controller.
 
 **Install when experiencing:**
+
 - Button presses registering twice
 - Menus scrolling at double speed
 - Jerky or doubled character movement
@@ -126,7 +104,7 @@ Hides physical controllers from applications so games see only PadForge's virtua
 
 Even without symptoms, installing HidHide is recommended as prevention.
 
-### How PadForge Uses HidHide
+### How PadForge uses HidHide
 
 PadForge manages HidHide automatically. No separate Configuration Client needed.
 
@@ -137,9 +115,9 @@ PadForge manages HidHide automatically. No separate Configuration Client needed.
 | **Engine-aware** | Hiding active only while the engine runs. Stop the engine or close PadForge. Controllers reappear. |
 | **Master switch** | **Settings > Input Engine > Hide devices from games** (global on/off) |
 
-### Whitelist Management
+### Whitelist management
 
-Other controller utilities (DS4Windows, Steam Input, etc.) need whitelist entries to see hidden controllers:
+Other controller utilities (Steam Input, etc.) need whitelist entries to see hidden controllers:
 
 - Click **Add...** to browse for an executable
 - Select an entry and click **Remove** to revoke access
@@ -162,12 +140,13 @@ Other controller utilities (DS4Windows, Steam Input, etc.) need whitelist entrie
 System-wide virtual MIDI endpoint ("PadForge MIDI") that any music software can receive from. Turns a gamepad into a MIDI controller. No loopMIDI needed.
 
 **Install for:**
+
 - Controlling a DAW (Ableton Live, FL Studio, Reaper, etc.) via gamepad
 - Trigger MIDI notes from controller buttons during live performance
 - Send MIDI CC messages from analog sticks and triggers to synth parameters
 - Drive VJ or lighting applications that accept MIDI input
 
-### OS Requirement
+### OS requirement
 
 Requires **Windows 11 24H2 (build 26100) or later**. On older versions, the Install button is disabled.
 
@@ -184,32 +163,42 @@ Requires **Windows 11 24H2 (build 26100) or later**. On older versions, the Inst
 
 ---
 
-## Compatibility Matrix
+## OpenXInput (bundled, no install)
+
+PadForge embeds a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) inside the EXE: `Resources/OpenXInput/x64/xinput1_4.dll` and `devobj.dll`. At launch, PadForge calls `SetDllDirectory` so the loader resolves those copies first. The fork's `XInputGetState` / `XInputGetCapabilities` filter out the HIDMaestro virtual controllers PadForge itself created, preventing PadForge from re-enumerating its own outputs as physical inputs.
+
+This filter is **PadForge-only**. Other applications (games, Steam, etc.) load the system XInput and see PadForge's virtuals normally &mdash; that's the entire point of having virtual controllers.
+
+There is no setting, no install, no uninstall. The shim ships with PadForge and is removed when you delete the PadForge folder.
+
+For implementation detail see [[HIDMaestro Deep Dive]] (the OpenXInput shim is part of HM's three-surface filter architecture: SDL3 fork + OpenXInput fork + SetDllDirectory preload).
+
+---
+
+## Compatibility matrix
 
 | Driver / Service | Windows 10 (x64) | Windows 11 (x64) | Windows 11 24H2+ (x64) | ARM64 | x86 (32-bit) |
 |-----------------|:-:|:-:|:-:|:-:|:-:|
-| **ViGEmBus** 1.22.0 | Yes | Yes | Yes | Yes | Yes |
-| **vJoy** | Yes | Yes | Yes | No | No |
-| **HidHide** 1.5.230 | Yes | Yes | Yes | No | No |
+| **HIDMaestro** | Yes | Yes | Yes | * | * |
+| **HidHide** | Yes | Yes | Yes | No | No |
 | **Windows MIDI Services** | No | No | Yes | No | No |
 | **Keyboard+Mouse** (no driver) | Yes | Yes | Yes | Yes | Yes |
 
-- **ViGEmBus** bundles x64, x86, and ARM64 installers. PadForge selects the correct one automatically.
-- **vJoy** and **HidHide** are x64-only kernel drivers. They do not work on ARM64 (Snapdragon-based laptops) or 32-bit Windows.
+- **HIDMaestro** is a user-mode UMDF2 driver. Architecture support tracks the HM project itself; check the [HIDMaestro releases](https://github.com/hifihedgehog/HIDMaestro/releases) for current ARM64/x86 status.
+- **HidHide** is an x64-only kernel driver. It does not work on ARM64 (Snapdragon-based laptops) or 32-bit Windows.
 - **Windows MIDI Services** requires Windows 11 24H2 (build 26100)+. The Install button auto-disables on older versions.
 - **Keyboard+Mouse** uses standard Windows APIs. Works everywhere with no driver.
 - **PadForge itself** runs on Windows 10 and all Windows 11 versions.
 
 ---
 
-## Uninstall Guards
+## Uninstall guards
 
 PadForge prevents removing a driver that is currently in use:
 
 | Driver | Uninstall blocked when... |
 |--------|--------------------------|
-| **ViGEmBus** | Any Xbox 360 or DualShock 4 slot exists on the Dashboard |
-| **vJoy** | Any DirectInput (vJoy) slot exists on the Dashboard |
+| **HIDMaestro** | Any Microsoft, PlayStation, or Extended slot exists on the Dashboard |
 | **HidHide** | Any device has "Hide from games" enabled |
 | **MIDI Services** | Any MIDI slot exists on the Dashboard |
 
@@ -219,46 +208,43 @@ Remove the slots or disable the feature first. Then Uninstall becomes available.
 
 ## Troubleshooting
 
-### Installation Issues
+### Installation issues
 
 | Problem | Solution |
 |---------|----------|
 | Clicking Install does nothing | UAC prompt may be behind another window. Check the taskbar and click **Yes**. |
 | Status stays red after install | Retry. If still failing, restart the computer and retry. |
-| ViGEmBus install fails | Partial previous install may exist. Windows Settings > Apps, search "ViGEm", uninstall, restart, reinstall from PadForge. |
-| vJoy install fails | Leftover registry entries. PadForge cleans these automatically, but a restart before retrying may be needed. |
+| HIDMaestro install fails | A previous v2-era install of ViGEmBus or vJoy can sometimes leave registry stragglers. The legacy driver cleanup dialog handles those on first v3 launch; if you skipped it, run it from **Settings > Drivers > Legacy cleanup** (when present), then retry. |
 | MIDI Services download fails | Check internet connection. PadForge downloads ~210 MB from GitHub. |
 | MIDI Install button disabled | Windows 11 24H2 (build 26100)+ required. Check version in Settings > System > About. |
 
-### Runtime Issues
+### Runtime issues
 
 | Problem | Solution |
 |---------|----------|
-| Xbox 360 / DualShock 4 buttons dimmed in Add Controller | Install ViGEmBus from Settings. |
-| DirectInput (vJoy) button dimmed | Install vJoy from Settings. |
+| Microsoft / PlayStation / Extended buttons dimmed in Add Controller | Install HIDMaestro from Settings. |
 | MIDI button dimmed or missing | Install MIDI Services (requires Windows 11 24H2+). |
-| UAC prompt on every launch | Expected when vJoy is installed. Uninstall vJoy to stop the prompts. |
+| UAC prompt on every launch | Expected. PadForge auto-elevates so HIDMaestro install/uninstall and HidHide whitelist edits work. Decline if you only need read-only operation. |
 | Double input (every press registers twice) | Install HidHide, then enable **"Hide from games"** on the physical controller (Devices page). |
 | Double input persists after HidHide | Restart the game (some only detect controllers at launch). If still broken, restart the computer (especially after first-time HidHide install). |
-| Driver shows installed but VCs do not work | Uninstall and reinstall the driver. If that fails, restart between uninstall and reinstall. |
-| vJoy controllers missing from joy.cpl / game | Approve the UAC prompt when PadForge launches. If you declined, close and reopen PadForge, clicking **Yes**. |
+| Virtual controller appears but games do not see it | The OpenXInput shim in PadForge's own folder must coexist with the system XInput; do not move PadForge's `Resources` folder elsewhere. If you copied just the EXE, copy the whole release zip instead. |
+| HIDMaestro slot stuck "Initializing" indefinitely | The HM lifecycle is on a thread pool and can take a few seconds. If it never completes, check **Settings > HM inactivity destroy timeout** &mdash; a 0-device slot is destroyed after that timeout. |
 
-### Driver Conflicts
+### Driver conflicts
 
 | Problem | Solution |
 |---------|----------|
-| Another app's virtual controllers vanished after ViGEmBus change | ViGEmBus is shared. Changes can affect DS4Windows, BetterJoy, etc. Reinstall those apps afterward. |
-| Conflict with standalone vJoy installation | Uninstall the standalone vJoy before using PadForge's built-in installer. |
 | HidHide hides controllers from other apps | Add those apps to the whitelist in Settings (see [Whitelist Management](#whitelist-management)). |
-| Antivirus flags a driver installer | ViGEmBus, vJoy, and HidHide are open-source, Microsoft-signed kernel drivers. Add an exception or pause real-time scanning during installation. |
+| Antivirus flags a driver installer | HIDMaestro and HidHide are open-source, signed drivers. Add an exception or pause real-time scanning during installation. |
 
 ---
 
-## Related Pages
+## Related pages
 
 - [[Installation]]: First-time setup and driver installation
 - [[Settings]]: Access driver management
 - [[Dashboard]]: Quick driver status overview
 - [[Controller Slots]]: Driver requirements per controller type
 - [[Devices]]: Per-device hiding with HidHide
+- [[HIDMaestro Deep Dive]]: how PadForge talks to HIDMaestro
 - [[Troubleshooting]]: More help with driver issues
