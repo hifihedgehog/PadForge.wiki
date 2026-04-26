@@ -11,14 +11,14 @@ The input pipeline is PadForge's core. It runs at ~1000 Hz on a dedicated backgr
 graph TD
     subgraph "Engine Thread (~1000Hz)"
         SDL[SDL_UpdateJoysticks]
-        S1[Step 1: UpdateDevices<br/>SDL enumerate + Raw Input<br/>HIDMaestro/vJoy filter]
+        S1[Step 1: UpdateDevices<br/>SDL enumerate + Raw Input<br/>HIDMaestro virtual filter substring list]
         S2[Step 2: UpdateInputStates<br/>SDL read axes/buttons/POV<br/>Force feedback + audio bass]
         MS[UpdateMotionSnapshots<br/>Gyro/Accel to DSU coords]
         DSU[BroadcastDsuMotion<br/>UDP port 26760]
         S3[Step 3: UpdateOutputStates<br/>MapInputToGamepad<br/>Deadzones + curves]
         S4[Step 4: CombineOutputStates<br/>Multi-device merge<br/>OR/MAX/magnitude rules]
         S4b[Step 4b: EvaluateMacros<br/>Trigger state machine<br/>Button/axis/volume/mouse]
-        S5[Step 5: UpdateVirtualDevices<br/>HIDMaestro lifecycle<br/>vJoy descriptor sync<br/>Report submission]
+        S5[Step 5: UpdateVirtualDevices<br/>HIDMaestro lifecycle on thread pool<br/>Per-slot create/destroy/swap<br/>Inactivity timeout + bubble-up cascade]
         S6[Step 6: RetrieveOutputStates<br/>Copy for UI display]
         WAIT[Drift-compensated<br/>hybrid sleep/spin-wait]
 
