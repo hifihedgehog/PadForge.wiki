@@ -41,6 +41,10 @@ public class Win32 {
     [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
     [DllImport("user32.dll", SetLastError = true)]
     public static extern uint SendInput(uint n, INPUT[] inp, int sz);
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc p, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+    public delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
 
     public static readonly IntPtr TOPMOST = new IntPtr(-1);
     public static readonly IntPtr NOTOPMOST = new IntPtr(-2);
@@ -86,7 +90,10 @@ public class Win32 {
         uint fgTid, myTid = GetCurrentThreadId();
         GetWindowThreadProcessId(fg, out fgTid);
         if (fgTid != myTid) AttachThreadInput(myTid, fgTid, true);
-        ShowWindow(hwnd, 9);
+        // SW_SHOW (5) shows the window in its current state without un-maximizing.
+        // Using SW_RESTORE (9) here was causing every Cap() call to demote a maximized
+        // window back to its restored size mid-run, producing inconsistent screenshot dimensions.
+        ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
         if (fgTid != myTid) AttachThreadInput(myTid, fgTid, false);
     }
@@ -273,6 +280,27 @@ if (-not $proc) { Write-Error "PadForge is not running! Start PadForge first."; 
 $hwnd = $proc.MainWindowHandle
 Write-Host "PadForge PID=$($proc.Id) HWND=$hwnd"
 
+# Hide secondary PadForge windows (Touchpad overlay etc.) so they don't bleed
+# into screenshots. Track them so we can restore at the end.
+$script:hiddenHwnds = New-Object System.Collections.ArrayList
+$enumCb = [Win32+EnumWindowsProc]{
+    param($h, $l)
+    $pid_ = 0
+    [Win32]::GetWindowThreadProcessId($h, [ref]$pid_) | Out-Null
+    if ($pid_ -eq $proc.Id -and $h -ne $hwnd) {
+        $sb = New-Object System.Text.StringBuilder 256
+        [Win32]::GetWindowText($h, $sb, 256) | Out-Null
+        $title = $sb.ToString()
+        if ($title -ne "PadForge") {
+            [Win32]::ShowWindow($h, 0) | Out-Null
+            [void]$script:hiddenHwnds.Add($h)
+        }
+    }
+    return $true
+}
+[Win32]::EnumWindows($enumCb, [IntPtr]::Zero) | Out-Null
+Write-Host "Hidden $($script:hiddenHwnds.Count) secondary windows for clean captures"
+
 [Win32]::ForceFG($hwnd)
 [Win32]::ShowWindow($hwnd, 3) | Out-Null  # SW_MAXIMIZE
 Start-Sleep -Milliseconds 800
@@ -356,9 +384,11 @@ if ($slot) {
     Cap "pad-controller-3d"
 
     # 5. 2D view toggle
-    # ViewModeToggle is in HelixToolkit's 3D airspace and not addressable by UIA
-    # AutomationId. The known-good calibration from prior sessions is
-    # `PadPageView.X + 52, .Y + 124` at 200% DPI. Scale linearly off that.
+    # ViewModeToggle is inside the TabControl content. The TabControl's custom
+    # ContentPresenter template strips its descendants from the UIA tree even
+    # with AutomationProperties.AutomationId set on the Button. Click via
+    # screen coords: toggle is at PadPageView origin + (27, 125) DIPs.
+    # Verified 2026-04-26 at 1.5x DPI: PadPageView=(349,75), toggle=(390,263).
     Write-Host "[5/13] Controller (2D view)"
     $padPage2 = Find-UIA -Aid "PadPageView"
     if ($padPage2) {
@@ -366,14 +396,13 @@ if ($slot) {
         $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
         $dpiScale = $g.DpiX / 96.0
         $g.Dispose()
-        # Offsets in DIPs (1.0x scale). 52/124 px at 200% DPI == 26/62 DIPs.
-        $toggleX = [int]($ppRect.X + 26 * $dpiScale)
-        $toggleY = [int]($ppRect.Y + 62 * $dpiScale)
-        Write-Host "  Clicking 2D toggle at ($toggleX, $toggleY) [PadPageView+(26,62) DIPs * scale=$dpiScale]"
+        $toggleX = [int]($ppRect.X + 27 * $dpiScale)
+        $toggleY = [int]($ppRect.Y + 125 * $dpiScale)
+        Write-Host "  Clicking 2D toggle at ($toggleX, $toggleY) [PadPageView+(27,125) DIPs * scale=$dpiScale]"
         [Win32]::ForceFG($script:hwnd)
         Start-Sleep -Milliseconds 100
         [Win32]::ClickAt($toggleX, $toggleY)
-        Start-Sleep -Milliseconds 1000
+        Start-Sleep -Milliseconds 1500
         Cap "pad-controller-2d"
         # Click again to go back to 3D so the rest of the captures show 3D
         Start-Sleep -Milliseconds 200
@@ -383,37 +412,32 @@ if ($slot) {
         Write-Host "  !! PadPageView not found, skipping 2D" -ForegroundColor Yellow
     }
 
-    # 6. Macros -- click into first macro + first action
+    # 6. Macros -- click into the second macro (which has a sample action).
+    # Macros listbox is inside the TabControl content, which is stripped from UIA
+    # tree by the custom ContentPresenter template, so list items are not findable.
+    # Click via screen coords: Macro 2 row sits at PadPageView+(50,242) DIPs.
+    # Verified 2026-04-26 at 1.5x DPI: PadPageView=(349,75), Macro 2=(415,397).
     Write-Host "[6/13] Macros"
     if (Tab "Macros") {
-        Start-Sleep -Milliseconds 500
-        # Find ListBoxes -- first one with items is the macro list
-        $lists = Find-AllUIA -CT ([System.Windows.Automation.ControlType]::List)
-        $macroClicked = $false
-        foreach ($list in $lists) {
-            $liCond = New-Object System.Windows.Automation.PropertyCondition(
-                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-                [System.Windows.Automation.ControlType]::ListItem)
-            $items = $list.FindAll($TC, $liCond)
-            if ($items.Count -gt 0) {
-                Click-El $items[0] -Label "Macro: $($items[0].Current.Name)"
-                $macroClicked = $true
-                Start-Sleep -Milliseconds 600
-
-                # Try clicking first action in a second ListBox (action list)
-                $lists2 = Find-AllUIA -CT ([System.Windows.Automation.ControlType]::List)
-                foreach ($l2 in $lists2) {
-                    if ([System.Windows.Automation.Automation]::Compare($l2, $list)) { continue }
-                    $acts = $l2.FindAll($TC, $liCond)
-                    if ($acts.Count -gt 0) {
-                        Click-El $acts[0] -Label "Action: $($acts[0].Current.Name)" -Delay 400
-                    }
-                    break
-                }
-                break
-            }
+        Start-Sleep -Milliseconds 800
+        $padPageM = Find-UIA -Aid "PadPageView"
+        if ($padPageM) {
+            $ppRect = $padPageM.Current.BoundingRectangle
+            $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+            $dpiScale = $g.DpiX / 96.0
+            $g.Dispose()
+            $macroX = [int]($ppRect.X + 44 * $dpiScale)
+            $macroY = [int]($ppRect.Y + 215 * $dpiScale)
+            Write-Host "  Clicking Macro 2 at ($macroX, $macroY) [PadPageView+(44,215) DIPs * scale=$dpiScale]"
+            [Win32]::ForceFG($script:hwnd)
+            Start-Sleep -Milliseconds 100
+            [Win32]::ClickAt($macroX, $macroY)
+            Start-Sleep -Milliseconds 1500
+        } else {
+            Write-Host "  !! PadPageView missing - falling back to fixed coords"
+            [Win32]::ClickAt(415, 397)
+            Start-Sleep -Milliseconds 1500
         }
-        if (-not $macroClicked) { Write-Host "  !! No macros to select -- add one for a better screenshot" -ForegroundColor Yellow }
     }
     Cap "pad-macros"
 
@@ -488,16 +512,25 @@ function Cap-SlotControllerView {
         Write-Host "  !! Only $($children.Count) slot cards (need slot $SlotNumber)" -ForegroundColor Yellow; return
     }
     Click-El $children[$idx] -Label "Slot $SlotNumber card" -Delay 1500 | Out-Null
-    # Click the Controller tab to land on the type-specific config view
-    Tab "Controller"; Start-Sleep -Milliseconds 600
+    # Click the Controller tab to land on the type-specific config view.
+    # The first tab has empty Name; find it by AutomationId="TabController".
+    $ctrlTab = Find-UIA -Aid "TabController" -CT ([System.Windows.Automation.ControlType]::RadioButton)
+    if ($ctrlTab) {
+        Click-El $ctrlTab -Label "Tab:Controller (slot $SlotNumber)" -Delay 1000 | Out-Null
+    } else {
+        Write-Host "  !! TabController AutomationId missing for slot $SlotNumber" -ForegroundColor Yellow
+    }
+    Start-Sleep -Milliseconds 600
     Cap $OutName
 }
 
 Write-Host "[+] Slot-type-specific captures"
-Cap-SlotControllerView -SlotNumber 2 -OutName "pad-playstation-configbar"
-Cap-SlotControllerView -SlotNumber 3 -OutName "pad-extended-configbar"
-Cap-SlotControllerView -SlotNumber 4 -OutName "pad-kbm-preview"
-Cap-SlotControllerView -SlotNumber 5 -OutName "pad-midi-configbar"
+# Slot indexes assume the active PadForge.xml lays out slots as:
+# 1: Microsoft, 2: Microsoft, 3: PlayStation, 4: Extended, 5: KBM, 6: MIDI.
+Cap-SlotControllerView -SlotNumber 3 -OutName "pad-playstation-configbar"
+Cap-SlotControllerView -SlotNumber 4 -OutName "pad-extended-configbar"
+Cap-SlotControllerView -SlotNumber 5 -OutName "pad-kbm-preview"
+Cap-SlotControllerView -SlotNumber 6 -OutName "pad-midi-configbar"
 
 # 11. Settings (with sub-tab variants)
 Write-Host "[11/N] Settings"
@@ -534,6 +567,11 @@ if ($addEl) {
 
 # --- Cleanup ------------------------------------------------------------------
 [Win32]::SetWindowPos($hwnd, [Win32]::NOTOPMOST, 0, 0, 0, 0, 0x0003) | Out-Null
+
+# Restore secondary windows we hid
+foreach ($h in $script:hiddenHwnds) {
+    [Win32]::ShowWindow($h, 8) | Out-Null  # SW_SHOWNA
+}
 
 Write-Host ""
 Write-Host "=== DONE ===" -ForegroundColor Cyan
