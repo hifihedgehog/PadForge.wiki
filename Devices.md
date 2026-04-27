@@ -102,7 +102,7 @@ Unassigning a device from all slots clears both hiding options.
 
 A single physical device can feed multiple [[Controller Slots|slots]] at once. Use cases:
 
-- **Dual output types**. One controller feeding both Xbox 360 (for a game) and vJoy (for a flight sim overlay)
+- **Dual output types**. One controller feeding both an Xbox 360 slot for a game and an Extended slot for a flight sim overlay
 - **Split button subsets**. Left side mapped to one slot, right side to another
 - **Comparing configurations**. Test different [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping devices
 - **MIDI + gamepad**. Simultaneous game input and MIDI control signals
@@ -352,7 +352,7 @@ Controls the maximum physical travel (0-100%) that maps to full output. If the s
 - Click **Refresh** to re-scan
 - Verify the device appears in Device Manager or joy.cpl
 - For Bluetooth controllers, confirm pairing in Windows Bluetooth settings
-- PadForge filters out its own [[Controller Slots|virtual controllers]] (HIDMaestro, vJoy) automatically
+- PadForge filters out its own [[Controller Slots|virtual controllers]] (HIDMaestro outputs) automatically
 - Some devices need manufacturer-specific drivers
 
 ### Device Appears but Shows No Input
@@ -401,5 +401,5 @@ Controls the maximum physical travel (0-100%) that maps to full output. If the s
 - [[Profiles]]: Device connections persist across profile switches
 - [[Dashboard]]: Connected device counts at a glance
 - [[Settings]]: Master device hiding toggle
-- [[Driver Management]]: HidHide and vJoy driver installation
+- [[Driver Management]]: HIDMaestro and HidHide driver installation
 - [[Troubleshooting]]: General troubleshooting guide

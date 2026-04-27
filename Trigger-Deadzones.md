@@ -200,7 +200,7 @@ When a slot uses DirectInput with the **Custom** preset, the Triggers tab adjust
 |--------------|---------|
 | 0 | Triggers tab is empty |
 | 1 | Controls for Trigger 1 only |
-| 2 | Controls for Trigger 1 and 2 (same as Microsoft / PlayStation) |
+| 2 | Controls for Trigger 1 and 2 (same as Xbox / PlayStation) |
 | 3–8 | Controls for each additional trigger (each uses 1 of 8 axes shared with sticks) |
 
 Each trigger gets independent range slider, anti-deadzone, sensitivity curve, and live value bar.

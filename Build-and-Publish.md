@@ -32,13 +32,12 @@ PadForge.sln
 │
 └── tools/
     ├── DsuDiag/              DSU/Cemuhook diagnostic client
-    ├── vJoy/Test/            vJoy device creation + input test
-    ├── vJoy/FfbTest/         DirectInput FFB test tool
-    ├── vJoy/SDK/             vJoy SDK headers and libraries
+    ├── Ds4InputDump/         DS4 raw HID input dump (Sony Report 0x01 passthrough debug)
+    ├── vJoy/                 Legacy v2 vJoy SDK / test utilities (kept for reference, unused by v3)
     ├── deploy.ps1            Build + deploy to C:\PadForge
     ├── deploy_and_restart.ps1  Deploy + restart running instance
     ├── capture_screenshots.ps1 Automated wiki screenshot capture
-    └── (50+ diagnostic/test scripts for vJoy, UI automation, etc.)
+    └── (~50 ad-hoc diagnostic / UI-automation scripts, mostly v2 vJoy holdovers)
 ```
 
 ## Prerequisites
@@ -201,7 +200,7 @@ App and Engine versions are **independent**. App tracks user-facing releases, En
 | **ModernWpfUI** | 0.9.6 | nuget.org | Fluent Design theme for WPF (dark mode, NavigationView, controls) |
 | **HelixToolkit.Core.Wpf** | 2.27.3 | nuget.org | 3D viewport rendering (OBJ model loading, camera, lighting) |
 | **CommunityToolkit.Mvvm** | 8.2.2 | nuget.org | MVVM: `ObservableObject`, `RelayCommand`, `[ObservableProperty]` |
-| **Nefarius.HIDMaestro** | 1.21.256 | nuget.org | HIDMaestro virtual Microsoft and PlayStation controller client API |
+| **Nefarius.HIDMaestro** | 1.21.256 | nuget.org | HIDMaestro virtual Xbox and PlayStation controller client API |
 | **NAudio.Wasapi** | 2.2.1 | nuget.org | WASAPI loopback audio capture for bass-driven rumble detection |
 | **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | **nuget-local/** | Windows MIDI Services SDK for virtual MIDI device creation |
 
@@ -273,18 +272,16 @@ Compiled into the assembly. **Not** visible as separate files in the output.
 ### Driver Installers (EmbeddedResource)
 
 ```xml
-<EmbeddedResource Include="Resources\HIDMaestro_1.22.0_x64_x86_arm64.exe" />
 <EmbeddedResource Include="Resources\HidHide_1.5.230_x64.exe" />
-<EmbeddedResource Include="Resources\vJoyDriver.zip" />
 ```
 
-| Resource | Size | Purpose |
-|----------|------|---------|
-| `HIDMaestro_1.22.0_x64_x86_arm64.exe` | HIDMaestro installer | Virtual Xbox 360 / DS4 controller driver |
-| `HidHide_1.5.230_x64.exe` | HidHide installer | Hides physical controllers from other applications |
-| `vJoyDriver.zip` | vJoy driver archive | Virtual joystick driver (extracted to `C:\Program Files\vJoy\`) |
+| Resource | Purpose |
+|----------|---------|
+| `HidHide_1.5.230_x64.exe` | HidHide installer. Hides physical controllers from other applications |
 
-Extracted at runtime by `DriverInstaller.cs` when the user clicks Install in Settings. **Not needed to run PadForge**. Only for optional driver installation.
+The HIDMaestro user-mode driver is installed by a separate bundled installer that `DriverInstaller` runs on first launch (it is not embedded in the EXE). The OpenXInput shim (`xinput1_4.dll` + `devobj.dll`) ships as `<Content>` adjacent to `PadForge.exe`. The Windows MIDI Services SDK is installed on demand from the Microsoft Store / installer when the user requests MIDI VC support.
+
+PadForge v2's vJoy and ViGEmBus installers are no longer bundled. v3 detects either driver on first launch and offers to uninstall via the legacy driver cleanup dialog. See [[Driver Installation Internals]].
 
 ### 3D Model Assets (EmbeddedResource)
 
@@ -447,7 +444,7 @@ tools/deploy_and_restart.ps1  # Deploy + kill running instance + restart
 
 PadForge creates `PadForge.xml` alongside the executable to store settings, mappings, and profiles.
 
-If vJoy is installed, PadForge requests administrator privileges on startup (auto-elevation in `App.xaml.cs`).
+PadForge always requests administrator privileges on startup (declared in `app.manifest` as `requireAdministrator`). HIDMaestro / HidHide / MIDI Services management runs inside the already-elevated process.
 
 ## Release Workflow
 
@@ -501,8 +498,9 @@ Standalone diagnostic utilities and development scripts.
 | Tool | Command | Framework | Dependencies | Purpose |
 |------|---------|-----------|--------------|---------|
 | **DsuDiag** | `cd tools/DsuDiag && dotnet run` | net8.0 | None | Real-time DSU/Cemuhook UDP client for verifying gyro/accel axis mapping |
-| **ExtendedTest** | `cd tools/vJoy/Test && dotnet run -- axes=6 buttons=11 povs=1` | net8.0-windows (win-x64) | None (P/Invoke) | Creates vJoy device, runs input test with WinMM readback |
-| **FfbTest** | `cd tools/vJoy/FfbTest && dotnet run` | net8.0 | SharpDX 4.2.0, SharpDX.DirectInput 4.2.0 | DirectInput FFB test (ConstantForce + Sine). Uses `HWND_MESSAGE` for Exclusive cooperative level. |
+| **Ds4InputDump** | `cd tools/Ds4InputDump && dotnet run` | net8.0-windows | None (raw HID) | Dumps DS4 raw HID input frames. Used to validate Sony Report 0x01 passthrough on PlayStation virtual controllers |
+
+The v2 `vJoy/Test` and `vJoy/FfbTest` utilities are still in the repo under `tools/vJoy/` for historical reference. They target the deprecated vJoy stack and are not part of the v3 toolchain.
 
 ### Development Scripts
 
@@ -514,10 +512,8 @@ Standalone diagnostic utilities and development scripts.
 | `capture_pads.ps1` | Screenshot the Pads/mapping page |
 | `capture_macros.ps1` | Screenshot the Macros page |
 | `capture_3d_2d.ps1` | Screenshot 3D/2D controller views |
-| `cleanup_vjoy.ps1` | Remove orphaned vJoy device nodes |
-| `check_vjoy_state.ps1` | Diagnostic: inspect vJoy driver and device state |
 
-The remaining ~50 scripts are ad-hoc utilities for vJoy lifecycle, UI automation testing, and driver debugging.
+A handful of `*vjoy*` scripts (`cleanup_vjoy.ps1`, `check_vjoy_state.ps1`, etc.) are v2 holdovers kept for diagnosing legacy installs the cleanup dialog encounters. The remaining ~50 scripts are ad-hoc UI automation and screenshot utilities.
 
 ## Troubleshooting Build Issues
 
@@ -530,7 +526,7 @@ The remaining ~50 scripts are ad-hoc utilities for vJoy lifecycle, UI automation
 | HelixToolkit errors | Package restore failed | Run `dotnet restore` first |
 | Large exe size (~102 MB) | Expected. Self-contained with bundled .NET runtime | `EnableCompressionInSingleFile` already enabled |
 | CI build fails | .NET 10 SDK not available in runner | Check `actions/setup-dotnet` version supports .NET 10 preview |
-| vJoy P/Invoke `DllNotFoundException` | vJoy driver not installed | Expected. App degrades gracefully without vJoy |
+| `HIDMaestro.Core` reference fails to resolve | `Resources/HIDMaestro/HIDMaestro.Core.dll` missing or wrong build | Drop a Release-build `HIDMaestro.Core.dll` from a tagged HIDMaestro release into `Resources/HIDMaestro/` |
 
 ---
 
@@ -540,5 +536,6 @@ The remaining ~50 scripts are ad-hoc utilities for vJoy lifecycle, UI automation
 - [[Engine Library]]: Shared data types, SDL3 P/Invoke, device wrappers
 - [[Settings and Serialization]]: XML persistence, data models
 - [[SDL3 Integration]]: Custom SDL3 fork, build instructions
-- [[Driver Installation Internals]]: Embedded driver resources (HIDMaestro, HidHide, vJoyDriver.zip)
+- [[Driver Installation Internals]]: Driver lifecycle (HIDMaestro, HidHide, MIDI Services) and legacy v2 cleanup
+- [[HIDMaestro Deep Dive]]: HM SDK surface, OpenXInput shim, three-surface filtering architecture
 - [[DSU Protocol Implementation]]: `DsuDiag` diagnostic tool in `tools/`

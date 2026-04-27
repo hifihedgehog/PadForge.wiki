@@ -1,6 +1,6 @@
 ﻿# Input Precision
 
-This page describes the data characteristics of a custom controller built on a HIDMaestro Extended slot — the path most relevant to flight simulators, racing wheels, and HOTAS setups. It also covers the protocol-imposed bit depths of the Microsoft (Xbox 360) and PlayStation (DS4) virtual-controller types, so you can pick the slot type that matches your game's input requirements.
+This page describes the data characteristics of a custom controller built on a HIDMaestro Extended slot — the path most relevant to flight simulators, racing wheels, and HOTAS setups. It also covers the protocol-imposed bit depths of the Xbox 360 and PlayStation (DS4) virtual-controller types, so you can pick the slot type that matches your game's input requirements.
 
 The page is organized as the input value's journey: SDL3 read, internal representation, deadzone math, then HIDMaestro output.
 
@@ -134,9 +134,9 @@ Both sticks and triggers are 16-bit unsigned (HID logical range [0..65535]) by d
 
 POV hats use continuous values (0–35900 in hundredths of a degree) for full 8-way diagonal support. See [POV Hat Support](#pov-hat-support).
 
-#### Microsoft slots (Xbox 360 protocol)
+#### Xbox slots (Xbox 360 protocol)
 
-Microsoft slots emit the standard Xbox 360 HID report. Bit depth is fixed by the protocol, not by HIDMaestro:
+Xbox slots emit the standard Xbox 360 HID report. Bit depth is fixed by the protocol, not by HIDMaestro:
 
 | Property | Sticks | Triggers |
 |----------|--------|----------|
@@ -156,7 +156,7 @@ PlayStation slots emit the DualShock 4 HID report. Both sticks and triggers are 
 | Range | 0 to 255 | 0 to 255 |
 | Resolution | 256 positions | 256 positions |
 
-If you need 16-bit stick precision and PlayStation button labels at the same time, use an Extended slot with a custom DS4-style profile rather than a Microsoft/PlayStation slot — Extended profiles are not constrained by the original protocol's bit depth.
+If you need 16-bit stick precision and PlayStation button labels at the same time, use an Extended slot with a custom DS4-style profile rather than an Xbox/PlayStation slot — Extended profiles are not constrained by the original protocol's bit depth.
 
 ---
 
@@ -240,6 +240,6 @@ What you get from an Extended slot at default profile settings:
 | Drift compensation | Wall-clock cumulative tracking, exact long-term Hz |
 | Thread priority | AboveNormal with OS timer resolution set to 1 ms |
 
-Microsoft (Xbox 360 protocol) keeps 16-bit sticks but downsamples triggers to 8-bit. PlayStation (DS4 protocol) is 8-bit on both. See Stage 5 for the full per-type breakdown.
+Xbox (Xbox 360 protocol) keeps 16-bit sticks but downsamples triggers to 8-bit. PlayStation (DS4 protocol) is 8-bit on both. See Stage 5 for the full per-type breakdown.
 
 For maximum fidelity, leave deadzone, anti-deadzone, and linear settings at their defaults (all zero). The deadzone function returns immediately at defaults — no floating-point math, no quantization — and the raw SDL axis value reaches HIDMaestro bit-for-bit identical to what the hardware reported.

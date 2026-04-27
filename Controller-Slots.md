@@ -8,7 +8,7 @@ PadForge supports up to **16 slots**.
 
 Each slot has its own:
 
-- Controller type (Microsoft, PlayStation, Extended, Keyboard+Mouse, or MIDI)
+- Controller type (Xbox, PlayStation, Extended, Keyboard+Mouse, or MIDI)
 - [[Button and Axis Mappings]]
 - [[Stick Deadzones]] and [[Trigger Deadzones]]
 - [[Force Feedback]] / rumble settings
@@ -33,7 +33,7 @@ Both open the **Add Controller popup**. Pick the type you want.
 |--------|---------|
 | **Xbox controller icon** | Xbox 360 virtual gamepad (requires HIDMaestro) |
 | **PlayStation controller icon** | DualShock 4 virtual gamepad (requires HIDMaestro) |
-| **Joystick icon** | DirectInput virtual joystick (requires vJoy) |
+| **Joystick icon** | Extended DirectInput virtual joystick (requires HIDMaestro) |
 | **Keyboard icon** | Keyboard+Mouse output (no driver needed) |
 | **Musical note icon** | MIDI output device (requires Windows MIDI Services) |
 
@@ -76,13 +76,13 @@ Use this for PlayStation PC ports with Circle/Cross/Triangle/Square prompts, emu
 
 | | |
 |---|---|
-| **Driver** | vJoy |
+| **Driver** | HIDMaestro |
 | **Inputs** | Up to 8 axes, 128 buttons, 4 POV hats (fully customizable) |
 | **Best for** | Flight sims, racing wheels, HOTAS setups, custom panels |
 
-A customizable virtual joystick. A configuration bar on the slot's page sets exactly how many axes, buttons, and POV hats the device exposes. A schematic view shows the current layout.
+A customizable virtual joystick produced by a HIDMaestro Extended profile. A configuration bar on the slot's page sets exactly how many axes, buttons, and POV hats the device exposes, or selects one of HIDMaestro's 225+ device profiles (HOTAS, wheels, third-party gamepads). A schematic view shows the current layout, and the DirectInput device name shown in Windows comes from the active HIDMaestro profile.
 
-Many simulation titles (DCS World, MSFS, X-Plane, iRacing) work best with DirectInput devices. This type also supports DirectInput [[Force Feedback|force feedback]].
+Many simulation titles (DCS World, MSFS, X-Plane, iRacing) work best with DirectInput devices. Extended slots support HID PID 1.0 [[Force Feedback|force feedback]] (constant, ramp, periodic, and condition effects) through the HIDMaestro PID descriptor.
 
 ![Extended (HIDMaestro) Controller view: profile / customize bar at top, procedural schematic of the live HID layout below](images/pad-extended-configbar.png)
 
@@ -130,8 +130,8 @@ Turn any gamepad into a MIDI controller for DAWs (Ableton Live, FL Studio, Reape
 | Modern PC game (Elden Ring, Forza, Halo, etc.) | **Xbox 360** |
 | PlayStation PC port with PS button prompts | **DualShock 4** |
 | Streaming gyro/motion to Cemu, Yuzu, or another emulator | **DualShock 4** + DSU |
-| Flight sim, racing sim, or space sim | **DirectInput** |
-| HOTAS, racing wheel, or custom button box | **DirectInput** |
+| Flight sim, racing sim, or space sim | **Extended** |
+| HOTAS, racing wheel, or custom button box | **Extended** |
 | Game with keyboard+mouse only | **Keyboard+Mouse** |
 | Accessibility or desktop navigation | **Keyboard+Mouse** |
 | DAW, VJ software, or stage lighting | **MIDI** |
@@ -151,7 +151,7 @@ Up to **16 slots total** across all types. Any mix is allowed within each type's
 |------|:---------:|--------|
 | **Xbox 360** | 16 | HIDMaestro creates all 16. XInput games see only the first 4; SDL/DirectInput games see all 16. |
 | **DualShock 4** | 16 | HIDMaestro creates all 16. SDL/DirectInput games see all of them. |
-| **DirectInput** | 16 | vJoy driver limit |
+| **Extended** | 16 | HIDMaestro per-type slot cap, uniform with the other gamepad types. |
 | **Keyboard+Mouse** | 16 | Capped at overall slot count |
 | **MIDI** | 16 | Capped at overall slot count |
 
@@ -166,7 +166,7 @@ The Windows **XInput API** only exposes **4 Xbox-type controllers**. This is a W
 - DualShock 4 slots are unaffected by XInput limits.
 - DirectInput, Keyboard+Mouse, and MIDI slots are unaffected.
 
-**Tip:** For more than 4 local-multiplayer gamepads, mix Microsoft and PlayStation slots, or use DirectInput (no 4-controller limit).
+**Tip:** For more than 4 local-multiplayer gamepads, mix Xbox and PlayStation slots, or use Extended (no 4-controller limit).
 
 ### DSU/Cemuhook 4-Slot Limit
 
@@ -217,7 +217,7 @@ Slot order determines controller numbering. **Controller 1** is whichever slot i
 
 ### Automatic Type Grouping
 
-New slots group by type: Xbox 360 first, then DualShock 4, DirectInput, Keyboard+Mouse, and MIDI. This keeps XInput numbering predictable.
+New slots group by type: Xbox (Xbox 360) first, then PlayStation (DualShock 4), Extended, Keyboard+Mouse, and MIDI. This keeps XInput numbering predictable.
 
 You can override grouping by dragging slots manually.
 
@@ -244,7 +244,7 @@ A single physical controller can feed input into **multiple slots at once**.
 
 - **Split output**. One controller drives an Xbox 360 slot (for the game) and a MIDI slot (for music) simultaneously.
 - **Mirrored output**. Same controller into two Xbox 360 slots so two in-game characters move identically.
-- **Sim rigs**. Route one HOTAS to multiple DirectInput slots with different axis configurations.
+- **Sim rigs**. Route one HOTAS to multiple Extended slots with different axis configurations.
 
 ### How to Assign
 

@@ -369,7 +369,7 @@ When a slot uses DirectInput with the **Custom** preset, the Sticks tab adjusts 
 |------------------|----------|
 | 0 | Sticks tab is empty |
 | 1 | Controls for Stick 1 only |
-| 2 | Controls for Stick 1 and Stick 2 (same as Microsoft / PlayStation) |
+| 2 | Controls for Stick 1 and Stick 2 (same as Xbox / PlayStation) |
 | 3–4 | Additional sticks shown (each uses 2 of the 8 available axes shared with triggers) |
 
 Each stick gets its own independent deadzone, anti-deadzone, linear settings, and circular preview.

@@ -60,7 +60,9 @@ Full layout: A/B/X/Y, LB/RB, Back/Start/Guide, 8-way D-pad, dual analog sticks w
 
 ### DualShock 4
 
-Full layout: Cross/Circle/Square/Triangle, L1/R1, Share/Options/PS, 8-way D-pad, dual analog sticks with L3/R3 click, L2/R2 triggers.
+Full layout: Cross/Circle/Square/Triangle, L1/R1, Share/Options/PS, 8-way D-pad, dual analog sticks with L3/R3 click, L2/R2 triggers, TouchpadClick.
+
+The DS4 layout collapses TouchpadClick into button index 11 so numbering stays contiguous: Cross, Circle, Square, Triangle, L1, R1, Share, Options, L3, R3, PS, TouchpadClick. No gap is left between Options and the stick clicks.
 
 Both layouts send identical button and axis codes. Switch layouts at any time by navigating back to the landing page.
 

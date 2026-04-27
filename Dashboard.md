@@ -55,7 +55,7 @@ Each [[Controller Slots|virtual controller slot]] appears as a card below the en
 |---------|----------|-------------|
 | **Power icon** | Top-left | Slot status color (see below). Click to enable/disable. Uses the same `TypeSwitchButton` style as the type icons. |
 | **Gamepad icon + slot number** | Next to power icon | Global controller number (1, 2, 3, ...). |
-| **Type icons** | After separator bar | Xbox, PlayStation, DirectInput, Keyboard+Mouse, MIDI. Uses a custom `TypeSwitchButton` style with dark gray rounded hover and transparent border. Active type is bright; others dimmed. Click a dimmed icon to switch type. Unavailable types (missing driver) show a no-entry cursor and a tooltip explaining the requirement; clicks are guarded in code-behind. |
+| **Type icons** | After separator bar | Xbox, PlayStation, Extended, Keyboard+Mouse, MIDI. Uses a custom `TypeSwitchButton` style with dark gray rounded hover and transparent border. Active type is bright; others dimmed. Click a dimmed icon to switch type. Unavailable types (missing driver) show a no-entry cursor and a tooltip explaining the requirement; clicks are guarded in code-behind. |
 | **Per-type instance number** | After type icons | Instance within the type (e.g., "2" for the second Xbox slot). |
 | **Device name** | Second row | Primary mapped device, or "No device". Long names scroll. |
 | **Status text** | Third row, left | "Active", "Idle", "No mapping", or "Disabled". |
@@ -74,6 +74,8 @@ Each [[Controller Slots|virtual controller slot]] appears as a card below the en
 Dashboard cards have visual parity with sidebar mini cards. Matching button sizes, spacing, and hover style.
 
 Click anywhere on a card (except delete/power) to open that slot's configuration: [[Button and Axis Mappings]], [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], and [[Macros]].
+
+Drag a card by its body to reorder slots within the same type group. The Xbox, PlayStation, Extended, Keyboard+Mouse, and MIDI groups each reorder independently; cross-type drops are ignored. The per-type instance number (the "2" on the second Xbox slot) updates immediately on drop.
 
 ### Add Controller
 
@@ -120,8 +122,7 @@ Shows installation status of each optional driver: name on the left, status on t
 | Driver / Service | Purpose | When to install |
 |-----------------|---------|-----------------|
 | **HidHide** | Hides physical controllers from games (prevents double input). | Games receive duplicate input. |
-| **HIDMaestro** | Creates virtual Microsoft and PlayStation controllers. | You want Xbox or PlayStation output (most common). |
-| **vJoy** | Creates custom DirectInput virtual joysticks. | Older DirectInput games, flight sims, or custom layouts. |
+| **HIDMaestro** | Creates virtual Xbox, PlayStation, and Extended (DirectInput) controllers from one user-mode driver. 225+ device profiles. | Required for Xbox, PlayStation, or Extended slots. Replaces ViGEmBus and vJoy from v2. |
 | **Windows MIDI Services** | MIDI virtual controller output. Requires Windows 11 24H2+. | Sending MIDI to DAWs, synths, or VJ tools. |
 
 Without a driver installed, its controller type icons are greyed out. Install or manage drivers from [[Settings]].

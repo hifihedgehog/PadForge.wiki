@@ -16,8 +16,8 @@ The Controller tab shows a real-time visualization of every button press, stick 
 | **Xbox 360** | "Use 2D View" enabled | 2D overlay | Yes |
 | **DualShock 4** | Default | 3D model | Yes |
 | **DualShock 4** | "Use 2D View" enabled | 2D overlay | Yes |
-| **DirectInput** | Xbox 360 or DualShock 4 preset | 3D or 2D (matches preset) | Yes |
-| **DirectInput** | Custom preset | Procedural schematic |. |
+| **Extended** | Xbox 360 or DualShock 4 preset | 3D or 2D (matches preset) | Yes |
+| **Extended** | Custom preset | Procedural schematic |. |
 | **Keyboard+Mouse** | Always | Keyboard + mouse layout |. |
 | **MIDI** | Always | Piano keyboard + CC sliders |. |
 
@@ -27,7 +27,7 @@ When a view has no toggle, the button is hidden automatically.
 
 ## 3D Controller Model
 
-A detailed 3D model rendered with HelixToolkit.WPF. Xbox 360 slots show the Xbox model; DualShock 4 slots show the DualShock 4 model; DirectInput slots with a gamepad preset show the matching model.
+A detailed 3D model rendered with HelixToolkit.WPF. Xbox 360 slots show the Xbox model; DualShock 4 slots show the DualShock 4 model; Extended slots with a gamepad preset show the matching model.
 
 ### Navigation
 
@@ -87,9 +87,24 @@ Your choice persists across sessions.
 
 ---
 
-## DirectInput Schematic
+## PlayStation Touchpad Preview
 
-DirectInput slots using the **Custom** preset show a procedurally generated schematic instead of a controller model. The layout rebuilds when you change axis, button, or POV counts.
+PlayStation slots (DualShock 4, DualSense) show a live touchpad preview on both the 3D model and the 2D overlay.
+
+| View | Touchpad rendering |
+|:---|:---|
+| **3D model** | Live finger contact spheres positioned on the touchpad surface mesh. Sphere position and count update with active touches received from the source controller. |
+| **2D overlay** | Finger dots drawn on a flat representation of the touchpad area. Same source data as the 3D view. |
+
+The touchpad surface is a click target for mapping. Click anywhere on the touchpad in either view to start recording a TouchpadClick mapping. During **Map All** on PlayStation outputs, TouchpadClick is the final item in the recording sequence after every other button and axis.
+
+The finger spheres and dots are driven by Sony Report 0x01 passthrough on the source device, so they only render when a DS4 or DualSense feeds the slot.
+
+---
+
+## Extended Schematic
+
+Extended slots using the **Custom** preset show a procedurally generated schematic instead of a controller model. The layout rebuilds when you change axis, button, or POV counts.
 
 | Element | Appearance | Max |
 |:---|:---|:---:|
@@ -102,7 +117,7 @@ Sticks and triggers share a pool of 8 axes.
 
 Click-to-map, Map All flash, stick quadrant detection, and POV cardinal detection all work the same as in the 3D/2D views.
 
-> **Tip:** DirectInput slots using an Xbox 360 or DualShock 4 preset show the standard controller model with the 2D/3D toggle. Switch to the Custom preset only when you need non-standard axis or button counts.
+> **Tip:** Extended slots using an Xbox 360 or DualShock 4 preset show the standard controller model with the 2D/3D toggle. Switch to the Custom preset only when you need non-standard axis or button counts.
 
 ---
 

@@ -1,6 +1,6 @@
 ﻿# 2D Overlay System
 
-PNG overlays on a WPF Canvas show live controller state for Microsoft and PlayStation layouts. Custom vJoy controllers use a procedurally generated schematic view. Keyboard+Mouse and MIDI types have dedicated preview views.
+PNG overlays on a WPF Canvas show live controller state for Xbox and PlayStation layouts. Custom Extended controllers use a procedurally generated schematic view. Keyboard+Mouse and MIDI types have dedicated preview views.
 
 ---
 
@@ -18,7 +18,7 @@ ControllerModel2DView.xaml.cs (2D PNG overlay view)
 ExtendedSlotConfig.ComputeAxisLayout()
         |
         v
-ControllerSchematicView.xaml.cs (procedural vJoy view)
+ControllerSchematicView.xaml.cs (procedural Extended view)
 
 KeyboardKeyItem.BuildLayout()
         |
@@ -33,15 +33,15 @@ MidiPreviewView.xaml.cs         (piano + CC slider view)
 
 ### When Each View Is Used
 
-`PadPage.ApplyViewMode()` selects the view. Priority: KeyboardMouse > Midi > Custom vJoy > standard gamepad (2D/3D toggle).
+`PadPage.ApplyViewMode()` selects the view. Priority: KeyboardMouse > Midi > Custom Extended > standard gamepad (2D/3D toggle).
 
 | Condition | View | Toggle |
 |-----------|------|--------|
 | `OutputType == KeyboardMouse` | **KBMPreviewView** | Hidden |
 | `OutputType == Midi` | **MidiPreviewView** | Hidden |
-| Custom vJoy (`ExtendedConfig.IsGamepadPreset == false`) | **ControllerSchematicView** | Hidden |
-| Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == true` | **ControllerModel2DView** | Visible |
-| Xbox 360 / DS4 / vJoy gamepad preset, `Use2DControllerView == false` | **ControllerModelView** (3D) | Visible |
+| Custom Extended (`ExtendedConfig.IsGamepadPreset == false`) | **ControllerSchematicView** | Hidden |
+| Xbox 360 / DS4 / Extended gamepad preset, `Use2DControllerView == true` | **ControllerModel2DView** | Visible |
+| Xbox 360 / DS4 / Extended gamepad preset, `Use2DControllerView == false` | **ControllerModelView** (3D) | Visible |
 
 ---
 
@@ -125,6 +125,19 @@ public static class DS4Layout
 ```
 
 DS4 reuses `DS4_Face_Button.png` for all four face buttons at different positions, `DS4_OptionsShare_Button.png` for Back and Start, and `DS4_AnalogStick_Click.png` for both stick clicks.
+
+### Touchpad Click Highlight
+
+The DS4 touchpad has no PNG overlay in the asset pack, so the TouchpadClick visual is drawn as a WPF `Rectangle` over the touchpad surface. Color values are sampled from the DS4 face button PNG to keep the highlight consistent with the rest of the layout:
+
+| Property | Value |
+|----------|-------|
+| Border (Stroke) | `#24D2F6` |
+| Fill | `#0F7793` at 50% alpha |
+| Stroke thickness | 6 px |
+| Corner radius | 8 px |
+
+The same rectangle doubles as the click hit target for mapping TouchpadClick. Live finger contact dots from Sony Report 0x01 passthrough render on top.
 
 ---
 
@@ -397,7 +410,7 @@ Stored in `_flashStickClip` and re-applied every tick to guard against clearing 
 
 **File:** `PadForge.App/Views/ControllerSchematicView.xaml`, `ControllerSchematicView.xaml.cs`
 
-Procedurally generated view for custom vJoy controllers. Displays stick circles, trigger bars, POV compasses, and button grids. About 794 lines of code-behind.
+Procedurally generated view for custom Extended controllers. Displays stick circles, trigger bars, POV compasses, and button grids. About 794 lines of code-behind.
 
 ### XAML Structure
 
@@ -966,7 +979,7 @@ Key differences:
 | Rotation | Left-drag turntable | None | None | None | None |
 | Quadrant detection | 3D ray-cast + position | 2D mouse position | 2D mouse position | 2D mouse position | None |
 | Flash rate | 400 ms | 400 ms | 400 ms | 400 ms | 400 ms |
-| Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom vJoy | KeyboardMouse | MIDI |
+| Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom Extended | KeyboardMouse | MIDI |
 | Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) | None (procedural) |
 | Config rebuild | Model type change | Model type change | ExtendedConfig change | OutputType change | MidiConfig change |
 

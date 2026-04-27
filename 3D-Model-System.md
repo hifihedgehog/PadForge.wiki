@@ -1,6 +1,6 @@
 ﻿# 3D Model System
 
-Renders interactive Microsoft and PlayStation controller models from Wavefront OBJ meshes using [HelixToolkit.WPF](https://github.com/helix-toolkit/helix-toolkit). Adapted from [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) (CC BY-NC-SA 4.0).
+Renders interactive Xbox and PlayStation controller models from Wavefront OBJ meshes using [HelixToolkit.WPF](https://github.com/helix-toolkit/helix-toolkit). Adapted from [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) (CC BY-NC-SA 4.0).
 
 **Namespace:** `PadForge.Models3D` (model classes), `PadForge.Views` (view)
 

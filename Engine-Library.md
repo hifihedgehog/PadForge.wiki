@@ -311,15 +311,15 @@ Numeric values are preserved from v2 (`Xbox360 → Microsoft`, `DualShock4 → P
 **File:** `PadForge.Engine/Common/VirtualControllerTypes.cs`
 **Namespace:** `PadForge.Engine`
 
-Abstraction for virtual controller operations. v3 collapses Microsoft / PlayStation / Extended onto a single concrete class backed by HIDMaestro; MIDI and KB+M remain separate.
+Abstraction for virtual controller operations. v3 collapses Xbox / PlayStation / Extended onto a single concrete class backed by HIDMaestro; MIDI and KB+M remain separate.
 
 | Class | Backend |
 |-------|---------|
-| `HMaestroVirtualController` | HIDMaestro SDK (`HMContext`, `HMProfile`, `HMController`). Handles Microsoft, PlayStation, and Extended categories. Profile selected at construction. |
+| `HMaestroVirtualController` | HIDMaestro SDK (`HMContext`, `HMProfile`, `HMController`). Handles Xbox, PlayStation, and Extended categories. Profile selected at construction. |
 | `MidiVirtualController` | Windows MIDI Services |
 | `KeyboardMouseVirtualController` | Win32 `SendInput` |
 
-`HMaestroVirtualController.Type` reports the user-facing category (Microsoft / PlayStation / Extended) so per-type counting in `InputService` keeps working without inspecting profile metadata.
+`HMaestroVirtualController.Type` reports the user-facing category (Xbox / PlayStation / Extended) so per-type counting in `InputService` keeps working without inspecting profile metadata.
 
 ```csharp
 public interface IVirtualController : IDisposable
@@ -1669,7 +1669,7 @@ public record MappingSlot(ControlCategory Category, int Position);
 
 | Layout | Property Name Examples | Notes |
 |--------|----------------------|-------|
-| **Gamepad** (Microsoft / PlayStation / Extended gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Microsoft and PlayStation share property names. Buttons: A=0..Guide=10. Axes: LX=0..RT=5. |
+| **Gamepad** (Xbox / PlayStation / Extended gamepad preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` | Xbox and PlayStation share property names. Buttons: A=0..Guide=10. Axes: LX=0..RT=5. |
 | **Extended Custom** | `ExtendedBtn0`, `ExtendedAxis2`, `ExtendedAxis2Neg`, `ExtendedPov0Up` | Indexed by position. POV 0 only maps to D-Pad. |
 | **MIDI** | `MidiNote0`, `MidiCC3`, `MidiCC3Neg` | No D-Pad support (returns `null`). |
 | **KB+M** | `KbmMBtn0`, `KbmMouseX`, `KbmMouseXNeg`, `KbmKey20`, `KbmScroll` | Mouse buttons 0–4, VK codes, 3 mouse axes. D-Pad mapped to arrow keys. |
@@ -1680,7 +1680,7 @@ public record MappingSlot(ControlCategory Category, int Position);
 private enum LayoutKind { Gamepad, Extended, Midi, Kbm }
 ```
 
-- Microsoft, PlayStation, and Extended gamepad preset all resolve to `LayoutKind.Gamepad`.
+- Xbox, PlayStation, and Extended gamepad preset all resolve to `LayoutKind.Gamepad`.
 - Extended with `isExtended=true` (custom HID descriptor) resolves to `LayoutKind.Extended`.
 - `IsSameLayout` compares resolved `LayoutKind` values.
 

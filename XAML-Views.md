@@ -99,7 +99,7 @@ Built programmatically in `BuildNavigationItems()`. NavigationView items use 48p
 | `About` | About | `E946` FontIcon (info, footer) |
 
 Dynamic controller cards are appended after "Devices" (index 3 onward) via `RebuildControllerSection()`. Each `NavigationViewItem` contains:
-- Power/type glyph (Microsoft / PlayStation / Extended / KB+M / MIDI icon)
+- Power/type glyph (Xbox / PlayStation / Extended / KB+M / MIDI icon)
 - Slot label ("Controller 1", etc.)
 - Device name subtitle
 - Delete button (visible on hover)
@@ -123,7 +123,7 @@ Drag devices from the Devices page to a sidebar controller card:
 
 ### Add Controller Popup
 
-`Popup` with buttons for Microsoft, PlayStation, Extended, MIDI, and Keyboard+Mouse. Per-type buttons disabled at capacity (opacity 0.35, "(max N)" tooltip). `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`. All types share the limit of 16.
+`Popup` with buttons for Xbox, PlayStation, Extended, MIDI, and Keyboard+Mouse. Per-type buttons disabled at capacity (opacity 0.35, "(max N)" tooltip). `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`. All types share the limit of 16.
 
 ### Status Bar
 
@@ -187,7 +187,7 @@ ScrollViewer (Padding="24,0")
        ├─ "Virtual Controllers" section header
        ├─ ItemsControl (WrapPanel) → SlotSummaries
        │   └─ DataTemplate: slot card Border (220px wide)
-       │       ├─ Row 0: Power btn + Gamepad icon + Slot # + Type buttons (Microsoft / PlayStation / Extended / KB+M / MIDI) + Instance label
+       │       ├─ Row 0: Power btn + Gamepad icon + Slot # + Type buttons (Xbox / PlayStation / Extended / KB+M / MIDI) + Instance label
        │       ├─ Row 1: DeviceName (marquee overflow)
        │       └─ Row 2: StatusText + mapped/connected counts
        ├─ "Add Controller" card (MouseLeftButtonUp → AddControllerRequested)
@@ -247,7 +247,7 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 
 ### Type Switch Buttons
 
-5 type buttons per slot card (Microsoft, PlayStation, Extended, KB+M, MIDI) using a custom `TypeSwitchButton` style. Dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing prerequisite, e.g. MIDI without Windows MIDI Services) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
+5 type buttons per slot card (Xbox, PlayStation, Extended, KB+M, MIDI) using a custom `TypeSwitchButton` style. Dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing prerequisite, e.g. MIDI without Windows MIDI Services) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
 
 ### UI Automation
 
@@ -345,7 +345,7 @@ A `TabControl` with hidden header (custom `ControlTemplate` showing only `PART_S
 
 Tabs hidden by output type:
 
-| Tab | Microsoft / PlayStation / Extended | KB+Mouse | MIDI |
+| Tab | Xbox / PlayStation / Extended | KB+Mouse | MIDI |
 |-----|------------------------------------|----------|------|
 | Controller | Visible | Visible | Visible |
 | Macros | Visible | Visible | Visible |
@@ -365,7 +365,7 @@ Controller tab header shows a dynamic type icon via nested DataTriggers:
 - `Midi` → `E8D6` glyph (music note, TextBlock, Image collapsed)
 - `KeyboardMouse` → `E961` glyph (keyboard, TextBlock, Image collapsed)
 
-The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) retain their v2 names for backward compatibility with the icon dictionary; the matched DataTrigger values are the v3 enum names. `TypeInstanceLabel` shows the per-type instance number (e.g., "Microsoft 1").
+The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) retain their v2 names for backward compatibility with the icon dictionary; the matched DataTrigger values are the v3 enum names. `TypeInstanceLabel` shows the per-type instance number (e.g., "2" for the second Xbox slot).
 
 ### Multi-Device Selector
 
@@ -377,7 +377,7 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 |--------------|---------|---------|
 | `TabController` | RadioButton (tab 0) | Controller tab identification |
 | `MappingsTab` | RadioButton (tab 2) | Mappings tab identification |
-| `HMaestroProfileCombo` | ComboBox | HIDMaestro profile selection (Microsoft / PlayStation / Extended slots) |
+| `HMaestroProfileCombo` | ComboBox | HIDMaestro profile selection (Xbox / PlayStation / Extended slots) |
 | `ExtendedStickCountBox` | TextBox | Extended slot thumbstick count override |
 | `ExtendedTriggerCountBox` | TextBox | Extended slot trigger count override |
 | `ExtendedPovCountBox` | TextBox | Extended slot POV count override |
@@ -442,8 +442,8 @@ Grid (3 rows)
 | Extended | Custom HID layout |. | ControllerSchematicView | No |
 | Extended | Xbox / DS4 catalog | 2D | ControllerModel2DView | Yes |
 | Extended | Xbox / DS4 catalog | 3D | ControllerModelView | Yes |
-| Microsoft |. | 2D | ControllerModel2DView | Yes |
-| Microsoft |. | 3D | ControllerModelView | Yes |
+| Xbox |. | 2D | ControllerModel2DView | Yes |
+| Xbox |. | 3D | ControllerModelView | Yes |
 | PlayStation |. | 2D | ControllerModel2DView | Yes |
 | PlayStation |. | 3D | ControllerModelView | Yes |
 
@@ -1037,7 +1037,7 @@ ScrollViewer (Padding="24,16")
           │       ├─ Profile Name (SemiBold)
           │       ├─ Executables list (trimmed, collapsed when empty)
           │       └─ Type count badges (horizontal StackPanel):
-          │           ├─ Microsoft badge: Xbox SVG + XboxCount (collapsed when 0)
+          │           ├─ Xbox badge: Xbox SVG + XboxCount (collapsed when 0)
           │           ├─ PlayStation badge: PS SVG + DS4Count (collapsed when 0)
           │           ├─ Extended badge: Joystick SVG + ExtendedCount (collapsed when 0)
           │           ├─ MIDI badge: E8D6 glyph + MidiCount (collapsed when 0)
@@ -1495,5 +1495,5 @@ private void ExtendedPresetCombo_SelectionChanged(object sender, SelectionChange
 - [[2D Overlay System]]: `ControllerModel2DView`, `ControllerSchematicView`, `KBMPreviewView`, `MidiPreviewView`
 - [[3D Model System]]: `ControllerModelView` (HelixToolkit 3D viewport)
 - [[Settings and Serialization]]: `PadSetting` descriptors driving mapping grid UI
-- [[Virtual Controllers]]: Output type selection UI for Microsoft, PlayStation, Extended, MIDI, KB+M (all HM-backed types are produced by `HMaestroVirtualController`)
+- [[Virtual Controllers]]: Output type selection UI for Xbox, PlayStation, Extended, MIDI, KB+M (all HM-backed types are produced by `HMaestroVirtualController`)
 - [[Driver Installation Internals]]: HidHide and Windows MIDI Services install/uninstall triggered from `SettingsPage` (HIDMaestro is embedded; OpenXInput shim is unpacked next to `PadForge.exe`)

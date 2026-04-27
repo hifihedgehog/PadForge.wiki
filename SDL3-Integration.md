@@ -10,9 +10,7 @@ flowchart TD
     VIGEM_CHECK -->|No| OPEN_CHECK{In _openedSdlInstanceIds?}
     OPEN_CHECK -->|Yes| SKIP2[Skip<br/>already tracked]
     OPEN_CHECK -->|No| OPEN[SdlDeviceWrapper.Open]
-    OPEN --> VJOY_CHECK{VID=0x1234 PID=0xBEAD?}
-    VJOY_CHECK -->|Yes| SKIP3[Skip<br/>own vJoy output device]
-    VJOY_CHECK -->|No| ISVIG{IsHIDMaestroVirtualDevice?<br/>path contains vigem/virtual}
+    OPEN --> ISVIG{IsHIDMaestroVirtualDevice?<br/>path contains vigem/virtual<br/>or HM-emulated VID/PID}
     ISVIG -->|Yes| FILTER[Add to _filteredVigemInstanceIds<br/>Dispose wrapper]
     ISVIG -->|No| FORCERAW{ForceRawMode set<br/>for this device?}
     FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
@@ -53,7 +51,7 @@ flowchart TD
 - [SDL3 P/Invoke Layer](#sdl3-pinvoke-layer)
 - [SDL3 Initialization and Hints](#sdl3-initialization-and-hints)
 - [Device Enumeration Flow (Step 1)](#device-enumeration-flow-step-1)
-- [Device Filtering (HIDMaestro, vJoy)](#device-filtering-vigem-vjoy)
+- [Device Filtering (HIDMaestro)](#device-filtering-hidmaestro)
 - [SdlDeviceWrapper Class](#sdldevicewrapper-class)
 - [Gamepad vs Joystick API](#gamepad-vs-joystick-api)
 - [Sensor Support (Gyro / Accelerometer)](#sensor-support-gyro--accelerometer)
@@ -245,7 +243,7 @@ public struct SDL_HapticCondition
 } // 68 bytes
 ```
 
-Used for Spring, Damper, Friction, and Inertia effects. Each axis has independent coefficients, saturation, center, and deadband. SDL supports up to 3 axes; PadForge uses 2 (X and Y). Data flows from vJoy FFB callback through `Vibration.ConditionAxes[]` to `ForceFeedbackState.SetConditionHapticForces()`, which populates this struct.
+Used for Spring, Damper, Friction, and Inertia effects. Each axis has independent coefficients, saturation, center, and deadband. SDL supports up to 3 axes; PadForge uses 2 (X and Y). Data flows from `HMaestroFfbDecoder` (parsing PID FFB packets emitted by the HM driver) through `Vibration.ConditionAxes[]` into `ForceFeedbackState.SetConditionHapticForces()`, which populates this struct.
 
 ### SDL_HapticRamp
 
@@ -265,7 +263,7 @@ public struct SDL_HapticRamp
 } // 44 bytes
 ```
 
-Ramp force effect (linearly changing force from start to end level). Declared in `SDL3Minimal.cs` and included in the `SDL_HapticEffect` union. vJoy FFB handles ramp via `PT_RAMPREP` packets, using `max(abs(Start), abs(End))` as magnitude.
+Ramp force effect (linearly changing force from start to end level). Declared in `SDL3Minimal.cs` and included in the `SDL_HapticEffect` union. `HMaestroFfbDecoder` emits ramp from PID `PT_RAMPREP` packets, using `max(abs(Start), abs(End))` as magnitude.
 
 ### SDL_HapticEffect Union Struct
 
@@ -461,12 +459,12 @@ All lookups use manual `for` loops (not LINQ) to avoid closure allocations in th
 
 ---
 
-## Device Filtering (HIDMaestro, vJoy)
+## Device Filtering (HIDMaestro)
 
 **File:** `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`
 **Method:** `private bool IsHIDMaestroVirtualDevice(SdlDeviceWrapper wrapper)`
 
-PadForge's virtual controllers (HIDMaestro Xbox 360, HIDMaestro DS4, vJoy) appear as real input devices to SDL. They must be filtered during enumeration to prevent feedback loops (reading own output as input, causing exponential controller creation).
+PadForge's virtual controllers (Xbox / PlayStation / Extended via HIDMaestro) appear as real input devices to SDL. They must be filtered during enumeration to prevent feedback loops (reading own output as input, causing exponential controller creation). The full filtering architecture (SDL3 fork + OpenXInput shim + SetDllDirectory preload) is documented in [[HIDMaestro Deep Dive]].
 
 Filtering runs **after** device open because some criteria (VID/PID, device path) require an opened handle.
 
@@ -478,9 +476,8 @@ Checks are evaluated in order; first match returns `true` (device filtered):
 |---|--------|----------|-----------|
 | 1 | **Device path** | Path contains `"vigem"` or `"virtual"` (case-insensitive) | Primary HIDMaestro detection. HIDMaestro's bus enumerator includes these strings in device paths |
 | 2 | **Zero VID/PID** | VID=0, PID=0, `IsGameController`, and VCs active/expected | HIDMaestro devices may report 0/0 via SDL pre-open queries. Only filters when PadForge has VCs |
-| 3 | **vJoy VID/PID** | VID=0x1234, PID=0xBEAD | Always filtered. PadForge must never read its own vJoy output. SDL opening HID can interfere with vJoyInterface.dll writes |
-| 4 | **Xbox 360 VID/PID** | VID=0x045E, PID=0x028E, and Xbox 360 VCs active/expected | HIDMaestro emulates this exact VID/PID. Modern Xbox controllers use different PIDs (0B12, 0B13, 0B20) |
-| 5 | **DS4 VID/PID** | VID=0x054C, PID=0x05C4, and DS4 VCs active/expected | HIDMaestro emulates DS4v1 PID. Real DS4v2 and DualSense use different PIDs |
+| 3 | **Xbox 360 VID/PID** | VID=0x045E, PID=0x028E, and Xbox VCs active/expected | HIDMaestro emulates this exact VID/PID. Modern Xbox controllers use different PIDs (0B12, 0B13, 0B20) |
+| 4 | **DS4 VID/PID** | VID=0x054C, PID=0x05C4, and PlayStation VCs active/expected | HIDMaestro emulates DS4v1 PID. Real DS4v2 and DualSense use different PIDs |
 
 ### Counter-Based Filtering for Xbox 360 and DS4
 

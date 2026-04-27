@@ -1380,7 +1380,7 @@ lock (SettingsManager.UserDevices.SyncRoot)
 
 | Constant | Value | Description |
 |---|---|---|
-| `MaxXbox360Slots` | `MaxPads` (16) | Maximum Microsoft category virtual controllers (constant name kept from v2) |
+| `MaxXbox360Slots` | `MaxPads` (16) | Maximum Xbox category virtual controllers (constant name kept from v2) |
 | `MaxDS4Slots` | `MaxPads` (16) | Maximum PlayStation category virtual controllers (constant name kept from v2) |
 | `MaxExtendedSlots` | 16 | Maximum Extended virtual controllers |
 | `MaxMidiSlots` | `MaxPads` (16) | Maximum MIDI virtual controllers |
@@ -1451,7 +1451,7 @@ Creates a default PadSetting with auto-mapped inputs. Only auto-maps when `ud.Ca
 
 **MIDI auto-mapping:** When `outputType == Midi`, maps 6 CCs (`MidiCC0`–`MidiCC5` from `Axis 0`–`Axis 5`) and 11 notes (`MidiNote0`–`MidiNote10` from `Button 0`–`Button 10`).
 
-**Standardized SDL3 Gamepad Layout (Microsoft / PlayStation / Extended gamepad preset):**
+**Standardized SDL3 Gamepad Layout (Xbox / PlayStation / Extended gamepad preset):**
 
 | Target | Source | Descriptor |
 |---|---|---|
@@ -1622,7 +1622,7 @@ Timer fires         -->  Save()  -->  AutoSaved event
 
 **Source file:** `PadForge.Engine/Data/MappingTranslation.cs`
 
-When copying mappings between different VC types (e.g., Microsoft to PlayStation, Extended to MIDI), PadForge translates property names through a canonical positional system.
+When copying mappings between different VC types (e.g., Xbox to PlayStation, Extended to MIDI), PadForge translates property names through a canonical positional system.
 
 ### How It Works
 
@@ -1631,18 +1631,18 @@ Each layout maps its property names (e.g., `ButtonA`, `ExtendedBtn0`, `MidiNote6
 1. Source property name -> source layout table -> `MappingSlot`
 2. `MappingSlot` -> target layout table -> target property name
 
-Example: Microsoft to Extended (Custom preset): `ButtonA` -> `MappingSlot(Button, 0)` -> `ExtendedBtn0`.
+Example: Xbox to Extended (Custom preset): `ButtonA` -> `MappingSlot(Button, 0)` -> `ExtendedBtn0`.
 
 ### Layout Groups
 
 | Layout | Types | Example Properties |
 |--------|-------|--------------------|
-| Gamepad | Microsoft, PlayStation, Extended (Xbox360 / DualShock4 preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` |
+| Gamepad | Xbox, PlayStation, Extended (Xbox360 / DualShock4 preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` |
 | Extended Custom | Extended with Custom preset | `ExtendedBtn0`, `ExtendedAxis0`, `ExtendedPov0Up` |
 | MIDI | MIDI | `MidiNote0`, `MidiCC0` |
 | KB+M | Keyboard + Mouse | `KbmMBtn0`, `KbmMouseX`, `KbmKey20` |
 
-Microsoft and PlayStation share property names, so `IsSameLayout()` skips translation between them.
+Xbox and PlayStation share property names, so `IsSameLayout()` skips translation between them.
 
 Translation runs automatically during Pad page copy/paste when controller types differ.
 
@@ -1683,7 +1683,7 @@ Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 | Array | Null Default |
 |---|---|
 | `SlotEnabled` | All `true` |
-| `SlotControllerTypes` | Microsoft (0). Uncreated slots skipped to prevent stale values. |
+| `SlotControllerTypes` | Xbox (`Microsoft = 0`). Uncreated slots skipped to prevent stale values. |
 | `ExtendedConfigs` | Xbox360 preset for all slots (preset name preserved from v2) |
 | `MidiConfigs` | Channel 1, 6 CCs at CC 1, 11 notes at note 60, velocity 127 |
 

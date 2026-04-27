@@ -210,9 +210,9 @@ Startup sequence:
 6. Calls `RemoveDeviceHiding()` (HidHide blacklist cleanup + input hook teardown).
 7. Unsubscribes from engine events, calls `_inputManager.Stop(preserveExtendedNodes)` and `_inputManager.Dispose()`.
 8. Updates MainViewModel state (sets engine status to "Stopped", marks all device rows offline).
-9. If `!preserveExtendedNodes`, removes all vJoy device nodes (up to 3 second timeout).
+9. If `!preserveExtendedNodes`, tears down lingering Extended HM virtuals so they are not left in joy.cpl after shutdown.
 
-**`preserveExtendedNodes`** is set when the engine will restart immediately (e.g., output type change), avoiding a 10+ second device node removal/recreation cycle.
+**`preserveExtendedNodes`** is set when the engine will restart immediately (e.g., output type change), avoiding a tear-down/recreate cycle for Extended HM virtuals. The flag name is preserved from v2's vJoy-node lifecycle for compatibility; in v3 it gates Extended HM teardown.
 
 #### `Dispose()`
 
@@ -224,7 +224,7 @@ Calls `Stop()` in a try/catch (best-effort shutdown).
 
 ```
 UiTimer_Tick
-  |-- Update Pad ViewModels (gamepad state, vibration, vJoy/MIDI/KBM raw state)
+  |-- Update Pad ViewModels (gamepad state, vibration, Extended/MIDI/KBM raw state)
   |-- UpdateDashboard()
   |-- UpdateDevicesRawState()         [only if Devices page visible]
   |-- UpdateMappingLiveValues()       [only if a Pad page visible]
@@ -243,7 +243,7 @@ For each of the 16 slots:
 | Slot type | Source array | Update call |
 |-----------|-------------|-------------|
 | All | `CombinedOutputStates[i]`, `VibrationStates[i]` | `padVm.UpdateFromEngineState()` |
-| Custom vJoy | `CombinedExtendedRawStates[i]` | `padVm.UpdateFromExtendedRawState()` |
+| Custom Extended | `CombinedExtendedRawStates[i]` | `padVm.UpdateFromExtendedRawState()` |
 | MIDI | `CombinedMidiRawStates[i]` | `padVm.UpdateFromMidiRawState()` |
 | KB+M | `CombinedKbmRawStates[i]` | Sets `padVm.KbmOutputSnapshot` |
 
@@ -414,7 +414,7 @@ Applies a source PadSetting to the selected device. Used by Paste and "Copy From
 
 #### `ApplyPadSettingToCurrentDeviceTranslated(...)` (public)
 
-Applies with cross-layout translation (e.g., Xbox to vJoy mapping key conversion).
+Applies with cross-layout translation (e.g., Xbox to Extended mapping key conversion).
 
 #### `FlushAllPadViewModels()` (public)
 
@@ -443,7 +443,7 @@ Finalizes recording. Writes accumulated data to the MacroItem by trigger path:
 | Path | Data written |
 |------|-------------|
 | InputDevice | Raw device buttons (`TriggerRawButtons`) + device GUID |
-| Custom vJoy | Numbered button words (`TriggerCustomButtonWords`) |
+| Custom Extended | Numbered button words (`TriggerCustomButtonWords`) |
 | OutputController | Xbox button bitmask (`TriggerButtons`) |
 
 Also writes axis targets/directions and POV triggers.
@@ -455,7 +455,7 @@ Called each UI tick during recording. Reads state per `TriggerSource`:
 | Source | Behavior |
 |--------|----------|
 | InputDevice | Scans raw buttons/POVs from mapped devices; first press locks `_recordingDeviceGuid` |
-| Numbered (custom vJoy) | Accumulates from `CombinedExtendedRawStates` |
+| Numbered (custom Extended) | Accumulates from `CombinedExtendedRawStates` |
 | OutputController | Accumulates from `CombinedOutputStates` Xbox button bitmask |
 
 Axis detection: 25% threshold, 3-cycle hold confirmation (same as RecorderService).
@@ -581,7 +581,7 @@ Moves a slot via adjacent bubble swaps through the active slots list.
 
 #### `EnsureTypeGroupOrder(bool silent = false)` (public) -> `bool`
 
-Groups slots by type order: Xbox 360, DS4, vJoy, KB+M, MIDI. Uses bubble sort with `SwapSlotData` (data-only, no VC destruction). Returns true if reordering occurred.
+Groups slots by type order: Xbox, PlayStation, Extended, KB+M, MIDI. Within a group, drag-and-drop reorder is honored via `SettingsManager.SlotOrders`. Uses bubble sort with `SwapSlotData` (data-only, no VC destruction). Returns true if reordering occurred.
 
 ### Test Rumble
 
@@ -738,7 +738,7 @@ Pushes to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimize
 
 #### `LoadPadSettings(UserSetting[], PadSetting[])` (private)
 
-For each slot (first device only), loads all tuning parameters into PadViewModel: deadzones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, vJoy custom configs, and mapping descriptors. Per-mapping deadzones are loaded with a default of 50 (centered, no effect) for mappings that lack a stored value.
+For each slot (first device only), loads all tuning parameters into PadViewModel: deadzones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, Extended HID custom configs, and mapping descriptors. Per-mapping deadzones are loaded with a default of 50 (centered, no effect) for mappings that lack a stored value.
 
 #### `LoadMacros(MacroData[])` (private)
 
@@ -791,7 +791,7 @@ Called during Save. If a named profile is active, updates its stored snapshot fr
 
 #### `UpdateTopologyCounts(ProfileListItem, bool[], int[])` (internal, static)
 
-Counts Xbox/DS4/vJoy/MIDI/KBM slots and sets topology label (e.g., "2x Xbox, 1x DS4").
+Counts Xbox/PlayStation/Extended/MIDI/KBM slots and sets topology label (e.g., "2x Xbox, 1x PlayStation").
 
 ### SettingsService All Public Methods
 
@@ -875,11 +875,11 @@ Removes all slot assignments for a device.
 
 ### Slot Management
 
-#### `CreateSlot(VirtualControllerType type = Xbox360)` (public) -> `int`
+#### `CreateSlot(VirtualControllerType type = Microsoft)` (public) -> `int`
 
 Creates the next available slot:
 1. Sets `OutputType` before `SlotCreated` (order matters for sidebar rebuild).
-2. vJoy: resets to Xbox 360 preset to prevent stale config leaks.
+2. Sets `ProfileId = GetDefaultProfileId(type)` so the profile picker shows a selection immediately. For Extended this is the Custom "PadForge Game Controller" profile.
 3. Returns slot index (0–15) or -1 if full.
 
 #### `DeleteSlot(int slotIndex)` (public)
@@ -1116,7 +1116,7 @@ MainWindow.OnClosing
   |     |-- StopAudioBassDetector()
   |     |-- RemoveDeviceHiding()
   |     |-- InputManager.Stop() + Dispose()
-  |     |-- Remove vJoy device nodes
+  |     |-- Tear down Extended HM virtuals (unless preserveExtendedNodes is set)
   |-- SettingsService.Save()              [final save]
   |-- DeviceService.UnwireEvents()
   |-- RecorderService.Dispose()

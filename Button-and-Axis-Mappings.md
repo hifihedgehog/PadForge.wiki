@@ -77,6 +77,8 @@ PadForge detects buttons (first press), axes (movement past a threshold), D-pad 
 
 Rows that already have a source are included in the sequence. Pressing an input overwrites the existing mapping; skipping preserves it.
 
+On PlayStation virtual controllers, **TouchpadClick** is appended to the recording sequence as the final step. The 2D and 3D controller views render the touchpad as a clickable surface; clicking it (mouse or touch) records the same TouchpadClick assignment.
+
 > **Tip:** Start with Map All to assign everything in one pass, then fine-tune individual rows afterward.
 
 ---
@@ -119,7 +121,7 @@ Recognized gamepads show friendly names instead. You will only see these prefixe
 
 ## Axis-to-Button Deadzone
 
-When an analog axis is mapped to a discrete output (button, D-pad direction, keyboard key, MIDI note, or vJoy/DirectInput button), the **Axis-to-Button Deadzone** column controls how far the axis must travel before the output activates. This prevents small joystick movements from accidentally triggering button presses.
+When an analog axis is mapped to a discrete output (button, D-pad direction, keyboard key, MIDI note, or Extended HID button), the **Axis-to-Button Deadzone** column controls how far the axis must travel before the output activates. This prevents small joystick movements from accidentally triggering button presses.
 
 - Each row has its own slider (0–100%) with an editable text field and a reset button.
 - The default is **50%**. The axis must pass the halfway point to activate.

@@ -1,7 +1,7 @@
 ﻿# Input Pipeline
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture — HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout — the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Xbox / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture — HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout — the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
 
 ---
 
@@ -1251,7 +1251,9 @@ Both `PendingProfileSwitchId` and `PendingToggleWindow` are `volatile` fields on
 
 **File:** `InputManager.Step5.VirtualDevices.cs`
 
-Submits combined gamepad states to virtual controllers (HIDMaestro Xbox 360, HIDMaestro DS4, vJoy, MIDI, KeyboardMouse). Manages VC lifecycle: creation, destruction, type changes, activity tracking, vJoy descriptor sync, and HIDMaestro ordering.
+Submits combined gamepad states to virtual controllers via `HMContext.SubmitState` (gamepad path) and `HMContext.SubmitRawReport` (Sony Report 0x01 passthrough on DS4 / DualSense, plus Extended raw HID), plus `MidiVirtualController` and `KeyboardMouseVirtualController` for the non-HM categories. Manages VC lifecycle: creation, destruction, type changes, activity tracking, and the inactivity-destroy + bubble-up cascade documented in [[HIDMaestro Deep Dive]]. HM lifecycle (create / destroy) is dispatched to the thread pool so the polling thread does not block on driver IPC.
+
+> The detailed pseudo-code further down this section was written against the v2 ViGEmBus + vJoy split and still uses the v2 class names (`Xbox360VirtualController`, `DS4VirtualController`, `ExtendedVirtualController`). The structure of the four passes carries over to v3, but the concrete class is now a single `HMaestroVirtualController` constructed per category. Treat the v2 names as a sketch of the algorithm, not the current code.
 
 ### Method Signature
 
@@ -1638,7 +1640,7 @@ public enum VirtualControllerType
 - [[Engine Library]]: `Gamepad`, `CustomInputState`, `ISdlInputDevice`, `Vibration`, `PadSetting`
 - [[Services Layer]]: `InputService` (UI-engine bridge), `SettingsService`, `RecorderService`
 - [[Virtual Controllers]]: `IVirtualController` implementations consumed by Step 5
-- [[vJoy Deep Dive]]: Extended HID descriptors, FFB callbacks, device lifecycle (Step 5 details)
+- [[HIDMaestro Deep Dive]]: Extended HID descriptors, FFB callbacks, device lifecycle (Step 5 details)
 - [[SDL3 Integration]]: SDL3 P/Invoke, `SdlDeviceWrapper`, sensor reading, haptic
 - [[Settings and Serialization]]: `SettingsManager` slot arrays, `PadSetting` mapping descriptors
 - [[DSU Protocol Implementation]]: `DsuMotionServer` broadcast called after Step 2

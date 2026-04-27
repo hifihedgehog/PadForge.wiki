@@ -6,7 +6,7 @@
 2. Extract the zip to any folder (e.g. `C:\PadForge\`).
 3. Run `PadForge.exe`.
 4. Go to **[[Settings]]** and click **Install** next to **HIDMaestro** to enable virtual controllers.
-5. On the Dashboard, click **Add Controller** and choose a type (Microsoft, PlayStation, Extended, MIDI, or Keyboard+Mouse).
+5. On the Dashboard, click **Add Controller** and choose a type (Xbox, PlayStation, Extended, MIDI, or Keyboard+Mouse).
 6. Connect a physical controller. It appears on the **Devices** page. Click the slot badge on its card to assign it.
 7. Done. Games now see a virtual controller.
 
@@ -31,7 +31,7 @@ Settings live in `PadForge.xml` alongside the executable. To relocate, move the 
 On first launch, PadForge opens the **Dashboard** with no drivers installed:
 
 1. **Install HIDMaestro.** Go to **[[Settings]]** and click **Install** next to HIDMaestro. Approve the UAC prompt. Enables every virtual controller category except Keyboard+Mouse (which needs no driver).
-2. **Create a virtual controller.** On the Dashboard, click **Add Controller** and pick a category &mdash; Microsoft (Xbox), PlayStation, Extended (HIDMaestro: flight sticks, wheels, third-party gamepads, custom HID), MIDI, or Keyboard+Mouse.
+2. **Create a virtual controller.** On the Dashboard, click **Add Controller** and pick a category &mdash; Xbox, PlayStation, Extended (HIDMaestro: flight sticks, wheels, third-party gamepads, custom HID), MIDI, or Keyboard+Mouse.
 3. **Check devices.** Go to the **Devices** page. PadForge auto-detects all connected controllers (Xbox, PlayStation, Switch, generic USB gamepads, etc.).
 4. **Assign a device.** Click the slot badge on a device card to route that physical controller through the virtual controller.
 

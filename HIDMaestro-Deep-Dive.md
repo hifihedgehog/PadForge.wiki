@@ -2,7 +2,7 @@
 
 PadForge v3 routes every virtual gamepad except the Keyboard+Mouse target through [HIDMaestro](https://github.com/hifihedgehog/HIDMaestro), a single user-mode UMDF2 driver. This page documents the contract between PadForge and HIDMaestro, the OpenXInput shim that keeps PadForge's own slots out of its own enumeration, and the lifecycle invariants every Step 5 / Input Manager edit must uphold.
 
-> If you are reading this looking for the legacy `vJoy-Deep-Dive.md`, that page is gone. v2 used vJoy + ViGEmBus as two separate drivers and inherited a long list of phantom-controller / N²-slot / DLL-cache bugs that came with vJoy's kernel-mode HID stack. v3 replaces both with HIDMaestro and the headaches with them. The "five virtual controller categories" Microsoft / PlayStation / Extended / MIDI / KB+M live in [Virtual Controllers](Virtual-Controllers).
+> If you are reading this looking for the legacy `vJoy-Deep-Dive.md`, that page is gone. v2 used vJoy + ViGEmBus as two separate drivers and inherited a long list of phantom-controller / N²-slot / DLL-cache bugs that came with vJoy's kernel-mode HID stack. v3 replaces both with HIDMaestro and the headaches with them. The "five virtual controller categories" Xbox / PlayStation / Extended / MIDI / KB+M live in [Virtual Controllers](Virtual-Controllers).
 
 ---
 
@@ -15,7 +15,7 @@ HIDMaestro (HM) is a UMDF2 (User-Mode Driver Framework 2) bus driver that publis
 - A pre-recorded HID report descriptor (input + output + feature reports)
 - Optional FFB PID descriptor pages
 
-PadForge ships with HM 1.1.x, which covers 225+ profiles spanning Xbox 360 / Xbox One / Xbox Series / Elite / Adaptive, DualShock 3/4, DualSense / DualSense Edge, Logitech G-series wheels, Thrustmaster / Fanatec wheels, HOTAS / flight sticks, third-party gamepads (Hori, 8BitDo, PowerA, etc.), and a "Custom" profile that lets the Extended slot type build a HID descriptor from scratch.
+PadForge ships with HM 1.2.0, which covers 225+ profiles spanning Xbox 360 / Xbox One / Xbox Series / Elite / Adaptive, DualShock 3/4, DualSense / DualSense Edge, Logitech G-series wheels, Thrustmaster / Fanatec wheels, HOTAS / flight sticks, third-party gamepads (Hori, 8BitDo, PowerA, etc.), and a "Custom" profile that lets the Extended slot type build a HID descriptor from scratch.
 
 ### One driver, five categories
 
@@ -23,7 +23,7 @@ The five `VirtualControllerType` values map to HM as follows:
 
 | Category | Backend | Description |
 |---|---|---|
-| Microsoft (0) | HM | Xbox 360 / One / Series / Elite / Adaptive profiles. Acts as XInput device 1–4 when allocated a slot. |
+| Xbox (`Microsoft = 0`) | HM | Xbox 360 / One / Series / Elite / Adaptive profiles. Acts as XInput device 1–4 when allocated a slot. |
 | PlayStation (1) | HM | DualShock 3/4, DualSense, DualSense Edge profiles. Reports as HID + DirectInput, plus the DualShock 4 extended report (touchpad, gyro/accel, battery) when supported. |
 | Extended (2) | HM | Any of the 220+ remaining HM profiles plus user-defined custom HID descriptors. Up to 8 axes, 128 buttons, 4 POV hats. |
 | MIDI (3) | Windows MIDI Services | NOT HM. Virtual MIDI endpoint via the Windows MIDI Services SDK. |
@@ -51,7 +51,7 @@ HMProfile profile = context.GetProfile("xbox-series-xs-bt");
 // HMController: a live virtual device instance.
 HMController controller = profile.CreateController();
 //   controller.IsConnected         // set when the kernel slot is allocated
-//   controller.XInputSlot          // 0..3 for Microsoft category, -1 otherwise
+//   controller.XInputSlot          // 0..3 for Xbox category, -1 otherwise
 //   controller.SubmitGamepadState(...)  // ~1000 Hz hot path
 //   controller.SubmitRawReport(byte[])  // for DS4 extended / custom HID
 //   controller.FeedbackReceived  += handler  // FFB
@@ -68,7 +68,7 @@ Every HM SDK call is annotated `[SupportedOSPlatform("windows10.0.26100.0")]`. P
 
 ## OpenXInput: filtering our own slots out of our own view
 
-PadForge enumerates physical gamepads through SDL3, which in turn uses XInput. When PadForge owns a Microsoft-category virtual slot, that slot also reports as XInput device 1–4. Without filtering, SDL would re-enumerate the virtual slot as an input device, PadForge would map it to itself, and you'd get a feedback loop.
+PadForge enumerates physical gamepads through SDL3, which in turn uses XInput. When PadForge owns an Xbox-category virtual slot, that slot also reports as XInput device 1–4. Without filtering, SDL would re-enumerate the virtual slot as an input device, PadForge would map it to itself, and you'd get a feedback loop.
 
 The fix is a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) (branch `OpenXinput1_4`) that ships as `xinput1_4.dll` and `devobj.dll` under `Resources/OpenXInput/x64/` inside the PadForge EXE. At launch, `App.xaml.cs` calls `SetDllDirectory` so the OS resolves the local copies first. The fork's `XInputGetState` / `XInputGetCapabilities` filter out controllers whose product string matches HM's virtual-controller signature.
 
@@ -124,7 +124,7 @@ _pendingConnectTask[capturedIndex] = Task.Run(() =>
 
 ### Invariant 2: Inactivity destroy timeout
 
-A user with no physical Xbox controller plugged in will have a Microsoft-category slot showing 0 connected devices indefinitely. Holding the HM controller open while the slot has nothing to map wastes a kernel slot.
+A user with no physical Xbox controller plugged in will have an Xbox-category slot showing 0 connected devices indefinitely. Holding the HM controller open while the slot has nothing to map wastes a kernel slot.
 
 `HmInactivityDestroyTimeoutSeconds` (default 60, 0 disables) drives a per-slot countdown in Pass 1:
 
@@ -146,11 +146,11 @@ The event hops to the UI thread in InputService where the UI drops the slot's ma
 
 ### Invariant 3: Bubble-up cascade on mid-stack destroy
 
-XInput allocates the lowest free user-index when a controller connects. If slots 1, 2, 3 are all Microsoft-category HM virtuals and the user destroys slot 2, XInput's user-index assignment for slots 1 and 3 stays at 0 and 2 respectively — slot 3 does NOT shift down to slot 1. That contradicts the visual layout (slots renumber 1, 2 in the UI).
+XInput allocates the lowest free user-index when a controller connects. If slots 1, 2, 3 are all Xbox-category HM virtuals and the user destroys slot 2, XInput's user-index assignment for slots 1 and 3 stays at 0 and 2 respectively — slot 3 does NOT shift down to slot 1. That contradicts the visual layout (slots renumber 1, 2 in the UI).
 
-The fix is a deliberate destroy-and-recreate cascade. After the slot data shifts down (so slot 3 becomes slot 2 in UI terms), `CompactSlots(rebuildHmVcs=true)` destroys the surviving Microsoft HM controllers that shifted and re-creates them. The kernel allocates fresh user-indices in the new order. xinputhid sees this as a natural disconnect/reconnect — exactly what XInput does when you unplug a real controller.
+The fix is a deliberate destroy-and-recreate cascade. After the slot data shifts down (so slot 3 becomes slot 2 in UI terms), `CompactSlots(rebuildHmVcs=true)` destroys the surviving Xbox HM controllers that shifted and re-creates them. The kernel allocates fresh user-indices in the new order. xinputhid sees this as a natural disconnect/reconnect — exactly what XInput does when you unplug a real controller.
 
-The cascade applies only to Microsoft-category slots. PlayStation and Extended HM virtuals don't go through XInput's user-index allocation, so their slot mapping is purely UI-side.
+The cascade applies only to Xbox-category slots. PlayStation and Extended HM virtuals don't go through XInput's user-index allocation, so their slot mapping is purely UI-side.
 
 ---
 
@@ -166,7 +166,7 @@ class FfbEffectState   // per-effect: type, magnitude, direction, duration, star
 class FfbConditionAxis // per-axis condition data for Spring/Damper/Friction/Inertia
 ```
 
-`ApplyMotorOutput` collapses the active effects into a `LeftMotor / RightMotor` pair using polar-direction-to-motor-split for vector forces and condition-effect dispatch for spring/damper/friction/inertia. The result lands in the same `VibrationStates[]` that Microsoft-category rumble passthrough writes to.
+`ApplyMotorOutput` collapses the active effects into a `LeftMotor / RightMotor` pair using polar-direction-to-motor-split for vector forces and condition-effect dispatch for spring/damper/friction/inertia. The result lands in the same `VibrationStates[]` that Xbox-category rumble passthrough writes to.
 
 ---
 

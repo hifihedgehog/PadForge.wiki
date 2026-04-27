@@ -23,7 +23,7 @@ Games blend both motors for varied effects. A wall collision slams the left moto
 
 Games never talk to your physical controller directly:
 
-1. **Game** sends rumble to PadForge's virtual controller (Microsoft, PlayStation, or Extended).
+1. **Game** sends rumble to PadForge's virtual controller (Xbox, PlayStation, or Extended).
 2. **PadForge** receives the left and right motor values.
 3. **Your settings** are applied: gain, per-motor strength, motor swap.
 4. **PadForge** forwards the adjusted rumble to your physical controller.
@@ -119,6 +119,18 @@ The Extended virtual controller advertises full PID FFB capability. DirectInput 
 
 ---
 
+## Sony Report 0x01 Rumble Passthrough
+
+When a slot uses **PlayStation** output (DualShock 4 or DualSense) and the source physical device is itself a DS4 or DualSense, PadForge passes Sony Report 0x01 through HIDMaestro instead of remapping the rumble signal.
+
+- Game writes left/right rumble to the virtual DualShock 4 or DualSense.
+- HIDMaestro forwards the output report to the source device verbatim, including rumble bytes.
+- Vibration fires on the physical Sony controller with the same character the game intended, so the source device feels rumble identical to using it directly.
+
+The same passthrough path also delivers gyroscope, accelerometer, touchpad, and battery state from the source device into the virtual PlayStation output, so games receive the live sensor stream alongside the game-driven rumble.
+
+---
+
 ## Audio Bass Rumble
 
 PadForge generates controller vibration from any system audio (games, music, video). It captures audio via Windows loopback, isolates bass with a steep 48 dB/octave low-pass filter, and converts bass energy into motor speed. The result is vibration that pulses in sync with bass-heavy sounds.
@@ -188,7 +200,7 @@ Each slider has an individual **reset button** that restores its default. **Rese
 | Rumble stops intermittently | Check that no other software (Steam Input, etc.) is competing for vibration. |
 | Audio rumble not working | Confirm audio plays through your default output. Check Level meter. Increase sensitivity if it barely moves. |
 | Audio rumble too aggressive | Reduce sensitivity or lower bass cutoff. |
-| Wheel FFB feels wrong | Use an Extended output slot, not Microsoft or PlayStation. |
+| Wheel FFB feels wrong | Use an Extended output slot, not Xbox or PlayStation. |
 | Condition effects feel weak | Increase Overall Gain. Condition effects scale with it. |
 
 ---

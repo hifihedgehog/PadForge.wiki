@@ -39,7 +39,7 @@ PadForge runs without errors regardless of which drivers are installed. Missing 
 
 | Missing Driver | Effect |
 |---------------|--------|
-| **HIDMaestro** | Microsoft, PlayStation, and Extended buttons dimmed in "Add Controller" popup. Keyboard+Mouse and (if installed) MIDI still work. |
+| **HIDMaestro** | Xbox, PlayStation, and Extended buttons dimmed in "Add Controller" popup. Keyboard+Mouse and (if installed) MIDI still work. |
 | **HidHide** | "Hide from games" toggle has no effect. Games may see both physical and virtual controllers. |
 | **MIDI Services** | MIDI button dimmed (or hidden on unsupported Windows versions). All other types work. |
 
@@ -72,18 +72,18 @@ A single user-mode UMDF2 (User-Mode Driver Framework 2) bus driver that publishe
 
 **Install for:**
 
-- Any Microsoft (Xbox), PlayStation, or Extended virtual controller
+- Any Xbox, PlayStation, or Extended virtual controller
 - Force feedback through DirectInput (PID effects)
 - Custom HID descriptors for niche games or development work
 
 ### Installing
 
 1. Open **Settings** > scroll to **HIDMaestro** > click **Install** > approve UAC.
-2. PadForge runs `pnputil` to register the HIDMaestro INF. Status dot turns green. No restart needed. Add Microsoft / PlayStation / Extended slots immediately from the Dashboard.
+2. PadForge runs `pnputil` to register the HIDMaestro INF. Status dot turns green. No restart needed. Add Xbox / PlayStation / Extended slots immediately from the Dashboard.
 
 ### Uninstalling
 
-1. Delete all Microsoft, PlayStation, and Extended slots from the Dashboard first (Uninstall stays disabled while any exist).
+1. Delete all Xbox, PlayStation, and Extended slots from the Dashboard first (Uninstall stays disabled while any exist).
 2. Open **Settings** > scroll to **HIDMaestro** > click **Uninstall** > approve UAC.
 
 For deeper detail on what PadForge sends to HIDMaestro and how the lifecycle works, see [[HIDMaestro Deep Dive]].
@@ -198,7 +198,7 @@ PadForge prevents removing a driver that is currently in use:
 
 | Driver | Uninstall blocked when... |
 |--------|--------------------------|
-| **HIDMaestro** | Any Microsoft, PlayStation, or Extended slot exists on the Dashboard |
+| **HIDMaestro** | Any Xbox, PlayStation, or Extended slot exists on the Dashboard |
 | **HidHide** | Any device has "Hide from games" enabled |
 | **MIDI Services** | Any MIDI slot exists on the Dashboard |
 
@@ -222,7 +222,7 @@ Remove the slots or disable the feature first. Then Uninstall becomes available.
 
 | Problem | Solution |
 |---------|----------|
-| Microsoft / PlayStation / Extended buttons dimmed in Add Controller | Install HIDMaestro from Settings. |
+| Xbox / PlayStation / Extended buttons dimmed in Add Controller | Install HIDMaestro from Settings. |
 | MIDI button dimmed or missing | Install MIDI Services (requires Windows 11 24H2+). |
 | UAC prompt on every launch | Expected. PadForge auto-elevates so HIDMaestro install/uninstall and HidHide whitelist edits work. Decline if you only need read-only operation. |
 | Double input (every press registers twice) | Install HidHide, then enable **"Hide from games"** on the physical controller (Devices page). |

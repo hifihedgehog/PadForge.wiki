@@ -26,7 +26,7 @@ graph TB
     end
 
     subgraph "Virtual Controllers"
-        MS[Microsoft<br/>Xbox 360 / One / Series / Elite / Adaptive]
+        MS[Xbox<br/>Xbox 360 / One / Series / Elite / Adaptive]
         SONY[PlayStation<br/>DS3 / DS4 / DualSense / DualSense Edge]
         EXT[Extended<br/>Sticks . Wheels . Custom HID]
         KBM[Keyboard+Mouse<br/>SendInput, no driver]
@@ -116,9 +116,9 @@ PadForge.App/
     AssemblyInfo.cs                   # Version, metadata (GenerateAssemblyInfo=false)
 
   Common/
-    ControllerIcons.cs                # SVG path data for controller type icons (Xbox, DS4, vJoy)
+    ControllerIcons.cs                # SVG path data for controller type icons (Xbox, PlayStation, Extended, MIDI, KB+M)
     CurveLut.cs                       # Sensitivity curve LUT generation (per-axis response curves)
-    DriverInstaller.cs                # InstallExtended(), UninstallExtended(). SetupAPI-based driver management
+    DriverInstaller.cs                # HidHide / Windows MIDI Services install. Legacy ViGEmBus / vJoy uninstall
     HidHideController.cs              # HidHide IOCTL API: blacklist/whitelist/cloaking via \\.\HidHide
     MarqueeBehavior.cs                # WPF attached behavior for scrolling/marquee text animation
     SettingsManager.cs                # Slot arrays, profiles, PadSetting defaults, partial class (see below)
@@ -133,11 +133,13 @@ PadForge.App/
       InputManager.Step3.UpdateOutputStates.cs  # Mapping engine (descriptor → OutputState)
       InputManager.Step4.CombineOutputStates.cs # Multi-device merge per slot
       InputManager.Step4b.EvaluateMacros.cs     # Macro trigger/action state machine
-      InputManager.Step5.VirtualDevices.cs      # HIDMaestro + vJoy + MIDI + KBM virtual controller lifecycle
+      InputManager.Step5.VirtualDevices.cs      # HIDMaestro + MIDI + KBM virtual controller lifecycle (HM lifecycle on thread pool)
       InputManager.Step6.RetrieveOutputStates.cs # Copy combined states for UI display
-      Xbox360VirtualController.cs     # IVirtualController for HIDMaestro Xbox 360
-      DS4VirtualController.cs         # IVirtualController for HIDMaestro DualShock 4
-      ExtendedVirtualController.cs        # IVirtualController for vJoy (direct P/Invoke, FFB)
+      HMaestroVirtualController.cs    # IVirtualController for HIDMaestro (Xbox, PlayStation, Extended)
+      HMaestroProfileCatalog.cs       # HIDMaestro profile lookup (HMProfile per VC subtype)
+      HMaestroFfbDescriptor.cs        # Feedback descriptor for HM controllers (rumble + FFB ranges)
+      HMaestroFfbDecoder.cs           # Decodes raw HM feedback packets into Vibration / FFB state
+      SonyReportPackers.cs            # DS3 / DS4 / DualSense Report 0x01 input passthrough packers
       MidiVirtualController.cs        # IVirtualController for Windows MIDI Services
       KeyboardMouseVirtualController.cs # IVirtualController for Win32 SendInput (KB+Mouse)
       InputEventArgs.cs               # Event args for input state change notifications
@@ -166,7 +168,7 @@ PadForge.App/
     MidiSlotConfig.cs                 # Per-slot MIDI config: channel, velocity, CC/note counts
     StickConfigItem.cs                # Thumbstick deadzone / anti-deadzone / linear config
     TriggerConfigItem.cs              # Trigger deadzone / anti-deadzone / max range config
-    ExtendedSlotConfig.cs                 # vJoy HID descriptor config: axis/button/POV/stick/trigger counts
+    ExtendedSlotConfig.cs                 # Extended VC config: axis/button/POV/stick/trigger counts (HIDMaestro Extended profile)
 
   Views/
     DashboardPage.xaml(.cs)           # Card-based dashboard with per-slot status and 3D/2D preview
@@ -232,12 +234,12 @@ PadForge.App/
       Strings.nl.resx                # Dutch
       Strings.pt-BR.resx             # Brazilian Portuguese
       Strings.zh-Hans.resx           # Simplified Chinese
-    SDL3/x64/SDL3.dll                 # SDL3 native library (custom fork)
+    SDL3/x64/SDL3.dll                 # SDL3 native library (custom fork: HM filter + Switch 2 Pro)
     SDL3/x64/libusb-1.0.dll           # libusb for HIDAPI backend (Switch 2 support)
-    HIDMaestro_1.22.0_x64_x86_arm64.exe # Embedded HIDMaestro installer
+    OpenXInput/x64/xinput1_4.dll      # OpenXInput fork. Loaded adjacent to EXE, filters HM virtuals from XInput view
+    OpenXInput/x64/devobj.dll         # OpenXInput companion (devobj enumeration shim)
+    HIDMaestro/HIDMaestro.Core.dll    # HIDMaestro SDK (HMContext, HMProfile, HMController, SubmitState, SubmitRawReport)
     HidHide_1.5.230_x64.exe           # Embedded HidHide installer
-    vJoyDriver.zip                     # Embedded vJoy driver files (vjoy.sys, vjoy.inf, etc.)
-    vJoySetup_v2.2.2.0_Win10_Win11.exe # Optional standalone vJoy installer
 
   WebAssets/
     index.html                        # Landing page with Xbox 360 and DS4 layout cards
@@ -279,8 +281,8 @@ PadForge.Engine/
 
   Data/
     DeadZoneShape.cs            # Deadzone shape enum (circular, square, cross)
-    MappingTranslation.cs       # Cross-layout mapping translation (Xbox/DS4/vJoy/MIDI/KBM equivalence)
-    PadSetting.cs               # Per-device mapping config: button/axis descriptors, deadzones, vJoy mappings
+    MappingTranslation.cs       # Cross-layout mapping translation (Xbox/PlayStation/Extended/MIDI/KBM equivalence)
+    PadSetting.cs               # Per-device mapping config: button/axis descriptors, deadzones, Extended mappings
     UserDevice.cs               # Physical device record: GUID, name, capabilities, runtime state
     UserSetting.cs              # Links a UserDevice (InstanceGuid) to a pad slot (MapTo) with a PadSetting
 ```
@@ -290,18 +292,15 @@ PadForge.Engine/
 ```
 tools/
   DsuDiag/                      # Standalone DSU client for motion data diagnostics
-  vJoy/
-    Test/                       # vJoy axis/button/POV test tool with WinMM readback
-    FfbTest/                    # SharpDX-based DirectInput FFB test tool
-    SDK/                        # vJoy SDK reference (FeederDemoCS)
+  Ds4InputDump/                 # DS4 raw HID input dump (Sony Report 0x01 passthrough debug)
+  vJoy/                         # Legacy v2 vJoy test/SDK assets (kept for reference, unused by v3)
   capture_screenshots.ps1       # Automated screenshot capture script
   capture_all.ps1               # Full screenshot capture orchestration
-  cleanup_vjoy.ps1              # vJoy device node cleanup utility
   deploy.ps1                    # Build + deploy to install directory
   deploy_and_restart.ps1        # Deploy + restart PadForge
   dump_ui_tree.ps1              # WPF visual tree dump for debugging
   overlay_positions.py          # 2D controller overlay coordinate generator
-  (+ various vJoy test/diagnostic scripts)
+  (+ various legacy vJoy diagnostic scripts from v2)
 ```
 
 ---
@@ -333,7 +332,7 @@ SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH2, "1");         // Switch 2 Pro (cus
 
 ### Why HIDMaestro (not ScpVBus)
 
-Virtual Microsoft and PlayStation controllers use **HIDMaestro**:
+Virtual Xbox and PlayStation controllers use **HIDMaestro**:
 
 | Advantage | Detail |
 |---|---|
@@ -379,7 +378,7 @@ Dependencies are wired manually in `App.xaml.cs` and `MainWindow.xaml.cs`:
 App.OnStartup()
   → Single-instance mutex check
   → Early language restore (regex parse of PadForge.xml before full load)
-  → Auto-elevation if vJoy driver installed
+  → Admin elevation (declared in app.manifest. requireAdministrator)
   → new MainWindow()
       → Creates MainViewModel (root VM with Pads[] array)
       → Creates SettingsService, InputService, RecorderService, DeviceService
@@ -441,7 +440,7 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 | `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Map `CustomInputState` → `OutputState` via `PadSetting` descriptors (deadzones, curves, inversion, range clamping) |
 | `InputManager.Step4.CombineOutputStates.cs` | Step 4 | Merge device OutputStates per slot into `CombinedOutputStates[]` (max-wins axes, OR buttons) |
 | `InputManager.Step4b.EvaluateMacros.cs` | Step 4b | Evaluate macro triggers, execute actions (button/axis overrides, volume OSD, toggle) |
-| `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController`, submit `CombinedOutputStates[]` to HIDMaestro/vJoy/MIDI/KBM, XInput slot detection |
+| `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController` (HM lifecycle on thread pool, see [[HIDMaestro Deep Dive]]), submit `CombinedOutputStates[]` via `HMContext.SubmitState` / `SubmitRawReport` (HM) or per-VC paths (MIDI/KBM), XInput slot detection |
 | `InputManager.Step6.RetrieveOutputStates.cs` | Step 6 | Copy `CombinedOutputStates[]` → `RetrievedOutputStates[]` for UI |
 
 `SettingsManager` is also a partial class. Its collection types are declared alongside the Step 1 code that populates them.
@@ -570,8 +569,7 @@ SDL3.dll (HID / XInput / HIDAPI backend)
   ▼
 Step 1: UpdateDevices()
   │  SDL_GetJoysticks() → open new devices → SdlDeviceWrapper
-  │  Filter HIDMaestro virtual controllers (VID/PID + device path)
-  │  Filter vJoy virtual controllers (VID 0x1234 / PID 0xBEAD)
+  │  Filter HIDMaestro virtual controllers (VID/PID + device path + container ID walk)
   │  Update UserDevices collection (add new, mark disconnected)
   │
   ▼
@@ -608,10 +606,11 @@ Step 4b: EvaluateMacros()
 Step 5: UpdateVirtualDevices()
   │  For each created slot:
   │    Create/destroy IVirtualController if type changed or slot toggled
+  │      (HM lifecycle dispatched to thread pool, see [[HIDMaestro Deep Dive]])
   │    Submit CombinedOutputStates[i] → virtual controller
-  │    Xbox 360: HIDMaestro → XInput slot
-  │    DS4: HIDMaestro → DirectInput HID device
-  │    vJoy: UpdateVJD() → vJoy driver → DirectInput HID device
+  │    Xbox / PlayStation / Extended: HMaestroVirtualController
+  │      → HMContext.SubmitState (gamepad path)
+  │      → HMContext.SubmitRawReport (Sony Report 0x01 passthrough on DS4 / DualSense)
   │    KBM: SendInput() → Win32 keyboard/mouse events
   │    MIDI: Windows MIDI Services → virtual MIDI port
   │
@@ -631,12 +630,9 @@ Game reads virtual controller via XInput / DirectInput / SDL / raw HID
 Game sends rumble via XInput / DirectInput FFB
   │
   ▼
-HIDMaestro FeedbackReceived callback (HIDMaestro thread)
+HIDMaestro feedback packet (UMDF2 driver → HM SDK callback)
+  │  HMaestroFfbDecoder parses packet → Vibration / FFB state
   │  Writes to VibrationStates[slotIndex]
-  │
-  ▼ (or)
-vJoy FFB callback (IOCTL thread)
-  │  FfbCallback → FfbDeviceState → VibrationStates[slotIndex]
   │
   ▼
 Step 2: ApplyForceFeedback() (engine thread)
@@ -651,20 +647,21 @@ Step 2: ApplyForceFeedback() (engine thread)
 
 | Package | Version | Purpose |
 |---|---|---|
-| **ModernWpfUI** | 0.9.6 | Fluent Design theme (Windows 11-style UI) |
+| **WPF-UI** | 4.2.0 | Fluent Design theme (Windows 11-style UI) |
 | **HelixToolkit.Core.Wpf** | 2.27.3 | 3D viewport for controller model visualization |
 | **CommunityToolkit.Mvvm** | 8.2.2 | MVVM: ObservableObject, RelayCommand, source generators |
-| **Nefarius.HIDMaestro** | 1.21.256 | HIDMaestro client for virtual Xbox 360 and DS4 |
 | **NAudio.Wasapi** | 2.2.1 | WASAPI loopback capture for bass-driven rumble |
 | **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | Windows MIDI Services SDK for virtual MIDI devices |
 
-Native libraries loaded via direct P/Invoke (no NuGet):
+`HIDMaestro.Core.dll` is referenced as a project-local `<Reference>` (`Resources/HIDMaestro/HIDMaestro.Core.dll`), not a NuGet package. The DLL is copied from a tagged HIDMaestro release build to keep PadForge pinned to a known-good HIDMaestro snapshot. See [[HIDMaestro Deep Dive]].
 
-| Library | DllImport | Notes |
+Native libraries adjacent to `PadForge.exe`:
+
+| Library | Caller | Notes |
 |---|---|---|
-| `SDL3.dll` | `SDL3Minimal.cs` | Custom fork with Switch 2 Pro support, in `Resources/SDL3/x64/` |
-| `vJoyInterface.dll` | `ExtendedVirtualController.cs` | `NativeLibrary.TryLoad` fallback from `C:\Program Files\vJoy\` |
-| `xinput1_4.dll` | `InputManager.Step5` | XInput slot mask detection only. Never reads input |
+| `SDL3.dll` | `SDL3Minimal.cs` | Custom fork: HM filter + Switch 2 Pro support. `Resources/SDL3/x64/` |
+| `xinput1_4.dll` | XInput-consuming code paths | OpenXInput fork. Filters HM virtuals from PadForge's own XInput view via `SetDllDirectory` preload |
+| `devobj.dll` | OpenXInput | Companion device-enumeration shim |
 
 ---
 
@@ -696,12 +693,13 @@ Embedded resources (extracted at install/runtime):
 
 | Resource | Content |
 |---|---|
-| `HIDMaestro_1.22.0_x64_x86_arm64.exe` | HIDMaestro installer |
 | `HidHide_1.5.230_x64.exe` | HidHide installer |
-| `vJoyDriver.zip` | vJoy driver files (vjoy.sys, vjoy.inf, vjoy.cat, hidkmdf.sys, vJoyInterface.dll) |
+| `gamecontrollerdb_padforge.txt` | PadForge SDL gamepad mapping additions |
 | `3DModels/**/*.obj` | 3D controller mesh assets |
 | `WebAssets/**/*` | Web controller frontend (served by WebControllerServer) |
 | `2DModels/**/*.png` | 2D controller sprites (included as `<Resource>`, not `<EmbeddedResource>`) |
+
+HIDMaestro's user-mode driver is installed by the bundled installer (downloaded / extracted on first launch by `DriverInstaller`); it is not embedded in the EXE. OpenXInput's `xinput1_4.dll` and `devobj.dll` are copied adjacent to `PadForge.exe`, not embedded.
 
 ---
 
@@ -778,15 +776,15 @@ Up to **16 virtual controller slots** (`MaxPads = 16`). Per-type limits:
 
 | Type | Limit | Constant |
 |---|---|---|
-| Xbox 360 | 16 | `MaxXbox360Slots = MaxPads` |
-| DualShock 4 | 16 | `MaxDS4Slots = MaxPads` |
-| vJoy | 16 | `MaxExtendedSlots = 16` (vJoy driver limit) |
+| Xbox | 16 | `MaxXbox360Slots = MaxPads` (constant name preserved from v2) |
+| PlayStation | 16 | `MaxDS4Slots = MaxPads` (constant name preserved from v2) |
+| Extended | 16 | `MaxExtendedSlots = 16` |
 | MIDI | 16 | `MaxMidiSlots = MaxPads` |
 | Keyboard+Mouse | 16 | `MaxKeyboardMouseSlots = MaxPads` |
 
 The "Add Controller" button hides when all 16 slots are in use.
 
-> **XInput visibility**: The XInput API addresses only slots 0–3. Xbox 360 VCs beyond slot 3 still work but may be invisible to XInput-only games. DirectInput, SDL, and raw HID see all 16. DS4 and vJoy are unaffected.
+> **XInput visibility**: The XInput API addresses only slots 0–3. Xbox VCs beyond slot 3 still work but may be invisible to XInput-only games. DirectInput, SDL, and raw HID see all 16. PlayStation and Extended VCs are unaffected by the XInput slot cap.
 
 Per-slot state arrays in `SettingsManager`:
 
@@ -799,7 +797,7 @@ Per-slot state arrays in `InputManager`:
 
 ```csharp
 public Gamepad[] CombinedOutputStates;          // Step 4 output
-public ExtendedRawState[] CombinedExtendedRawStates;    // Step 4 output (custom vJoy)
+public ExtendedRawState[] CombinedExtendedRawStates;    // Step 4 output (Extended VC raw axes/buttons/POVs)
 public MidiRawState[] CombinedMidiRawStates;    // Step 4 output (MIDI)
 public KbmRawState[] CombinedKbmRawStates;      // Step 4 output (KeyboardMouse)
 public Gamepad[] RetrievedOutputStates;          // Step 6 output (UI display)
@@ -808,8 +806,7 @@ public Vibration[] VibrationStates;              // HIDMaestro feedback
 public MotionSnapshot[] MotionSnapshots;         // DSU motion data
 public MacroItem[][] MacroSnapshots;             // Macro definitions
 public VirtualControllerType[] SlotControllerTypes;  // Configured type
-internal ExtendedVirtualController.ExtendedDeviceConfig[] SlotExtendedConfigs;  // vJoy HID config
-internal bool[] SlotExtendedIsCustom;                // Custom vs gamepad preset
+internal bool[] SlotExtendedIsCustom;                // Custom Extended config vs gamepad preset
 internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 ```
 
@@ -823,6 +820,7 @@ internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 - [[ViewModels]]: `PadViewModel`, `DashboardViewModel`, `DevicesViewModel`, `SettingsViewModel`
 - [[XAML Views]]: `DashboardPage`, `PadPage`, `DevicesPage`, `SettingsPage`
 - [[Settings and Serialization]]: XML persistence, `SettingsManager`, `SettingsService` data flow
-- [[Virtual Controllers]]: `IVirtualController` implementations (Xbox 360, DS4, vJoy, MIDI, KBM)
+- [[Virtual Controllers]]: `IVirtualController` implementations (`HMaestroVirtualController` for Xbox / PlayStation / Extended, plus MIDI and KB+M)
+- [[HIDMaestro Deep Dive]]: HM SDK surface, thread-pool lifecycle, OpenXInput shim, bubble-up cascade
 - [[SDL3 Integration]]: SDL3 P/Invoke, device enumeration, state reading, haptic
 - [[Build and Publish]]: Build commands, publish configuration, CI/CD

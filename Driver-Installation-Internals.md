@@ -1,7 +1,7 @@
 ﻿# Driver Installation Internals
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Microsoft / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture — HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout — the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
+> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Xbox / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture — HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout — the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
 
 ---
 
@@ -169,7 +169,9 @@ Both delegate to `TryGetHidHideMsiInfo()`, which scans Uninstall keys (both Regi
 
 ---
 
-## vJoy
+## vJoy (v2 only — kept here as historical reference)
+
+> **v3 status:** PadForge v3 does not install or manage vJoy. The legacy v2 install / uninstall code paths described in this section are gone, **except** the uninstall side, which the legacy v2 driver cleanup dialog still drives (see [Legacy v2 driver cleanup](#legacy-v2-driver-cleanup) below). Everything below this point in the vJoy section is preserved as a record of how v2 worked, in case it's needed when investigating an upgraded install.
 
 vJoy installation bypasses the Inno Setup installer entirely, using direct driver store + SetupAPI device creation.
 
@@ -796,9 +798,9 @@ No explicit rollback. On partial failure:
 
 ## See Also
 
-- [[Virtual Controllers]]: `Xbox360VirtualController`, `DS4VirtualController`, `ExtendedVirtualController`, `MidiVirtualController` consuming installed drivers
-- [[vJoy Deep Dive]]: Extended device node lifecycle, HID descriptors, runtime `EnsureDevicesAvailable()`
-- [[Architecture Overview]]: Elevation strategy, auto-elevation in `App.xaml.cs`
-- [[Build and Publish]]: Embedded driver installer resources (HIDMaestro, HidHide, vJoyDriver.zip)
+- [[Virtual Controllers]]: `HMaestroVirtualController` (Xbox / PlayStation / Extended), `MidiVirtualController`, `KeyboardMouseVirtualController` consuming installed drivers
+- [[HIDMaestro Deep Dive]]: HM SDK surface (`HMContext`, `HMProfile`, `HMController`), thread-pool lifecycle, OpenXInput shim, bubble-up cascade, inactivity timeout
+- [[Architecture Overview]]: Elevation strategy (`requireAdministrator` in `app.manifest`)
+- [[Build and Publish]]: Embedded driver resources (HidHide installer; HIDMaestro is delivered separately)
 - [[Settings and Serialization]]: Driver status display in `SettingsViewModel`
 - [[XAML Views]]: `SettingsPage` driver install/uninstall buttons and guards

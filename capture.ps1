@@ -531,7 +531,7 @@ function Cap-SlotControllerView {
 
 Write-Host "[+] Slot-type-specific captures"
 # Slot indexes assume the active PadForge.xml lays out slots as:
-# 1: Microsoft, 2: Microsoft, 3: PlayStation, 4: Extended, 5: KBM, 6: MIDI.
+# 1: Xbox, 2: Xbox, 3: PlayStation, 4: Extended, 5: KBM, 6: MIDI.
 Cap-SlotControllerView -SlotNumber 3 -OutName "pad-playstation-configbar"
 Cap-SlotControllerView -SlotNumber 4 -OutName "pad-extended-configbar"
 Cap-SlotControllerView -SlotNumber 5 -OutName "pad-kbm-preview"

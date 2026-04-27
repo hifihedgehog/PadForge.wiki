@@ -37,14 +37,13 @@ Common problems and fixes. If your issue is not listed, check [GitHub Issues](ht
 
 **A slot is created and a device assigned, but games do not detect the virtual controller.**
 
-1. Install **HIDMaestro** from [[Settings]] for Xbox 360 or DualShock 4 output.
-2. Install **vJoy** from [[Settings]] for Extended (HIDMaestro) output.
-3. Install **Windows MIDI Services** from [[Settings]] for MIDI output.
-4. Confirm the slot is enabled. The power icon on the Dashboard card should be green.
-5. Confirm the engine is running. The Dashboard should show "Running" with a green icon.
-6. Restart the game. Some games only scan for controllers at startup.
-7. Check the game's input settings. Some games require manual controller selection.
-8. For vJoy, verify in `joy.cpl` (Win+R > `joy.cpl`). If controllers are not listed, see "vJoy Controllers Not Working" below.
+1. Install **HIDMaestro** from [[Settings]] for Xbox, PlayStation, or Extended output.
+2. Install **Windows MIDI Services** from [[Settings]] for MIDI output.
+3. Confirm the slot is enabled. The power icon on the Dashboard card should be green.
+4. Confirm the engine is running. The Dashboard should show "Running" with a green icon.
+5. Restart the game. Some games only scan for controllers at startup.
+6. Check the game's input settings. Some games require manual controller selection.
+7. For Extended controllers, verify in `joy.cpl` (Win+R > `joy.cpl`). If controllers are not listed, see "Extended Controllers Not Working" below.
 
 ---
 
@@ -78,7 +77,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 6. Try a different game. Not all games use force feedback.
 7. Close other controller software (Steam Input, DS4Windows, reWASD) that may intercept rumble.
 8. DS3 via DsHidMini SDF does not support rumble through SDL3. Use DsHidMini's XInput mode for rumble.
-9. For vJoy output, the game must send DirectInput FFB effects. See "vJoy FFB Not Working" below.
+9. For Extended output, the game must send HID PID 1.0 force feedback. See "Force Feedback Not Working" below.
 
 ---
 
@@ -98,41 +97,28 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 ---
 
-## vJoy Controllers Not Working
+## Extended Controllers Not Working
 
-**vJoy controllers do not appear in games or `joy.cpl`.**
+**Extended (HIDMaestro) controllers do not appear in games or `joy.cpl`.**
 
-1. Run PadForge as administrator. vJoy requires elevation. If the UAC prompt was cancelled, right-click PadForge.exe and select "Run as administrator."
-2. Verify the vJoy driver shows "Installed" on the [[Settings]] page.
-3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create a Extended (HIDMaestro) slot on the Dashboard first.
-4. Restart PadForge after installing the vJoy driver.
-5. If the status bar shows "No free vJoy devices," restart PadForge.
-
----
-
-## vJoy Phantom Controllers
-
-**More vJoy controllers appear in `joy.cpl` than expected, or games see duplicate entries.**
-
-Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared controllers.
-
-1. Restart PadForge. It detects and corrects phantom nodes automatically.
-2. Uninstall and reinstall vJoy from [[Settings]] for a full cleanup.
-3. Do not run vJoyConf or other vJoy tools while PadForge is running.
-4. In Device Manager under "Human Interface Devices," there should be exactly one "vJoy Device." Multiple entries indicate phantom nodes. Uninstalling vJoy from Settings cleans them up.
+1. Run PadForge as administrator. HIDMaestro install/uninstall requires elevation. If the UAC prompt was cancelled, right-click PadForge.exe and select "Run as administrator."
+2. Verify the HIDMaestro driver shows "Installed" on the [[Settings]] page.
+3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create an Extended slot on the Dashboard first.
+4. Restart PadForge after installing HIDMaestro.
+5. If a slot stays stuck on "Initializing," check the **HM inactivity destroy timeout** in Settings. A slot with no devices assigned is destroyed after that timeout.
 
 ---
 
-## vJoy FFB Not Working
+## Force Feedback Not Working
 
-**Games send force feedback but vJoy does not pass it through to the physical controller.**
+**Games send force feedback but the physical controller does not vibrate on an Extended slot.**
 
-1. Confirm the game uses **DirectInput FFB**. XInput-only games do not send DirectInput effects. Use Xbox 360 or DualShock 4 output instead.
+1. Confirm the game sends **HID PID 1.0** force feedback. Most native DirectInput FFB games do. XInput-only games do not. Use Xbox 360 or PlayStation (DualShock 4) output for XInput rumble.
 2. Set **Overall Gain** above 0% on the [[Force Feedback]] tab.
 3. Set motor strength sliders above 0%.
 4. Click **Test Rumble** to confirm the physical controller supports rumble.
-5. PadForge processes ConstantForce, Sine, Square, Triangle, SawtoothUp, SawtoothDown, and Spring effects. Unusual effect types may not produce rumble.
-6. Restart the game. Some games only initialize DirectInput FFB at startup.
+5. HIDMaestro Extended profiles publish constant, ramp, periodic (sine, square, triangle, sawtooth), and condition (spring, damper, inertia, friction) effects. Effect types outside that set may not produce rumble.
+6. Restart the game. Some games only initialize FFB at startup.
 
 ---
 
@@ -226,12 +212,11 @@ Multiple ROOT\HIDCLASS device nodes cause N nodes times N keys = N-squared contr
 
 **PadForge does not start, closes immediately, or shows a UAC prompt every time.**
 
-1. UAC expected when vJoy is installed. PadForge relaunches elevated for device node management.
-2. Clicking "No" on UAC lets PadForge run without elevation. Xbox 360, DualShock 4, MIDI, and Keyboard+Mouse work, but Extended (HIDMaestro) output does not.
-3. Uninstall vJoy from [[Settings]] to skip the UAC prompt entirely.
-4. PadForge allows only one instance. Check Task Manager for existing PadForge processes.
-5. PadForge requires the **.NET 10 Desktop Runtime**. Download it from Microsoft if missing.
-6. If `SDL3.dll` is missing, PadForge crashes on startup. Re-extract from the release zip.
+1. UAC is expected. PadForge auto-elevates so HIDMaestro driver install/uninstall and HidHide whitelist edits work.
+2. Clicking "No" on UAC lets PadForge run without elevation. Already-installed drivers continue to work, but driver install/uninstall and HidHide whitelist edits stay disabled until you relaunch and accept the prompt.
+3. PadForge allows only one instance. Check Task Manager for existing PadForge processes.
+4. PadForge requires the **.NET 10 Desktop Runtime**. Download it from Microsoft if missing.
+5. If `SDL3.dll` is missing, PadForge crashes on startup. Re-extract from the release zip.
 
 ---
 
@@ -374,15 +359,14 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 |---|---|
 | No devices | Check USB, cable, Device Manager |
 | Detected but no mapping | Assign to slot, check source dropdown |
-| No virtual controller in game | Install HIDMaestro / vJoy / MIDI Services |
+| No virtual controller in game | Install HIDMaestro / MIDI Services |
 | Double input | Install HidHide, enable "Hide devices from games" |
 | BLE controller not hidden | Update to PadForge v2.2.1+ for BLE HidHide support |
 | Wrong button mapping | Force raw joystick mode, re-record |
 | No rumble | Overall Gain > 0%, motor strength > 0%, Test Rumble |
 | Audio bass rumble flat | Check audio playing, raise sensitivity |
-| vJoy not appearing | Run as administrator, check driver status |
-| vJoy phantom controllers | Restart PadForge (auto-corrects) |
-| vJoy FFB silent | Game must use DirectInput FFB, check gain |
+| Extended controller not in joy.cpl | Install HIDMaestro, verify driver status, restart PadForge |
+| Extended FFB silent | Game must send HID PID 1.0 effects, check gain |
 | No MIDI button | Install Windows MIDI Services (Win 11 only) |
 | No MIDI output | Select "PadForge MIDI N" in DAW input |
 | No motion in emulator | Enable DSU server, match port, use 127.0.0.1 |
@@ -391,7 +375,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Profile not switching | Verify exe path, enable auto-switching |
 | Sensitivity curve no effect | Check axis (X vs Y), preset not Linear |
 | Settings lost | Wait for autosave, check file permissions |
-| UAC prompt every launch | Expected with vJoy; uninstall vJoy to skip |
+| UAC prompt every launch | Expected. PadForge auto-elevates for driver operations. |
 | App crashes on start | Check SDL3.dll present, .NET 10 installed |
 | High CPU | Increase polling interval in Settings |
 | Steam conflict | Disable Steam Input or close Steam |
