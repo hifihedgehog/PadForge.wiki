@@ -23,7 +23,7 @@ Games blend both motors for varied effects. A wall collision slams the left moto
 
 Games never talk to your physical controller directly:
 
-1. **Game** sends rumble to PadForge's virtual controller (Xbox 360, DualShock 4, or DirectInput).
+1. **Game** sends rumble to PadForge's virtual controller (Microsoft, PlayStation, or Extended).
 2. **PadForge** receives the left and right motor values.
 3. **Your settings** are applied: gain, per-motor strength, motor swap.
 4. **PadForge** forwards the adjusted rumble to your physical controller.
@@ -107,15 +107,15 @@ Overall Gain scales condition effect intensity. These effects work best with for
 
 ---
 
-## DirectInput Force Feedback
+## Extended (HID PID) Force Feedback
 
-When a slot uses **DirectInput** output, force feedback flows through the DirectInput pipeline:
+When a slot uses **Extended** output, force feedback flows through the HID PID 1.0 pipeline:
 
-- Games send DirectInput effects (constant force, sine, ramp, sawtooth, etc.) to the virtual DirectInput device.
-- PadForge translates them into rumble or haptic commands for your physical controller.
+- Games send DirectInput effects (constant force, sine, ramp, sawtooth, condition effects) to the Extended virtual controller via its HID PID descriptor.
+- PadForge decodes the effect blocks and translates them into rumble or haptic commands for your physical controller.
 - All settings (Overall Gain, per-motor strength, Swap Motors) apply normally.
 
-The virtual DirectInput device advertises full FFB capability. DirectInput games discover and use it automatically.
+The Extended virtual controller advertises full PID FFB capability. DirectInput games discover and use it automatically.
 
 ---
 
@@ -173,7 +173,7 @@ Each slider has an individual **reset button** that restores its default. **Rese
 - **Tune during gameplay, not just Test Rumble.** Real games use varied patterns the test pulse cannot replicate.
 - **Audio rumble works alongside game rumble.** It only activates when bass exceeds the game's own signal.
 - **Each device gets independent settings.** Tune force feedback per controller on each slot.
-- **Use DirectInput output for racing wheels.** Condition effects and directional forces are only available through the DirectInput pipeline.
+- **Use Extended output for racing wheels.** Condition effects and directional forces are only available through the HID PID pipeline.
 
 ---
 
@@ -188,7 +188,7 @@ Each slider has an individual **reset button** that restores its default. **Rese
 | Rumble stops intermittently | Check that no other software (Steam Input, etc.) is competing for vibration. |
 | Audio rumble not working | Confirm audio plays through your default output. Check Level meter. Increase sensitivity if it barely moves. |
 | Audio rumble too aggressive | Reduce sensitivity or lower bass cutoff. |
-| Wheel FFB feels wrong | Use a DirectInput output slot, not Xbox 360 or DualShock 4. |
+| Wheel FFB feels wrong | Use an Extended output slot, not Microsoft or PlayStation. |
 | Condition effects feel weak | Increase Overall Gain. Condition effects scale with it. |
 
 ---
