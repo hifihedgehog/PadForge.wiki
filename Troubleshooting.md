@@ -105,7 +105,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 2. Verify the HIDMaestro driver shows "Installed" on the [[Settings]] page.
 3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create an Extended slot on the Dashboard first.
 4. Restart PadForge after installing HIDMaestro.
-5. If a slot stays stuck on "Initializing," check the **HM inactivity destroy timeout** in Settings. A slot with no devices assigned is destroyed after that timeout.
+5. If a slot stays stuck on "Initializing," check the **HM inactivity destroy timeout** in Settings. After the timeout, a slot whose mapped devices stay offline has its live VC torn down to free its kernel slot — the slot configuration (mappings, profile, position) is preserved and the VC recreates automatically when devices return online.
 
 ---
 

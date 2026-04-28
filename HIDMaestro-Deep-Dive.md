@@ -124,9 +124,9 @@ _pendingConnectTask[capturedIndex] = Task.Run(() =>
 
 ### Invariant 2: Inactivity destroy timeout
 
-A user with no physical Xbox controller plugged in will have an Xbox-category slot showing 0 connected devices indefinitely. Holding the HM controller open while the slot has nothing to map wastes a kernel slot.
+A user whose mapped device goes offline (laptop sleeps, USB hub unplugged, controller battery dies) will have the slot showing 0 online devices for as long as the device stays gone. Holding the HM controller open while no device feeds it wastes a kernel slot.
 
-`HmInactivityDestroyTimeoutSeconds` (default 60, 0 disables) drives a per-slot countdown in Pass 1:
+`HmInactivityDestroyTimeoutSeconds` (default 60, 0 disables) drives a per-slot countdown in Pass 1. The grace counter only ticks when the slot has at least one mapped device that's currently offline — a slot with no mappings at all destroys its VC immediately, not on a timer:
 
 ```csharp
 else if (isHMaestro && vc != null && HmInactivityTimeoutSeconds > 0 && !_hmInactivityFired[padIndex])
@@ -142,7 +142,9 @@ else if (isHMaestro && vc != null && HmInactivityTimeoutSeconds > 0 && !_hmInact
 }
 ```
 
-The event hops to the UI thread in InputService where the UI drops the slot's mapping data (without deleting the slot itself), then re-creates the slot empty. The user's slot count and ordering are preserved.
+The event hops to the UI thread, which calls `InputService.OnSlotInactivityTimedOut(padIndex)`. That method tears down the live HM controller (freeing its kernel slot) and, for Xbox-category slots, runs the bubble-up cascade across surviving Xbox HM VCs at higher visual positions in the same group. Slot configuration is preserved end-to-end: `SlotCreated`, `SlotEnabled`, the `PadSetting`, the device mappings, the per-group slot order, and every other piece of slot state stays intact. `PadForge.xml` is not touched by the timeout firing.
+
+Once the slot's mapped devices return online, `IsSlotActive(padIndex)` flips back to true, the latch clears, and Pass 2 recreates the same VC automatically at the correct visual-position kernel slot. The user's slot, mappings, profile, and per-group order all persist across the timeout cycle. The sidebar power dot stays green during the grace window (VC alive, devices offline) and turns yellow only after the timeout fires and the VC is torn down.
 
 ### Invariant 3: Bubble-up cascade on mid-stack destroy
 

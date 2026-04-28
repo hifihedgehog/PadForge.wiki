@@ -228,7 +228,7 @@ Remove the slots or disable the feature first. Then Uninstall becomes available.
 | Double input (every press registers twice) | Install HidHide, then enable **"Hide from games"** on the physical controller (Devices page). |
 | Double input persists after HidHide | Restart the game (some only detect controllers at launch). If still broken, restart the computer (especially after first-time HidHide install). |
 | Virtual controller appears but games do not see it | The OpenXInput shim in PadForge's own folder must coexist with the system XInput; do not move PadForge's `Resources` folder elsewhere. If you copied just the EXE, copy the whole release zip instead. |
-| HIDMaestro slot stuck "Initializing" indefinitely | The HM lifecycle is on a thread pool and can take a few seconds. If it never completes, check **Settings > HM inactivity destroy timeout** &mdash; a 0-device slot is destroyed after that timeout. |
+| HIDMaestro slot stuck "Initializing" indefinitely | The HM lifecycle is on a thread pool and can take a few seconds. If it never completes, check **Settings > HM inactivity destroy timeout** &mdash; a slot whose mapped devices go offline has its live VC torn down after that timeout (slot configuration is preserved; the VC recreates when devices return). |
 
 ### Driver conflicts
 

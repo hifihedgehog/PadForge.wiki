@@ -318,7 +318,7 @@ HIDMaestro is shipped as an embedded managed SDK (`Microsoft.HIDMaestro.SDK`). T
 | `StartAtLogin` | `bool` | `false` | Auto-start at login. |
 | `EnablePollingOnFocusLoss` | `bool` | `true` | Continue polling on focus loss. |
 | `PollingRateMs` | `int` | `1` | Polling interval in ms. Clamped to 1–16. |
-| `HmInactivityDestroyTimeoutSeconds` | `int` | `60` | Seconds the engine waits for any mapped device to return online before destroying an HM virtual controller and removing its slot. Clamped to 0–3600. `0` disables the timeout. Surviving HM VCs bubble down to keep XInput indices contiguous after a destroy. |
+| `HmInactivityDestroyTimeoutSeconds` | `int` | `60` | Seconds the engine waits for any mapped device to return online before tearing down the live HM virtual controller and freeing its kernel slot. Clamped to 0–3600. `0` disables the timeout. The slot's configuration (mappings, profile, position, enabled state) is preserved end-to-end — only the live VC is destroyed. Once mapped devices come back online, the VC recreates automatically at the same visual position. Surviving Xbox HM VCs at higher visual positions bubble down to keep xinputhid indices contiguous after the teardown. |
 | `EnableInputHiding` | `bool` | `true` | Master switch for device hiding (HidHide + input hooks). |
 
 ### Settings File
