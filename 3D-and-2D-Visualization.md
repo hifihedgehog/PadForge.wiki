@@ -12,11 +12,11 @@ The Controller tab shows a real-time visualization of every button press, stick 
 
 | Controller Type | Condition | View | 2D/3D Toggle |
 |:---|:---|:---|:---:|
-| **Xbox 360** | Default | 3D model | Yes |
-| **Xbox 360** | "Use 2D View" enabled | 2D overlay | Yes |
-| **DualShock 4** | Default | 3D model | Yes |
-| **DualShock 4** | "Use 2D View" enabled | 2D overlay | Yes |
-| **Extended** | Xbox 360 or DualShock 4 preset | 3D or 2D (matches preset) | Yes |
+| **Xbox** | Default | 3D model | Yes |
+| **Xbox** | "Use 2D View" enabled | 2D overlay | Yes |
+| **PlayStation** | Default | 3D model | Yes |
+| **PlayStation** | "Use 2D View" enabled | 2D overlay | Yes |
+| **Extended** | Gamepad-shaped HIDMaestro profile | 3D or 2D (matches profile) | Yes |
 | **Extended** | Custom preset | Procedural schematic |. |
 | **Keyboard+Mouse** | Always | Keyboard + mouse layout |. |
 | **MIDI** | Always | Piano keyboard + CC sliders |. |
@@ -27,7 +27,7 @@ When a view has no toggle, the button is hidden automatically.
 
 ## 3D Controller Model
 
-A detailed 3D model rendered with HelixToolkit.WPF. Xbox 360 slots show the Xbox model; DualShock 4 slots show the DualShock 4 model; Extended slots with a gamepad preset show the matching model.
+A detailed 3D model rendered with HelixToolkit.WPF. Xbox slots show the Xbox model, PlayStation slots show the DualShock 4 model, and Extended slots running a gamepad-shaped HIDMaestro profile show the matching model.
 
 ### Navigation
 

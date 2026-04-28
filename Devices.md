@@ -90,7 +90,7 @@ Drag a device card from the left panel onto a sidebar slot card. This assigns th
 ### What Happens on Assignment
 
 1. The slot's [[Controller Slots|virtual controller]] is created if it does not exist
-2. A default [[Button and Axis Mappings|mapping]] is generated based on device type and output type (Xbox 360, DualShock 4, Extended (HIDMaestro), etc.)
+2. A default [[Button and Axis Mappings|mapping]] is generated based on device type and output type (Xbox, PlayStation, Extended, etc.)
 3. For gamepads and joysticks, "Hide from games" is auto-enabled if HidHide is installed
 4. Slot badges update immediately
 

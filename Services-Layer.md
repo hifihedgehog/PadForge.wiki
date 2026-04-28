@@ -573,11 +573,21 @@ Applies `_defaultProfileSnapshot` to revert to the pre-profile state.
 
 #### `SwapSlots(int padIndexA, int padIndexB)` (public)
 
-Swaps two slots across engine arrays, SettingsManager, and ViewModel data. Refreshes UI after.
+Swaps two slots across engine arrays, SettingsManager, and ViewModel data. Refreshes UI after, then routes through `RebuildKernelOrderAfterReorder(groupType, oldOrder)` so the kernel-slot allocation follows the new active ordering when (and only when) the swap actually changed which profile occupies a live position.
 
 #### `MoveSlot(int sourcePadIndex, int targetVisualPosition)` (public)
 
-Moves a slot via adjacent bubble swaps through the active slots list.
+Moves a slot via adjacent bubble swaps through the active slots list. Same kernel-rebuild path as `SwapSlots`: after the move, calls `RebuildKernelOrderAfterReorder(groupType, oldOrder)` with the pre-move order captured up front.
+
+#### `RebuildKernelOrderAfterReorder(VirtualControllerType groupType, int[] oldOrder)` (private)
+
+Encapsulates the kernel-order rebuild logic for HM-backed groups. The rule:
+
+> Active VCs constitute their own ordering within an HM-backed group, independent of where non-emitting (disabled or awaiting-devices) slots sit. The kernel-slot allocation needs to follow that active ordering only when it actually changes AND the new live position holds a different profile than before. Same-profile shuffles are kernel-indistinguishable and skip.
+
+Implementation: walk the live subsequences of `oldOrder` and the new order in parallel. At the lowest live position where the profile changed, destroy that live VC and every live VC below it in the group. Pass 2's visual-order gate plus `ApplyAscendingIndexPreemption` recreate them in the new visual order on subsequent polling cycles. If no profile mismatch is found, the method returns early without touching any VCs.
+
+This replaced the v2-era multi-rule predicate (`ShouldRebuildKernelOrder`) and an earlier `lowestChangedPos` walk over the full visual order. The entire decision is now folded into the single-pass live-subsequence comparison.
 
 #### `EnsureTypeGroupOrder(bool silent = false)` (public) -> `bool`
 
@@ -879,7 +889,7 @@ Removes all slot assignments for a device.
 
 Creates the next available slot:
 1. Sets `OutputType` before `SlotCreated` (order matters for sidebar rebuild).
-2. Sets `ProfileId = GetDefaultProfileId(type)` so the profile picker shows a selection immediately. For Extended this is the Custom "PadForge Game Controller" profile.
+2. Sets `ProfileId = GetDefaultProfileId(type)` so the profile picker shows a selection immediately. For Xbox slots the default comes from `XboxProfiles.DefaultXboxProfileId`. For Extended this is the Custom "PadForge Game Controller" profile.
 3. Returns slot index (0–15) or -1 if full.
 
 #### `DeleteSlot(int slotIndex)` (public)
@@ -916,7 +926,7 @@ Sets default hiding for newly assigned devices. Gamepads: auto-enables HidHide (
 | `UnwireEvents` | `void UnwireEvents()` | Unsubscribes from events |
 | `AssignDeviceToSlot` | `void AssignDeviceToSlot(Guid instanceGuid, int slotIndex)` | Public assignment for drag-and-drop |
 | `UnassignDevice` | `void UnassignDevice(Guid instanceGuid)` | Removes all slot assignments |
-| `CreateSlot` | `int CreateSlot(VirtualControllerType type = Xbox360)` | Creates next available slot |
+| `CreateSlot` | `int CreateSlot(VirtualControllerType type = Microsoft)` | Creates next available slot |
 | `DeleteSlot` | `void DeleteSlot(int slotIndex)` | Deletes a slot and unassigns devices |
 | `SetSlotEnabled` | `void SetSlotEnabled(int slotIndex, bool enabled)` | Enables/disables a slot |
 

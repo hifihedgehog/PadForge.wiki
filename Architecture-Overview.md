@@ -405,7 +405,7 @@ A **static data container** shared between engine and UI threads:
 - **`UserDevices`** / **`UserSettings`** collections (`SyncRoot` locking)
 - **Slot arrays**: `SlotCreated[]`, `SlotEnabled[]`
 - **Profile data**: `Profiles`, `ActiveProfileId`, `EnableAutoProfileSwitching`
-- **Per-type limits**: `MaxXbox360Slots`, `MaxDS4Slots`, `MaxExtendedSlots`, etc.
+- **Per-type limits**: `MaxXbox360Slots`, `MaxPlayStationSlots`, `MaxExtendedSlots`, etc.
 - **Helpers**: `CreateDefaultPadSetting()`, `SwapSlots()`, `FindSlotForDevice()`
 
 Partial class split across:
@@ -777,7 +777,7 @@ Up to **16 virtual controller slots** (`MaxPads = 16`). Per-type limits:
 | Type | Limit | Constant |
 |---|---|---|
 | Xbox | 16 | `MaxXbox360Slots = MaxPads` (constant name preserved from v2) |
-| PlayStation | 16 | `MaxDS4Slots = MaxPads` (constant name preserved from v2) |
+| PlayStation | 16 | `MaxPlayStationSlots = MaxPads` |
 | Extended | 16 | `MaxExtendedSlots = 16` |
 | MIDI | 16 | `MaxMidiSlots = MaxPads` |
 | Keyboard+Mouse | 16 | `MaxKeyboardMouseSlots = MaxPads` |

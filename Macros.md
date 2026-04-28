@@ -84,7 +84,7 @@ Actions execute in order from top to bottom when the macro fires.
 
 Presses or releases a virtual controller button. Button Press has a **duration** (ms). Held that long, then auto-released.
 
-- Names match the output type: Xbox 360 labels, DualShock 4 labels, or numbered buttons for DirectInput Custom presets.
+- Names match the output type: Xbox labels, PlayStation labels, or numbered buttons for Extended Custom profiles.
 - Select multiple buttons to press/release simultaneously.
 
 #### Key Press / Key Release
@@ -277,9 +277,9 @@ Pair with the mouse cursor recipe above for full mouse control.
 
 ---
 
-## DirectInput Custom Button Support
+## Extended Custom Button Support
 
-DirectInput slots with the **Custom** preset support up to **128 buttons**. Trigger recording and button action lists expand dynamically based on ButtonCount. Xbox 360, DualShock 4, and DirectInput gamepad presets use standard button names.
+Extended slots running the **Custom** profile support up to **128 buttons**. Trigger recording and button action lists expand dynamically based on ButtonCount. Xbox, PlayStation, and Extended gamepad-shaped HIDMaestro profiles use standard button names.
 
 ---
 

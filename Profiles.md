@@ -12,7 +12,7 @@ Each profile captures a complete snapshot:
 
 | Setting | Details |
 |---------|---------|
-| **Virtual controller topology** | Created slots, enabled slots, and each slot's type (Xbox 360, DualShock 4, Extended (HIDMaestro), MIDI, or Keyboard+Mouse) |
+| **Virtual controller topology** | Created slots, enabled slots, and each slot's type (Xbox, PlayStation, Extended, MIDI, or Keyboard+Mouse) |
 | **Button and axis mappings** | Every per-device mapping for every slot ([[Button and Axis Mappings]]) |
 | **Deadzones** | Per-axis [[Stick Deadzones]] and per-trigger [[Trigger Deadzones]] |
 | **Force feedback** | [[Force Feedback]] configuration per slot |
@@ -88,9 +88,9 @@ Visible when editing PadForge.xml directly. Each path is matched against the for
 
 Each profile shows badges for virtual controller counts by type:
 
-- **Xbox**. Xbox 360 slot count
-- **DS4**. DualShock 4 slot count
-- **DirectInput**. Extended (HIDMaestro) slot count
+- **Xbox**. Xbox slot count
+- **PlayStation**. PlayStation slot count
+- **Extended**. Extended (HIDMaestro) slot count
 - **MIDI**. MIDI slot count
 - **KB+M**. Keyboard+Mouse slot count
 

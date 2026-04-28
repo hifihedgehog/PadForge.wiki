@@ -75,7 +75,7 @@ Dashboard cards have visual parity with sidebar mini cards. Matching button size
 
 Click anywhere on a card (except delete/power) to open that slot's configuration: [[Button and Axis Mappings]], [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], and [[Macros]].
 
-Drag a card by its body to reorder slots within the same type group. The Xbox, PlayStation, Extended, Keyboard+Mouse, and MIDI groups each reorder independently; cross-type drops are ignored. The per-type instance number (the "2" on the second Xbox slot) updates immediately on drop.
+Drag a card by its body to reorder slots within the same type group. The Xbox, PlayStation, Extended, Keyboard+Mouse, and MIDI groups each reorder independently; cross-type drops are ignored. The per-type instance number (the "2" on the second Xbox slot) updates immediately on drop. When a reorder shifts an active VC past another active VC running a different HIDMaestro profile, the affected slots rebuild so the kernel re-allocates them in the new visual order; same-profile shuffles and reorders that don't change the active-VC profile sequence are zero-flicker. See [[Controller Slots#what-rebuilds-on-reorder|Controller Slots]].
 
 ### Add Controller
 

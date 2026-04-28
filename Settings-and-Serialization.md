@@ -1381,7 +1381,7 @@ lock (SettingsManager.UserDevices.SyncRoot)
 | Constant | Value | Description |
 |---|---|---|
 | `MaxXbox360Slots` | `MaxPads` (16) | Maximum Xbox category virtual controllers (constant name kept from v2) |
-| `MaxDS4Slots` | `MaxPads` (16) | Maximum PlayStation category virtual controllers (constant name kept from v2) |
+| `MaxPlayStationSlots` | `MaxPads` (16) | Maximum PlayStation category virtual controllers |
 | `MaxExtendedSlots` | 16 | Maximum Extended virtual controllers |
 | `MaxMidiSlots` | `MaxPads` (16) | Maximum MIDI virtual controllers |
 | `MaxKeyboardMouseSlots` | `MaxPads` (16) | Maximum Keyboard+Mouse virtual controllers |

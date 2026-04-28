@@ -259,7 +259,7 @@ Sets `FeedbackPadIndex = padIndex`, then subscribes to `_controller.FeedbackRece
 **Namespace:** `PadForge.Common.Input`
 **Visibility:** `internal sealed`
 **NuGet dependency:** `Nefarius.HIDMaestro`
-**Max instances:** 16 (`MaxDS4Slots = MaxPads` in SettingsManager). SDL/DirectInput games see all 16.
+**Max instances:** 16 (`MaxPlayStationSlots = MaxPads` in SettingsManager). SDL/DirectInput games see all 16.
 
 ### Fields
 

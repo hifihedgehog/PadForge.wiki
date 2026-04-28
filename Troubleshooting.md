@@ -113,7 +113,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **Games send force feedback but the physical controller does not vibrate on an Extended slot.**
 
-1. Confirm the game sends **HID PID 1.0** force feedback. Most native DirectInput FFB games do. XInput-only games do not. Use Xbox 360 or PlayStation (DualShock 4) output for XInput rumble.
+1. Confirm the game sends **HID PID 1.0** force feedback. Most native DirectInput FFB games do. XInput-only games do not. Use Xbox or PlayStation output for XInput rumble.
 2. Set **Overall Gain** above 0% on the [[Force Feedback]] tab.
 3. Set motor strength sliders above 0%.
 4. Click **Test Rumble** to confirm the physical controller supports rumble.

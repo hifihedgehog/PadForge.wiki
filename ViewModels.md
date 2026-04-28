@@ -402,7 +402,7 @@ Display item for a profile in the Settings list.
 | `TopologyLabel` | `string` | Slot topology summary. |
 | `HasNoSlots` | `bool` | Computed: all type counts are zero. |
 | `XboxCount` | `int` | Number of Xbox 360 slots in this profile. |
-| `DS4Count` | `int` | Number of DualShock 4 slots. |
+| `PlayStationCount` | `int` | Number of DualShock 4 slots. |
 | `ExtendedCount` | `int` | Number of Extended slots. |
 | `MidiCount` | `int` | Number of MIDI slots. |
 | `KbmCount` | `int` | Number of Keyboard+Mouse slots. |

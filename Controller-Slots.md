@@ -32,7 +32,7 @@ Both open the **Add Controller popup**. Pick the type you want.
 | Button | Creates |
 |--------|---------|
 | **Xbox controller icon** | Xbox 360 virtual gamepad (requires HIDMaestro) |
-| **PlayStation controller icon** | DualShock 4 virtual gamepad (requires HIDMaestro) |
+| **PlayStation controller icon** | PlayStation virtual gamepad (requires HIDMaestro) |
 | **Joystick icon** | Extended DirectInput virtual joystick (requires HIDMaestro) |
 | **Keyboard icon** | Keyboard+Mouse output (no driver needed) |
 | **Musical note icon** | MIDI output device (requires Windows MIDI Services) |
@@ -62,7 +62,7 @@ You pick the type when creating a slot. You can also switch an existing slot's t
 
 The default choice. Nearly every modern PC game supports Xbox controllers natively.
 
-### DualShock 4
+### PlayStation
 
 | | |
 |---|---|
@@ -70,7 +70,7 @@ The default choice. Nearly every modern PC game supports Xbox controllers native
 | **Inputs** | 2 sticks, 2 triggers, 1 D-Pad, 14 buttons |
 | **Best for** | PlayStation ports, PS button prompts, touchpad/gyro apps |
 
-Use this for PlayStation PC ports with Circle/Cross/Triangle/Square prompts, emulators needing touchpad or light bar, or streaming motion data via the [[DSU Motion Server]].
+The slot ships as a DualShock 4 by default; switch to DualShock 3, DualSense, or DualSense Edge from the slot's HIDMaestro profile picker. Use this for PlayStation PC ports with Circle/Cross/Triangle/Square prompts, emulators needing touchpad or light bar, or streaming motion data via the [[DSU Motion Server]].
 
 ### Extended (HIDMaestro)
 
@@ -128,8 +128,8 @@ Turn any gamepad into a MIDI controller for DAWs (Ableton Live, FL Studio, Reape
 | Situation | Recommended Type |
 |-----------|-----------------|
 | Modern PC game (Elden Ring, Forza, Halo, etc.) | **Xbox 360** |
-| PlayStation PC port with PS button prompts | **DualShock 4** |
-| Streaming gyro/motion to Cemu, Yuzu, or another emulator | **DualShock 4** + DSU |
+| PlayStation PC port with PS button prompts | **PlayStation** |
+| Streaming gyro/motion to Cemu, Yuzu, or another emulator | **PlayStation** + DSU |
 | Flight sim, racing sim, or space sim | **Extended** |
 | HOTAS, racing wheel, or custom button box | **Extended** |
 | Game with keyboard+mouse only | **Keyboard+Mouse** |
@@ -150,7 +150,7 @@ Up to **16 slots total** across all types. Any mix is allowed within each type's
 | Type | Max Slots | Reason |
 |------|:---------:|--------|
 | **Xbox 360** | 16 | HIDMaestro creates all 16. XInput games see only the first 4; SDL/DirectInput games see all 16. |
-| **DualShock 4** | 16 | HIDMaestro creates all 16. SDL/DirectInput games see all of them. |
+| **PlayStation** | 16 | HIDMaestro creates all 16. SDL/DirectInput games see all of them. |
 | **Extended** | 16 | HIDMaestro per-type slot cap, uniform with the other gamepad types. |
 | **Keyboard+Mouse** | 16 | Capped at overall slot count |
 | **MIDI** | 16 | Capped at overall slot count |
@@ -163,7 +163,7 @@ The Windows **XInput API** only exposes **4 Xbox-type controllers**. This is a W
 
 - **4 or fewer Xbox 360 slots**. Every game sees all of them.
 - **More than 4 Xbox 360 slots**. All 16 exist and work. **XInput** games detect only the first 4; **SDL/DirectInput/raw HID** games see all 16.
-- DualShock 4 slots are unaffected by XInput limits.
+- PlayStation slots are unaffected by XInput limits.
 - DirectInput, Keyboard+Mouse, and MIDI slots are unaffected.
 
 **Tip:** For more than 4 local-multiplayer gamepads, mix Xbox and PlayStation slots, or use Extended (no 4-controller limit).
@@ -215,9 +215,13 @@ Drag and drop controller cards on the [[Dashboard]] or sidebar entries to change
 
 Slot order determines controller numbering. **Controller 1** is whichever slot is first. Games assign player numbers based on this order, and emulators bind slots to player ports.
 
+### What rebuilds on reorder
+
+Active controllers in a group form their own ordering. A reorder rebuilds the affected virtual controllers only when the relative position of an active VC moves past another active VC running a different HIDMaestro profile. The kernel then re-allocates slots in the new visual order so xinputhid and HIDMaestro see the right device at each position. Same-profile shuffles, moves of disabled or awaiting-devices slots, and reorders that don't change the active-VC profile sequence stay zero-flicker.
+
 ### Automatic Type Grouping
 
-New slots group by type: Xbox (Xbox 360) first, then PlayStation (DualShock 4), Extended, Keyboard+Mouse, and MIDI. This keeps XInput numbering predictable.
+New slots group by type: Xbox first, then PlayStation, Extended, Keyboard+Mouse, and MIDI. This keeps XInput numbering predictable.
 
 You can override grouping by dragging slots manually.
 

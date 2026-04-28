@@ -1038,7 +1038,7 @@ ScrollViewer (Padding="24,16")
           │       ├─ Executables list (trimmed, collapsed when empty)
           │       └─ Type count badges (horizontal StackPanel):
           │           ├─ Xbox badge: Xbox SVG + XboxCount (collapsed when 0)
-          │           ├─ PlayStation badge: PS SVG + DS4Count (collapsed when 0)
+          │           ├─ PlayStation badge: PS SVG + PlayStationCount (collapsed when 0)
           │           ├─ Extended badge: Joystick SVG + ExtendedCount (collapsed when 0)
           │           ├─ MIDI badge: E8D6 glyph + MidiCount (collapsed when 0)
           │           ├─ KB+M badge: E961 glyph + KbmCount (collapsed when 0)
@@ -1066,7 +1066,7 @@ ScrollViewer (Padding="24,16")
 |---------|-------------|
 | `Name` | Profile name (SemiBold) |
 | `Executables` | Comma-separated exe list (collapsed when empty via DataTrigger) |
-| `XboxCount` / `DS4Count` / `ExtendedCount` / `MidiCount` / `KbmCount` | Per-type counts (badge collapsed when 0) |
+| `XboxCount` / `PlayStationCount` / `ExtendedCount` / `MidiCount` / `KbmCount` | Per-type counts (badge collapsed when 0) |
 | `HasNoSlots` | Shows "No slots" badge when all type counts are zero |
 
 ### Controller Shortcuts Card

@@ -332,6 +332,8 @@ Same-type swaps keep VCs alive. Only input routing changes via MapTo swap in Set
 
 Cross-type swaps destroy both VCs so Step 5 recreates them in ascending slot order. Also swaps `SlotControllerTypes`, `SlotExtendedConfigs`, `SlotExtendedIsCustom`, `TestRumbleTargetGuid`, `MacroSnapshots`.
 
+The HM-backed kernel-slot allocation rebuild that follows a same-type reorder (live-subsequence comparison, profile-mismatch gate) lives one layer up in `InputService.RebuildKernelOrderAfterReorder`. See [[Services Layer#slot-reordering]].
+
 ```csharp
 public void SwapSlotData(int slotA, int slotB)
 ```
