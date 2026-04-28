@@ -23,13 +23,13 @@ The five `VirtualControllerType` values map to HM as follows:
 
 | Category | Backend | Description |
 |---|---|---|
-| Xbox (`Microsoft = 0`) | HM | Xbox 360 / One / Series / Elite / Adaptive profiles. Acts as XInput device 1–4 when allocated a slot. |
-| PlayStation (1) | HM | DualShock 3/4, DualSense, DualSense Edge profiles. Reports as HID + DirectInput, plus the DualShock 4 extended report (touchpad, gyro/accel, battery) when supported. |
-| Extended (2) | HM | Any of the 220+ remaining HM profiles plus user-defined custom HID descriptors. Up to 8 axes, 128 buttons, 4 POV hats. |
-| MIDI (3) | Windows MIDI Services | NOT HM. Virtual MIDI endpoint via the Windows MIDI Services SDK. |
-| KeyboardMouse (4) | Win32 SendInput | NOT HM. No driver — pumps `INPUT` structures into the OS input queue. |
+| Xbox (`Xbox = 0`) | HM | Xbox 360 / One / Series / Elite / Adaptive profiles. Acts as XInput device 1–4 when allocated a slot. |
+| PlayStation (`PlayStation = 1`) | HM | DualShock 3/4, DualSense, DualSense Edge profiles. Reports as HID + DirectInput, plus the DualShock 4 extended report (touchpad, gyro/accel, battery) when supported. |
+| Extended (`Extended = 2`) | HM | Any of the 220+ remaining HM profiles plus user-defined custom HID descriptors. Up to 8 axes, 128 buttons, 4 POV hats. |
+| MIDI (`Midi = 3`) | Windows MIDI Services | NOT HM. Virtual MIDI endpoint via the Windows MIDI Services SDK. |
+| KeyboardMouse (`KeyboardMouse = 4`) | Win32 SendInput | NOT HM. No driver — pumps `INPUT` structures into the OS input queue. |
 
-Numeric values are preserved from v2 (`Xbox360 → Microsoft`, `DualShock4 → PlayStation`, `VJoy → Extended`) so v2 PadForge.xml files load unchanged. The `XmlEnum` attribute on `VirtualControllerType.PlayStation` keeps the on-disk name "Sony" for the same reason.
+Numeric values are preserved across the rename so legacy PadForge.xml files keep loading. `Xbox` carries `[XmlEnum("Microsoft")]` and `PlayStation` carries `[XmlEnum("Sony")]` purely as a back-compat accept-list for older settings files; this is the exception path, not the canonical naming.
 
 ---
 

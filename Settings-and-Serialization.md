@@ -1683,7 +1683,7 @@ Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 | Array | Null Default |
 |---|---|
 | `SlotEnabled` | All `true` |
-| `SlotControllerTypes` | Xbox (`Microsoft = 0`). Uncreated slots skipped to prevent stale values. |
+| `SlotControllerTypes` | Xbox (`Xbox = 0`). Uncreated slots skipped to prevent stale values. |
 | `ExtendedConfigs` | Xbox360 preset for all slots (preset name preserved from v2) |
 | `MidiConfigs` | Channel 1, 6 CCs at CC 1, 11 notes at note 60, velocity 127 |
 

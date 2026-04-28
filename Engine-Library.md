@@ -294,15 +294,15 @@ public struct MidiRawState
 ```csharp
 public enum VirtualControllerType
 {
-    Microsoft = 0,
-    [XmlEnum("Sony")] PlayStation = 1,
+    [XmlEnum("Microsoft")] Xbox = 0,
+    [XmlEnum("Sony")]      PlayStation = 1,
     Extended = 2,
     Midi = 3,
     KeyboardMouse = 4
 }
 ```
 
-Numeric values are preserved from v2 (`Xbox360 → Microsoft`, `DualShock4 → PlayStation`, `VJoy → Extended`) so v2 PadForge.xml files load unchanged. The `XmlEnum("Sony")` attribute keeps the on-disk name "Sony" for `PlayStation`.
+Numeric values are preserved across the rename so legacy PadForge.xml files keep loading. The `[XmlEnum]` attributes on `Xbox` and `PlayStation` are a back-compat accept-list for older settings files written with the prior identifiers; this is the exception path, not the canonical naming.
 
 ---
 
