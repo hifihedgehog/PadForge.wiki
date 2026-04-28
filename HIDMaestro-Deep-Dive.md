@@ -15,7 +15,7 @@ HIDMaestro (HM) is a UMDF2 (User-Mode Driver Framework 2) bus driver that publis
 - A pre-recorded HID report descriptor (input + output + feature reports)
 - Optional FFB PID descriptor pages
 
-PadForge ships with HM 1.2.0, which covers 225+ profiles spanning Xbox 360 / Xbox One / Xbox Series / Elite / Adaptive, DualShock 3/4, DualSense / DualSense Edge, Logitech G-series wheels, Thrustmaster / Fanatec wheels, HOTAS / flight sticks, third-party gamepads (Hori, 8BitDo, PowerA, etc.), and a "Custom" profile that lets the Extended slot type build a HID descriptor from scratch.
+PadForge ships with HM 1.2.1, which covers 225+ profiles spanning Xbox 360 / Xbox One / Xbox Series / Elite / Adaptive, DualShock 3/4, DualSense / DualSense Edge, Logitech G-series wheels, Thrustmaster / Fanatec wheels, HOTAS / flight sticks, third-party gamepads (Hori, 8BitDo, PowerA, PXN, etc.), and a "Custom" profile that lets the Extended slot type build a HID descriptor from scratch.
 
 ### One driver, five categories
 
@@ -160,7 +160,7 @@ This cascade fires on *deletion* of a slot (or its inactivity-timeout equivalent
 
 ## FFB through HM PID descriptors
 
-For Extended (and DS4) slots that expose force feedback, PadForge wires a HID PID (Physical Interface Device) descriptor inside the HM profile's HID report descriptor. Games using DirectInput discover the FFB device, send PT_EFOPREP / PT_BLOCKFREE / PT_DEVCTL effect reports, and PadForge's `FfbCallback` (registered via `HMController.FeedbackReceived`) routes per-effect state into the polling thread's `VibrationStates[]`.
+For Extended (and PlayStation) slots that expose force feedback, PadForge wires a HID PID (Physical Interface Device) descriptor inside the HM profile's HID report descriptor. Games using DirectInput discover the FFB device, send PT_EFOPREP / PT_BLOCKFREE / PT_DEVCTL effect reports, and PadForge's `FfbCallback` (registered via `HMController.FeedbackReceived`) routes per-effect state into the polling thread's `VibrationStates[]`.
 
 Three structures track FFB:
 
