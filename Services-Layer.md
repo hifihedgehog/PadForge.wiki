@@ -542,13 +542,13 @@ Sets `_inputManager.IsIdle` based on whether any slot is created, enabled, and h
 Captures current runtime state:
 1. Flushes all PadViewModel values to PadSettings.
 2. Collects `ProfileEntry` (InstanceGuid, ProductGuid, MapTo, checksum) and deduplicated `PadSetting` clones.
-3. Captures `SlotCreated[]`, `SlotEnabled[]`, `SlotControllerTypes[]`, Extended/MIDI configs, DSU/web server settings.
+3. Captures `SlotCreated[]`, `SlotEnabled[]`, `SlotControllerTypes[]`, `SlotProfileIds[]` (per-slot HIDMaestro profile slug), Extended/MIDI configs, DSU/web server settings.
 
 #### `ApplyProfile(ProfileData profile)` (public)
 
 Restores a profile:
-1. **Topology**. Sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`; unassigns devices from destroyed slots.
-2. **Device assignments**. Resets all `MapTo = -1`, applies entries (InstanceGuid match, ProductGuid fallback, creates UserSetting if needed).
+1. **Topology**. Sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`, `ProfileId` (per-slot HM profile slug); unassigns devices from destroyed slots. The HM slug update gates Step 5's per-slot diff at `InputManager.Step5.VirtualDevices.cs:514-527` — slots whose new slug matches the live `HMaestroVirtualController.ProfileId` stay live untouched, slots whose slug differs are destroyed and recreated with the new identity.
+2. **Device assignments (single-pass transition)**. Builds the desired final assignment map from `profile.Entries` first, then transitions each `UserSetting` directly old → new `MapTo` (or → -1 for entries dropped from the new profile). The "find UserSetting" gate is "not yet consumed by a prior entry in this same apply pass," not the previous reset-MapTo-to-negative gate. This avoids the reset window where the polling thread could observe `HasAnyDeviceMapped == false` for surviving slots and fall into the immediate-destroy path at Step 5:590-600 — slots whose mapping is unchanged across profiles transition with zero teardown.
 3. **Extended/MIDI configs**. Restores preset and custom counts.
 4. **Server settings**. Sets DSU and web controller enable/port.
 5. **Rebuilds UI**. `UpdatePadDeviceInfo()`, reloads PadSettings, refreshes Devices page.
