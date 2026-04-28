@@ -152,6 +152,8 @@ The fix is a deliberate destroy-and-recreate cascade. After the slot data shifts
 
 The cascade applies only to Xbox-category slots. PlayStation and Extended HM virtuals don't go through XInput's user-index allocation, so their slot mapping is purely UI-side.
 
+This cascade fires on *deletion* of a slot (or its inactivity-timeout equivalent). Intra-group *reorder* is a separate flow that does not go through it. A drag-reorder within Xbox / PlayStation / Extended calls `InputManager.RerouteVirtualControllersForReorder`, which keeps the kernel VC at each visual position in place and just moves pad-index pointers. Same-profile positions reuse via pointer swap (zero teardown). Different-profile positions destroy and recreate. See [[Services Layer#slot-reordering]] for the full per-position decision.
+
 ---
 
 ## FFB through HM PID descriptors

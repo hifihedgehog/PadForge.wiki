@@ -810,6 +810,8 @@ internal bool[] SlotExtendedIsCustom;                // Custom Extended config v
 internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 ```
 
+Pad indices are data identity. A pad's mappings, profile, devices, and settings live at its pad index and never move. Visual position within an HM-backed group (Xbox / PlayStation / Extended) is the kernel-slot anchor: drag-reorder mutates `SettingsManager.SlotOrders` and reroutes the pad-index pointer in `_virtualControllers[]` so the data at the new pad-at-position-V feeds into V's kernel slot. Same-profile reorders pointer-swap; different-profile positions destroy + recreate. See [[Services Layer#slot-reordering]].
+
 ---
 
 ## See Also

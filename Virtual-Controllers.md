@@ -108,9 +108,9 @@ namespace PadForge.Engine
         VirtualControllerType Type { get; }
         bool IsConnected { get; }
 
-        /// The pad slot index this VC currently occupies. Updated by SwapSlotData
-        /// so feedback callbacks write to the correct VibrationStates element
-        /// after a slot reorder.
+        /// The pad slot index this VC currently occupies. Updated by the
+        /// reorder/swap paths so feedback callbacks write to the correct
+        /// VibrationStates element after a slot reorder.
         int FeedbackPadIndex { get; set; }
 
         void Connect();
@@ -139,7 +139,7 @@ XInput-layout struct used as the universal input format for Xbox 360, DS4, and v
 
 ### FeedbackPadIndex
 
-Tracks which slot this VC occupies for correct `VibrationStates[]` writes. Updated by `SwapSlotData` during slot reordering. The callback captures the property reference (not a copy), so it always reads the current slot index after swaps.
+Tracks which slot this VC occupies for correct `VibrationStates[]` writes. Updated by `InputManager.RerouteVirtualControllersForReorder` (intra-group reorder) and `SwapSlotData` (cross-group / type-change swap). The callback captures the property reference (not a copy), so it always reads the current slot index after a reorder.
 
 ### Type-Specific Submit Methods
 

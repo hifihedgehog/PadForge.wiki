@@ -571,23 +571,41 @@ Applies `_defaultProfileSnapshot` to revert to the pre-profile state.
 
 ### Slot Reordering
 
+The reorder model rests on five rules:
+
+- **Pad indices are data identity.** A pad's mappings, profile, devices, settings, and dirty flags live at its pad index and never move on reorder.
+- **Visual position is the kernel-slot anchor.** Within an HM-backed group (Xbox / PlayStation / Extended), the VC at visual position V holds kernel slot V. `SlotOrders[group][V] = padIndex` says which pad's data the VC at slot V is serving.
+- **Reorder repoints, not rebuilds.** `SwapSlots` / `MoveSlot` mutate `SlotOrders` (visual order). The kernel VC at each visual position stays put; the pad-index pointer in `_virtualControllers[]` moves so the data at the new pad-at-position-V feeds into V's kernel slot.
+- **Same-profile reorders are zero-flicker.** Pointer swap in `_virtualControllers[]` plus `FeedbackPadIndex` update on the moved VC. Per-VC state arrays move with the VC.
+- **Different-profile positions destroy + recreate.** Only the specific positions whose profile changed. Matching positions in the same reorder still pointer-swap.
+
+Per-pad state (`_slotInactiveCounter`, `_createFailed`, `_hmInactivityFired`, `_slotInitializing`, `_pendingDisposeTask`, `_pendingConnectTask`) describes the pad's lifecycle and stays at the pad index. Per-VC state (`_loggedFirstSubmit`, `_extendedAppliedProductString`, `_extendedAppliedLayout`, `_oemOverrideClaimedVidPid`, `_lastAppliedOemLabel`) moves with the VC.
+
 #### `SwapSlots(int padIndexA, int padIndexB)` (public)
 
-Swaps two slots across engine arrays, SettingsManager, and ViewModel data. Refreshes UI after, then routes through `RebuildKernelOrderAfterReorder(groupType, oldOrder)` so the kernel-slot allocation follows the new active ordering when (and only when) the swap actually changed which profile occupies a live position.
+Swaps two slots' visual positions within their (shared) group. Snapshots the pre-swap order, mutates `SlotOrders` via `SwapWithinGroup`, then calls `RebuildKernelOrderAfterReorder(groupType, oldOrder)`. Cross-group calls are rejected. Refreshes UI after.
 
 #### `MoveSlot(int sourcePadIndex, int targetVisualPosition)` (public)
 
-Moves a slot via adjacent bubble swaps through the active slots list. Same kernel-rebuild path as `SwapSlots`: after the move, calls `RebuildKernelOrderAfterReorder(groupType, oldOrder)` with the pre-move order captured up front.
+Moves a slot from its current visual position to a new visual position within the same group. Snapshots the pre-move order, mutates `SlotOrders` via `MoveWithinGroup`, then calls `RebuildKernelOrderAfterReorder(groupType, oldOrder)`.
 
-#### `RebuildKernelOrderAfterReorder(VirtualControllerType groupType, int[] oldOrder)` (private)
+#### `RebuildKernelOrderAfterReorder(VirtualControllerType groupType, IReadOnlyList<int> oldOrder)` (private)
 
-Encapsulates the kernel-order rebuild logic for HM-backed groups. The rule:
+Thin delegator. Reads the new order from `SettingsManager.SlotOrders.GetOrderFor(groupType)` and calls `_inputManager.RerouteVirtualControllersForReorder(groupType, oldOrder, newOrder)`. Non-HM groups (KBM, MIDI) are filtered inside the engine method since their slot order is not tied to a kernel-side index allocation.
 
-> Active VCs constitute their own ordering within an HM-backed group, independent of where non-emitting (disabled or awaiting-devices) slots sit. The kernel-slot allocation needs to follow that active ordering only when it actually changes AND the new live position holds a different profile than before. Same-profile shuffles are kernel-indistinguishable and skip.
+#### `InputManager.RerouteVirtualControllersForReorder(VirtualControllerType groupType, IReadOnlyList<int> oldOrder, IReadOnlyList<int> newOrder)` (public, engine)
 
-Implementation: walk the live subsequences of `oldOrder` and the new order in parallel. At the lowest live position where the profile changed, destroy that live VC and every live VC below it in the group. Pass 2's visual-order gate plus `ApplyAscendingIndexPreemption` recreate them in the new visual order on subsequent polling cycles. If no profile mismatch is found, the method returns early without touching any VCs.
+Walks `oldOrder` against `newOrder` position by position and decides per visual position whether to reuse the existing VC at that kernel slot or destroy it. Three-step implementation:
 
-This replaced the v2-era multi-rule predicate (`ShouldRebuildKernelOrder`) and an earlier `lowestChangedPos` walk over the full visual order. The entire decision is now folded into the single-pass live-subsequence comparison.
+1. **Decide per position.** For each visual position V, compare the profile of the VC at `oldOrder[V]` against `SlotProfileIds[newOrder[V]]`. Same profile: the VC at V is reused. Different profile: the old VC is queued for destruction. While walking, snapshot the per-VC state at each `oldPad` so it can travel with the VC.
+2. **Destroy mismatched VCs.** Each goes through `DestroyVirtualController(oldPad, asyncDispose: true)`, which releases OEM override claims and queues HIDMaestro teardown to the thread pool. Per-pad state at these old pads is cleared.
+3. **Re-route reused VCs.** For each reused VC, write the VC pointer plus its per-VC state snapshot into the destination pad's slot in the engine arrays, and update `FeedbackPadIndex` so vibration callbacks land in the right `VibrationStates[]` entry. Per-VC state cleared at the old pad if it differs from the new pad.
+
+Same-profile cycles (Example: insert a Profile-A slot at the top of an all-Profile-A group) collapse to a pure pointer rotation across `_virtualControllers[]` with no kernel teardown. Zero-flicker for the game side. Different-profile positions go through the regular destroy + recreate path; Pass 2's visual-order gate plus `ApplyAscendingIndexPreemption` recreate them with the new pad's profile, taking the lowest free kernel slot (which is V, because surviving VCs at positions < V keep theirs). The swap-only path does not engage Pass 2's preemption.
+
+Non-HM group types are rejected at the entry. Cross-group moves do not route through here at all. `MoveSlotToGroupTail` changes `SlotControllerTypes[padIndex]`, which Pass 1 detects as a type change and destroys the old-group VC; the new group's ordinary creation logic spins up the new VC at the tail.
+
+This replaced the v2-era `ShouldRebuildKernelOrder` predicate and the live-subsequence walk that destroyed every live VC at and below the lowest changed position. Reorders now make per-position reuse decisions, so a same-profile rotation involves zero VC destroys.
 
 #### `EnsureTypeGroupOrder(bool silent = false)` (public) -> `bool`
 

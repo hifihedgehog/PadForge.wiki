@@ -217,7 +217,13 @@ Slot order determines controller numbering. **Controller 1** is whichever slot i
 
 ### What rebuilds on reorder
 
-Active controllers in a group form their own ordering. A reorder rebuilds the affected virtual controllers only when the relative position of an active VC moves past another active VC running a different HIDMaestro profile. The kernel then re-allocates slots in the new visual order so xinputhid and HIDMaestro see the right device at each position. Same-profile shuffles, moves of disabled or awaiting-devices slots, and reorders that don't change the active-VC profile sequence stay zero-flicker.
+Within a group (Xbox / PlayStation / Extended), each visual position keeps a stable kernel-side controller. Reordering repoints the data identity (mappings, profile, devices) at that position; it does not move the kernel slot.
+
+- **Same HIDMaestro profile on both moved slots.** Pure pointer swap. No destroy, no `Initializing…` flicker, no game disconnection. Three slots all using `xbox-360-wired`: swap any two of them and the kernel doesn't notice.
+- **Different HIDMaestro profiles.** Only the specific positions whose profile actually changed are rebuilt at their new visual location. Other slots in the same reorder, including same-profile slots that moved alongside, stay zero-flicker. Two slots, one `xbox-360-wired` and one `xbox-series-xs-bt`: swap them and each gets rebuilt with the right profile at its new position.
+- **Disabled or awaiting-devices slots.** Invisible to the kernel. Moving them around touches no live VC.
+
+Visual position is the kernel-slot anchor. Pad index is the data identity. Reorders move the data identity; the kernel slot stays put unless the profile at that position has to change.
 
 ### Automatic Type Grouping
 
