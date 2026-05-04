@@ -1,6 +1,6 @@
 ﻿# Input Precision
 
-This page describes the data characteristics of a custom controller built on a HIDMaestro Extended slot — the path most relevant to flight simulators, racing wheels, and HOTAS setups. It also covers the protocol-imposed bit depths of the Xbox 360 and PlayStation (DS4) virtual-controller types, so you can pick the slot type that matches your game's input requirements.
+This page describes the data characteristics of a custom controller built on a HIDMaestro Extended slot — the path most relevant to flight simulators, racing wheels, and HOTAS setups. It also covers the protocol-imposed bit depths of the Xbox and PlayStation virtual-controller types, so you can pick the slot type that matches your game's input requirements.
 
 The page is organized as the input value's journey: SDL3 read, internal representation, deadzone math, then HIDMaestro output.
 

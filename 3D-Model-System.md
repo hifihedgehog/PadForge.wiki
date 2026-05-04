@@ -419,9 +419,11 @@ public void Unbind()
 private void EnsureModel()
 ```
 
-Selects model from `OutputType` and `ExtendedConfig.Preset`:
-- `DualShock4` or `Extended` with `Preset == DualShock4` -> `"DS4"`
+Selects model from `OutputType`:
+- `VirtualControllerType.PlayStation` -> `"DS4"`
 - All others -> `"XBOX360"`
+
+Extended slots route to `ControllerSchematicView` instead of this view, so this control only ever sees Xbox or PlayStation slots in practice. The v2 `ExtendedConfig.Preset` enum that previously gated DS4-vs-Xbox360 model selection on Extended slots was dropped in v3 (commit `d57a725`).
 
 Returns immediately if the current model matches. Otherwise disposes the old model, creates the new one, and assigns to `ModelVisual3D.Content`.
 

@@ -161,7 +161,7 @@ The notification slides up from the taskbar edge and slides down when it dismiss
 | Scenario | Setup |
 |----------|-------|
 | **Racing game with custom deadzones** | Create a "Forza" profile with wider trigger deadzones and a specific stick curve. Associate with `ForzaHorizon5.exe`. Auto-switches on launch; reverts on Alt-Tab. |
-| **Flight sim with Extended (HIDMaestro)** | Create an "MSFS" profile using a Extended (HIDMaestro) slot instead of Xbox 360. Map axes to flight stick axes. Associate with `FlightSimulator.exe`. Normal games keep the Default Xbox 360 profile. |
+| **Flight sim with Extended (HIDMaestro)** | Create an "MSFS" profile using a Extended (HIDMaestro) slot instead of Xbox. Map axes to flight stick axes. Associate with `FlightSimulator.exe`. Normal games keep the Default Xbox profile. |
 | **Emulators sharing one profile** | Create an "Emulators" profile and add `Dolphin.exe`, `Cemu.exe`, and `Ryujinx.exe`. All three activate the same configuration. |
 | **Macros for one game only** | Create a profile with D-pad-to-keyboard macros for an MMO. Associate with the MMO executable. Default has no macros, so they only activate when that game is in focus. |
 

@@ -39,9 +39,9 @@ MidiPreviewView.xaml.cs         (piano + CC slider view)
 |-----------|------|--------|
 | `OutputType == KeyboardMouse` | **KBMPreviewView** | Hidden |
 | `OutputType == Midi` | **MidiPreviewView** | Hidden |
-| Custom Extended (`ExtendedConfig.IsGamepadPreset == false`) | **ControllerSchematicView** | Hidden |
-| Xbox 360 / DS4 / Extended gamepad preset, `Use2DControllerView == true` | **ControllerModel2DView** | Visible |
-| Xbox 360 / DS4 / Extended gamepad preset, `Use2DControllerView == false` | **ControllerModelView** (3D) | Visible |
+| `OutputType == Extended` | **ControllerSchematicView** | Hidden |
+| `OutputType == Xbox` or `PlayStation`, `Use2DControllerView == true` | **ControllerModel2DView** | Visible |
+| `OutputType == Xbox` or `PlayStation`, `Use2DControllerView == false` | **ControllerModelView** (3D) | Visible |
 
 ---
 
@@ -238,9 +238,10 @@ private void EnsureModel()
 ```
 
 Same logic as the 3D view:
-- `DualShock4` -> `"DS4"`
-- `Extended` with `Preset == DualShock4` -> `"DS4"`
+- `VirtualControllerType.PlayStation` -> `"DS4"`
 - All others -> `"XBOX360"`
+
+Extended slots route to `ControllerSchematicView` instead of this view, so this control only ever sees Xbox or PlayStation slots in practice.
 
 Returns immediately if unchanged; otherwise calls `BuildCanvas()`.
 
@@ -969,7 +970,7 @@ All five views share the same architecture:
 2. **Bind/Unbind lifecycle**. `PadPage.BindActiveModelView()` calls `Unbind()` on all five, then `Bind(vm)` on the active one. Only one view processes `CompositionTarget.Rendering` at a time.
 3. **Dirty-flag rendering**. `CompositionTarget.Rendering` gated by `_dirty`, set by `PropertyChanged`.
 4. **Interactions**. Click-to-record, hover highlight, flash animation (Map All). Same target names across views.
-5. **Model selection** (2D/3D only). `EnsureModel()` maps `OutputType + ExtendedConfig.Preset` to `"XBOX360"` or `"DS4"`.
+5. **Model selection** (2D/3D only). `EnsureModel()` maps `OutputType` to `"DS4"` for `PlayStation` and `"XBOX360"` for everything else. Extended slots route to `ControllerSchematicView` instead, so this logic only fires for Xbox and PlayStation slots.
 
 Key differences:
 
@@ -979,7 +980,7 @@ Key differences:
 | Rotation | Left-drag turntable | None | None | None | None |
 | Quadrant detection | 3D ray-cast + position | 2D mouse position | 2D mouse position | 2D mouse position | None |
 | Flash rate | 400 ms | 400 ms | 400 ms | 400 ms | 400 ms |
-| Output type | Xbox 360, DS4 | Xbox 360, DS4 | Custom Extended | KeyboardMouse | MIDI |
+| Output type | Xbox, PlayStation | Xbox, PlayStation | Custom Extended | KeyboardMouse | MIDI |
 | Assets | OBJ meshes (EmbeddedResource) | PNG images (Resource) | None (procedural) | None (procedural) | None (procedural) |
 | Config rebuild | Model type change | Model type change | ExtendedConfig change | OutputType change | MidiConfig change |
 

@@ -4,6 +4,8 @@ The Force Feedback tab controls rumble and vibration. Adjust overall strength, b
 
 ![Force feedback settings with motor strength sliders and test button](images/pad-forcefeedback.png)
 
+The tab is shown on every slot type, including Keyboard+Mouse and MIDI. Those types do not emit force feedback upstream to games, but the tab is still meaningful: Audio Rumble feeds into the same combined-vibration buffer that gets routed to whatever physical device is mapped to the slot, and the per-slot scaling (Overall, Left, Right, Swap Motors) applies on the way out. **Test Rumble** also fires haptics on the assigned physical device regardless of the slot type. So a Keyboard+Mouse slot with Audio Rumble enabled still vibrates the controller you used to drive it.
+
 ---
 
 ## How Rumble Works

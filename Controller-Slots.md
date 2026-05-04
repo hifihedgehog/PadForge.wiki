@@ -31,7 +31,7 @@ Both open the **Add Controller popup**. Pick the type you want.
 
 | Button | Creates |
 |--------|---------|
-| **Xbox controller icon** | Xbox 360 virtual gamepad (requires HIDMaestro) |
+| **Xbox controller icon** | Xbox virtual gamepad (requires HIDMaestro) |
 | **PlayStation controller icon** | PlayStation virtual gamepad (requires HIDMaestro) |
 | **Joystick icon** | Extended DirectInput virtual joystick (requires HIDMaestro) |
 | **Keyboard icon** | Keyboard+Mouse output (no driver needed) |
@@ -52,7 +52,7 @@ The **Add Controller** card disappears when all 16 slots are in use or every typ
 
 You pick the type when creating a slot. You can also switch an existing slot's type by clicking the type icons on its [[Dashboard]] card.
 
-### Xbox 360
+### Xbox
 
 | | |
 |---|---|
@@ -127,7 +127,7 @@ Turn any gamepad into a MIDI controller for DAWs (Ableton Live, FL Studio, Reape
 
 | Situation | Recommended Type |
 |-----------|-----------------|
-| Modern PC game (Elden Ring, Forza, Halo, etc.) | **Xbox 360** |
+| Modern PC game (Elden Ring, Forza, Halo, etc.) | **Xbox** |
 | PlayStation PC port with PS button prompts | **PlayStation** |
 | Streaming gyro/motion to Cemu, Yuzu, or another emulator | **PlayStation** + DSU |
 | Flight sim, racing sim, or space sim | **Extended** |
@@ -135,9 +135,9 @@ Turn any gamepad into a MIDI controller for DAWs (Ableton Live, FL Studio, Reape
 | Game with keyboard+mouse only | **Keyboard+Mouse** |
 | Accessibility or desktop navigation | **Keyboard+Mouse** |
 | DAW, VJ software, or stage lighting | **MIDI** |
-| Not sure | **Xbox 360** |
+| Not sure | **Xbox** |
 
-When in doubt, start with Xbox 360. It has the widest compatibility and you can switch later.
+When in doubt, start with Xbox. It has the widest compatibility and you can switch later.
 
 ---
 
@@ -149,7 +149,7 @@ Up to **16 slots total** across all types. Any mix is allowed within each type's
 
 | Type | Max Slots | Reason |
 |------|:---------:|--------|
-| **Xbox 360** | 16 | HIDMaestro creates all 16. XInput games see only the first 4; SDL/DirectInput games see all 16. |
+| **Xbox** | 16 | HIDMaestro creates all 16. XInput games see only the first 4; SDL/DirectInput games see all 16. |
 | **PlayStation** | 16 | HIDMaestro creates all 16. SDL/DirectInput games see all of them. |
 | **Extended** | 16 | HIDMaestro per-type slot cap, uniform with the other gamepad types. |
 | **Keyboard+Mouse** | 16 | Capped at overall slot count |
@@ -161,8 +161,8 @@ Most users need 1-4 slots. The 16-slot cap covers advanced setups like arcade ca
 
 The Windows **XInput API** only exposes **4 Xbox-type controllers**. This is a Windows limitation.
 
-- **4 or fewer Xbox 360 slots**. Every game sees all of them.
-- **More than 4 Xbox 360 slots**. All 16 exist and work. **XInput** games detect only the first 4; **SDL/DirectInput/raw HID** games see all 16.
+- **4 or fewer Xbox slots**. Every game sees all of them.
+- **More than 4 Xbox slots**. All 16 exist and work. **XInput** games detect only the first 4; **SDL/DirectInput/raw HID** games see all 16.
 - PlayStation slots are unaffected by XInput limits.
 - DirectInput, Keyboard+Mouse, and MIDI slots are unaffected.
 
@@ -180,9 +180,9 @@ Each slot has a **power button** (circle icon on the left of its [[Dashboard]] c
 
 | Color | Meaning |
 |:-----:|---------|
-| **Green** | Active and visible to games. |
+| **Green** | Active and visible to games. Stays green during the HM-inactivity grace period (no inputs for `HmInactivityDestroyTimeoutSeconds`, default 60s; settable via [[Settings]]; 0 disables the timeout). |
 | **Red** | Off. Games cannot see it. Settings are preserved. |
-| **Yellow** | Enabled but blocked (no devices assigned, driver missing, or engine stopped). |
+| **Yellow** | Enabled but blocked. No devices assigned, driver missing, engine stopped, or the inactivity timeout fired and the underlying virtual controller has been torn down (the slot configuration itself is preserved; reconnecting a device rebuilds the VC). |
 
 Disabling a slot hides it from games without losing configuration.
 
@@ -252,8 +252,8 @@ A single physical controller can feed input into **multiple slots at once**.
 
 ### Use Cases
 
-- **Split output**. One controller drives an Xbox 360 slot (for the game) and a MIDI slot (for music) simultaneously.
-- **Mirrored output**. Same controller into two Xbox 360 slots so two in-game characters move identically.
+- **Split output**. One controller drives an Xbox slot (for the game) and a MIDI slot (for music) simultaneously.
+- **Mirrored output**. Same controller into two Xbox slots so two in-game characters move identically.
 - **Sim rigs**. Route one HOTAS to multiple Extended slots with different axis configurations.
 
 ### How to Assign

@@ -568,7 +568,7 @@ Links a physical device (`InstanceGuid`) to a virtual controller slot (`MapTo`) 
 |---|---|---|
 | `OutputState` | `Gamepad` | Mapped output from Step 3. Written by background thread, read by Step 4 and UI. |
 | `RawMappedState` | `Gamepad` | Axis-selected and Y-negated but before deadzone/anti-deadzone/linear/max range. Used by UI preview to avoid double-processing. |
-| `ExtendedRawOutputState` | `ExtendedRawState` | Raw Extended (HIDMaestro custom-HID) output. Populated only for Extended slots running the Custom preset. |
+| `ExtendedRawOutputState` | `ExtendedRawState` | Raw Extended (HIDMaestro custom-HID) output. Populated only for Extended slots whose layout is in the custom (non-gamepad) shape (`SlotExtendedIsCustom == true`). |
 | `MidiRawOutputState` | `MidiRawState` | Raw MIDI output. Populated only for MIDI slots. |
 | `KbmRawOutputState` | `KbmRawState` | Raw KB+M output. Populated only for KeyboardMouse slots. |
 | `_cachedPadSetting` | `PadSetting` (internal) | Cached PadSetting. Set during load, accessed via `GetPadSetting()`/`SetPadSetting()`. |
@@ -1019,13 +1019,17 @@ Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes`/`ExtendedConfigs`/`
 public class ExtendedSlotConfigData
 {
     [XmlAttribute] public int SlotIndex { get; set; }
-    [XmlAttribute] public ExtendedPreset Preset { get; set; }
+    [XmlAttribute] public bool Customize { get; set; }
     [XmlAttribute] public int ThumbstickCount { get; set; } = 2;
     [XmlAttribute] public int TriggerCount { get; set; } = 2;
     [XmlAttribute] public int PovCount { get; set; } = 1;
     [XmlAttribute] public int ButtonCount { get; set; } = 11;
+    [XmlAttribute] public bool OemNameOverride { get; set; }
+    [XmlAttribute] public string ProductString { get; set; } = string.Empty;
 }
 ```
+
+The v2 `Preset` attribute (an `ExtendedPreset` enum: `Xbox360` / `DualShock4` / `Custom`) was dropped in commit `d57a725`. Older v2 `PadForge.xml` files still containing the attribute deserialize cleanly — the unknown attribute is ignored — and the slot picks up v3 defaults from the field initializers above.
 
 ### MidiSlotConfigData
 
@@ -1631,16 +1635,18 @@ Each layout maps its property names (e.g., `ButtonA`, `ExtendedBtn0`, `MidiNote6
 1. Source property name -> source layout table -> `MappingSlot`
 2. `MappingSlot` -> target layout table -> target property name
 
-Example: Xbox to Extended (Custom preset): `ButtonA` -> `MappingSlot(Button, 0)` -> `ExtendedBtn0`.
+Example: Xbox to Extended with custom layout: `ButtonA` -> `MappingSlot(Button, 0)` -> `ExtendedBtn0`.
 
 ### Layout Groups
 
 | Layout | Types | Example Properties |
 |--------|-------|--------------------|
-| Gamepad | Xbox, PlayStation, Extended (Xbox360 / DualShock4 preset) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` |
-| Extended Custom | Extended with Custom preset | `ExtendedBtn0`, `ExtendedAxis0`, `ExtendedPov0Up` |
+| Gamepad | Xbox, PlayStation, Extended (gamepad-shape default) | `ButtonA`, `LeftThumbAxisX`, `DPadUp` |
+| Extended Custom | Extended with a custom layout (non-gamepad axis/button/POV counts) | `ExtendedBtn0`, `ExtendedAxis0`, `ExtendedPov0Up` |
 | MIDI | MIDI | `MidiNote0`, `MidiCC0` |
 | KB+M | Keyboard + Mouse | `KbmMBtn0`, `KbmMouseX`, `KbmKey20` |
+
+The `bool isExtended` parameter on `MappingTranslation` methods routes Extended slots into the `Extended Custom` layout when their layout no longer matches the gamepad shape.
 
 Xbox and PlayStation share property names, so `IsSameLayout()` skips translation between them.
 
@@ -1684,7 +1690,7 @@ Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 |---|---|
 | `SlotEnabled` | All `true` |
 | `SlotControllerTypes` | Xbox (`Xbox = 0`). Uncreated slots skipped to prevent stale values. |
-| `ExtendedConfigs` | Xbox360 preset for all slots (preset name preserved from v2) |
+| `ExtendedConfigs` | One `ExtendedSlotConfigData` per slot with default counts (`ThumbstickCount=2`, `TriggerCount=2`, `PovCount=1`, `ButtonCount=11`) and `Customize=false`. The v2 `Preset` enum that previously seeded these defaults was dropped in commit `d57a725`; the same numeric defaults now come from the field initializers. |
 | `MidiConfigs` | Channel 1, 6 CCs at CC 1, 11 notes at note 60, velocity 127 |
 
 ### Anti-Deadzone Migration

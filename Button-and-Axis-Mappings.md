@@ -184,8 +184,8 @@ Copy From and Paste translate mappings between controller types automatically:
 
 | Translation | Example |
 |-------------|---------|
-| **Xbox to DualShock** | A → Cross, B → Circle, X → Square, Y → Triangle, LB → L1, RB → R1, etc. |
-| **DualShock to Xbox** | Cross → A, Circle → B, Square → X, Triangle → Y, etc. |
+| **Xbox to PlayStation** | A → Cross, B → Circle, X → Square, Y → Triangle, LB → L1, RB → R1, etc. |
+| **PlayStation to Xbox** | Cross → A, Circle → B, Square → X, Triangle → Y, etc. |
 | **To/from DirectInput** | Translated via the standardized gamepad mapping |
 
 Both buttons and axes are translated. Pasting to the same controller type applies mappings with no changes.
@@ -196,7 +196,7 @@ Both buttons and axes are translated. Pasting to the same controller type applie
 
 ## Custom DirectInput Mappings
 
-When a slot uses Extended (HIDMaestro) with the **Custom** preset, the mapping grid adjusts dynamically to match your configured layout:
+For Extended (HIDMaestro) slots, the mapping grid adjusts dynamically to match the active HIDMaestro profile's layout (or your override values when **Customize** is on):
 
 | Category | Rows shown | Axis pool |
 |----------|-----------|-----------|

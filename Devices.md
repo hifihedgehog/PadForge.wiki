@@ -67,7 +67,25 @@ If the device is still physically connected, it reappears on the next scan as a 
 
 ### Submit Mapping Button
 
-Appears for joystick-class devices (flight sticks, wheels, non-gamepad controllers). Opens a pre-filled GitHub issue to contribute a controller mapping. Hidden for gamepads, keyboards, and mice.
+Appears on the device card for any joystick-class HID device that PadForge does not already recognize as a standard gamepad. Hidden for gamepads (already mapped), keyboards, mice, and touchpads.
+
+Clicking it opens a GitHub issue in your default browser pre-filled with everything PadForge can pull from the device automatically:
+
+- Device name
+- USB Vendor ID (hex)
+- USB Product ID (hex)
+- SDL GUID (the 32-character hex string SDL uses to look up the mapping)
+- Axis count
+- Button count
+- Hat / POV count
+
+What you fill in by hand is the per-input mapping table: which raw axis index corresponds to Left Stick X, which raw button index corresponds to A, and so on. Read those off the **raw input visualization** on the same Devices page while pressing each control on the device.
+
+Once submitted and merged, the mapping ships in PadForge's `gamecontrollerdb_padforge.txt` and is auto-loaded by every PadForge install on startup. Future users with the same hardware get the device recognized as a standard gamepad without further setup.
+
+#### Why use this button instead of opening a blank template
+
+The blank Device Mapping issue template requires you to type or copy in the device's identification fields manually. The in-app Submit Mapping button reads them straight from PadForge's live SDL3 enumeration, which removes the chance of typos in the SDL GUID. Always prefer the button when the controller is plugged in.
 
 ---
 
@@ -102,7 +120,7 @@ Unassigning a device from all slots clears both hiding options.
 
 A single physical device can feed multiple [[Controller Slots|slots]] at once. Use cases:
 
-- **Dual output types**. One controller feeding both an Xbox 360 slot for a game and an Extended slot for a flight sim overlay
+- **Dual output types**. One controller feeding both an Xbox slot for a game and an Extended slot for a flight sim overlay
 - **Split button subsets**. Left side mapped to one slot, right side to another
 - **Comparing configurations**. Test different [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping devices
 - **MIDI + gamepad**. Simultaneous game input and MIDI control signals
@@ -278,7 +296,7 @@ By default, PadForge uses SDL3's gamepad remapping layer for recognized gamepads
 ### How to Enable
 
 1. Select the device card
-2. In the detail pane, find the **Input Mode** section (gamepad-type devices only)
+2. In the detail pane, find the **Input Mode** section (gamepad-type devices only; the section is hidden entirely for PadForge's own virtual controllers and other virtual input sources)
 3. Check **Force raw joystick mode**
 4. Saved immediately, persists across restarts
 
@@ -383,10 +401,10 @@ Controls the maximum physical travel (0-100%) that maps to full output. If the s
 - Ensure the stick was completely at rest during calibration
 - For severe drift, the stick may be physically worn. Increase [[Stick Deadzones|deadzone]] size on the Sticks tab to compensate.
 
-### HidHide Toggle Grayed Out
+### HidHide Toggle Grayed Out or Missing
 
-- HidHide is not installed. Install via [[Driver Management]].
-- Restart PadForge after installing HidHide.
+- **Grayed out**: HidHide is not installed. Install via [[Driver Management]] and restart PadForge.
+- **Missing entirely**: the device is a virtual input source (PadForge's own virtual controllers, software keyboards, etc.). Hiding a virtual source from games has no meaning, so the toggle is hidden rather than shown disabled.
 
 ---
 

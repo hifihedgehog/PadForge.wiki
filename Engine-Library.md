@@ -1663,7 +1663,7 @@ public record MappingSlot(ControlCategory Category, int Position);
 | `GetPosition` | `static MappingSlot GetPosition(string propertyName, VirtualControllerType type, bool isExtended)` | Property name to canonical `MappingSlot` |
 | `GetPropertyName` | `static string GetPropertyName(MappingSlot slot, VirtualControllerType type, bool isExtended)` | Canonical `MappingSlot` to property name |
 | `IsSameLayout` | `static bool IsSameLayout(VirtualControllerType srcType, bool srcIsExtended, VirtualControllerType tgtType, bool tgtIsExtended)` | `true` if source and target share property names |
-| `GetLayoutLabel` | `static string GetLayoutLabel(VirtualControllerType type, bool isExtended)` | Display label (e.g., "Xbox 360", "Extended", "MIDI", "KB+M") |
+| `GetLayoutLabel` | `static string GetLayoutLabel(VirtualControllerType type, bool isExtended)` | Display label (e.g., "Xbox", "Extended", "MIDI", "KB+M") |
 
 ### Supported Layouts
 

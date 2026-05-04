@@ -16,8 +16,7 @@ The Controller tab shows a real-time visualization of every button press, stick 
 | **Xbox** | "Use 2D View" enabled | 2D overlay | Yes |
 | **PlayStation** | Default | 3D model | Yes |
 | **PlayStation** | "Use 2D View" enabled | 2D overlay | Yes |
-| **Extended** | Gamepad-shaped HIDMaestro profile | 3D or 2D (matches profile) | Yes |
-| **Extended** | Custom preset | Procedural schematic |. |
+| **Extended** | Always | Procedural schematic |. |
 | **Keyboard+Mouse** | Always | Keyboard + mouse layout |. |
 | **MIDI** | Always | Piano keyboard + CC sliders |. |
 
@@ -27,7 +26,7 @@ When a view has no toggle, the button is hidden automatically.
 
 ## 3D Controller Model
 
-A detailed 3D model rendered with HelixToolkit.WPF. Xbox slots show the Xbox model, PlayStation slots show the DualShock 4 model, and Extended slots running a gamepad-shaped HIDMaestro profile show the matching model.
+A detailed 3D model rendered with HelixToolkit.WPF. Xbox slots show the Xbox model, PlayStation slots show the PlayStation model, and Extended slots running a gamepad-shaped HIDMaestro profile show the matching model.
 
 ### Navigation
 
@@ -104,7 +103,7 @@ The finger spheres and dots are driven by Sony Report 0x01 passthrough on the so
 
 ## Extended Schematic
 
-Extended slots using the **Custom** preset show a procedurally generated schematic instead of a controller model. The layout rebuilds when you change axis, button, or POV counts.
+Extended slots show a procedurally generated schematic instead of a controller model, regardless of which HIDMaestro profile is active. The layout rebuilds when the active profile or count overrides change.
 
 | Element | Appearance | Max |
 |:---|:---|:---:|
@@ -117,7 +116,7 @@ Sticks and triggers share a pool of 8 axes.
 
 Click-to-map, Map All flash, stick quadrant detection, and POV cardinal detection all work the same as in the 3D/2D views.
 
-> **Tip:** Extended slots using an Xbox 360 or DualShock 4 preset show the standard controller model with the 2D/3D toggle. Switch to the Custom preset only when you need non-standard axis or button counts.
+The schematic always represents the live HID layout for the Extended slot, regardless of which HIDMaestro profile is selected. There is no separate "show controller model" mode for Extended — that was a v2 vJoy concept (the dropped `ExtendedPreset` enum with Xbox360/DualShock4/Custom values). In v3, Xbox or PlayStation visuals only render for actual Xbox or PlayStation slots, not for Extended slots that happen to be running an Xbox- or PlayStation-style HM profile.
 
 ---
 

@@ -1,8 +1,6 @@
 ﻿# Input Pipeline
 
 
-> **Note for v3:** The bulk terminology sweep updated the user-facing names on this page (Xbox / PlayStation / Extended / HIDMaestro), but some of the implementation detail in deeper sections still describes v2 mechanics (e.g. ViGEm.Client P/Invoke, vjoy.sys SetupAPI device-node creation, `vJoyInterface.dll` generation-based re-acquire, etc.). For the v3-correct architecture — HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, bubble-up cascade, inactivity timeout — the canonical source is [[HIDMaestro Deep Dive]]. Cross-check class names against the live source before relying on them.
-
 ---
 
 The input pipeline is PadForge's core. It runs at ~1000 Hz on a dedicated background thread, processing physical device input through six steps to produce virtual controller output.
@@ -1067,7 +1065,7 @@ private void EvaluateMacros()
 For each slot (0–15):
 1. Read `MacroSnapshots[i]`. If null or empty, skip
 2. Delegate to type-specific evaluator:
-   - `EvaluateSlotMacros(ref Gamepad, MacroItem[])` for standard slots (Xbox/DS4/Gamepad-preset vJoy/KBM)
+   - `EvaluateSlotMacros(ref Gamepad, MacroItem[])` for standard slots (Xbox/PlayStation/Gamepad-preset vJoy/KBM)
    - `EvaluateSlotMacrosCustomExtended(ref ExtendedRawState, MacroItem[])` for custom Extended slots (operates on `uint[]` button words instead of `ushort` Gamepad.Buttons)
 
 ### Trigger Detection
@@ -1255,8 +1253,6 @@ Both `PendingProfileSwitchId` and `PendingToggleWindow` are `volatile` fields on
 
 Submits combined gamepad states to virtual controllers via `HMContext.SubmitState` (gamepad path) and `HMContext.SubmitRawReport` (Sony Report 0x01 passthrough on DS4 / DualSense, plus Extended raw HID), plus `MidiVirtualController` and `KeyboardMouseVirtualController` for the non-HM categories. Manages VC lifecycle: creation, destruction, type changes, activity tracking, and the inactivity-destroy + bubble-up cascade documented in [[HIDMaestro Deep Dive]]. HM lifecycle (create / destroy) is dispatched to the thread pool so the polling thread does not block on driver IPC.
 
-> The detailed pseudo-code further down this section was written against the v2 ViGEmBus + vJoy split and still uses the v2 class names (`Xbox360VirtualController`, `DS4VirtualController`, `ExtendedVirtualController`). The structure of the four passes carries over to v3, but the concrete class is now a single `HMaestroVirtualController` constructed per category. Treat the v2 names as a sketch of the algorithm, not the current code.
-
 ### Method Signature
 
 ```csharp
@@ -1281,7 +1277,7 @@ private void UpdateVirtualDevices()
 | `SlotExtendedConfigs` | `ExtendedDeviceConfig[MaxPads]` | Per-slot vJoy HID descriptor config (axes, buttons, POVs) |
 | `SlotExtendedIsCustom` | `bool[MaxPads]` | true = custom HIDMaestro profile (raw pipeline), false = gamepad preset |
 | `_midiConfigs` | `MidiSlotConfig[MaxPads]` | Per-slot MIDI config snapshot |
-| `_activeVigemCount` | `int` | Connected HIDMaestro controllers (Xbox + DS4). Used by Step 1 filter. |
+| `_activeVigemCount` | `int` | Connected HIDMaestro controllers (Xbox + PlayStation). Used by Step 1 filter. |
 | `_activeXbox360Count` | `int` | Connected HIDMaestro Xbox 360 controllers |
 | `_activeDs4Count` | `int` | Connected HIDMaestro DS4 controllers |
 | `_expectedXbox360Count` | `int` | Pre-initialized count for first-cycle filtering |
@@ -1364,16 +1360,16 @@ else
 private IVirtualController CreateVirtualController(int padIndex)
 ```
 
-1. Check prerequisites: HIDMaestro client required for Xbox 360 and DS4 (not for vJoy/MIDI/KBM)
-2. **For Xbox 360**: Snapshot XInput slot mask BEFORE connecting via `GetXInputConnectedSlotMask()`
+1. Check prerequisites: HIDMaestro client required for Xbox and PlayStation (not for vJoy/MIDI/KBM)
+2. **For Xbox**: Snapshot XInput slot mask BEFORE connecting via `GetXInputConnectedSlotMask()`
 3. Create concrete controller instance based on `SlotControllerTypes[padIndex]`:
-   - `Xbox360VirtualController(_vigemClient)` (default)
-   - `DS4VirtualController(_vigemClient)`
-   - `CreateExtendedController()`. Finds free device ID via `FindFreeDeviceId()`
+   - `CreateHMaestroController(VirtualControllerType.Xbox, profileId, padIndex)` for Xbox slots
+   - `CreateHMaestroController(VirtualControllerType.PlayStation, profileId, padIndex)` for PlayStation slots
+   - `CreateHMaestroController(VirtualControllerType.Extended, profileId, padIndex)` for Extended slots. Resolves the slot's HIDMaestro profile slug via `_hmaestroContext.GetProfile(profileId)` (falling back to `HMaestroProfileCatalog.GetProfileById` for synthetic entries like `padforge-custom`), applies per-slot product-string / layout / FFB overrides through `HMProfileBuilder` + `HidDescriptorBuilder` for customized Extended slots, then returns `new HMaestroVirtualController(_hmaestroContext, effectiveProfile, type)`
    - `CreateMidiController(padIndex)`. Creates virtual MIDI endpoint with computed instance number
    - `KeyboardMouseVirtualController(padIndex)`
 4. Call `vc.Connect()`
-5. **For Xbox 360**: Spin-wait up to 50 ms for XInput slot to appear (mask delta)
+5. **For Xbox**: Spin-wait up to 50 ms for XInput slot to appear (mask delta)
 6. Increment active counters
 7. Register feedback callback: `vc.RegisterFeedbackCallback(padIndex, VibrationStates)`. Wires HIDMaestro's `FeedbackReceived` to `VibrationStates[padIndex]`
 
@@ -1383,9 +1379,9 @@ private IVirtualController CreateVirtualController(int padIndex)
 private void DestroyVirtualController(int padIndex)
 ```
 
-1. **For Xbox 360**: Snapshot XInput slot mask
+1. **For Xbox**: Snapshot XInput slot mask
 2. `vc.Disconnect()`
-3. **For Xbox 360**: Wait up to 50 ms for slot to disappear from XInput
+3. **For Xbox**: Wait up to 50 ms for slot to disappear from XInput
 4. `vc.Dispose()`. Releases native HIDMaestro target (`vigem_target_free`). Without this, targets leak as phantom USB devices.
 5. **In `finally`**: Decrement active counters (`Math.Max(0, count - 1)`). Must execute even if Disconnect/Dispose throws, otherwise Step 1 filter over-filters.
 
@@ -1414,7 +1410,7 @@ private static extern uint XInputGetStateEx(uint dwUserIndex, ref XInputStateInt
 private static uint GetXInputConnectedSlotMask()
 ```
 
-Probes XInput slots 0–3 (API limit) via undocumented ordinal #100 (`XInputGetStateEx`, which reports Guide button unlike the public API). Returns a 4-bit mask. Used only to detect HIDMaestro Xbox 360 controller appear/disappear for slot assignment sync.
+Probes XInput slots 0–3 (API limit) via undocumented ordinal #100 (`XInputGetStateEx`, which reports Guide button unlike the public API). Returns a 4-bit mask. Used only to detect HIDMaestro Xbox virtual controller appear/disappear for slot assignment sync.
 
 ### Stale HIDMaestro Cleanup
 
@@ -1461,7 +1457,7 @@ For each of the 16 slots:
    - For KBM VCs: also copy `RetrievedKbmRawStates[padIndex] = CombinedKbmRawStates[padIndex]`
 3. Otherwise: `RetrievedOutputStates[padIndex].Clear()` and `RetrievedKbmRawStates[padIndex].Clear()`
 
-This replaced the original XInput readback (`XInputGetStateEx`). Direct copy is more universal (works for DS4, vJoy, MIDI, KBM. Not just Xbox 360) and more accurate (no ~1 ms round-trip delay).
+This replaced the original XInput readback (`XInputGetStateEx`). Direct copy is more universal (works for PlayStation, vJoy, MIDI, KBM. Not just Xbox) and more accurate (no ~1 ms round-trip delay).
 
 ---
 
@@ -1520,7 +1516,7 @@ CombinedOutputStates[slot]  /  CombinedExtendedRawStates[slot]  /  etc.
 IVirtualController.SubmitGamepadState()  /  SubmitRawState()  /  SubmitMidiRawState()  /  SubmitKbmState()
     |                                           |                    |                       |
     v                                           v                    v                       v
-HIDMaestro Xbox 360 / DS4                    vJoy (HID IOCTL)    MIDI (WinRT)         Win32 SendInput
+HIDMaestro Xbox / PlayStation                vJoy (HID IOCTL)    MIDI (WinRT)         Win32 SendInput
 (XInput / DirectInput)                  (joy.cpl)            (MIDI endpoint)     (keyboard + mouse)
     |
     v  [Step 6: RetrieveOutputStates]

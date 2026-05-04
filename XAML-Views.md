@@ -1472,13 +1472,24 @@ private bool _syncingExtendedConfig;
 
 private void SyncExtendedConfigBar()
 {
-    _syncingExtendedConfig = true;
-    ExtendedPresetCombo.SelectedIndex = (int)vm.ExtendedConfig.Preset;
-    // ... set other controls ...
-    _syncingExtendedConfig = false;
+    if (DataContext is not PadViewModel vm) return;
+
+    bool isExtended = vm.OutputType == Engine.VirtualControllerType.Extended;
+
+    HMaestroProfileBar.Visibility = (vm.HasHMaestroProfileBar && !isExtended)
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+    ExtendedConfigBar.Visibility = isExtended ? Visibility.Visible : Visibility.Collapsed;
+
+    if (isExtended)
+    {
+        _syncingExtendedConfig = true;
+        SyncExtendedFields(vm);  // populates profile combo + Customize-gated overrides
+        _syncingExtendedConfig = false;
+    }
 }
 
-private void ExtendedPresetCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+private void CustomizeToggle_Changed(object sender, RoutedEventArgs e)
 {
     if (_syncingExtendedConfig) return;  // Skip when syncing programmatically
     // ... handle user-initiated change ...

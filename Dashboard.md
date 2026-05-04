@@ -66,8 +66,8 @@ Each [[Controller Slots|virtual controller slot]] appears as a card below the en
 
 | Color | Condition | Tooltip |
 |-------|-----------|---------|
-| **Green** | Enabled, at least one mapped device connected | "Active" |
-| **Yellow** | Enabled but blocked (no devices, engine stopped, or driver missing) | Shows reason |
+| **Green** | Enabled, at least one mapped device connected. Stays green during the HM-inactivity grace period (no inputs for the configured timeout, default 60s). | "Active" |
+| **Yellow** | Enabled but blocked. No devices, engine stopped, driver missing, or the inactivity timeout fired and the VC has been torn down (slot config preserved). | Shows reason |
 | **Flashing green** | Initializing | "Initializing" |
 | **Red** | Manually disabled | "Disabled" |
 

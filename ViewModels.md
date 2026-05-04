@@ -401,8 +401,8 @@ Display item for a profile in the Settings list.
 | `Executables` | `string` | Comma-separated exe names for auto-switch. |
 | `TopologyLabel` | `string` | Slot topology summary. |
 | `HasNoSlots` | `bool` | Computed: all type counts are zero. |
-| `XboxCount` | `int` | Number of Xbox 360 slots in this profile. |
-| `PlayStationCount` | `int` | Number of DualShock 4 slots. |
+| `XboxCount` | `int` | Number of Xbox slots in this profile. |
+| `PlayStationCount` | `int` | Number of PlayStation slots. |
 | `ExtendedCount` | `int` | Number of Extended slots. |
 | `MidiCount` | `int` | Number of MIDI slots. |
 | `KbmCount` | `int` | Number of Keyboard+Mouse slots. |
@@ -1303,7 +1303,7 @@ Checkbox for a single gamepad button. Reads/writes bits from the parent `MacroAc
 | Property | Type | Description |
 |----------|------|-------------|
 | `Label` | `string` | Button display name. |
-| `Flag` | `ushort` | Xbox/DS4 bitmask flag (0 for custom). |
+| `Flag` | `ushort` | Xbox/PlayStation bitmask flag (0 for custom). |
 | `CustomIndex` | `int` | Extended button index (0-based). −1 = use Flag. |
 | `IsChecked` | `bool` | Button selected. Reads/writes parent's flags. |
 
@@ -1559,22 +1559,22 @@ Per-slot Extended-controller configuration. Drives stick/trigger/POV/button coun
 
 | Property | Type | Default | Range | Description |
 |----------|------|---------|-------|-------------|
-| `Preset` | `ExtendedPreset` | `Xbox360` | - | Preset. Calls `ApplyPresetDefaults()`. |
-| `ThumbstickCount` | `int` | `2` | 0–`(MaxAxes - TriggerCount) / 2` | Thumbsticks (2 axes each). |
-| `TriggerCount` | `int` | `2` | 0–`MaxAxes - ThumbstickCount * 2` | Triggers (1 axis each). |
-| `PovCount` | `int` | `1` | 0–4 | POV hat switches. |
-| `ButtonCount` | `int` | `11` | 0–128 | Buttons. |
+| `Customize` | `bool` | `false` | - | Master toggle for the override fields. When `false`, the VC is built from the catalog HM profile with no customizations (Product String, layout counts, OEM-name override are ignored even if they hold values). When `true`, each sub-field is applied on top of the catalog profile via `HMProfileBuilder`. |
+| `ThumbstickCount` | `int` | `2` | 0–`(MaxAxes - TriggerCount) / 2` | Thumbsticks (2 axes each). Applied only when `Customize` is true. |
+| `TriggerCount` | `int` | `2` | 0–`MaxAxes - ThumbstickCount * 2` | Triggers (1 axis each). Applied only when `Customize` is true. |
+| `PovCount` | `int` | `1` | 0–4 | POV hat switches. Applied only when `Customize` is true. |
+| `ButtonCount` | `int` | `11` | 0–128 | Buttons. Applied only when `Customize` is true. |
 | `TotalAxes` | `int` | - | - | Computed: `ThumbstickCount * 2 + TriggerCount` (max 8). |
 | `MaxThumbsticks` | `int` | - | - | Computed: max sticks given current triggers. |
 | `MaxTriggers` | `int` | - | - | Computed: max triggers given current sticks. |
-| `IsGamepadPreset` | `bool` | - | - | Computed: `Preset != Custom`. |
+| `OemNameOverride` | `bool` | `false` | - | Whether this slot claims the Windows DirectInput OEM-name table entry for its profile's VID:PID at create time, using `ProductString` as the label. Customize-gated. |
+| `ProductString` | `string` | `""` | - | Custom product string applied to the HID descriptor when `Customize` is true. |
 
 | Method | Description |
 |--------|-------------|
 | `ComputeAxisLayout(out int[], out int[], out int[])` | Computes interleaved axis indices per group. |
-| `ApplyPresetDefaults()` | Sets counts: Xbox360 (2/2/1/11), DS4 (2/2/1/14). Custom keeps current. |
 
-**ExtendedPreset enum:** `Xbox360`, `DualShock4`, `Custom`
+The v2 `ExtendedPreset` enum (`Xbox360` / `DualShock4` / `Custom`) and the `ApplyPresetDefaults()` method that paired with it were dropped in v3 (commit `d57a725`). v3 picks layouts from the 225+ HIDMaestro profile catalog instead, with `Customize` as the single boolean that gates user overrides on top of the catalog profile.
 
 ### ExtendedSlotConfigData
 
@@ -1583,11 +1583,15 @@ Serializable DTO for persisting in PadForge.xml. All properties have `[XmlAttrib
 | Property | Type | Default |
 |----------|------|---------|
 | `SlotIndex` | `int` | `0` |
-| `Preset` | `ExtendedPreset` | - |
+| `Customize` | `bool` | `false` |
 | `ThumbstickCount` | `int` | `2` |
 | `TriggerCount` | `int` | `2` |
 | `PovCount` | `int` | `1` |
 | `ButtonCount` | `int` | `11` |
+| `OemNameOverride` | `bool` | `false` |
+| `ProductString` | `string` | `""` |
+
+Older PadForge.xml files written by v2 contained a `Preset` attribute (`Xbox360` / `DualShock4` / `Custom`); v3 ignores it on read since the `ExtendedPreset` enum was removed in commit `d57a725`. Equivalent layouts in v3 come from the active HIDMaestro profile.
 
 ---
 

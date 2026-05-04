@@ -1075,11 +1075,24 @@ Works with both SDF and SXS (sixaxis.sys emulation) modes. Same raw HID layout.
 
 ### Adding New Mappings
 
-1. Connect the device; note its SDL GUID (Devices page or `SDL_GetJoystickGUIDForID()`)
-2. Use [SDL2 Gamepad Tool](https://generalarcade.com/gamepadtool/) or manually record raw indices
-3. Add the mapping line to `gamecontrollerdb_padforge.txt`
-4. Restart PadForge (mappings load once at startup)
-5. Submit via the [Device Mapping issue template](https://github.com/hifihedgehog/PadForge/issues/new?template=device_mapping.yml)
+Two paths depending on whether you are a user contributing a mapping or a maintainer integrating one.
+
+#### User submission path (preferred)
+
+1. Plug the device in. The Devices page shows a **Submit Mapping** button on the card for any joystick-class HID that is not already recognized as a gamepad.
+2. Click it. A pre-filled GitHub issue opens in the browser. The handler (`SubmitMapping_Click` in `PadForge.App/Views/DevicesPage.xaml.cs`) builds a URL against the `device_mapping.yml` template with `device_name`, `vid`, `pid`, `axes`, `buttons`, `hats`, and `sdl_guid` populated automatically from the live SDL enumeration. No manual GUID transcription, which is the field most prone to typos.
+3. The user fills in the per-input mapping tables (raw axis index for each Xbox 360 axis, raw button index for each Xbox 360 button) by reading them off the same Devices page's raw input visualization while pressing each control.
+4. The user submits the issue.
+
+#### Maintainer integration path
+
+1. Take the merged mapping submission. SDL GUID and raw indices are in the issue body.
+2. Construct the SDL gamepad mapping string. Format: `GUID,Device Name,a:bN,b:bN,x:bN,y:bN,leftshoulder:bN,rightshoulder:bN,leftx:aN,lefty:aN,righttrigger:aN,…,platform:Windows,`. See the file's existing entries for examples (DS3 DsHidMini, G920, etc.).
+3. Append the line to `PadForge.App/gamecontrollerdb_padforge.txt`.
+4. Build and deploy locally. Restart PadForge with the device plugged in and confirm SDL recognizes it as a gamepad on the Devices page (the Submit Mapping button should now disappear, indicating SDL has it mapped).
+5. Commit and push. The file is an `<EmbeddedResource>` in `PadForge.App.csproj`, so it ships inside `PadForge.exe`; no separate file deployment.
+
+If working from raw indices without the device in hand (e.g., reviewing a community submission), [SDL2 Gamepad Tool](https://generalarcade.com/gamepadtool/) is a useful sanity check for the mapping string format.
 
 ---
 

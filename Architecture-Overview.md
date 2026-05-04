@@ -319,7 +319,7 @@ tools/
 | Gamepad database | SDL's `gamecontrollerdb` + PadForge's `gamecontrollerdb_padforge.txt` auto-map hundreds of controllers |
 | HIDAPI backend | Reads exotic controllers (Switch 2 Pro via custom fork) that no Windows API supports natively |
 
-The native XInput P/Invoke (`xinput1_4.dll`) in Step 5 is used **only** for detecting which XInput slot (0–3) a new HIDMaestro Xbox 360 virtual controller occupies. It never reads input.
+The native XInput P/Invoke (`xinput1_4.dll`) in Step 5 is used **only** for detecting which XInput slot (0–3) a new HIDMaestro Xbox virtual controller occupies. It never reads input.
 
 Key SDL3 hints:
 
