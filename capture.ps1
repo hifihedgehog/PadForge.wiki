@@ -533,6 +533,15 @@ Write-Host "[+] Slot-type-specific captures"
 # Slot indexes assume the active PadForge.xml lays out slots as:
 # 1: Xbox, 2: Xbox, 3: PlayStation, 4: Extended, 5: KBM, 6: MIDI.
 Cap-SlotControllerView -SlotNumber 3 -OutName "pad-playstation-configbar"
+
+# PlayStation-only tabs (Adaptive Triggers + Lighting). The PlayStation
+# slot is still selected from the configbar capture above; just navigate
+# to each tab and snap.
+Write-Host "[+] PlayStation: Adaptive Triggers tab"
+Tab "Adaptive Triggers"; Cap "pad-adaptive-triggers"
+Write-Host "[+] PlayStation: Lighting tab"
+Tab "Lighting"; Cap "pad-lighting"
+
 Cap-SlotControllerView -SlotNumber 4 -OutName "pad-extended-configbar"
 Cap-SlotControllerView -SlotNumber 5 -OutName "pad-kbm-preview"
 Cap-SlotControllerView -SlotNumber 6 -OutName "pad-midi-configbar"

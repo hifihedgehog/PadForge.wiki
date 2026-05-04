@@ -214,3 +214,4 @@ Each trigger gets independent range slider, anti-deadzone, sensitivity curve, an
 - [[Stick Deadzones]]: Similar settings for thumbsticks
 - [[3D and 2D Visualization]]: See trigger movement on the controller model
 - [[Force Feedback]]: Adjust rumble response alongside triggers
+- [[Adaptive Triggers]]: DualSense-only trigger feedback effects (resistance, weapon, vibration, slope, multi-position) with live effect-profile preview
