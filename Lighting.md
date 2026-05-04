@@ -88,6 +88,8 @@ A separate card below the lightbar mode picker. Five small white LEDs below the 
 | Mute LED Mode | Off, Solid, Pulse |
 | LED Brightness | High, Medium, Low — only affects the player row; firmware exposes no separate brightness register for the mute LED. |
 
+Each dropdown — Lightbar Mode at the top of the tab and the three Indicator LED dropdowns above — has a one-click reset button to its default (Off / Off / Off / High).
+
 ---
 
 ## Wire format

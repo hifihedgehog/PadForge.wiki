@@ -19,11 +19,11 @@ Useful for an extra controller, a phone as secondary input, or touchscreen play 
 
 1. On the phone, tablet, or other device, open any web browser.
 2. Navigate to the URL shown in PadForge.
-3. The landing page loads with two layout options.
+3. The landing page loads with the available layout options.
 
 ### 3. Choose a Layout
 
-Tap **Xbox 360** or **DualShock 4**. Both produce identical input. The choice is purely visual.
+Tap **Xbox 360**, **DualShock 4**, or **Touchpad**. Xbox 360 and DualShock 4 produce identical button/axis input — the choice is purely visual. Touchpad is a multi-touch surface that drives the DS4 touchpad on whichever PlayStation slot it's assigned to.
 
 ### 4. Assign to a Slot
 
@@ -64,7 +64,11 @@ Full layout: Cross/Circle/Square/Triangle, L1/R1, Share/Options/PS, 8-way D-pad,
 
 The DS4 layout collapses TouchpadClick into button index 11 so numbering stays contiguous: Cross, Circle, Square, Triangle, L1, R1, Share, Options, L3, R3, PS, TouchpadClick. No gap is left between Options and the stick clicks.
 
-Both layouts send identical button and axis codes. Switch layouts at any time by navigating back to the landing page.
+Both gamepad layouts send identical button and axis codes. Switch layouts at any time by navigating back to the landing page.
+
+### Touchpad
+
+A multi-touch surface that maps directly to the DualShock 4 / DualSense touchpad on the assigned PlayStation slot. Useful as a second input device when a phone or tablet is already in another player's hands and the DS4/DS5 touchpad is the missing piece. No buttons or sticks — touchpad input only.
 
 ![Web controller in use](images/web-controller.png)
 
