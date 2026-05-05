@@ -48,6 +48,8 @@ Constant resistance from the start position to fully pressed. **Strength** sets 
 
 Gun-trigger feel. Pull through a soft zone to the end position, then a firm click. Use **start/end** to set the click point and **strength** for the click force.
 
+A **Load GameCube preset** button appears under the Mode dropdown when Weapon is selected. Clicking it fills Range and Strength with the firmware bytes Mxater's [DualSenseSupport](https://github.com/Mxater/DualSenseSupport) and [DualSenseY-v2](https://github.com/WujekFoliarz/DualSenseY-v2) ship for their GameCube preset (start ≈ 56 %, end ≈ 63 %, max force) — gives the physical click-feel of a real GameCube trigger. The sliders stay editable afterwards; it's a one-click loader, not a lock. Pair with the trigger ceiling on the Triggers tab and an axis-to-button mapping for a full hybrid analog-then-digital trigger setup.
+
 ### Vibration
 
 Continuous buzz once you cross the start position. **Frequency** sets the pulse rate; **strength** sets the intensity.
