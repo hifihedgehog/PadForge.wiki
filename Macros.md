@@ -164,6 +164,19 @@ Sets the slot's base lightbar mode to a specific value (Static, Rainbow, AudioPu
 
 Steps through a configured ordered list of base lightbar modes per macro fire. The next fire advances to the next mode in the list, wrapping at the end.
 
+#### Rumble
+
+Drives the slot's physical device rumble from a macro. Per-motor strength (0–100% each) so a macro can fire one motor in isolation or both together. Two hold modes mirror Lightbar Color:
+
+- **Reactive**. Run at full configured strength across the **Hold** window, then fade linearly to zero across the **Fade** window. Useful for shoot / hit / confirm pulses.
+- **Sticky**. Hold at full strength until a **Stop Rumble** action runs. Useful for armed / engaged states or click-and-hold-style sustain.
+
+Layers over game-driven rumble via `max()` so user-driven feedback always reaches the motors. Sony slots route through the same dispatcher that drives game rumble (sole-writer model preserved); non-Sony slots take the SDL haptic / rumble path.
+
+#### Stop Rumble
+
+Releases any active rumble override on the slot, regardless of which motor was driven. Pair with a Sticky Rumble action to give a macro a deliberate way to release the hold.
+
 ### Volume Limit
 
 Both **System Volume** and **App Volume** have a **Volume Limit** slider (1–100%), capping maximum volume regardless of axis position. Shown as "(max N%)" in the action list.

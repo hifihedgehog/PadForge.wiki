@@ -172,12 +172,32 @@ The real-time **Level** meter shows current bass energy as audio plays.
 
 ---
 
+## Constant Force
+
+A per-device override that drives a continuous force on the assigned physical device until the user toggles it off. Configured as a **toggle** + a **2D grid** plus signed X / Y sliders below the grid; click or drag inside the grid to set the direction and strength of the force vector. The grid origin is centered, with the dot's distance from center setting magnitude and its angle setting direction (0 → +1 vertical = forward, 0 → +1 horizontal = right).
+
+**Override-with-resume rule.** While the toggle is on, PadForge keeps applying the configured force as long as no game or program is sending non-zero force to that device-slot pair. The moment a game sends any non-zero rumble or PID effect, the game's force takes over; the moment the game returns to silence, the constant force resumes. Macro rumble layers via `max()` ahead of constant force, so a macro pulse behaves the same as game force for resume purposes.
+
+**Routing.**
+- **FFB-capable devices (wheels, joysticks)** receive a real `DICONSTANTFORCE` through the existing `SetDirectionalHapticForces` pipeline. Single-axis devices (wheels) project the angle onto the steering axis exactly like the DXSDK FFConst sample.
+- **Rumble-only devices (Xbox-style pads, generic gamepads)** get a quadrant motor mapping: `|Y|` drives the heavy / low-frequency motor, `|X|` drives the light / high-frequency motor, with a half-bleed across so diagonals engage both.
+- **Sony pads (DualShock 4 / DualSense / DualSense Edge)** route through the `UserEffectsDispatcher` per-device rumble pump (the dispatcher remains the sole writer of effect packets to Sony pads — `SDL_RumbleJoystick` is never reintroduced for those).
+
+**Persistence.** Per-device, per-slot. Stored in `PadSetting` as `ConstantForceEnabled`, `ConstantForceX`, `ConstantForceY`. Survives PadForge restarts.
+
+**Use case.** Centered originally for issue #29: a real wheel mapped to a virtual Xbox controller for a game that doesn't speak DirectInput, where the wheel needs a centering pull that the game itself cannot send. Set X / Y to point at the wheel's resting position and the wheel returns to center between corrections.
+
+The Motor Activity meter on the FFB tab reflects the constant force when it's the active source — what you see on the meter is what the device receives.
+
+---
+
 ## Reset Controls
 
 Each slider has an individual **reset button** that restores its default. **Reset All** restores everything in its section:
 
 - **Rumble Reset All**: Gain 100%, both motors 100%, Swap Motors off
 - **Audio Rumble Reset All**: Disabled, sensitivity 4.0, cutoff 80 Hz, both motors 100%
+- **Constant Force Reset All**: Toggle off, X = 0, Y = 0
 
 ---
 
