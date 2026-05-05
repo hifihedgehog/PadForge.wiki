@@ -1,18 +1,20 @@
 # Lighting
 
-The Lighting tab is visible when the active slot has a DualShock 4, DualSense, or DualSense Edge assigned as a physical device. It controls the lightbar base color, audio-driven color modulation, palette-based color cycling, input-reactive pulses, the player-indicator LEDs below the touchpad, and the mute LED above the microphone. Game writes always win; user settings apply when no game is driving the lightbar.
+The Lighting tab is visible when the active slot has a DualShock 4, DualSense, or DualSense Edge assigned as a physical device. It controls the lightbar base color, an Input Reactive overlay layered on top, audio-driven color modulation, palette-based color cycling, the player-indicator LEDs below the touchpad, and the mute LED above the microphone. Game writes always win; macro overrides beat user settings; the Input Reactive overlay layers on top of the base mode; user settings apply when nothing higher in the priority chain is driving the lightbar.
+
+The Lighting tab is **per (slot, device)**. Selecting a different physical device in the assigned-devices dropdown re-binds the tab to that device's own configuration, so two Sony pads on the same slot can carry different modes, palettes, and overlay variants. Macro lightbar actions stay slot-level — they fan out across every Sony pad on the slot, each rendering with its own per-device settings.
 
 ![Lighting tab with mode picker and audio-band cards](images/lighting.png)
 
 ---
 
-## Lightbar mode picker
+## Lightbar base mode picker
 
-A single dropdown selects the active mode. The picker exposes thirteen entries:
+A single dropdown selects the active base mode. The picker exposes eleven entries:
 
 | Mode | Effect |
 |------|--------|
-| Off (Game Owns the Lightbar) | PadForge writes nothing. The game (or the firmware default) controls the bar. |
+| Off (Game Owns the Lightbar) | PadForge writes nothing for the base. The game (or the firmware default) controls the bar. The Input Reactive overlay below can still drive per-press flashes over a black base. |
 | Static Color | Solid color from the configured RGB. |
 | Breathing (Single Color Fades) | Single color fades in and out at the configured period. |
 | Rainbow Cycle | Smooth hue rotation through the full color wheel. |
@@ -23,10 +25,27 @@ A single dropdown selects the active mode. The picker exposes thirteen entries:
 | Audio Bands — Three Colors, Hard Transitions | Three colors (Quiet / Medium / Loud), instant switch at thresholds. |
 | Audio Bands — Three Colors, Smooth Gradient | Same three colors with linear interpolation between thresholds. |
 | Audio Bands — Three Colors, Crossfade at Boundaries | Same three colors with a configurable crossfade width at each threshold. |
-| Input Reactive — Random Color per Press | Each button press flashes a fresh random hue, decaying over time. |
-| Input Reactive — Cycle Through Palette | Each button press steps to the next palette color. |
 
-Below the mode picker, conditional sub-sections show only the controls relevant to the active mode (period, palette, audio bands, decay, etc.).
+Below the base picker, conditional sub-sections show only the controls relevant to the active mode (period, palette, audio bands, etc.).
+
+---
+
+## Input Reactive overlay
+
+A second dropdown directly under the base mode picker, independent of the base. Pick any base — Static, Rainbow, AudioPulse, Off — and layer per-press flashes on top.
+
+| Variant | Effect |
+|---------|--------|
+| Off | No overlay. Base mode renders alone. |
+| Random Color per Press | Each button press rolls a fresh random hue and flashes it over the base. |
+| Cycle Through Palette | Each press steps to the next configured palette color. Shares the palette editor with Color Cycle base mode. |
+| Base Color per Press | Each press flashes a fixed RGB. The flash color is configured below in its own picker, separate from the base color, so a Static-blue base + white per-press flash works (or any other combination). |
+
+The flash composes by lerping from the base color toward the overlay color by `pulseIntensity` — at intensity 1.0 the flash is solid, decaying linearly to 0.0 over the configured Hold + Decay window, at which point the base mode shows through unchanged.
+
+Macro lightbar overrides still beat the overlay; game-driven writes still win at packet level.
+
+The Pulse Hold and Pulse Decay sliders below the overlay dropdown apply to all three variants.
 
 ---
 
@@ -46,7 +65,7 @@ Visible for Breathing, Rainbow Cycle, Color Cycle, and Audio Pulse — Rainbow C
 
 ## Color cycle palette
 
-Visible for Color Cycle and Input Reactive — Cycle Through Palette. A wrapping list of palette entries; each entry has an in-place color picker with hex + RGB sliders and a remove button. Add Color appends a new swatch with a rolling hue distinct from the last entry. Reset Palette restores the four default colors (red, green, blue, yellow).
+Visible whenever the Color Cycle base mode OR the Cycle Through Palette overlay variant is active. A wrapping list of palette entries; each entry has an in-place color picker with hex + RGB sliders and a remove button. Add Color appends a new swatch with a rolling hue distinct from the last entry. Reset Palette restores the four default colors (red, green, blue, yellow).
 
 The Color Cycle mode also exposes a "Blend smoothly between palette colors" checkbox — on, the bar lerps between consecutive palette entries; off, it hops.
 
@@ -70,11 +89,14 @@ Above the cards: the Quiet→Medium and Medium→Loud thresholds (% of the peak 
 
 ---
 
-## Input Reactive — Pulse Decay
+## Input Reactive — Pulse Hold and Pulse Decay
 
-Visible for both Input Reactive variants. Slider 100–3000 ms (default 600). Sets how long a press-flash takes to fade to black. Reset returns to the default.
+Two sliders visible whenever the Input Reactive overlay is non-Off.
 
-The decay curve is linear from full brightness at press time to zero at `decay` milliseconds after the rising edge. The synth tracks rising edges off the same combined output state the rest of the slot uses, so it fires for any button on any device mapped to the slot.
+- **Pulse Hold** (0–5000 ms, default 0). The flash holds at full intensity for this long after the press. 0 means the decay starts immediately at the rising edge.
+- **Pulse Decay** (0–5000 ms, default 600). After the hold window, the flash fades linearly to 0 over this many milliseconds. 0 means a hard cutoff at the end of the hold window — useful with a non-zero Hold for a clean on/off blink.
+
+The synth tracks rising edges off the slot's combined output state, including the DualSense touchpad click, so any button on any device mapped to the slot fires a pulse.
 
 ---
 
@@ -115,6 +137,6 @@ The audio peak feeding the audio modes comes from the same WASAPI loopback captu
 
 - For best audio response, keep Sensitivity in the 4–8 range. Above 12 the bar is at peak most of the time.
 - For Color Cycle, "Blend smoothly" gives a smoother visual but uses more dispatch cycles. With the smooth blend off, the bar hops between palette entries at the period boundary.
-- For Input Reactive, picking the Cycle variant requires a non-empty palette. The Random variant doesn't use the palette and renders the palette editor hidden.
+- For the Input Reactive Cycle variant, a non-empty palette is required. The Random and Base Color variants don't use the palette.
 - The Audio Bands modes assume your Quiet→Medium and Medium→Loud thresholds are in ascending order. Reversing them produces the wrong band selection.
-- For DualShock 4, only the lightbar RGB and player indicator pattern are honored — DS4 has no audio Pulse path, no mute LED, no animated lightbar in firmware. PadForge skips the DS5-specific writes when the assigned device is a DS4.
+- DualShock 4 supports the same base modes (Static, Breathing, Rainbow, ColorCycle, every Audio Pulse and Audio Bands variant) and the Input Reactive overlay; PadForge synthesizes the full DS4 USB Report 0x05 / BT Report 0x11 + CRC32 packet through the same dispatcher path as DualSense. The DualSense-only fields (player-indicator row, mute LED, adaptive triggers) are silently dropped when the assigned device is a DS4.

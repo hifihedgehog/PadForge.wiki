@@ -143,6 +143,27 @@ Maps a controller axis to continuous scroll wheel movement, updated every frame.
 - **Sensitivity**. Scroll units per frame at full deflection
 - Stick Y axes give bidirectional scrolling; triggers give one-direction
 
+#### Lightbar Color
+
+Pushes an RGB triple as a temporary lightbar override on every Sony pad on the slot. Macro overrides beat both the base lightbar mode and the Input Reactive overlay — game-driven writes still win at packet level. Two hold modes:
+
+- **Reactive**. Flash at full intensity on fire, fade linearly to 0 over the configured **Fade** window. Good for damage flashes or kill confirmations.
+- **Sticky**. Hold the configured RGB at full intensity until cleared by the next **Lightbar Color Clear** action or a fresh override. Good for armed / disarmed indicators.
+
+Available on slots that have at least one Sony pad mapped (DualShock 4, DualSense, or DualSense Edge).
+
+#### Lightbar Color Clear
+
+Releases any active macro lightbar override on the slot, restoring the configured base mode + Input Reactive overlay.
+
+#### Lightbar Mode Set
+
+Sets the slot's base lightbar mode to a specific value (Static, Rainbow, AudioPulse, etc.). Each Sony pad on the slot renders the new mode using its own per-device configuration (palette, colors, decay). Legacy Input Reactive base values auto-translate to `LightbarMode = Off` + the corresponding overlay variant.
+
+#### Lightbar Mode Cycle
+
+Steps through a configured ordered list of base lightbar modes per macro fire. The next fire advances to the next mode in the list, wrapping at the end.
+
 ### Volume Limit
 
 Both **System Volume** and **App Volume** have a **Volume Limit** slider (1–100%), capping maximum volume regardless of axis position. Shown as "(max N%)" in the action list.
