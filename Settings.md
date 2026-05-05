@@ -60,6 +60,10 @@ Master switch for input hiding. Controls two mechanisms:
 
 When **on** (default), per-device hiding toggles on the [[Devices]] page are respected. When **off**, all hiding stops regardless of per-device settings. A kill switch to make all physical controllers visible again.
 
+### Keep Devices Cloaked Between Launches
+
+When **off** (default), PadForge clears its HidHide cloaks on shutdown so non-PadForge sessions see the controllers normally. When **on**, PadForge leaves the cloaks asserted across sessions — useful if another app (e.g. Steam launching after PadForge exits) scans for controllers while PadForge is closed and you want it to still see the physicals as cloaked. The next PadForge start re-asserts the cloaks without a visible decloak window. Toggling the master switch above off mid-session always decloaks immediately, regardless of this setting.
+
 ### Polling Interval
 
 Controls how often PadForge reads input, in milliseconds. Default: **1 ms** (~1000 Hz).
