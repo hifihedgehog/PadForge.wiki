@@ -26,7 +26,7 @@ When a view has no toggle, the button is hidden automatically.
 
 ## 3D Controller Model
 
-A detailed 3D model rendered with HelixToolkit.WPF. Xbox slots show the Xbox model, PlayStation slots show the PlayStation model, and Extended slots running a gamepad-shaped HIDMaestro profile show the matching model.
+A detailed 3D model rendered with HelixToolkit.WPF. The mesh swaps with the assigned profile: Xbox 360, Xbox One / Elite / Adaptive, Xbox Series, DualShock 4, and DualSense each ship native artwork. Xbox Series profiles add a clickable Share button on the mesh; the same mesh is used for non-Series Xbox profiles but the Share region stays inert so it doesn't fire on press. Extended slots running a gamepad-shaped HIDMaestro profile show the matching model.
 
 ### Navigation
 
