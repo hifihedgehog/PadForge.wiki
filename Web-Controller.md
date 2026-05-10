@@ -23,7 +23,7 @@ Useful for an extra controller, a phone as secondary input, or touchscreen play 
 
 ### 3. Choose a Layout
 
-Tap **Xbox 360**, **DualShock 4**, or **Touchpad**. Xbox 360 and DualShock 4 produce identical button/axis input — the choice is purely visual. Touchpad is a multi-touch surface that drives the DS4 touchpad on whichever PlayStation slot it's assigned to.
+Tap **Xbox 360**, **DualShock 4**, or **Touchpad**. Xbox 360 and DualShock 4 produce identical button/axis input — the choice is purely visual. Both layouts use the same 2D artwork as the desktop view, so the trigger silhouette pokes up above the bumpers and the press-fill animates in front of the controller body when you pull a trigger. Touchpad is a multi-touch surface that drives the DS4 touchpad on whichever PlayStation slot it's assigned to.
 
 ### 4. Assign to a Slot
 
@@ -53,6 +53,8 @@ Phone/tablet and PC must be on the **same local network** (typically the same Wi
 ---
 
 ## Controller Layouts
+
+Both gamepad layouts use the same 2D artwork the desktop ControllerModel2DView renders, including the trigger silhouettes that sit behind the body PNG and the active press-fill that draws on top.
 
 ### Xbox 360
 
