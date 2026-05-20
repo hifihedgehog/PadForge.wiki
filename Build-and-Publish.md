@@ -180,16 +180,17 @@ The Engine targets `net10.0-windows` (no specific SDK version needed). Zero NuGe
 
 ### Assembly Versioning
 
-Versions are set manually in `Properties/AssemblyInfo.cs` (both projects set `GenerateAssemblyInfo` to `false`).
+App and Engine share one version via `SharedVersion.cs` at the repo root. Both csproj files link it in:
 
-| Project | File | Current Version |
-|---------|------|-----------------|
-| PadForge.App | `PadForge.App/Properties/AssemblyInfo.cs` | 2.1.0.0 |
-| PadForge.Engine | `PadForge.Engine/Properties/AssemblyInfo.cs` | 2.0.0.0 |
+```xml
+<Compile Include="..\SharedVersion.cs">
+  <Link>Properties\SharedVersion.cs</Link>
+</Compile>
+```
 
-App and Engine versions are **independent**. App tracks user-facing releases, Engine tracks breaking API changes. Both AssemblyInfo files also include metadata attributes (`AssemblyTitle`, `AssemblyCompany`, `AssemblyCopyright`, `Guid`, etc.).
+`SharedVersion.cs` carries `AssemblyVersion` and `AssemblyFileVersion`. The two assemblies cannot drift apart because they compile against the same file. `Properties/AssemblyInfo.cs` in each project carries the other assembly metadata (title, copyright, COM GUID, theme info) and explicitly does **not** carry version attributes. Both projects set `<GenerateAssemblyInfo>false</GenerateAssemblyInfo>` so the build does not regenerate either file.
 
-**Important:** Do not bump versions unless preparing a release. GitHub Releases use git tag names (e.g., `v2.0.0-beta3`) as the version identifier, not AssemblyVersion.
+**Important:** Edit `SharedVersion.cs` to bump the version. Never re-introduce `AssemblyVersion` to `Properties/AssemblyInfo.cs` — it would override the shared version on whichever assembly carries it and the drift guard breaks. GitHub Releases use git tag names (e.g., `v3.2.0`) as the user-facing version, but the binary's `AssemblyVersion` should match.
 
 ## NuGet Dependencies
 
@@ -450,8 +451,7 @@ PadForge always requests administrator privileges on startup (declared in `app.m
 
 ### 1. Update Version (if needed)
 
-- `PadForge.App/Properties/AssemblyInfo.cs`. `AssemblyVersion` + `AssemblyFileVersion`
-- `PadForge.Engine/Properties/AssemblyInfo.cs`. Only if Engine API changed
+- Edit `SharedVersion.cs` at the repo root. Updates `AssemblyVersion` and `AssemblyFileVersion` for both App and Engine in one place.
 
 ### 2. Build
 
