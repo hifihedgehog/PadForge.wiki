@@ -87,7 +87,7 @@ Each type maps your physical inputs to a different shape of virtual device. Pick
 
 ## Map a button or axis
 
-Three ways to bind a mapping. Pick whichever feels faster for what you're doing.
+Recognized gamepads auto-map the moment you assign them. To rebind or to set up an unrecognized device, three ways:
 
 1. **Press the button** on your physical controller while the **Mappings** tab is open. PadForge records it.
 2. **Pick from a dropdown.** Every input the controller exposes is in the list (including raw HID buttons past the standard 11).
