@@ -451,7 +451,6 @@ private void UpdateDevices()
 | Field | Type | Description |
 |---|---|---|
 | `_openedSdlInstanceIds` | `HashSet<uint>` | SDL instance IDs of currently opened joysticks; skipped during enumeration |
-| `_filteredVigemInstanceIds` | `HashSet<uint>` | SDL IDs of HIDMaestro/vJoy VCs. **Never re-opened**. Prevents open/close cycle that kills rumble via SDL's `XInputSetState(0,0)` on close. Cleaned via `IntersectWith` each cycle. |
 | `_openedKeyboardHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked keyboards |
 | `_openedMouseHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked mice |
 | `_rawInputEnumPending` | `volatile bool` | True when a background enumeration task has been dispatched |
@@ -470,14 +469,14 @@ var currentInstanceIds = new HashSet<uint>(joystickIds);
 ```
 
 For each SDL instance ID:
-1. Skip if in `_filteredVigemInstanceIds` (known HIDMaestro/vJoy device)
-2. Skip if in `_openedSdlInstanceIds` (already open)
-3. Create `SdlDeviceWrapper` and call `wrapper.Open(instanceId)`. Opens as gamepad if recognized, joystick otherwise
-4. Call `IsHIDMaestroVirtualDevice(wrapper)`. If true, add to filter set, dispose, skip
-5. `FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)`. Find existing or create new
-6. `ud.LoadFromSdlDevice(wrapper)`. Populate capabilities, name, VID/PID
-7. Mark `ud.IsOnline = true`
-8. Track in `_openedSdlInstanceIds`
+1. Skip if in `_openedSdlInstanceIds` (already open)
+2. Create `SdlDeviceWrapper` and call `wrapper.Open(instanceId)`. Opens as gamepad if recognized, joystick otherwise
+3. `FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)`. Find existing or create new
+4. `ud.LoadFromSdlDevice(wrapper)`. Populate capabilities, name, VID/PID
+5. Mark `ud.IsOnline = true`
+6. Track in `_openedSdlInstanceIds`
+
+HIDMaestro virtual controllers never reach this loop: PadForge's SDL3 fork filters them out of `SDL_GetJoysticks` by walking each device's container ID up to the HIDMaestro root enumerator. See [[SDL3 Integration]] for the fork-side patch.
 
 **Phase 1b: Enumerate keyboards** via `EnumerateKeyboards()`
 
@@ -504,30 +503,6 @@ changed |= DetectDisconnectedHandles(_openedMouseHandles, RawInputListener.Enume
 ```
 
 Compares tracked handles against current Raw Input device set. Marks missing devices offline.
-
-**HIDMaestro filter cleanup:**
-
-```csharp
-_filteredVigemInstanceIds.IntersectWith(currentInstanceIds);
-```
-
-Removes entries for destroyed HIDMaestro devices so the filter set does not grow unboundedly.
-
-### HIDMaestro Virtual Device Detection
-
-```csharp
-private bool IsHIDMaestroVirtualDevice(SdlDeviceWrapper wrapper)
-```
-
-Detection heuristics (checked in order, first match returns true):
-
-| # | Criterion | Rationale |
-|---|---|---|
-| 1 | Device path contains `"vigem"` or `"virtual"` (case-insensitive) | HIDMaestro bus device paths always contain these strings |
-| 2 | VID=0, PID=0 + `IsGameController` + active/expected HIDMaestro count > 0 | HIDMaestro devices may report zero VID/PID via SDL's pre-open enumeration |
-| 3 | VID=0x1234, PID=0xBEAD | vJoy virtual joystick. PadForge's own output device |
-| 4 | VID=0x045E, PID=0x028E (Xbox 360) + active/expected count > 0 | HIDMaestro emulates this VID/PID. Real Xbox controllers use different PIDs (0B12, 0B13, 0B20). Filters all matches when any VCs exist to prevent feedback loops. |
-| 5 | VID=0x054C, PID=0x05C4 (DS4 v1) + active/expected count > 0 | Same logic for HIDMaestro DS4 emulation |
 
 ### UserDevice Lookup Helpers
 
