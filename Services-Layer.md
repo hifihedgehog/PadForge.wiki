@@ -621,6 +621,17 @@ Sets vibration to 32768 on left/right motors. Optional device GUID filter. Clear
 public void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)
 ```
 
+When `deviceGuid` is non-null, the call also stores the GUID in `_inputManager.TestRumbleTargetGuid[padIndex]`. The `UserEffectsDispatcher.TestRumbleTargetGuidProvider` callback (wired in `Start()`) reads that value so per-device effects on Impulse Triggers / Force Feedback / Adaptive Triggers / Lighting tabs only fire on the selected pad. The gate is `target == Guid.Empty || ud.InstanceGuid == target`. See `feedback_per_device_test_isolation.md` in project memory.
+
+### Bulk Virtual Controller toggle (3.2, Issue #91)
+
+`InputService.ToggleVCsDisabled` is an `Action` set by `MainWindow` so the engine can fan out a profile-shortcut combo into `DeviceService.SetSlotEnabled` calls for every created slot. The flow:
+
+1. Engine thread observes `_inputManager.PendingToggleVCsDisabled` (set by a profile-shortcut activator).
+2. Marshals `ToggleVCsDisabled?.Invoke()` to the UI thread inside the polling cycle.
+3. UI handler reads each `SlotCreated[i]`; if any `SlotEnabled[i]` is true, disables them all, else enables them all.
+4. `MainViewModel.RefreshNavControllerItems()` updates the sidebar; `ProfileSwitchOverlay` shows a Fluent green / red flyout.
+
 ### InputService All Public Methods
 
 | Method | Signature | Description |
