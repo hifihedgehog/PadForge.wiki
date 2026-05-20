@@ -75,7 +75,7 @@ All files are in `PadForge.App/Common/Input/`.
 
 ## Contents
 
-- [InputManager.cs. Main Class](#inputmanagercs--main-class)
+- [InputManager.cs. Main Class](#inputmanagercs-main-class)
 - [Step 1: UpdateDevices](#step-1-updatedevices)
 - [Step 2: UpdateInputStates](#step-2-updateinputstates)
 - [Step 3: UpdateOutputStates](#step-3-updateoutputstates)
