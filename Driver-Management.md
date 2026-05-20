@@ -22,7 +22,7 @@
 
 ## First-run auto-install
 
-The first time PadForge launches it checks for HIDMaestro. If it's missing, it shows a one-click install card on the Dashboard. Approve UAC and HIDMaestro registers in a few seconds. No restart. The Dashboard dot turns green and the Xbox, PlayStation, and Extended slot types turn on.
+The first time the engine starts, it calls `HMContext.InstallDriver()` to register HIDMaestro through `pnputil`. PadForge already runs elevated, so no extra UAC prompt fires here. Registration takes a few seconds. No restart. The Settings page's HIDMaestro card flips green and the Xbox, PlayStation, and Extended slot types turn on.
 
 HidHide and Windows MIDI Services do not auto-install. They sit on the **Settings** page until you click **Install**.
 
