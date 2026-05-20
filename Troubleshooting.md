@@ -452,6 +452,10 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Volume OSD unwanted | Disable Show volume OSD |
 | DS3 buttons missing | Force raw joystick mode, re-record |
 | DS3 rumble not working | SDF mode lacks rumble. Use XInput mode |
+| Shift layer won't engage | Check DelayMs debounce, axis threshold, activator device online |
+| Impulse Triggers tab missing | Slot needs an Xbox One+/Elite/Series or DualSense pad assigned |
+| Custom Expression macro silent | Watch live preview value; rising-edge means it must cross 0.5 |
+| Touchpad Overlay no input in game | Slot must be PlayStation type; Sony Report 0x01 passthrough may override |
 
 ---
 
