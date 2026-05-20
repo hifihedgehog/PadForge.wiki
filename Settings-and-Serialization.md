@@ -968,6 +968,79 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 
 ---
 
+## MappingSet (v3.2)
+
+**File:** `PadForge.Engine/Data/MappingSet.cs`
+
+Per-virtual-controller mapping store. One `MappingSet` per slot, persisted under `<SlotMappingSets>` in `PadForge.xml`. Replaces the per-device button/axis dictionaries that earlier `PadSetting` builds carried. The migrator (`MappingSetMigrator`) converts pre-3.2 settings on load.
+
+| Element | Type | Description |
+|---|---|---|
+| `<Layers>` | `MappingLayer[]` | One entry per shift layer. Always contains a Base layer (`LayerMask = "Base"`); additional shift layers append. |
+| `<Activators>` | `ShiftActivator[]` | One entry per non-Base shift layer. Defines the input that engages the layer, the mode, color, emoji, and debounce. |
+| `<DefaultCombineModes>` | dictionary | Per-output-category default combine mode for auto-mapping (buttons / D-pad → Either; sticks / triggers → Strongest). |
+
+Each `MappingLayer` is a list of `MappingRow` entries with a `LayerMask` tag.
+
+### MappingRow
+
+**File:** `PadForge.Engine/Data/MappingRow.cs`
+
+| Element | Type | Description |
+|---|---|---|
+| `<Output>` | `string` | Virtual output target ("A", "LeftStickX", "DPadUp"). |
+| `<Sources>` | `MappingSource[]` | Physical inputs feeding this row. Letter-tagged a, b, c, ... in order. |
+| `<Combine>` | `CombineMode` | `Strongest`, `Combined`, `Average`, `Either`, `Both`, `OnlyOne`, `Custom`. |
+| `<Formula>` | `string` | Custom-mode formula. Empty unless `Combine == Custom`. |
+| `<LayerMask>` | `string` | Layer this row belongs to. `Base` for the Base layer, else the activator's mask. |
+| `<NoInherit>` | `bool` | When `Combine != Custom` and `InheritUnmapped` is on at the layer level, this row still blocks fallthrough. |
+
+### MappingSource
+
+**File:** `PadForge.Engine/Data/MappingSource.cs`
+
+| Element | Type | Description |
+|---|---|---|
+| `<DeviceGuid>` | `Guid` | Physical device instance GUID. |
+| `<Descriptor>` | `string` | Input descriptor ("Button 0", "Axis 1", "POV 0 Up", "Gyro Pitch", etc.). |
+| `<Kind>` | `SourceKind` | `Direct`, `Incremental`, `InvertOnHold`. |
+| `<Invert>` | `bool` | Flip sign before combine. |
+| `<Half>` | `bool` | Bipolar axis treated as half-range. |
+| `<Bidirectional>` | `bool` | Half-axis fires past deadzone on either side of center. |
+| `<Deadzone>` | `int` | Per-source axis-to-button activation threshold (0–100). |
+| `<GyroSensitivity>` | `float` | Gyro-source-only per-row multiplier on the calibrated rate. |
+| `<IncrementalRate>` / `<IncrementalSticky>` / `<IncrementalMin>` / `<IncrementalMax>` | — | Incremental-kind tuning. |
+| `<InvertOnHoldModifier>` | `MappingSource` | Modifier-input descriptor for InvertOnHold kind. |
+
+### ShiftActivator
+
+**File:** `PadForge.Engine/Data/ShiftActivator.cs`
+
+| Element | Type | Description |
+|---|---|---|
+| `<LayerName>` | `string` | Display label on the tab and engaged-layer flyout. |
+| `<LayerMask>` | `string` | Stable identifier rows tag against. |
+| `<Kind>` | `ActivatorKind` | `Button`, `Chord`, `Axis`. |
+| `<Mode>` | `ActivatorMode` | `Hold`, `Toggle`, `Sticky`, `Cycle`, `Custom`. |
+| `<Input>` | `MappingSource` | The input that engages the layer. Cross-device picker uses the same `MappingSource` shape as `MappingRow`. |
+| `<ChordSecondInput>` | `MappingSource` | Optional second input for Chord kind. |
+| `<AxisThreshold>` | `float` | Axis kind: deflection threshold (0.0–1.0). |
+| `<Color>` | `string` | Tab and flyout tint. Hex `#RRGGBB`. |
+| `<EmojiIcon>` | `string` | Single grapheme on the flyout. |
+| `<DelayMs>` | `int` | Debounce. |
+| `<PostponeMapping>` | `bool` | Activator input also fires its own row alongside the layer change. |
+| `<InheritUnmapped>` | `bool` | Per-layer overlay-with-fallthrough vs replace. |
+| `<CycleLayerList>` | `string` | Cycle-mode pipe-separated layer list. |
+| `<CustomTargetLayer>` | `string` | Custom-mode jump target. |
+
+### MappingSetMigrator
+
+**File:** `PadForge.Engine/Data/MappingSetMigrator.cs`
+
+Converts pre-3.2 per-device button/axis dictionaries (still on `PadSetting`) into v3.2 `MappingSet` instances on load. Idempotent. Triggers only when `<SlotMappingSets>` is empty for a slot.
+
+---
+
 ## AppSettingsData
 
 **File:** `PadForge.App/Services/SettingsService.cs` (inner class)
