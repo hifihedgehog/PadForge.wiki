@@ -32,12 +32,11 @@ Settings live in `PadForge.xml` next to the executable. To move PadForge, move t
 
 ## First launch
 
-PadForge opens the [[Dashboard]] with no drivers installed. Set things up in this order.
+PadForge opens the [[Dashboard]] after first launch. The engine installs HIDMaestro automatically on start (one UAC prompt at app startup covers it). Set things up in this order.
 
-1. **Install HIDMaestro.** Open **[[Settings]]**, click **Install** next to HIDMaestro, and approve the UAC prompt. This enables every virtual controller type except Keyboard+Mouse.
-2. **Create a virtual controller.** On the Dashboard, click **Add Controller** and pick a type. Xbox, PlayStation, Extended (flight sticks, wheels, third-party gamepads, custom HID), MIDI, or Keyboard+Mouse.
-3. **Check devices.** Open **[[Devices]]**. PadForge auto-detects every connected gamepad, joystick, keyboard, and mouse.
-4. **Assign a device.** Click the slot badge on a device card to route that physical controller through the virtual one.
+1. **Create a virtual controller.** On the Dashboard, click **Add Controller** and pick a type. Xbox, PlayStation, Extended (flight sticks, wheels, third-party gamepads, custom HID), MIDI, or Keyboard+Mouse.
+2. **Check devices.** Open **[[Devices]]**. PadForge auto-detects every connected gamepad, joystick, keyboard, and mouse.
+3. **Assign a device.** Click the slot badge on a device card to route that physical controller through the virtual one.
 
 Games now see the virtual controller as a standard gamepad.
 
@@ -47,7 +46,7 @@ Games now see the virtual controller as a standard gamepad.
 
 HIDMaestro is the user-mode driver that creates the virtual controllers. PadForge needs it for every output type except Keyboard+Mouse.
 
-The installer ships inside `PadForge.exe`. Open **[[Settings]]**, click **Install** on the HIDMaestro card, and approve the UAC prompt. PadForge calls `pnputil` to register the driver. After that, every controller you add on the Dashboard becomes a fresh HIDMaestro device. Delete the slot and the device disappears. Slots and devices stay 1:1.
+The driver ships embedded in `PadForge.exe`. The engine calls `HMContext.InstallDriver()` on first start, which registers the user-mode driver through `pnputil`. The one UAC prompt at app startup covers it. The Settings page shows a green status dot with the driver version once installation completes. After that, every controller you add on the Dashboard becomes a fresh HIDMaestro device. Delete the slot and the device disappears. Slots and devices stay 1:1.
 
 If you upgraded from PadForge v2, HIDMaestro replaces ViGEmBus and vJoy. The legacy driver cleanup dialog on first v3 launch handles uninstalling them.
 
