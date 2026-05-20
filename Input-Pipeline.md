@@ -1383,22 +1383,6 @@ private static uint GetXInputConnectedSlotMask()
 
 Probes XInput slots 0–3 (API limit) via undocumented ordinal #100 (`XInputGetStateEx`, which reports Guide button unlike the public API). Returns a 4-bit mask. Used only to detect HIDMaestro Xbox virtual controller appear/disappear for slot assignment sync.
 
-### Stale HIDMaestro Cleanup
-
-```csharp
-public static void CleanupStaleVigemDevices()
-```
-
-Called before `Start()`. Enumerates `XnaComposite` device class via `pnputil /enum-devices`, identifies HIDMaestro devices by short numeric serial (1–2 digits vs. real controllers' longer serials), removes via `pnputil /remove-device /subtree`. Cleans up orphaned nodes from crashed sessions.
-
-### Pre-Initialize HIDMaestro Counts
-
-```csharp
-public void PreInitializeVigemCounts(int xbox360Count, int ds4Count)
-```
-
-Must be called before `Start()` so the first `UpdateDevices()` cycle can filter HIDMaestro devices correctly. Without this, `_activeXbox360Count` is 0 on the first cycle, causing stale HIDMaestro 045E:028E devices to pass through as "real" Xbox controllers and create a feedback loop.
-
 ---
 
 ## Step 6: RetrieveOutputStates
