@@ -370,6 +370,51 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 ---
 
+## Shift Layer Won't Engage
+
+**The activator input is set but the layer never turns on.**
+
+1. Check the **DelayMs** debounce. A high value means the activator has to hold for that long before the layer change fires.
+2. For an **Axis** activator, the input must cross the threshold. Default is 0.5 of full deflection.
+3. For a **Chord** activator, both inputs must hold at the same time.
+4. The activator can live on a different physical device than the slot it shifts. Confirm that device is online.
+5. Last engaged wins on conflicts. If a different slot's activator fired more recently, that layer is active instead.
+6. Look at the engaged-layer flyout at the bottom of the screen. If it never appears, the activator never registered the input.
+
+---
+
+## Impulse Triggers Tab Not Visible
+
+**The Impulse Triggers tab is missing on a slot you expected to have it.**
+
+1. The tab only appears when the assigned physical pad has trigger motors. Xbox One, Xbox Elite (Series 1 / Series 2), Xbox Series X|S, and DualSense pads have them. Xbox 360 and most third-party pads do not.
+2. The tab is per (slot, device). Pick the right physical device in the assigned-devices dropdown.
+3. For DualSense, trigger pulses route through Adaptive Trigger Vibration. The vibration is gentler than Xbox impulse-trigger motors. Raise the magnitude if it feels weak.
+
+---
+
+## Custom Expression Macro Won't Fire
+
+**A Custom Expression macro is set up but the formula never crosses 0.5.**
+
+1. Open the formula editor and watch the **live preview value** while you press the variable inputs. If the value stays at 0, the variables are not bound correctly.
+2. Each variable needs a recorded input. Click **Record** on a variable row and press the input.
+3. The macro fires on the **rising edge** (0 → over 0.5). It does not refire until the value drops below 0.5 and rises past it again.
+4. Boolean inputs (buttons, POV directions) read as 0 or 1. Axes read as 0.0-1.0 by deflection.
+5. Verify the formula syntax. Parse status under the formula box shows **✓ valid** or **parse error**.
+
+---
+
+## Touchpad Overlay Doesn't Drive the DS4 / DualSense Touchpad
+
+**The Touchpad Overlay window is enabled but touch input doesn't reach the game.**
+
+1. The overlay drives the touchpad on the assigned **PlayStation** slot only. Confirm the slot type is PlayStation, not Xbox or Extended.
+2. The slot needs at least one mapped device. The overlay forwards finger contacts; the slot needs to exist for them to land somewhere.
+3. Some touchpad-aware games read the touchpad through the Sony Report 0x01 passthrough. If the slot source is a real DualSense or DS4, that passthrough takes priority over the overlay.
+
+---
+
 ## Quick Reference
 
 | Symptom | Fix |
