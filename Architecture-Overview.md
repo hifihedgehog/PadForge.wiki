@@ -42,7 +42,7 @@ graph TB
 
     subgraph "External Systems"
         SDL3[SDL3.dll<br/>Custom fork: HM filter + Switch 2 Pro]
-        OXI[OpenXInput<br/>xinput1_4 / devobj shim]
+        OXI[OpenXInput<br/>xinput1_4 shim]
         HM[HIDMaestro<br/>UMDF2 user-mode driver, 225+ profiles]
         HH[HidHide Driver]
         WMS[Windows MIDI Services]
