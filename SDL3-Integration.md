@@ -623,7 +623,7 @@ Used when `GameController != IntPtr.Zero` and `forceRaw` is false. Reads through
 
 SDL puts triggers at indices 4/5, but PadForge reorders them to indices 2/5 to match the `LX(0), LY(1), LT(2), RX(3), RY(4), RT(5)` convention used throughout the mapping pipeline.
 
-**Button layout (CustomInputState.Buttons[0..10+]):**
+**Button layout (CustomInputState.Buttons[0..21+]):**
 
 | Index | Button | SDL Enum |
 |-------|--------|----------|
@@ -638,13 +638,24 @@ SDL puts triggers at indices 4/5, but PadForge reorders them to indices 2/5 to m
 | 8 | Left Stick | `SDL_GAMEPAD_BUTTON_LEFT_STICK` (7) |
 | 9 | Right Stick | `SDL_GAMEPAD_BUTTON_RIGHT_STICK` (8) |
 | 10 | Guide/Home | `SDL_GAMEPAD_BUTTON_GUIDE` (5) |
-| 11+ | Extra raw | `SDL_GetJoystickButton(Joystick, i)` (filtered) |
+| 11 | Misc 1 (Share) | `SDL_GAMEPAD_BUTTON_MISC1` (15) |
+| 12 | Right Paddle 1 | `SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1` (16) |
+| 13 | Left Paddle 1 | `SDL_GAMEPAD_BUTTON_LEFT_PADDLE1` (17) |
+| 14 | Right Paddle 2 | `SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2` (18) |
+| 15 | Left Paddle 2 | `SDL_GAMEPAD_BUTTON_LEFT_PADDLE2` (19) |
+| 16 | Touchpad click | `SDL_GAMEPAD_BUTTON_TOUCHPAD` (20) |
+| 17 | Misc 2 | `SDL_GAMEPAD_BUTTON_MISC2` (21) |
+| 18 | Misc 3 | `SDL_GAMEPAD_BUTTON_MISC3` (22) |
+| 19 | Misc 4 | `SDL_GAMEPAD_BUTTON_MISC4` (23) |
+| 20 | Misc 5 | `SDL_GAMEPAD_BUTTON_MISC5` (24) |
+| 21 | Misc 6 | `SDL_GAMEPAD_BUTTON_MISC6` (25) |
+| 22+ | Extra raw | `SDL_GetJoystickButton(Joystick, i)` (filtered) |
 
 Button indices differ from SDL's `SDL_GamepadButton` enum. PadForge reorders to match `CreateDefaultPadSetting()` (e.g., Back at 6, Guide at 10 instead of SDL's 4 and 5).
 
 **Guide button suppression:** When Back+Start+Guide are all pressed, Guide is forced false. This suppresses a Windows/XInput quirk where the system synthesizes Guide from Back+Start.
 
-**Extra raw buttons (11+):** After the 11 standard buttons, `GetGamepadState()` appends raw buttons via `SDL_GetJoystickButton()` for indices 11 through `RawButtonCount`. This exposes device-specific buttons (e.g., DualSense touchpad click, mic) for macro triggers. Already-mapped buttons are skipped (see [Mapped Button Filtering](#mapped-button-filtering-parsemappedbuttonindices)).
+**Extra raw buttons (22+):** After the 22 standardized SDL gamepad-button positions (0-10 PadForge standard + 11-21 SDL extended), `GetGamepadState()` appends raw buttons via `SDL_GetJoystickButton()` for indices 22 through `RawButtonCount`. This exposes native device buttons that are not part of any SDL gamepad-button enum for use as macro triggers. Already-mapped buttons (raw indices SDL already consumed for the gamepad mapping) are skipped (see [Mapped Button Filtering](#mapped-button-filtering-parsemappedbuttonindices)).
 
 **D-pad to POV[0]:** Four D-pad buttons synthesized into a single POV value via `DpadToCentidegrees()`, supporting all 8 directions.
 
