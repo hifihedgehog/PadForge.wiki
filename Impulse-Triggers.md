@@ -2,8 +2,6 @@
 
 *A separate Pad-page tab that drives the trigger motors on physical Xbox One, Elite, Series, and DualSense pads. Game passthrough, audio-driven trigger rumble, and a steady-force override all live on this tab.*
 
-![Impulse Triggers tab with passthrough, constant force, and audio bass cards](images/pad-impulse-triggers.png)
-
 ---
 
 ## When the tab shows
