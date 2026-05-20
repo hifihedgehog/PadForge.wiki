@@ -150,11 +150,11 @@ Chrome, Firefox, Edge, and Chrome on Android are not affected.
 
 ## Related pages
 
-- [[Dashboard]]: Turn on and configure the web controller server.
-- [[Devices]]: See the web controller card and assign it to a slot.
-- [[Controller Slots]]: Create a virtual controller to use with the web controller.
-- [[Settings]]: Configure the web controller port.
-- [[Troubleshooting]]: Help with connection issues.
+- [[Dashboard]]: turn on and configure the web controller server.
+- [[Devices]]: see the web controller card and assign it to a slot.
+- [[Controller Slots]]: create a virtual controller for the web controller to feed.
+- [[Settings]]: configure the web controller port.
+- [[Troubleshooting]]: help with connection issues.
 - [[3D and 2D Visualization]]: the same PNG assets power both the web controller and the desktop 2D view.
 
 *Last updated for PadForge 3.2.0.*

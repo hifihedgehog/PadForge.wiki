@@ -379,11 +379,11 @@ Extended slots set to **Custom** support up to 128 buttons. The trigger recorder
 
 ## Related pages
 
-- [[Button and Axis Mappings]]: Set up base mappings before you add macros.
+- [[Button and Axis Mappings]]: set up base mappings before you add macros.
 - [[Controller Slots]]: every slot has its own macro list.
-- [[Devices]]: Pick the physical device for Input Device triggers.
-- [[Force Feedback]]: Rumble and vibration settings the macro layers over.
+- [[Devices]]: pick the physical device for Input Device triggers.
+- [[Force Feedback]]: rumble and vibration settings the macro layers over.
 - [[Profiles]]: Macros save per profile, so each game can have its own set.
-- [[Troubleshooting]]: Fixes for macros that do not fire.
+- [[Troubleshooting]]: fixes for macros that do not fire.
 
 *Last updated for PadForge 3.2.0.*

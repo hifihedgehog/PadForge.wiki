@@ -156,7 +156,7 @@ Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Custom
 
 - [[Button and Axis Mappings]]: the layer tab strip sits above the mapping grid. Base rows are bound there too.
 - [[Macros]]: Macros and shift layers stack. A macro can fire on a shift layer's input and the layer change still happens.
-- [[Profiles]]: Shift layers save per profile, so each game can run its own layer set.
+- [[Profiles]]: shift layers save per profile, so each game can run its own layer set.
 - [[Controller Slots]]: every slot has its own MappingSet, so layers are per-slot.
 
 *Last updated for PadForge 3.2.0.*

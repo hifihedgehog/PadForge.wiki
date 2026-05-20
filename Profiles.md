@@ -197,11 +197,11 @@ The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled o
 
 ## Related pages
 
-- [[Dashboard]]: Shows the currently active profile.
+- [[Dashboard]]: shows the currently active profile.
 - [[Controller Slots]]: a profile switch updates every slot in the configuration.
-- [[Devices]]: Physical device connections stay open across switches.
-- [[Settings]]: Turn auto-switch on or off globally.
-- [[Button and Axis Mappings]]: Stored per profile.
-- [[Macros]]: Stored per profile.
+- [[Devices]]: physical device connections stay open across switches.
+- [[Settings]]: turn auto-switch on or off globally.
+- [[Button and Axis Mappings]]: stored per profile.
+- [[Macros]]: stored per profile.
 
 *Last updated for PadForge 3.2.0.*

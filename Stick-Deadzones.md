@@ -48,34 +48,34 @@ Circular (or elliptical) deadzone. Output is rescaled so it starts at zero at th
 
 Same circle as Scaled Radial. No rescale. Output jumps to the raw magnitude at the boundary.
 
-- Best for: raw feel with drift filtering only. Use when the game does its own rescaling.
+- Best for raw feel with drift filtering only. Use when the game does its own rescaling.
 
 ### Axial
 
 Deadzones applied per axis. The ignored region forms a cross of vertical and horizontal strips. Each axis is independent.
 
-- Best for: 2D platformers, top-down strategy, menu navigation.
+- Best for 2D platformers, top-down strategy, menu navigation.
 - Example: in a side-scroller, vertical wobble does not bleed into horizontal movement.
 
 ### Hybrid
 
 Two stages. Scaled Radial kills center noise. Sloped Scaled Axial adds wedge-shaped axis filtering on top.
 
-- Best for: competitive shooters that need a clean center and precise cardinal tracking.
+- Best for competitive shooters that need a clean center and precise cardinal tracking.
 - Example: tracking a horizontal target without vertical drift, with natural diagonals.
 
 ### Sloped Scaled Axial
 
 Wedge-shaped regions. The deadzone on one axis grows as the other axis deflects further. Output is rescaled.
 
-- Best for: racing and flight sims. Strong axis lock for clean straight-line input.
+- Best for racing and flight sims. Strong axis lock for clean straight-line input.
 - Example: steering hard right filters out small Y-axis wobble on its own.
 
 ### Sloped Axial
 
 Same wedges as Sloped Scaled Axial without the rescale. Output may jump at the boundary.
 
-- Best for: the same cases as Sloped Scaled Axial when the game does its own rescaling.
+- Best for the same cases as Sloped Scaled Axial when the game does its own rescaling.
 
 ### Preview behavior
 
@@ -370,11 +370,11 @@ Every stick gets its own deadzone, anti-deadzone, linear setting, and preview.
 
 ## Related pages
 
-- [[Controller Slots]]: Create and configure virtual controllers.
+- [[Controller Slots]]: create and configure virtual controllers.
 - [[Button and Axis Mappings]]: map physical stick axes to virtual outputs.
-- [[Trigger Deadzones]]: Same shape of settings for triggers.
-- [[Force Feedback]]: Rumble and haptic settings on the same tab row.
-- [[3D and 2D Visualization]]: Watch the stick move on the controller model.
+- [[Trigger Deadzones]]: same shape of settings for triggers.
+- [[Force Feedback]]: rumble and haptic settings on the same tab row.
+- [[3D and 2D Visualization]]: watch the stick move on the controller model.
 
 ---
 

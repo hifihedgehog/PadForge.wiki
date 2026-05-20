@@ -114,10 +114,10 @@ Every slider has its own reset button. Each card has a Reset All.
 
 ## Related pages
 
-- [[Force Feedback]]: Body-motor rumble, audio bass rumble on body motors, HID PID 1.0 FFB for wheels and sticks, Constant Force.
-- [[Adaptive Triggers]]: dualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
-- [[Devices]]: Check trigger-motor capability per device.
-- [[Controller Slots]]: Create and configure virtual controllers.
+- [[Force Feedback]]: body-motor rumble, audio bass rumble on body motors, HID PID 1.0 FFB for wheels and sticks, Constant Force.
+- [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
+- [[Devices]]: check trigger-motor capability per device.
+- [[Controller Slots]]: create and configure virtual controllers.
 
 ---
 

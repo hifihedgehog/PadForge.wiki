@@ -365,11 +365,11 @@ Sticks and triggers share a pool of 8 axes. Example: 2 sticks (4 axes) + 2 trigg
 
 - [[Shift Layers]]: per-slot second mapping table activated by a button, chord, or axis.
 - [[3D and 2D Visualization]]: click-to-map from the controller model.
-- [[Controller Slots]]: Create and configure virtual controllers.
-- [[Stick Deadzones]]: Adjust response after mapping stick axes.
-- [[Trigger Deadzones]]: Adjust range after mapping triggers.
-- [[Force Feedback]]: Rumble and vibration settings.
-- [[Macros]]: Trigger action sequences from button combos.
-- [[Devices]]: Assign physical devices to slots before mapping.
+- [[Controller Slots]]: create and configure virtual controllers.
+- [[Stick Deadzones]]: adjust response after mapping stick axes.
+- [[Trigger Deadzones]]: adjust range after mapping triggers.
+- [[Force Feedback]]: rumble and vibration settings.
+- [[Macros]]: trigger action sequences from button combos.
+- [[Devices]]: assign physical devices to slots before mapping.
 
 *Last updated for PadForge 3.2.0.*

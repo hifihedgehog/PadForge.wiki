@@ -232,14 +232,14 @@ Every slider has its own reset button. Reset All restores everything in its sect
 
 ## Related pages
 
-- [[Controller Slots]]: Create and configure virtual controllers.
+- [[Controller Slots]]: create and configure virtual controllers.
 - [[Button and Axis Mappings]]: map physical inputs.
-- [[Stick Deadzones]]: Thumbstick deadzone and response curves.
-- [[Trigger Deadzones]]: Pair trigger adjustments with rumble tuning.
-- [[Impulse Triggers]]: Trigger-motor passthrough, audio bass on triggers, constant trigger force.
+- [[Stick Deadzones]]: thumbstick deadzone and response curves.
+- [[Trigger Deadzones]]: pair trigger adjustments with rumble tuning.
+- [[Impulse Triggers]]: trigger-motor passthrough, audio bass on triggers, constant trigger force.
 - [[Adaptive Triggers]]: dualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
-- [[Devices]]: Check rumble and haptic capability per device.
-- [[Troubleshooting]]: Wider help with rumble issues.
+- [[Devices]]: check rumble and haptic capability per device.
+- [[Troubleshooting]]: wider help with rumble issues.
 
 ---
 

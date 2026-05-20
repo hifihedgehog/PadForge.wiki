@@ -202,11 +202,11 @@ Every trigger gets its own range slider, anti-deadzone, sensitivity curve, and l
 
 ## Related pages
 
-- [[Controller Slots]]: Create and configure virtual controllers.
+- [[Controller Slots]]: create and configure virtual controllers.
 - [[Button and Axis Mappings]]: map physical triggers to virtual outputs.
-- [[Stick Deadzones]]: Same shape of settings for thumbsticks.
-- [[3D and 2D Visualization]]: Watch the trigger move on the controller model.
-- [[Force Feedback]]: Rumble settings, including the new trigger-side audio rumble and constant trigger force.
+- [[Stick Deadzones]]: same shape of settings for thumbsticks.
+- [[3D and 2D Visualization]]: watch the trigger move on the controller model.
+- [[Force Feedback]]: rumble settings, including the new trigger-side audio rumble and constant trigger force.
 - [[Adaptive Triggers]]: dualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 
 ---

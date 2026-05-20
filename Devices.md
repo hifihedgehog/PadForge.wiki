@@ -405,16 +405,16 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 
 ## Related pages
 
-- [[Controller Slots]]: Create slots before assigning devices.
+- [[Controller Slots]]: create slots before assigning devices.
 - [[Button and Axis Mappings]]: map inputs after assigning a device.
-- [[Stick Deadzones]]: Calibrate center offset and deadzones.
-- [[Macros]]: Automated actions triggered by device inputs.
-- [[Force Feedback]]: Device rumble and haptic capabilities.
+- [[Stick Deadzones]]: calibrate center offset and deadzones.
+- [[Macros]]: automated actions triggered by device inputs.
+- [[Force Feedback]]: device rumble and haptic capabilities.
 - [[DSU Motion Server]]: Gyro and accel data for motion-enabled emulators.
-- [[Profiles]]: Device connections persist across profile switches.
-- [[Dashboard]]: Connected device counts at a glance.
-- [[Settings]]: Master device hiding toggle.
+- [[Profiles]]: device connections persist across profile switches.
+- [[Dashboard]]: connected device counts at a glance.
+- [[Settings]]: master device hiding toggle.
 - [[Driver Management]]: hIDMaestro and HidHide driver installation.
-- [[Troubleshooting]]: General troubleshooting guide.
+- [[Troubleshooting]]: general troubleshooting guide.
 
 *Last updated for PadForge 3.2.0.*
