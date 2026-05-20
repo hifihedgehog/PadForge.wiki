@@ -59,6 +59,7 @@ flowchart TD
 - [UserDevice](#userdevice)
 - [UserSetting](#usersetting)
 - [PadSetting](#padsetting)
+- [MappingSet (v3.2)](#mappingset-v32)
 - [AppSettingsData](#appsettingsdata)
 - [MacroData and ActionData](#macrodata-and-actiondata)
 - [ProfileData](#profiledata)
