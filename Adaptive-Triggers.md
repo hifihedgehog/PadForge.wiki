@@ -124,7 +124,7 @@ PadForge writes these bytes only when no game is driving the trigger. Game write
 - For Multi-Position Feedback, narrow the Range to a partial span (such as 50–150) to feel the bumps. The default 0–255 range spreads them across the whole pull and can feel like one rough surface.
 - For Weapon, set the end point close to where you want the click. Strength governs the click force, not the soft zone before it.
 - For Slope, the gradient is most pronounced at high strength (200+). At low strengths the ramp from 1 to 3 is too subtle to feel.
-- The Frequency slider is shown for every mode. Only Vibration and Multi-Position Vibration actually use it. The value persists for when you switch back to a vibration mode.
+- The Frequency slider is shown for every mode. Only Vibration and Multi-Position Vibration use it. The value persists for when you switch back to a vibration mode.
 
 ---
 

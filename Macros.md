@@ -72,7 +72,7 @@ Add as many variables as the formula needs. Each one becomes a letter — `a` fo
 Each variable binds to one of two things:
 
 - An **Input Device** input: any button, POV direction, or axis on any physical device assigned to the slot.
-- An **Output Controller** channel: any button or axis on the slot's combined virtual controller output. The macro reacts to what the slot is *actually emitting*, so a macro can fire on its own virtual controller's behavior.
+- An **Output Controller** channel: any button or axis on the slot's combined virtual controller output. The macro reacts to what the slot is emitting after merge, so a macro can fire on its own virtual controller's behavior.
 
 Click **Record** on a variable row, push the input you want it to follow, and PadForge fills it in. Click **Clear** to wipe a binding.
 

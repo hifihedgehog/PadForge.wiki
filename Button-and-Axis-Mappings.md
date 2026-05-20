@@ -123,7 +123,7 @@ On a bipolar-axis source feeding a stick or trigger, the row shows a direction b
 - **→ +** the positive half of the axis maps to the positive output.
 - **← −** the positive half of the axis maps to the negative output.
 
-The badge updates when you toggle **Inv** or **Half** on that source, so the visible badge always reflects what the source will actually do at runtime.
+The badge updates when you toggle **Inv** or **Half** on that source, so the visible badge always reflects what the source will do at runtime.
 
 ---
 
