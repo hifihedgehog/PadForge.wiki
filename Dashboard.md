@@ -115,6 +115,21 @@ See [[Web Controller]] for full details.
 
 ---
 
+## Touchpad Overlay
+
+An on-screen, transparent touch surface you can pin to any monitor. Drives the touchpad on the assigned DualShock 4 or DualSense slot. Useful when no physical touchpad or phone is handy.
+
+| Control | Description |
+|---------|-------------|
+| **Enable touchpad overlay** | Shows the transparent overlay window. |
+| **Opacity** | Slider plus percentage box, 0-100%. |
+| **Monitor** | Picks which display the overlay snaps to. |
+| **Reset position** | Snaps the overlay back to the default size and position on the current monitor. |
+
+The overlay tracks 1-2 finger contacts and forwards them to whichever PlayStation-output slot has a touchpad bound. Multi-touch is supported when the OS reports touch events; mouse drag falls back to single-finger.
+
+---
+
 ## Drivers
 
 Install status for each driver. Name on the left, status on the right.
