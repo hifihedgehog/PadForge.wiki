@@ -151,6 +151,7 @@ public struct Gamepad
 | `LEFT_SHOULDER` | `0x0100` | Left bumper |
 | `RIGHT_SHOULDER` | `0x0200` | Right bumper |
 | `GUIDE` | `0x0400` | Guide/home button |
+| `TOUCHPAD` | `0x0800` | Touchpad click (Buttons[21], `SDL_GAMEPAD_BUTTON_TOUCHPAD`) |
 | `A` | `0x1000` | A button |
 | `B` | `0x2000` | B button |
 | `X` | `0x4000` | X button |

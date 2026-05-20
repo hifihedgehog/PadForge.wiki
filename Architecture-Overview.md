@@ -99,7 +99,7 @@ Two-project .NET 10 solution:
 | **PadForge.App** | `net10.0-windows10.0.26100.0` (WPF, WinExe) | UI, input pipeline, virtual controllers, services |
 | **PadForge.Engine** | `net10.0-windows` (Class Library) | Shared data types, SDL3 P/Invoke, device wrappers, input state structures |
 
-`PadForge.App` references `PadForge.Engine`. The Engine has no WPF dependencies and is reusable. Both projects use `GenerateAssemblyInfo=false` (version in `Properties/AssemblyInfo.cs`).
+`PadForge.App` references `PadForge.Engine`. The Engine has no WPF dependencies and is reusable. Both projects use `GenerateAssemblyInfo=false` and share `AssemblyVersion` / `AssemblyFileVersion` via the repo-root `SharedVersion.cs` linked into both csproj files (`<Compile Include="..\SharedVersion.cs" />`). Per-project `Properties/AssemblyInfo.cs` carries no version attributes.
 
 ---
 
@@ -280,9 +280,15 @@ PadForge.Engine/
     WebControllerDevice.cs      # Virtual input device from browser clients (implements ISdlInputDevice)
 
   Data/
-    DeadZoneShape.cs            # Deadzone shape enum (circular, square, cross)
+    DeadZoneShape.cs            # Deadzone shape enum
+    DeviceTuning.cs             # Per-(device, slot) tuning bag (gyro, etc.)
+    MappingRow.cs               # One output row inside a MappingSet (Target, Sources, CombineMode, LayerMask)
+    MappingSet.cs               # Per-VC mapping table — rows + ShiftActivators (Issue #61)
+    MappingSetMigrator.cs       # Loads v2 per-device PadSetting mapping fields into the v3 MappingSet shape
+    MappingSource.cs            # One physical input feeding a row — Kind, DeviceGuid, Descriptor, Invert, Half, …
     MappingTranslation.cs       # Cross-layout mapping translation (Xbox/PlayStation/Extended/MIDI/KBM equivalence)
-    PadSetting.cs               # Per-device mapping config: button/axis descriptors, deadzones, Extended mappings
+    PadSetting.cs               # Per-slot tuning (deadzones, force feedback, lighting, AT, MIDI, etc.)
+    ShiftActivator.cs           # One activator on a MappingSet — input descriptor, Mode, Kind, LayerMask, color
     UserDevice.cs               # Physical device record: GUID, name, capabilities, runtime state
     UserSetting.cs              # Links a UserDevice (InstanceGuid) to a pad slot (MapTo) with a PadSetting
 ```

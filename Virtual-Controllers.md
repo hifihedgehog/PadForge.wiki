@@ -168,7 +168,7 @@ For lifecycle invariants that wrap this class (off-polling-thread Connect/Discon
 | `_profile` | `HMProfile` | Profile handle resolved via `_hmaestroContext.GetProfile(profileId) ?? HMaestroProfileCatalog.GetProfileById(profileId)`, optionally rebuilt via `HMProfileBuilder.FromProfile` for descriptor overrides. |
 | `_type` | `VirtualControllerType` | Reported through `Type` so `SlotControllerTypes`-based counting keeps working. |
 | `_controller` | `HMController` | Live HM device returned by `_ctx.CreateController(_profile)`. Null until `Connect()`. |
-| `_ffbDecoder` | `HMaestroFfbDecoder` | Set only when `_profile.VendorId == 0xBEEF` (the PadForge Custom-profile VID, `HMaestroVirtualController.cs:21`). Null for all catalog profiles. |
+| `_ffbDecoder` | `HMaestroFfbDecoder` | Set when the active profile's HID descriptor contains a PID FFB block (`DescriptorHasPidFfbBlock(descriptorHex)` at `Connect()` time). Includes the synthetic Custom profile and any catalog profile whose FFB capability is wired via `HMProfileBuilder`. Null when the profile has no PID block. |
 | `_disposed` | `bool` | Dispose guard. |
 
 ### Properties
@@ -198,7 +198,7 @@ Stores the three arguments. Throws `ArgumentNullException` on null `ctx` or `pro
 
 1. Returns immediately if already connected.
 2. `_controller = _ctx.CreateController(_profile)`. The driver-side device appears here.
-3. If `_profile.VendorId == 0xBEEF` (the Custom profile): allocates `_ffbDecoder` and calls `_ffbDecoder.PublishInitialState()`. The PID Pool + initial PID State must be published before any host `GetFeature` can race in. DirectInput's `CDIEffect::CreateEffect` issues `GetFeature(PidPool)` up-front to discover capabilities, so lazy init on first `OutputReceived` is too late.
+3. If `DescriptorHasPidFfbBlock(descriptorHex)` returns true (any profile with a PID FFB descriptor block, including the synthetic Custom profile and catalog profiles built with `HMProfileBuilder` FFB pages): allocates `_ffbDecoder` and calls `_ffbDecoder.PublishInitialState()`. The PID Pool + initial PID State must be published before any host `GetFeature` can race in. DirectInput's `CDIEffect::CreateEffect` issues `GetFeature(PidPool)` up-front to discover capabilities, so lazy init on first `OutputReceived` is too late.
 4. Sets `IsConnected = true`.
 
 `InputManager` calls `Connect()` from a `Task.Run` continuation in Step 5 Pass 2 (see [[HIDMaestro Deep Dive#Invariant 1 HM lifecycle does NOT block the polling thread]]).
@@ -281,7 +281,7 @@ The Xbox Series BT 0..100 magnitude scaled by 655 was verified against HM's own 
 
 **File:** `PadForge.App/Common/Input/HMaestroFfbDecoder.cs`
 **Visibility:** `internal sealed`
-**Allocated:** by `HMaestroVirtualController.Connect()` only when `_profile.VendorId == 0xBEEF`.
+**Allocated:** by `HMaestroVirtualController.Connect()` when the profile's HID descriptor contains a PID FFB block (gate: `DescriptorHasPidFfbBlock(descriptorHex)`).
 
 Decodes HID PID 1.0 effect reports delivered through `HMOutputPacket` and aggregates running effects into a single `Vibration` for the physical FFB device. One instance per Custom-profile Extended virtual controller. Mirrors the v2 vJoy `FfbCallback` semantics: dominant running effect drives `Vibration.Direction` / `Vibration.SignedMagnitude`; running effects polar-split into left/right motor scalars for rumble-only physical devices; condition effects pass through to `Vibration.ConditionAxes`.
 

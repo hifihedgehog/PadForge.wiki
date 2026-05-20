@@ -200,7 +200,7 @@ Startup sequence:
 13. **Start UI timer**. 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
 14. **Update state**. Sets `IsEngineRunning = true`, enters idle if no slots created.
 
-#### `Stop(bool preserveExtendedNodes = false)`
+#### `Stop()`
 
 1. Stops UI timer and unsubscribes from its Tick event.
 2. Unsubscribes from all ViewModel property change events.
@@ -208,11 +208,10 @@ Startup sequence:
 4. Disposes ForegroundMonitorService.
 5. Stops DSU server, web controller server, audio bass detector.
 6. Calls `RemoveDeviceHiding()` (HidHide blacklist cleanup + input hook teardown).
-7. Unsubscribes from engine events, calls `_inputManager.Stop(preserveExtendedNodes)` and `_inputManager.Dispose()`.
+7. Unsubscribes from engine events, calls `_inputManager.Stop()` and `_inputManager.Dispose()`.
 8. Updates MainViewModel state (sets engine status to "Stopped", marks all device rows offline).
-9. If `!preserveExtendedNodes`, tears down lingering Extended HM virtuals so they are not left in joy.cpl after shutdown.
 
-**`preserveExtendedNodes`** is set when the engine will restart immediately (e.g., output type change), avoiding a tear-down/recreate cycle for Extended HM virtuals. The flag name is preserved from v2's vJoy-node lifecycle for compatibility; in v3 it gates Extended HM teardown.
+The v2 `preserveExtendedNodes` parameter is gone. HIDMaestro creates and destroys virtual devices dynamically, so there's no need for the v2-era "keep the vJoy node alive across a restart" path.
 
 #### `Dispose()`
 
@@ -627,7 +626,7 @@ public void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `Start` | `void Start()` | Creates engine, starts all subsystems, begins UI timer |
-| `Stop` | `void Stop(bool preserveExtendedNodes = false)` | Stops engine and all subsystems |
+| `Stop` | `void Stop()` | Stops engine and all subsystems |
 | `Dispose` | `void Dispose()` | Calls Stop() for cleanup |
 | `RefreshSlotSummaryProperties` | `void RefreshSlotSummaryProperties(IEnumerable<UserDevice> devices = null)` | Updates dashboard slot summary cards |
 | `RefreshDeviceList` | `void RefreshDeviceList()` | Full re-sync of device list UI |

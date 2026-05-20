@@ -212,17 +212,17 @@ public void Start()
 **Thread safety:** Safe to call from any thread. Subsequent calls are no-ops.
 
 ```csharp
-public void Stop(bool preserveExtendedNodes = false)
+public void Stop()
 ```
 
 1. Sets `_running = false`
 2. Joins polling thread with 3-second timeout
 3. Stops `RawInputListener`
 4. Calls `StopAllForceFeedback()`. Best-effort stop on all devices
-5. Calls `DestroyAllVirtualControllers(preserveExtendedNodes)`. Disconnects and disposes all VCs
+5. Calls `DestroyAllVirtualControllers()`. Disconnects and disposes all VCs
 6. Calls `CloseAllDevices()`. Disposes all SDL handles and clears runtime state
 
-When `preserveExtendedNodes` is true, the vJoy device node is disabled (not removed) for faster re-enable on next Start. When false (app shutdown), nodes are removed to prevent orphaned joy.cpl entries.
+In v3 HIDMaestro takes a parameter-free `Disconnect()`. The v2 vJoy "preserve nodes" path is gone — HM creates and destroys virtual devices dynamically without leaving stale joy.cpl entries behind.
 
 ### Main Polling Loop
 
@@ -1278,20 +1278,15 @@ private void UpdateVirtualDevices()
 | `SlotExtendedConfigs` | `ExtendedDeviceConfig[MaxPads]` | Per-slot vJoy HID descriptor config (axes, buttons, POVs) |
 | `SlotExtendedIsCustom` | `bool[MaxPads]` | true = custom HIDMaestro profile (raw pipeline), false = gamepad preset |
 | `_midiConfigs` | `MidiSlotConfig[MaxPads]` | Per-slot MIDI config snapshot |
-| `_activeVigemCount` | `int` | Connected HIDMaestro controllers (Xbox + PlayStation). Used by Step 1 filter. |
-| `_activeXbox360Count` | `int` | Connected HIDMaestro Xbox 360 controllers |
-| `_activeDs4Count` | `int` | Connected HIDMaestro DS4 controllers |
-| `_expectedXbox360Count` | `int` | Pre-initialized count for first-cycle filtering |
-| `_expectedDs4Count` | `int` | Pre-initialized count for first-cycle filtering |
 | `_slotInactiveCounter` | `int[MaxPads]` | Consecutive inactive cycles per slot |
-| `SlotDestroyGraceCycles` | `const int` | `10000` (~10 s at 1000 Hz before destroying inactive VC) |
-| `_createCooldown` | `int[MaxPads]` | Cooldown after failed creation; counts down each cycle |
-| `CreateCooldownCycles` | `const int` | `2000` (~2 s between creation retries) |
-| `_slotInitializing` | `bool[MaxPads]` | true while VC is being created/reconfigured. UI reads for flashing indicator. |
-| `_lastStep5ExtendedConfigs` | `ExtendedDeviceConfig[]` | Cached configs for detecting content changes without count changes |
-| `ExtendedSyncLock` | `object` | Lock protecting vJoy descriptor sync from concurrent `SwapSlotData` |
-| `_vJoySyncCycleCount` | `int` | Grace period counter (prevents premature cleanup during startup) |
-| `ExtendedStartupGraceCycles` | `const int` | `5000` (~5 s startup grace before allowing vJoy node removal) |
+| `SlotDestroyGraceCycles` | `const int` | `10000` (~10 s at 1000 Hz before destroying an inactive HM virtual) |
+| `_slotInitializing` | `bool[MaxPads]` | True while a VC is being created/reconfigured. UI reads for the flashing indicator. |
+| `_createFailed` | `bool[MaxPads]` | Sticky flag set when a slot's VC failed to create (e.g. driver missing). Cleared on retry. |
+| `_hmInactivityFired` | `bool[MaxPads]` | Tracks whether the slot's HM virtual has already been torn down by the inactivity grace timer, so the next cycle does not redundantly destroy it. |
+| `_pendingDisposeTask` | `Task[MaxPads]` | Off-polling-thread disposal task for each slot (HM lifecycle is async). |
+| `_pendingConnectTask` | `Task[MaxPads]` | Off-polling-thread Connect task. |
+
+The v2 vJoy-era fields (`_activeVigemCount`, `_activeXbox360Count`, `_activeDs4Count`, `_expectedXbox360Count`, `_expectedDs4Count`, `_vJoySyncCycleCount`, `ExtendedSyncLock`, `ExtendedStartupGraceCycles`, `_createCooldown`, `CreateCooldownCycles`) are gone in v3. HIDMaestro creates and destroys virtual devices dynamically without the vJoy descriptor-count sync that motivated those counters.
 
 ### UpdateVirtualDevices Architecture
 

@@ -35,7 +35,7 @@ Numeric values are preserved across the rename so legacy PadForge.xml files keep
 
 ## SDK surface PadForge talks to
 
-The relevant assembly is `Microsoft.HIDMaestro.SDK` (referenced from PadForge.App). Three primary types:
+The relevant assembly is `HIDMaestro.Core` (bundled at `Resources/HIDMaestro/HIDMaestro.Core.dll`). Three primary types:
 
 ```csharp
 // HMContext: process-wide entry point. One instance.
@@ -48,8 +48,8 @@ HMProfile profile = context.GetProfile("xbox-series-xs-bt");
 //   profile.AxisCount, .ButtonCount, .HasHat
 //   profile.HasFeedback, .HasMotion, .HasTouchpad
 
-// HMController: a live virtual device instance.
-HMController controller = profile.CreateController();
+// HMController: a live virtual device instance. Construct via the context.
+HMController controller = context.CreateController(profile);
 //   controller.IsConnected         // set when the kernel slot is allocated
 //   controller.XInputSlot          // 0..3 for Xbox category, -1 otherwise
 //   controller.SubmitGamepadState(...)  // ~1000 Hz hot path

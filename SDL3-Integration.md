@@ -4,15 +4,11 @@ PadForge uses SDL3 as its sole input backend for all controller types, including
 
 ```mermaid
 flowchart TD
-    START[SDL_GetJoysticks<br/>returns uint instanceId array] --> LOOP{For each instanceId}
-    LOOP --> VIGEM_CHECK{In _filteredVigemInstanceIds?}
-    VIGEM_CHECK -->|Yes| SKIP1[Skip<br/>known HIDMaestro output device]
-    VIGEM_CHECK -->|No| OPEN_CHECK{In _openedSdlInstanceIds?}
-    OPEN_CHECK -->|Yes| SKIP2[Skip<br/>already tracked]
+    START[SDL_GetJoysticks<br/>returns uint instanceId array<br/>HM virtuals are already filtered out by the SDL3 fork] --> LOOP{For each instanceId}
+    LOOP --> OPEN_CHECK{In _openedSdlInstanceIds?}
+    OPEN_CHECK -->|Yes| SKIP[Skip<br/>already tracked]
     OPEN_CHECK -->|No| OPEN[SdlDeviceWrapper.Open]
-    OPEN --> ISVIG{IsHIDMaestroVirtualDevice?<br/>path contains vigem/virtual<br/>or HM-emulated VID/PID}
-    ISVIG -->|Yes| FILTER[Add to _filteredVigemInstanceIds<br/>Dispose wrapper]
-    ISVIG -->|No| FORCERAW{ForceRawMode set<br/>for this device?}
+    OPEN --> FORCERAW{ForceRawMode set<br/>for this device?}
     FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
     FORCERAW -->|No| GP_CHECK{SDL_IsGamepad?}
     GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes · 11 buttons · 1 hat<br/>sensors · mapped button filtering]
@@ -365,14 +361,14 @@ SDL_GetJoysticks() -> uint[] joystickIds
     Build HashSet<uint> currentInstanceIds (for HIDMaestro cleanup later)
     |
     For each instanceId in joystickIds:
+    |       (HIDMaestro virtuals never reach here — the SDL3 fork's
+    |        substring-list filter drops them before SDL_GetJoysticks returns.
+    |        Every instance ID at this point is a real device.)
     |
-    |   1. Is it in _filteredVigemInstanceIds?
-    |       YES -> Skip (known HIDMaestro output device, never re-open)
-    |
-    |   2. Is it in _openedSdlInstanceIds?
+    |   1. Is it in _openedSdlInstanceIds?
     |       YES -> Skip (already open and tracked)
     |
-    |   3. new SdlDeviceWrapper().Open(instanceId)
+    |   2. new SdlDeviceWrapper().Open(instanceId)
     |       |
     |       Open() internally:
     |       |   SDL_IsGamepad(instanceId)?
@@ -382,7 +378,7 @@ SDL_GetJoysticks() -> uint[] joystickIds
     |       |
     |       |   Populate: Name, VID, PID, Path, Serial, Type
     |       |   RawButtonCount = SDL_GetNumJoystickButtons(Joystick)
-    |       |   If gamepad: NumAxes=6, NumButtons=11, NumHats=1
+    |       |   If gamepad: NumAxes=6, NumButtons=11 (+ Misc1, paddles, Touchpad, Misc2-6), NumHats=1
     |       |               ParseMappedButtonIndices(GameController)
     |       |   Else:       NumAxes/Buttons/Hats from raw joystick
     |       |   HID name fallback if Name is raw VID/PID
@@ -393,16 +389,12 @@ SDL_GetJoysticks() -> uint[] joystickIds
     |       |
     |       Open() failed? -> Dispose wrapper, continue to next
     |
-    |   4. IsHIDMaestroVirtualDevice(wrapper)?
-    |       |-- YES: Log, add to _filteredVigemInstanceIds, Dispose wrapper
-    |       |-- NO:  Continue
-    |
-    |   5. FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)
+    |   3. FindOrCreateUserDevice(wrapper.InstanceGuid, wrapper.ProductGuid)
     |       |   Exact match by InstanceGuid? -> return existing
     |       |   Fallback match by ProductGuid (offline device)? -> migrate GUID
     |       |   No match? -> create new UserDevice
     |
-    |   6. ud.LoadFromSdlDevice(wrapper)  -- populates UserDevice runtime state
+    |   4. ud.LoadFromSdlDevice(wrapper)  -- populates UserDevice runtime state
     |      ud.IsOnline = true
     |      _openedSdlInstanceIds.Add(wrapper.SdlInstanceId)
     |      changed = true

@@ -20,58 +20,40 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## New in PadForge 3.2
 
-The headline change in 3.2 is a rebuilt mapping engine. One virtual output can read from any number of physical sources, with shift layers and a chip-based formula editor sitting on top. The other big change is a gyro overhaul that closes the gap with Steam Input. Plus a dedicated Impulse Triggers tab and a year's worth of smaller fixes.
+3.2 is the release where the mapping engine grew up. One row can read from many physical inputs at once. Shift layers turn your face buttons into a Pit Stop menu when you hold a paddle. A formula editor with drag-and-drop chips lets you bind "fire only when this axis is past halfway AND that other button is held." Behind it sits a gyro pass that closes the gap with Steam Input, and a dedicated Impulse Triggers tab so Forza shakes your real Xbox pad.
 
-### Mapping
+### The mapping engine, rebuilt
 
-- **[[Shift Layers]].** Each slot can carry extra mapping tables that activate while a button, chord, or axis is engaged. Five activation modes (Hold, Toggle, Sticky, Cycle, Custom jump-to). Per-layer color, emoji icon, and a Win11-style flyout that confirms the active layer. Layers replace the Base table or overlay it (with per-row no-inherit). Layers are cross-device. Activator chords work across two pads.
-- **[[Multi-source rows|Button-and-Axis-Mappings]].** The Mappings tab is now per-virtual-controller, not per-device. One row can take input from any number of physical sources, on any device. Combine modes: Strongest, Combined, Average, Either, Both, Only one, Custom formula.
-- **Custom formula editor.** Drag-and-drop chips for arithmetic, comparisons, logic, if-then-else, abs / min / max / clamp / sign / lerp. Live parse status. Starter recipes (Half scale, Weighted blend, Threshold gate, Both pressed, A unless idle, …).
-- **Source kinds.** Each source can be Direct, Incremental (rate-of-change via Up/Down buttons with sticky/clamp), or Invert On Hold (flip the row while a modifier is held).
-- **Bidirectional half-axis.** A half-axis source can fire past the deadzone in either direction. Renamed from "Either" to spell out what it does.
-- **Per-source gyro sensitivity.** When a row reads from a Gyro source, the sensitivity dial sits on the row, not buried in the Sticks tab.
+One mapping row can now read from any number of physical inputs across any number of devices. Six combine modes (Strongest, Combined, Average, Either, Both, Only one) plus a chip-based custom formula editor. Cross-device chords. [[Shift Layers]] for an entire second mapping table on the side. Source kinds (Direct, Incremental, Invert On Hold) so one source ramps an accumulator while another flips a modifier. See [[Button and Axis Mappings]].
 
-### Gyro (Steam Input parity)
+### Gyro at Steam Input parity
 
-- **Dedicated [[Gyro]] Pad-page tab.** Moved out of Devices, given proper section cards (Calibration, Sensitivity, Response Shaping, Engage, Easy Aim).
-- **Reference frames.** Local, Player, World.
-- **Aim Engage.** Cross-device button picker that gates gyro to a button hold or stick deflection. Device-name subtitle under the picker.
-- **Dual-threshold smoothing**, real-world calibration, per-axis invert, per-(device, slot) persistence.
-- **Gyro-to-virtual-stick is rate-direct** (not integrated). Stick recenters on engage release.
-- **Gyro motion bindings** in the Mappings table. Bind Gyro Pitch / Yaw / Roll like any other source.
+A new [[Gyro]] tab on every slot whose pad has a motion sensor. Reference frames: Local, Player, World. Real-world calibration. A cross-device Aim Engage button (hold a paddle on the wheel to wake the gyro on the handheld). Per-(device, slot) tuning. Gyro Pitch / Yaw / Roll bind in the Mappings table as first-class sources.
 
-### Impulse Triggers
+### Impulse Triggers tab
 
-- **[[Dedicated tab|Impulse Triggers]]** for Xbox One / Elite / Series and DualSense pads. Three sections in one place.
-- **Game-driven passthrough.** Forza, Gears, Halo, and any game that drives Xbox impulse trigger motors reaches the real trigger motors on the assigned pad. DualSense receives the same data as Adaptive Trigger Vibration. No setup.
-- **Constant Trigger Force.** Per-device toggle plus Left / Right sliders apply a continuous force to each trigger motor until you turn it off. Game-driven force overrides while active and resumes when the game stops.
-- **Audio Bass Trigger Rumble.** Trigger motors run their own audio-driven rumble with separate sensitivity, bass cutoff, and per-trigger level. Runs alongside the existing main-motor audio rumble.
-- **Xbox One+ rumble now writes raw HID directly.** Fixes inconsistent rumble across XInput, WGI, and GameInput backends.
+PadForge passes Xbox impulse trigger data straight to your physical Xbox One, Elite, or Series pad. The same data routes to a DualSense as Adaptive Trigger Vibration so a DualSense playing Forza buzzes the triggers in step with an Xbox One pad doing the same. Audio-bass-driven trigger rumble and a constant trigger force that resumes when the game stops live on the same tab. See [[Impulse Triggers]].
 
-### [[Macros]]
+### Custom Expression macros
 
-- **Custom Expression trigger mode.** Macros can fire on a formula crossing 0.5. Variables a, b, c, … bound to Input Device (a button / POV / axis) or Output Controller (the slot's combined virtual output). Same chip palette and recipes as the mapping formula editor.
-- **Multi-device combos in macro triggers**, axes included.
-- **Per-entry axis options** for axis triggers: Invert, Half-axis, Deadzone. Matches the merge-mapping options.
+A new macro trigger mode that fires when a formula crosses 0.5. Bind any number of variables to physical inputs or to the slot's combined virtual controller output. Same chip palette and starter recipes as the mapping formula editor. See [[Macros]].
 
-### Profiles and shortcuts
+### Bulk virtual-controller toggle
 
-- **Bulk virtual-controller toggle.** A new Profile Shortcut mode toggles every created controller on or off with one combo press. A bottom-of-screen flyout confirms the new state.
-- **Stable selection across language switches.** The Profile Shortcuts dropdowns no longer clear their selection when you change the app language.
+A new Profile Shortcut mode toggles every created controller on or off with one combo press. A flyout pops at the bottom of the screen to confirm. Great for "stepping away" without unplugging everything.
 
-### [[Lighting]]
+### Lightbar Strobe and Battery
 
-- **Strobe mode** for DualSense and DualShock 4. Square-wave flash at the configured period.
-- **Battery mode.** Lightbar color reflects current battery level (red → yellow → green). Push-driven refresh.
+[[Lighting]] picks up two new modes. Strobe is a hard square-wave flash at the period you set. Battery paints the lightbar with your charge level — red at low, yellow at mid, green at full.
 
-### Devices and platform
+### Platform
 
-- **2026 Steam Controller supported.** Once Valve's mainline change landed in upstream SDL, PadForge's SDL3 fork picked it up. The new pad shows up on the Devices page and maps like any other gamepad.
-- **TouchpadClick is now a first-class button** (Buttons[21] = `SDL_GAMEPAD_BUTTON_TOUCHPAD`). Web Controller and overlays use the canonical channel.
-- **Misc 1 → Share** label on the Xbox virtual controller, with auto-map.
-- **SDL3 and OpenXInput forks** bumped to 16-slot XInput builds. SDL3 surfaces the Share button via OpenXInput's `XInputGetSystemButtons`.
-- **KBM virtual controller**: sub-pixel accumulator on mouse delta and scroll.
-- **App and Engine assemblies share `SharedVersion.cs`** so versions cannot drift.
+- **2026 Steam Controller** works through the bundled SDL3 fork once Valve's mainline change merged. Shows up on the Devices page like any other pad.
+- **TouchpadClick** is now a first-class button (`SDL_GAMEPAD_BUTTON_TOUCHPAD`). Web Controller and overlays use the canonical channel.
+- **Misc 1 → Share** on the Xbox virtual controller, with auto-map.
+- **SDL3 and OpenXInput forks** rebuilt for 16-slot XInput. SDL3 surfaces the Share button through OpenXInput's `XInputGetSystemButtons`.
+- **KBM mouse delta and scroll** use a sub-pixel accumulator. Slow stick motion finally moves the cursor at low sensitivity.
+- **App and Engine assemblies share `SharedVersion.cs`.** Versions cannot drift between the two projects again.
 
 See the [Release Notes](https://github.com/hifihedgehog/PadForge/releases) for the full per-version change list.
 
