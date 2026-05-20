@@ -11,12 +11,14 @@ Renders interactive Xbox and PlayStation controller models from Wavefront OBJ me
 ```
 ControllerModelBase (abstract)
     |
-    +-- ControllerModelXbox360  (Xbox 360 meshes, colors, rotation points)
-    +-- ControllerModelDS4      (DualShock 4 meshes, colors, rotation points)
+    +-- ControllerModelXbox360   (Xbox 360 meshes, colors, rotation points)
+    +-- ControllerModelXboxOne   (Xbox One / Elite / Adaptive / Series mesh share)
+    +-- ControllerModelDS4       (DualShock 4 meshes, colors, rotation points)
+    +-- ControllerModelDualSense (DualSense / DualSense Edge meshes)
 
 ControllerModelView (UserControl)
     |
-    +-- HelixViewport3D         (3D rendering viewport)
+    +-- HelixViewport3D          (3D rendering viewport)
     +-- ModelVisual3D            (hosts the model3DGroup scene graph)
     +-- CompositionTarget.Rendering  (per-frame visual updates)
 ```
