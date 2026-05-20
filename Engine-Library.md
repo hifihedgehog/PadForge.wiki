@@ -1898,5 +1898,5 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 - [[Input Pipeline]]: 6-step pipeline consuming `CustomInputState`, `Gamepad`, `PadSetting`
 - [[SDL3 Integration]]: SDL3 P/Invoke details, `SdlDeviceWrapper` usage, haptic strategies
 - [[Virtual Controllers]]: `IVirtualController` implementations consuming `Gamepad`, `ExtendedRawState`, `KbmRawState`, `MidiRawState`
-- [[Settings and Serialization]]: `PadSetting` XML persistence, `UserDevice`/`UserSetting` serialization
+- [[Settings and Serialization]]: `PadSetting` XML persistence, `UserDevice`/`UserSetting` serialization, v3.2 `MappingSet` / `MappingRow` / `MappingSource` / `ShiftActivator` / `MappingSetMigrator` DTOs
 - [[HIDMaestro Deep Dive]]: `HMaestroVirtualController` lifecycle, FFB through HM PID descriptors, OpenXInput shim
