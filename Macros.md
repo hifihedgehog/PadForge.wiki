@@ -63,18 +63,18 @@ When the trigger has an axis, a threshold slider appears (1 to 100 percent, defa
 
 ## Custom Expression trigger mode
 
-A trigger mode that fires when a formula crosses 0.5 on the rising edge. Pick this when a chord, a not-condition, or any logic past a fixed combo is the right shape. The Trigger picker lists **Custom Expression** alongside the combo modes.
+Pick **Custom Expression** in the Trigger picker when the shape you want is bigger than a fixed combo. Chords across two pads. "Press this only if that other thing isn't pressed." Axes crossing a threshold that depends on another axis. Anything you can write as a small expression.
 
 ### Variables
 
-Each row in the **Variables** table binds one letter (a, b, c, …) to one input. The formula references those letters.
+Add as many variables as the formula needs. Each one becomes a letter — `a` for the first, `b` for the second, then `c`, `d`, `e`, and as many more as you add. The formula refers to those letters.
 
-| Source | Reads from |
-|---|---|
-| **Input Device** | A button, POV, or axis on any physical device on the slot. |
-| **Output Controller** | A channel on the slot's combined virtual controller output. The macro reacts to whatever the slot is actually emitting after merge, so a macro can react to its own VC output. |
+Each variable binds to one of two things:
 
-Each row has **Record** and **Clear** buttons. Click Record, push the input you want, and PadForge fills the row. Click Clear to wipe the binding.
+- An **Input Device** input: any button, POV direction, or axis on any physical device assigned to the slot.
+- An **Output Controller** channel: any button or axis on the slot's combined virtual controller output. The macro reacts to what the slot is *actually emitting*, so a macro can fire on its own virtual controller's behavior.
+
+Click **Record** on a variable row, push the input you want it to follow, and PadForge fills it in. Click **Clear** to wipe a binding.
 
 ### Trigger Formula
 

@@ -6,7 +6,9 @@
     window size, DPI, or sidebar state. Produces one PNG per page/tab.
 .NOTES
     - PadForge must be running with at least one controller slot and one macro defined.
-    - Run from any PowerShell prompt (no elevation required).
+    - MUST run elevated. PadForge declares requireAdministrator in its manifest, and
+      non-elevated UIA queries return zero descendants on elevated processes (UIPI).
+      This script self-elevates if not already admin.
     - For the best macro screenshot, create at least one macro with a few actions.
 #>
 
@@ -16,6 +18,16 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+# --- Self-elevate -------------------------------------------------------------
+$isAdmin = ([System.Security.Principal.WindowsPrincipal][System.Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    Write-Host "Re-launching capture.ps1 elevated. PadForge runs as administrator, and a non-elevated UIA reader returns zero descendants on it (UIPI)."
+    $argList = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$MyInvocation.MyCommand.Path)
+    if ($OutputDir) { $argList += @('-OutputDir', $OutputDir) }
+    Start-Process powershell.exe -Verb RunAs -ArgumentList $argList
+    exit
+}
 
 # --- Assemblies ---------------------------------------------------------------
 Add-Type -AssemblyName UIAutomationClient
@@ -252,24 +264,29 @@ function Find-Slot {
     return $null
 }
 
-# Click tab (RadioButton by name) -- search under PadPageView first, retry with delay
+# Click tab (RadioButton by name) -- the TabStripButton style fires its
+# action on Click, not on IsChecked-via-SelectionItemPattern, so we must
+# do a real mouse click. If the tab is off-screen (the strip wraps when
+# narrow), ScrollIntoView brings it into the window first.
 function Tab {
     param([string]$Name)
-    # Try to find under PadPageView for precision
     $padPage = Find-UIA -Aid "PadPageView"
     $searchIn = if ($padPage) { $padPage } else { $script:uiaWin }
     $el = Find-UIA -Parent $searchIn -Name $Name -CT ([System.Windows.Automation.ControlType]::RadioButton)
     if (-not $el) {
-        # Retry after a brief wait (page may still be loading)
         Start-Sleep -Milliseconds 500
         $padPage = Find-UIA -Aid "PadPageView"
         $searchIn = if ($padPage) { $padPage } else { $script:uiaWin }
         $el = Find-UIA -Parent $searchIn -Name $Name -CT ([System.Windows.Automation.ControlType]::RadioButton)
     }
     if (-not $el) { $el = Find-UIA -Name $Name }
-    if ($el) { return (Click-El $el -Label "Tab:$Name") }
-    Write-Host "  !! Tab '$Name' not found" -ForegroundColor Yellow
-    return $false
+    if (-not $el) {
+        Write-Host "  !! Tab '$Name' not found" -ForegroundColor Yellow
+        return $false
+    }
+    try { $el.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch {}
+    Start-Sleep -Milliseconds 150
+    return (Click-El $el -Label "Tab:$Name" -Delay 1000)
 }
 
 # --- Setup --------------------------------------------------------------------
@@ -458,10 +475,52 @@ if ($slot) {
     # WPF Popup contents are not exposed to UIA, but the parent ComboBox
     # supports ExpandCollapsePattern. Expand opens the popup visually,
     # then we capture pixels and Collapse closes.
-    function Capture-DropdownByItemName {
+    #
+    # Target the combo by AutomationId where the XAML provides one --
+    # iterating all ComboBoxes and probing for item names opens the
+    # Preset and Assigned-Device combos transiently and can capture
+    # the wrong dropdown if the right one isn't on the active tab.
+    function Capture-DropdownByAutomationId {
+        param([string]$AutomationId, [string]$OutName)
+        $cb = Find-UIA -Aid $AutomationId -CT ([System.Windows.Automation.ControlType]::ComboBox)
+        if (-not $cb) {
+            Write-Host "  !! Combo '$AutomationId' not found for $OutName" -ForegroundColor Yellow
+            return $false
+        }
+        try { $cb.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch {}
+        Start-Sleep -Milliseconds 150
+        try {
+            $ep = $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+            $ep.Expand()
+            Start-Sleep -Milliseconds 600
+            Cap $OutName
+            $ep.Collapse()
+            Start-Sleep -Milliseconds 200
+            return $true
+        } catch {
+            Write-Host "  !! Combo '$AutomationId' has no ExpandCollapsePattern" -ForegroundColor Yellow
+            return $false
+        }
+    }
+
+    # Fallback: probe combos by item name, but only inside the active
+    # PadPageView so the Preset and Assigned-Device combos in the slot
+    # header don't fire.
+    function Capture-PadPageDropdownByItemName {
         param([string]$ProbeName, [string]$OutName)
-        $combos = Find-AllUIA -CT ([System.Windows.Automation.ControlType]::ComboBox)
+        $padPage = Find-UIA -Aid "PadPageView"
+        if (-not $padPage) {
+            Write-Host "  !! PadPageView not found for $OutName" -ForegroundColor Yellow
+            return $false
+        }
+        $combos = $padPage.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition(
+                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                [System.Windows.Automation.ControlType]::ComboBox)))
         foreach ($cb in $combos) {
+            $aid = $cb.Current.AutomationId
+            if ($aid -in @("AssignedDevicesCombo","ProfileCombo","PresetCombo","DeviceCombo")) { continue }
             try {
                 $ep = $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
                 $ep.Expand()
@@ -477,15 +536,15 @@ if ($slot) {
                 Start-Sleep -Milliseconds 100
             } catch { }
         }
-        Write-Host "  !! No combo with item '$ProbeName' found for $OutName" -ForegroundColor Yellow
+        Write-Host "  !! No PadPage combo with item '$ProbeName' found for $OutName" -ForegroundColor Yellow
         return $false
     }
 
     Write-Host "[8a] Sticks: deadzone shape dropdown"
-    Capture-DropdownByItemName -ProbeName "Scaled Radial" -OutName "pad-sticks-deadzone-dropdown" | Out-Null
+    Capture-DropdownByAutomationId -AutomationId "DeadZoneShapeCombo" -OutName "pad-sticks-deadzone-dropdown" | Out-Null
 
     Write-Host "[8b] Sticks: sensitivity curve dropdown"
-    Capture-DropdownByItemName -ProbeName "S-Curve" -OutName "pad-sticks-sensitivity-dropdown" | Out-Null
+    Capture-DropdownByAutomationId -AutomationId "SensitivityXCombo" -OutName "pad-sticks-sensitivity-dropdown" | Out-Null
 
     # 9. Triggers
     Write-Host "[9/13] Triggers"
@@ -493,7 +552,7 @@ if ($slot) {
 
     # 9a. Triggers sensitivity dropdown
     Write-Host "[9a] Triggers: sensitivity curve dropdown"
-    Capture-DropdownByItemName -ProbeName "Aggressive" -OutName "pad-triggers-sensitivity-dropdown" | Out-Null
+    Capture-PadPageDropdownByItemName -ProbeName "Aggressive" -OutName "pad-triggers-sensitivity-dropdown" | Out-Null
 
     # 10. Force Feedback
     Write-Host "[10/N] Force Feedback"
