@@ -24,10 +24,6 @@ flowchart TD
     style JOYSTICK fill:#fff3e0
     style RAW fill:#fff3e0
     style TRACK fill:#e8f5e9
-    style FILTER fill:#fce4ec
-    style SKIP1 fill:#f5f5f5
-    style SKIP2 fill:#f5f5f5
-    style SKIP3 fill:#f5f5f5
 ```
 
 **Source files:**
@@ -38,7 +34,7 @@ flowchart TD
 - `PadForge.Engine/Common/RawInputListener.cs`. Windows Raw Input for keyboard/mouse
 - `PadForge.Engine/Common/ISdlInputDevice.cs`. Common device interface
 - `PadForge.App/Common/Input/InputManager.cs`. SDL initialization, hints, polling loop
-- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`. Enumeration, HIDMaestro filtering
+- `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`. Device enumeration loop (HM virtuals are filtered upstream by the SDL3 fork)
 - `PadForge.App/Common/Input/InputManager.Step2.UpdateInputStates.cs`. State reading, force feedback
 - `PadForge.App/gamecontrollerdb_padforge.txt`. Custom gamepad mappings
 
