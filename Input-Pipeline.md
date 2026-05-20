@@ -337,11 +337,11 @@ Intra-group reorders (drag within Xbox / PlayStation / Extended) take a differen
 public void SwapSlotData(int slotA, int slotB)
 ```
 
-Swaps all data arrays and VC instances between two slots under `ExtendedSyncLock`. Used by `EnsureTypeGroupOrder` bubble sort on the UI thread. Unlike `SwapSlots`, also swaps `_slotInactiveCounter`, `_slotInitializing`, `_createCooldown`, `VibrationStates`, all Combined*States arrays, and `_midiConfigs`. So Step 5 sees no type mismatch and avoids needless destroy/recreate cycles that cause phantom Xbox controllers.
+Swaps all per-slot data arrays and VC instances between two slots. Used by `EnsureTypeGroupOrder` bubble sort on the UI thread. Unlike `SwapSlots`, this swap also moves `_slotInactiveCounter`, `_slotInitializing`, `VibrationStates`, all Combined*States arrays, and `_midiConfigs`, so Step 5 sees no type mismatch and avoids needless destroy/recreate cycles that would cause phantom Xbox controllers.
 
 After swapping, updates `FeedbackPadIndex` on each VC and calls `ExtendedVirtualController.UpdateFfbPadIndex` to fix FFB device map entries.
 
-**Thread safety:** Holds `ExtendedSyncLock` for the entire swap to prevent the polling thread from observing a half-swapped state.
+**Thread safety:** Single-word writes for the type/enabled state are torn-write-safe on x64. Atomic array reference swaps happen before any pointer-array fix-up.
 
 ### Motion Snapshots
 
@@ -1237,9 +1237,9 @@ private void UpdateVirtualDevices()
 
 **Called by:** `PollingLoop()` (every active cycle)
 
-**Thread safety:** `SlotControllerTypes[]` written by UI at 30 Hz, read at ~1000 Hz. Single-word enum writes are always consistent. `ExtendedSyncLock` protects vJoy descriptor sync from concurrent `SwapSlotData`.
+**Thread safety:** `SlotControllerTypes[]` written by UI at 30 Hz, read at ~1000 Hz. Single-word enum writes are torn-write-safe on x64. `SwapSlotData` reorders all per-slot arrays atomically as reference swaps before the polling thread can observe a type mismatch.
 
-**Error handling:** Pass 3 (report submission) wraps each slot in try/catch. VC creation failures set `_createCooldown` to prevent per-frame retry. HIDMaestro client failures set `_vigemClientFailed = true` permanently.
+**Error handling:** Pass 3 (report submission) wraps each slot in try/catch. A submission failure for one slot is logged but does not abort the cycle for the remaining slots.
 
 ### Fields
 
@@ -1276,21 +1276,7 @@ For each slot:
 - **No devices mapped** (`!HasAnyDeviceMapped`): Destroy immediately
 - **Device mapped but offline** (transient disconnect): Increment `_slotInactiveCounter`. Destroy after `SlotDestroyGraceCycles` (10 s). Grace period preserves rumble through brief USB hiccups.
 
-**Pass 1b: Sync vJoy registry descriptor count (under ExtendedSyncLock)**
-
-1. Count `totalExtendedNeeded`: running vJoy VCs + active slots that will create one
-2. Skip removal during startup grace (`_vJoySyncCycleCount < ExtendedStartupGraceCycles`) to prevent transient zero count from deleting nodes
-3. If count changed:
-   a. Destroy inactive vJoy VCs (active ones re-acquire lower IDs)
-   b. Build HID descriptor configs array indexed by **device ID** (1-based), not slot:
-      - Pass A: Place existing VC configs at their current device ID position
-      - Pass B: Fill remaining positions with overflow and new slots
-   c. Call `ExtendedVirtualController.EnsureDevicesAvailable(totalExtendedNeeded, deviceConfigs)`
-   d. Force existing VCs to `ReAcquireIfNeeded()` after node restart
-   e. Fix ordering: destroy out-of-sequence VCs for recreation in Pass 2
-4. If count unchanged but config content changed: trigger descriptor rewrite, mark slots as initializing
-
-**Pass 1c: Ensure HIDMaestro VC ordering across cycles**
+**Pass 1b: Ensure HIDMaestro VC ordering across cycles**
 
 HIDMaestro assigns XInput/DS4 indices by `Connect()` call order. When a lower slot needs a new VC but higher slots already have same-type VCs, the new VC would get a higher index. Fix: destroy same-type VCs at higher slots so they recreate in ascending order in Pass 2.
 
@@ -1301,12 +1287,9 @@ for (int padIndex = 0; padIndex < MaxPads; padIndex++)
 {
     if (_virtualControllers[padIndex] == null && _slotInactiveCounter[padIndex] == 0)
     {
-        // vJoy: skip inactive slots (device IDs are scarce)
-        // Cooldown: skip if still counting down from failed creation
         var vc = CreateVirtualController(padIndex);
         _virtualControllers[padIndex] = vc;
         if (vc != null && vc.IsConnected) _slotInitializing[padIndex] = false;
-        else if (vc == null) _createCooldown[padIndex] = CreateCooldownCycles;
     }
 }
 ```
@@ -1428,7 +1411,7 @@ Three concurrent threads:
 
 **Synchronization mechanisms:**
 - `SyncRoot` locks on `UserDevices`/`UserSettings` for collection access
-- `ExtendedSyncLock` for vJoy descriptor sync during slot swaps
+- Single-word `SlotControllerTypes[]` writes (torn-write-safe on x64) coordinate the UI's reorder with the polling thread's read
 - `_vigemClientLock` for double-checked lazy init
 - `volatile` on `_running`/`_idle` for cross-thread visibility
 - Atomic reference swaps for `ud.InputState` and `MacroSnapshots[i]`
