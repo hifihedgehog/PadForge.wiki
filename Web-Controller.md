@@ -81,7 +81,7 @@ Full layout: A / B / X / Y, LB / RB, Back / Start / Guide, 8-way D-pad, dual ana
 
 Full layout: Cross / Circle / Square / Triangle, L1 / R1, Share / Options / PS, 8-way D-pad, dual analog sticks with L3 / R3 click, L2 / R2 triggers, TouchpadClick.
 
-The DS4 layout collapses TouchpadClick into button index 11 so numbering stays contiguous: Cross, Circle, Square, Triangle, L1, R1, Share, Options, L3, R3, PS, TouchpadClick. No gap is left between Options and the stick clicks.
+The DS4 layout sends TouchpadClick as the canonical SDL touchpad-button code (`{type: "button", code: 16}`), matching `SDL_GAMEPAD_BUTTON_TOUCHPAD` and `state.Buttons[16]` in the engine. The standard 11 face/shoulder/stick/system buttons use codes 0-10. Codes 11-15 carry MISC1 and paddles when the assigned slot's source pad exposes them.
 
 Both gamepad layouts send identical button and axis codes. Switch layouts at any time by going back to the landing page.
 
