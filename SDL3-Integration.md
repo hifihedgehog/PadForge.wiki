@@ -496,7 +496,7 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 
 **Property:** `ForceRawJoystickMode` (per-device setting in `UserDevice`)
 
-When SDL3's gamecontrollerdb mapping produces incorrect results, the user can enable Force Raw Mode on the Devices page. This bypasses the Gamepad API and reads raw joystick indices.
+When SDL3's gamecontrollerdb mapping produces incorrect results, enable Force Raw Mode on the Devices page. It bypasses the Gamepad API and reads raw joystick indices.
 
 **Behavior per layer:**
 
