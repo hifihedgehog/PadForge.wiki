@@ -257,7 +257,7 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 
 ### Driver Status: HIDMaestro
 
-HIDMaestro is shipped as an embedded managed SDK (`Microsoft.HIDMaestro.SDK`). There is no separate driver to install or uninstall, so the SettingsViewModel only exposes a version string read from the bundled assembly at startup.
+HIDMaestro is shipped as an embedded managed SDK (`HIDMaestro.Core`, bundled at `Resources/HIDMaestro/HIDMaestro.Core.dll`). The user-mode driver still needs to be installed once, which `DriverInstaller` handles on first run from Settings. The SettingsViewModel exposes a read-only version string read from the bundled assembly at startup.
 
 | Property | Type | Description |
 |----------|------|-------------|

@@ -421,19 +421,16 @@ Each tracked SDL instance ID is checked via `IsAttached` (`SDL_JoystickConnected
 
 Keyboard/mouse disconnection is detected by comparing tracked handles against `RawInputListener.EnumerateKeyboards()`/`EnumerateMice()`, using the same `MarkDeviceOffline()` path.
 
-### HIDMaestro Filtering Tracking Sets
+### Opened-Device Tracking Set
 
 ```csharp
 // Devices already opened. Keyed on SDL instance ID (uint)
 private readonly HashSet<uint> _openedSdlInstanceIds = new();
-
-// Devices identified as HIDMaestro virtual controllers. Never re-opened
-private readonly HashSet<uint> _filteredVigemInstanceIds = new();
 ```
 
-`_filteredVigemInstanceIds` prevents a critical rumble-killing bug. Without it, each 2s enumeration cycle would open HIDMaestro devices to identify them, then close them. SDL3's `SDL_CloseJoystick()` calls `XInputSetState(slot, 0, 0)` as cleanup, which triggers `FeedbackReceived(0, 0)` on the HIDMaestro bus. Killing active rumble. By remembering HIDMaestro IDs, they are never re-opened.
+`_openedSdlInstanceIds` records every device PadForge has called `SDL_OpenJoystick` on, so the engine does not re-open the same device twice per cycle. The set is pruned each cycle via `IntersectWith(currentInstanceIds)` to remove IDs for devices that no longer appear in the SDL enumeration.
 
-The set is pruned each cycle via `IntersectWith(currentInstanceIds)` to remove IDs for destroyed virtual controllers.
+HIDMaestro virtual controllers are filtered upstream by PadForge's SDL3 fork: the patched `SDL_GetJoysticks` walks each device's container ID up to the HIDMaestro root enumerator and drops any match before returning the list. This avoids the rumble-killing close path that earlier in-engine filtering used to guard against (`SDL_CloseJoystick` calls `XInputSetState(slot, 0, 0)` as cleanup, which would trigger `FeedbackReceived(0, 0)` on the HIDMaestro bus). The fork's filter means HM devices never enter the engine's open/close cycle at all.
 
 ### UserDevice Lookup and GUID Migration
 

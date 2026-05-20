@@ -70,7 +70,9 @@ Every HM SDK call is annotated `[SupportedOSPlatform("windows10.0.26100.0")]`. P
 
 PadForge enumerates physical gamepads through SDL3, which in turn uses XInput. When PadForge owns an Xbox-category virtual slot, that slot also reports as XInput device 1–4. Without filtering, SDL would re-enumerate the virtual slot as an input device, PadForge would map it to itself, and you'd get a feedback loop.
 
-The fix is a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) (branch `OpenXinput1_4`) that ships as `xinput1_4.dll` and `devobj.dll` under `Resources/OpenXInput/x64/` inside the PadForge EXE. At launch, `App.xaml.cs` calls `SetDllDirectory` so the OS resolves the local copies first. The fork's `XInputGetState` / `XInputGetCapabilities` filter out controllers whose product string matches HM's virtual-controller signature.
+The fix is a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) (branch `OpenXinput1_4`) that ships as `xinput1_4.dll` under `Resources/OpenXInput/x64/`, bundled into the single-file `PadForge.exe`. At launch, `App.xaml.cs` calls `SetDllDirectory` on the single-file extract directory so the OS resolves the local copy ahead of `C:\Windows\System32\xinput1_4.dll`. The fork's `XInputGetState` / `XInputGetCapabilities` filter out controllers whose product string matches HM's virtual-controller signature.
+
+`devobj.dll` is deliberately **not** bundled. OpenXInput's source tree contains a stub `devobj.dll` that exists only to satisfy `xinput1_4.dll`'s static-link import at compile time. Shipping that stub would hijack `setupapi.dll`'s own `DevObj*` imports and crash HID class enumeration. See [PadForge #69](https://github.com/hifihedgehog/PadForge/issues/69). The system `devobj.dll` resolves from `System32` unaided.
 
 This filter is **PadForge-only**. Other applications (games, Steam, etc.) load the system XInput and see PadForge's virtuals normally — that's the entire point of having virtual controllers.
 

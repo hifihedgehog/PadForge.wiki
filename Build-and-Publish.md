@@ -279,7 +279,7 @@ Compiled into the assembly. **Not** visible as separate files in the output.
 |----------|---------|
 | `HidHide_1.5.230_x64.exe` | HidHide installer. Hides physical controllers from other applications |
 
-The HIDMaestro user-mode driver is installed by a separate bundled installer that `DriverInstaller` runs on first launch (it is not embedded in the EXE). The OpenXInput shim (`xinput1_4.dll` + `devobj.dll`) ships as `<Content>` adjacent to `PadForge.exe`. The Windows MIDI Services SDK is installed on demand from the Microsoft Store / installer when the user requests MIDI VC support.
+The HIDMaestro user-mode driver is installed by a separate bundled installer that `DriverInstaller` runs on first launch. The driver is not embedded in the EXE. The OpenXInput shim (`xinput1_4.dll` only) ships as `<Content>` and is bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract`. `devobj.dll` is deliberately not shipped — see [[Driver Installation Internals]] for why a bundled stub would crash HID class enumeration. The Windows MIDI Services SDK is installed on demand from the Microsoft Store or installer when the user requests MIDI VC support.
 
 PadForge v2's vJoy and ViGEmBus installers are no longer bundled. v3 detects either driver on first launch and offers to uninstall via the legacy driver cleanup dialog. See [[Driver Installation Internals]].
 

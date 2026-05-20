@@ -57,7 +57,9 @@ graph TD
 
 `app.manifest` declares `<requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>`, so Windows shows the UAC shield on the icon and prompts once when the process starts. Every install/uninstall path runs inside the already-elevated process; there are no further UAC prompts mid-session.
 
-The OpenXInput shim (`xinput1_4.dll` and `devobj.dll` under `Resources/OpenXInput/x64/`) is **not** managed by `DriverInstaller`. It ships embedded inside `PadForge.exe` as plain Content files; `App.xaml.cs` calls `SetDllDirectory` so the loader resolves PadForge's local copies first. Nothing to install or uninstall, the shim is removed when you delete the PadForge folder.
+The OpenXInput shim (`xinput1_4.dll` under `Resources/OpenXInput/x64/`) is **not** managed by `DriverInstaller`. It ships embedded inside `PadForge.exe` as a `<Content>` item bundled by `IncludeNativeLibrariesForSelfExtract`. `App.xaml.cs` calls `SetDllDirectory` on the single-file extract directory so the loader resolves PadForge's copy ahead of `C:\Windows\System32\xinput1_4.dll`. Nothing to install or uninstall, the shim is removed when you delete the PadForge folder.
+
+`devobj.dll` is deliberately **not** shipped with the EXE. OpenXInput's source tree contains a stub `devobj.dll` (every export returns `0xCDCDCDCD`) only to satisfy `xinput1_4.dll`'s static-link import at compile time. Shipping it would let `SetDllDirectory` pre-empt `C:\Windows\System32\devobj.dll` for the entire process, including `setupapi.dll`'s own `DevObj*` imports. `setupapi` then crashes during HID class enumeration. See [PadForge #69](https://github.com/hifihedgehog/PadForge/issues/69). The system `devobj.dll` resolves from System32 unaided.
 
 ---
 
@@ -67,8 +69,7 @@ The OpenXInput shim (`xinput1_4.dll` and `devobj.dll` under `Resources/OpenXInpu
 |---|---|---|---|
 | `HIDMaestro.Core.dll` (referenced via `HintPath`, not embedded) | Managed assembly | varies by version | HIDMaestro SDK and bundled UMDF2 driver. Loaded by the CLR; `HMContext.InstallDriver()` registers the driver with Windows on first engine start. |
 | `Resources\HidHide_1.5.230_x64.exe` | EXE (WiX Burn bootstrapper) | ~3 MB | HidHide kernel driver. Bundled MSI extracted and run silently. |
-| `Resources\OpenXInput\x64\xinput1_4.dll` | DLL (Content) | ~150 KB | OpenXInput shim. **Not** an installer, copied alongside the EXE at publish time and loaded via `SetDllDirectory` at runtime. |
-| `Resources\OpenXInput\x64\devobj.dll` | DLL (Content) | ~50 KB | OpenXInput companion. Same flatten/load pattern as `xinput1_4.dll`. |
+| `Resources\OpenXInput\x64\xinput1_4.dll` | DLL (Content) | ~150 KB | OpenXInput shim. **Not** an installer. Bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract` and loaded via `SetDllDirectory` on the extract directory at runtime. |
 
 Windows MIDI Services is **not** embedded. It is downloaded on demand from `api.github.com/repos/microsoft/MIDI/releases` (~210 MB). The download path is ephemeral; nothing is bundled with PadForge.
 
@@ -80,7 +81,6 @@ Declared in `PadForge.App.csproj`:
 </Reference>
 <EmbeddedResource Include="Resources\HidHide_1.5.230_x64.exe" />
 <Content Include="Resources\OpenXInput\x64\xinput1_4.dll" Link="xinput1_4.dll" />
-<Content Include="Resources\OpenXInput\x64\devobj.dll" Link="devobj.dll" />
 ```
 
 Note that `HIDMaestro.Core.dll` is a `<Reference>`, not a `<ProjectReference>`. Using a project reference would build from source and pull in unstable in-progress work from the HIDMaestro repo. Updates happen by copying the Release build of `HIDMaestro.Core.dll` from the HIDMaestro repo into `Resources\HIDMaestro\` after a tag is cut there. PadForge currently ships HIDMaestro 1.2.0 (`762fc78`).
