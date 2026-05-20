@@ -177,7 +177,9 @@ Needs **Windows 11 24H2 (build 26100) or later**. On older Windows the **Install
 
 ## OpenXInput (bundled, no install)
 
-PadForge ships a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) inside the EXE at `Resources/OpenXInput/x64/xinput1_4.dll` and `devobj.dll`. At launch PadForge calls `SetDllDirectory` so the loader resolves those copies before the system ones. The fork's `XInputGetState` and `XInputGetCapabilities` filter out the HIDMaestro virtual controllers PadForge created, so PadForge does not re-enumerate its own outputs as physical inputs.
+PadForge ships a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) bundled inside the single-file EXE at `Resources/OpenXInput/x64/xinput1_4.dll`. At launch PadForge calls `SetDllDirectory` on the single-file extract directory so the loader resolves PadForge's copy ahead of `C:\Windows\System32\xinput1_4.dll`. The fork's `XInputGetState` and `XInputGetCapabilities` filter out the HIDMaestro virtual controllers PadForge created, so PadForge does not re-enumerate its own outputs as physical inputs.
+
+`devobj.dll` is deliberately not bundled. OpenXInput's source tree contains a stub `devobj.dll` only to satisfy `xinput1_4.dll`'s static-link import at compile time. Shipping the stub would hijack `setupapi.dll`'s own `DevObj*` imports and crash HID class enumeration (see PadForge #69). The system `devobj.dll` resolves from System32 unaided.
 
 This filter only affects PadForge. Other apps (games, Steam) load the system XInput and see PadForge's virtual controllers normally. That's the point of having virtual controllers.
 
