@@ -1143,7 +1143,7 @@ MainWindow.OnClosing
   |     |-- StopAudioBassDetector()
   |     |-- RemoveDeviceHiding()
   |     |-- InputManager.Stop() + Dispose()
-  |     |-- Tear down Extended HM virtuals (unless preserveExtendedNodes is set)
+  |     |-- Tear down all HM virtuals via HMContext.Dispose()
   |-- SettingsService.Save()              [final save]
   |-- DeviceService.UnwireEvents()
   |-- RecorderService.Dispose()

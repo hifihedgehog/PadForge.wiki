@@ -1245,12 +1245,11 @@ private void UpdateVirtualDevices()
 
 | Field | Type | Description |
 |---|---|---|
-| `_vigemClient` | `static HIDMaestro SDK` | Shared HIDMaestro client (one per process), lazy-initialized |
-| `_vigemClientLock` | `static object` | Lock for double-checked lazy init |
-| `_vigemClientFailed` | `static bool` | Permanent failure flag. Never retry after HIDMaestro init fails |
+| `_hmContext` | `static HMContext` | Shared HIDMaestro context (one per process), lazy-initialized |
+| `_hmContextLock` | `static object` | Lock for double-checked lazy init |
 | `_virtualControllers` | `IVirtualController[MaxPads]` | VC instances per slot; `null` = no VC |
 | `SlotControllerTypes` | `VirtualControllerType[MaxPads]` | Type per slot. UI writes at 30 Hz, Step 5 reads at ~1000 Hz. |
-| `SlotExtendedConfigs` | `ExtendedDeviceConfig[MaxPads]` | Per-slot vJoy HID descriptor config (axes, buttons, POVs) |
+| `SlotExtendedConfigs` | `ExtendedDeviceConfig[MaxPads]` | Per-slot HID descriptor config (axes, buttons, POVs) for Extended Custom profile |
 | `SlotExtendedIsCustom` | `bool[MaxPads]` | true = custom HIDMaestro profile (raw pipeline), false = gamepad preset |
 | `_midiConfigs` | `MidiSlotConfig[MaxPads]` | Per-slot MIDI config snapshot |
 | `_slotInactiveCounter` | `int[MaxPads]` | Consecutive inactive cycles per slot |
