@@ -31,8 +31,8 @@ Pick the type you want.
 
 | Button | Creates |
 |--------|---------|
-| **Xbox icon** | Xbox virtual gamepad (needs HIDMaestro) |
-| **PlayStation icon** | PlayStation virtual gamepad (needs HIDMaestro) |
+| **Xbox icon** | Xbox virtual controller (needs HIDMaestro) |
+| **PlayStation icon** | PlayStation virtual controller (needs HIDMaestro) |
 | **Joystick icon** | Extended DirectInput joystick (needs HIDMaestro) |
 | **Keyboard icon** | Keyboard+Mouse output (no driver) |
 | **Musical note icon** | MIDI output device (needs Windows MIDI Services) |
@@ -145,7 +145,7 @@ Each slot has a **power button** (circle icon on the left of its [[Dashboard]] c
 |:-----:|---------|
 | **Green** | Active and visible to games. Stays green during the HM-inactivity grace period (no inputs for `HmInactivityDestroyTimeoutSeconds`, default 60s, settable via [[Settings]], 0 disables the timeout). |
 | **Red** | Off. Games cannot see it. Settings are kept. |
-| **Yellow** | Enabled but blocked. No devices assigned, driver missing, engine stopped, or the inactivity timeout fired and the virtual controller has been torn down. The slot config itself is kept. Plugging a device back in rebuilds the VC. |
+| **Yellow** | Enabled but blocked. No devices assigned, driver missing, engine stopped, or the inactivity timeout fired and the virtual controller has been torn down. The slot config itself is kept. Plugging a device back in rebuilds the virtual controller. |
 
 Disabling a slot hides it from games without losing config.
 
@@ -182,7 +182,7 @@ Within a type group (Xbox / PlayStation / Extended), each visual position keeps 
 
 - **Same HIDMaestro profile on both moved slots.** Pure pointer swap. No destroy, no `Initializing…` flicker, no game disconnection. Three slots all using `xbox-360-wired`. Swap any two and the kernel doesn't notice.
 - **Different HIDMaestro profiles.** Only the positions whose profile changed get rebuilt at their new visual location. Other slots in the same reorder, including same-profile slots that moved alongside, stay zero-flicker. Two slots, one `xbox-360-wired` and one `xbox-series-xs-bt`. Swap them and each rebuilds with the right profile at its new position.
-- **Disabled or awaiting-devices slots.** Invisible to the kernel. Moving them around touches no live VC.
+- **Disabled or awaiting-devices slots.** Invisible to the kernel. Moving them around touches no live controller.
 
 Visual position is the kernel-slot anchor. Pad index is the data identity. Reorders move the data identity. The kernel slot stays put unless the profile at that position has to change.
 

@@ -68,7 +68,7 @@ The headline change in 3.2 is a rebuilt mapping engine. One virtual output can r
 
 - **2026 Steam Controller supported.** Once Valve's mainline change landed in upstream SDL, PadForge's SDL3 fork picked it up. The new pad shows up on the Devices page and maps like any other gamepad.
 - **TouchpadClick is now a first-class button** (Buttons[21] = `SDL_GAMEPAD_BUTTON_TOUCHPAD`). Web Controller and overlays use the canonical channel.
-- **Misc 1 → Share** label on the Xbox VC, with auto-map.
+- **Misc 1 → Share** label on the Xbox virtual controller, with auto-map.
 - **SDL3 and OpenXInput forks** bumped to 16-slot XInput builds. SDL3 surfaces the Share button via OpenXInput's `XInputGetSystemButtons`.
 - **KBM virtual controller**: sub-pixel accumulator on mouse delta and scroll.
 - **App and Engine assemblies share `SharedVersion.cs`** so versions cannot drift.
