@@ -283,7 +283,13 @@ The Xbox Series BT 0..100 magnitude scaled by 655 was verified against HM's own 
 **Visibility:** `internal sealed`
 **Allocated:** by `HMaestroVirtualController.Connect()` when the profile's HID descriptor contains a PID FFB block (gate: `DescriptorHasPidFfbBlock(descriptorHex)`).
 
-Decodes HID PID 1.0 effect reports delivered through `HMOutputPacket` and aggregates running effects into a single `Vibration` for the physical FFB device. One instance per Custom-profile Extended virtual controller. Mirrors the v2 vJoy `FfbCallback` semantics: dominant running effect drives `Vibration.Direction` / `Vibration.SignedMagnitude`; running effects polar-split into left/right motor scalars for rumble-only physical devices; condition effects pass through to `Vibration.ConditionAxes`.
+Decodes HID PID 1.0 effect reports delivered through `HMOutputPacket` and aggregates running effects into a single `Vibration` for the physical FFB device. One instance per Custom-profile Extended virtual controller.
+
+The dispatch logic mirrors the v2 vJoy `FfbCallback` semantics:
+
+- Dominant running effect drives `Vibration.Direction` and `Vibration.SignedMagnitude`.
+- Running effects polar-split into left/right motor scalars for rumble-only physical devices.
+- Condition effects pass through to `Vibration.ConditionAxes`.
 
 ### Report-ID dispatch
 
