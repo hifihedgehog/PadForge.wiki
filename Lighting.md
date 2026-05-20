@@ -2,7 +2,7 @@
 
 DualSense and DualShock 4 lightbar control with thirteen modes plus a per-press overlay, player LEDs for DualSense, and the lightbar above the DS4 touchpad.
 
-![Lighting tab with mode picker and audio-band cards](images/lighting.png)
+![Lighting tab with mode picker and audio-band cards](images/pad-lighting.png)
 
 ---
 

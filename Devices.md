@@ -28,7 +28,7 @@ Top row:
 |---------|-------------|
 | **Status dot** | Green for connected, gray for disconnected |
 | **Device name** | The name the hardware reports (e.g., "Xbox Wireless Controller"). Merged devices show "All Keyboards (Merged)" or "All Mice (Merged)". |
-| **Slot badges** | [[Controller Slots\|Slot]] numbers the device is assigned to. A dim "Unassigned" label appears if none. |
+| **Slot badges** | [[Slot|Controller Slots]] numbers the device is assigned to. A dim "Unassigned" label appears if none. |
 | **Remove button** | X. Deletes the device and its settings. |
 
 Bottom row:
@@ -45,7 +45,7 @@ Click a card. A vertical accent bar appears on the left edge. The detail pane fi
 
 ### Removing a device
 
-The X button deletes the device and all its settings (mappings, slot assignments, hiding). The [[Controller Slots|slot]] stays. It just becomes unassigned.
+The X button deletes the device and all its settings (mappings, slot assignments, hiding). The [[slot|Controller Slots]] stays. It just becomes unassigned.
 
 If the device is still plugged in, it comes back on the next scan as a fresh device with no settings.
 
@@ -93,13 +93,13 @@ The blank Device Mapping issue template makes you type the device identification
 
 ### Toggle buttons
 
-The **Virtual Controller Assignment** section in the detail pane shows numbered toggles, one per existing [[Controller Slots|slot]].
+The **Virtual Controller Assignment** section in the detail pane shows numbered toggles, one per existing [[slot|Controller Slots]].
 
 - **Highlighted** = assigned to that slot
 - **Normal** = not assigned
 - More than one toggle can be on at the same time (see Multi-slot below)
 
-Assigning a device builds a default [[Button and Axis Mappings|mapping]] if none exists, then opens the controller config page.
+Assigning a device builds a default [[mapping|Button and Axis Mappings]] if none exists, then opens the controller config page.
 
 ### Drag and drop
 
@@ -107,8 +107,8 @@ Drag a card from the left panel onto a sidebar slot card. Same result as clickin
 
 ### What happens on assignment
 
-1. The slot's [[Controller Slots|virtual controller]] is created if it does not exist yet
-2. A default [[Button and Axis Mappings|mapping]] is built for the device type and output type (Xbox, PlayStation, Extended, etc.)
+1. The slot's [[virtual controller|Controller Slots]] is created if it does not exist yet
+2. A default [[mapping|Button and Axis Mappings]] is built for the device type and output type (Xbox, PlayStation, Extended, etc.)
 3. For gamepads and joysticks, "Hide from games" turns on if HidHide is installed
 4. Slot badges update right away
 
@@ -118,14 +118,14 @@ Unassigning a device from every slot clears both hiding options.
 
 ## Multi-slot assignment
 
-One physical device can feed more than one [[Controller Slots|slot]] at the same time. Real uses:
+One physical device can feed more than one [[slot|Controller Slots]] at the same time. Real uses:
 
 - **Two output types at once.** One pad feeding an Xbox slot for the game and an Extended slot for a flight sim overlay.
 - **Split button subsets.** Left side mapped to one slot, right side to another.
-- **A/B testing.** Compare [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping hardware.
+- **A/B testing.** Compare [[deadzone|Stick Deadzones]], sensitivity, or [[macro|Macros]] setups without swapping hardware.
 - **MIDI plus gamepad.** Game input and MIDI signals from the same pad.
 
-Toggle multiple slot buttons in the detail pane. Each slot keeps its own [[Button and Axis Mappings|mapping]], so the same physical input can mean different things on different slots.
+Toggle multiple slot buttons in the detail pane. Each slot keeps its own [[mapping|Button and Axis Mappings]], so the same physical input can mean different things on different slots.
 
 Slot badges show every assigned slot number at a glance.
 
@@ -133,7 +133,7 @@ Slot badges show every assigned slot number at a glance.
 
 ## Raw input
 
-The bottom of the detail pane shows live hardware data before any [[Button and Axis Mappings|mapping]], [[Stick Deadzones|deadzone]], or sensitivity work. Updates at the engine polling rate.
+The bottom of the detail pane shows live hardware data before any [[mapping|Button and Axis Mappings]], [[deadzone|Stick Deadzones]], or sensitivity work. Updates at the engine polling rate.
 
 ### Axes
 
@@ -147,7 +147,7 @@ Each axis row has:
 
 Look for:
 
-- **Center drift.** The axis does not rest at ~32768 when you let go. Use Calibrate Center on the [[Stick Deadzones|Sticks]] tab.
+- **Center drift.** The axis does not rest at ~32768 when you let go. Use Calibrate Center on the [[Sticks|Stick Deadzones]] tab.
 - **Trigger baseline.** Some triggers rest at 0, others at 32768. Depends on hardware and input mode.
 - **Dead axes.** Axis never moves. The mapping database may have a bad entry. Try Force Raw Joystick Mode.
 
@@ -220,31 +220,17 @@ PadForge reads two kinds of touch surfaces.
 
 ## Input hiding
 
-When a physical device feeds a [[Controller Slots|slot]], games can see both devices and double up the input. PadForge offers two ways to stop that, set per device.
+When a physical device feeds a [[slot|Controller Slots]], games can see both devices and double up the input. PadForge offers two ways to stop that, set per device.
 
 ### Hide from Games (HidHide)
 
-Hides the physical device at the OS level using [HidHide](https://github.com/nefarius/HidHide). Games cannot see it. PadForge is whitelisted automatically.
-
-| | |
-|-|-|
-| **Best for** | Gamepads, joysticks, wheels, flight sticks |
-| **Requires** | HidHide installed. Grayed out otherwise. Install from [[Driver Management]]. |
-| **Scope** | The whole device is hidden from every non-whitelisted app |
-| **Takes effect** | Right away. Persists across restarts. |
+Hides the physical device at the OS level using [HidHide](https://github.com/nefarius/HidHide). The whole device disappears from every non-whitelisted app, the moment you toggle the option. PadForge is whitelisted automatically. The setting persists across restarts. Best for gamepads, joysticks, racing wheels, and flight sticks. The toggle is grayed out if HidHide is not installed — install it from [[Driver Management]].
 
 You can whitelist more apps in [[Settings]] so they can still see hidden devices (streaming overlays, secondary remappers, etc.).
 
 ### Consume Mapped Inputs (Hooks)
 
-Suppresses only the specific keys or mouse buttons [[Button and Axis Mappings|mapped]] to a virtual controller output. Unmapped inputs pass through.
-
-| | |
-|-|-|
-| **Best for** | Keyboards and mice. Mapped keys are blocked, typing and the cursor still work. |
-| **Requires** | Nothing. Uses Windows low-level input hooks. |
-| **Scope** | Only mapped keys / buttons are suppressed |
-| **Visibility** | Shows only for keyboards and mice |
+Suppresses only the specific keys or mouse buttons [[mapped|Button and Axis Mappings]] to a virtual controller output. Unmapped keys still type. The cursor still moves. No driver needed — Windows low-level input hooks handle it. The toggle only shows for keyboards and mice.
 
 ### Which to use
 
@@ -314,7 +300,7 @@ By default, PadForge uses SDL3's gamepad layer for known gamepads. SDL3 translat
 - Axis names: LX, LY, LT... become Axis 0, Axis 1, Axis 2... (same as joy.cpl)
 - Button names: A, B, X, Y... become Button 0, Button 1, Button 2...
 - Button count can rise. Raw mode exposes every physical button.
-- Auto-mapping is off. Record each [[Button and Axis Mappings|mapping]] by hand from the Record button.
+- Auto-mapping is off. Record each [[mapping|Button and Axis Mappings]] by hand from the Record button.
 - The raw input display updates right away
 
 ### When not to use it
@@ -408,7 +394,7 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 ### Center drift after calibration
 
 - Make sure the stick was completely at rest during calibration
-- For bad drift, the stick may be worn out. Raise the [[Stick Deadzones|deadzone]] on the Sticks tab to cover it.
+- For bad drift, the stick may be worn out. Raise the [[deadzone|Stick Deadzones]] on the Sticks tab to cover it.
 
 ### HidHide toggle grayed out or missing
 

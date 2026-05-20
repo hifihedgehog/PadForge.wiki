@@ -13,10 +13,10 @@ Five sections, stacked top to bottom.
 | Section | Purpose |
 |---------|---------|
 | **Input Engine** | Master power switch and live polling readout. |
-| **Virtual Controllers** | One card per [[Controller Slots\|slot]], plus an Add card. |
-| **Motion Server** | [[DSU Motion Server\|DSU/Cemuhook]] gyro broadcasting for emulators. |
-| **Web Controller** | [[Web Controller\|Browser-based controller]] for phones, tablets, and other PCs. |
-| **Drivers** | Install status for [[Driver Management\|HIDMaestro, HidHide, and Windows MIDI Services]]. |
+| **Virtual Controllers** | One card per [[slot|Controller Slots]], plus an Add card. |
+| **Motion Server** | [[DSU/Cemuhook|DSU Motion Server]] gyro broadcasting for emulators. |
+| **Web Controller** | [[Browser-based controller|Web Controller]] for phones, tablets, and other PCs. |
+| **Drivers** | Install status for [[HIDMaestro, HidHide, and Windows MIDI Services|Driver Management]]. |
 
 Missing drivers, disconnected controllers, and a stopped engine all surface here.
 
@@ -47,7 +47,7 @@ The engine card sits at the top with four elements in a row.
 
 ## Virtual Controllers
 
-Each [[Controller Slots|virtual controller slot]] gets a card under the engine card.
+Each [[virtual controller slot|Controller Slots]] gets a card under the engine card.
 
 ### Card layout
 

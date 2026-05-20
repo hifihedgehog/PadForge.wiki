@@ -59,21 +59,11 @@ Two optional drivers install from **[[Settings]]**. HidHide is bundled. Windows 
 
 ### HidHide
 
-| | |
-|---|---|
-| **Purpose** | Hides physical controllers from games so only the virtual ones are visible. |
-| **Install when** | Games see both the physical and the virtual controller (double input). |
-| **Skip when** | No double-input issues. |
+Hides physical controllers from games so only the virtual ones are visible. Install it if a game sees both your physical pad and the PadForge virtual one at the same time and treats each input twice. Skip it if you do not see double input.
 
 ### Windows MIDI Services
 
-| | |
-|---|---|
-| **Purpose** | Virtual MIDI devices for sending gamepad input to music software. |
-| **Install when** | You want to send MIDI to DAWs, synthesizers, or VJ tools. |
-| **Skip when** | No MIDI output needed. |
-
-Requires Windows 11 24H2 (build 26100) or later. The Install button is disabled on older versions.
+Creates virtual MIDI endpoints for the MIDI virtual controller type. Install it if you want to send MIDI to DAWs, synthesizers, or VJ tools. Skip it if you do not need MIDI output. Requires Windows 11 24H2 (build 26100) or later. The Install button is disabled on older versions.
 
 ### Keyboard+Mouse
 

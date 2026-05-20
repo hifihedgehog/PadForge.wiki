@@ -133,7 +133,7 @@ Each optional driver (**HIDMaestro**, **HidHide**, **Windows MIDI Services**) ge
 
 ### Uninstall guards
 
-PadForge blocks uninstall while a slot still uses the driver. HIDMaestro **Uninstall** stays disabled as long as any Xbox, PlayStation, or Extended slot exists. Delete or retype the [[Controller Slots|slots]] first.
+PadForge blocks uninstall while a slot still uses the driver. HIDMaestro **Uninstall** stays disabled as long as any Xbox, PlayStation, or Extended slot exists. Delete or retype the [[slots|Controller Slots]] first.
 
 ### HidHide Whitelisted Applications
 
@@ -160,7 +160,7 @@ For full driver detail see [[Driver Management]].
 
 ## Settings File
 
-Every slot, mapping, deadzone, [[Profiles|profile]], [[Macros|macro]], and preference lives in one XML file: `PadForge.xml`.
+Every slot, mapping, deadzone, [[profile|Profiles]], [[macro|Macros]], and preference lives in one XML file: `PadForge.xml`.
 
 ### Location
 
@@ -190,7 +190,7 @@ The **Save** button is there for two cases.
 
 ## MIDI Configuration
 
-When a [[Controller Slots|slot]] outputs **MIDI**, its config bar shows:
+When a [[slot|Controller Slots]] outputs **MIDI**, its config bar shows:
 
 | Setting | What it does |
 |---|---|
@@ -207,7 +207,7 @@ PadForge creates one virtual MIDI device per slot. No port to pick. Different sl
 
 ## Diagnostics
 
-Version info at the bottom of the page, for [[Troubleshooting|bug reports]]:
+Version info at the bottom of the page, for [[bug reports|Troubleshooting]]:
 
 | Field | Description |
 |---|---|

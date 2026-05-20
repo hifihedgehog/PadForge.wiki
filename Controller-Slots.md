@@ -54,68 +54,29 @@ Pick the type when you create the slot. You can also switch an existing slot's t
 
 ### Xbox
 
-| | |
-|---|---|
-| **Driver** | HIDMaestro |
-| **Inputs** | 2 sticks, 2 triggers, 1 D-Pad, 11 buttons |
-| **Best for** | Most Steam, Epic, and Microsoft Store games |
-
-The default choice. Nearly every PC game with controller support reads Xbox-style input natively.
+The default. 2 sticks, 2 triggers, 1 D-Pad, 11 buttons. HIDMaestro-backed. Almost every PC game with controller support reads Xbox-style input natively, so this is what to pick when you do not know what to pick.
 
 ### PlayStation
 
-| | |
-|---|---|
-| **Driver** | HIDMaestro |
-| **Inputs** | 2 sticks, 2 triggers, 1 D-Pad, 14 buttons |
-| **Best for** | PlayStation ports, PS button prompts, touchpad and gyro apps |
-
-The slot ships as a DualShock 4 by default. Switch to DualShock 3, DualSense, or DualSense Edge from the slot's HIDMaestro profile picker. Use this type for PlayStation PC ports with Circle/Cross/Triangle/Square prompts, emulators that need touchpad or lightbar, or motion streaming via the [[DSU Motion Server]].
+HIDMaestro-backed. 2 sticks, 2 triggers, 1 D-Pad, 14 buttons. The slot ships as a DualShock 4. Switch to DualShock 3, DualSense, or DualSense Edge from the slot's profile picker. Pick this type for PlayStation PC ports with Circle / Cross / Triangle / Square prompts, emulators that need touchpad or lightbar, or motion streaming through the [[DSU Motion Server]].
 
 ### Extended (HIDMaestro)
 
-| | |
-|---|---|
-| **Driver** | HIDMaestro |
-| **Inputs** | Up to 8 axes, 128 buttons, 4 POV hats |
-| **Best for** | Flight sims, racing wheels, HOTAS, custom panels |
+A customizable virtual joystick. Up to 8 axes, 128 buttons, 4 POV hats. The slot's configuration bar sets how many of each the device exposes and picks one of HIDMaestro's 225+ device profiles (HOTAS, wheels, third-party gamepads). The DirectInput device name Windows reports comes from the active profile. A schematic view shows the live HID layout.
 
-A customizable virtual joystick produced by a HIDMaestro Extended profile. A configuration bar on the slot's page sets how many axes, buttons, and POV hats the device exposes. The same bar picks one of HIDMaestro's 225+ device profiles (HOTAS, wheels, third-party gamepads). A schematic view shows the live HID layout. The DirectInput device name shown in Windows comes from the active HIDMaestro profile.
-
-Sim titles (DCS World, MSFS, X-Plane, iRacing) read DirectInput devices best. Extended slots send HID PID 1.0 [[Force Feedback|force feedback]] (constant, ramp, periodic, condition effects) through the HIDMaestro PID descriptor.
+Sim titles (DCS World, MSFS, X-Plane, iRacing) read DirectInput best. Extended slots also carry HID PID 1.0 [[force feedback|Force Feedback]] (constant, ramp, periodic, condition effects) through the HIDMaestro PID descriptor.
 
 ![Extended (HIDMaestro) Controller view: profile / customize bar at top, procedural schematic of the live HID layout below](images/pad-extended-configbar.png)
 
 ### Keyboard+Mouse
 
-| | |
-|---|---|
-| **Driver** | None (always available) |
-| **Outputs** | Key presses, mouse movement, mouse clicks, scroll wheel |
-| **Best for** | Accessibility, games without controller support, desktop use |
-
-Sends keyboard and mouse input to Windows instead of emulating a gamepad. Map buttons to keys, sticks to mouse movement, triggers to scroll. Useful for:
-
-- Older PC games without controller support
-- Accessibility setups where a gamepad is easier than a keyboard
-- Desktop or non-game use
-- Mixed controller and keyboard schemes
-
-An interactive keyboard-and-mouse preview lights up in real time as you press buttons.
+No driver. Always available. Sends keyboard and mouse input to Windows instead of emulating a gamepad. Map buttons to keys, sticks to mouse movement, triggers to scroll. Good for older PC games without controller support, accessibility setups where a gamepad is easier to hold than a keyboard, and desktop or non-game use. An interactive keyboard-and-mouse preview lights up in real time as you press buttons.
 
 ![Keyboard and mouse controller preview](images/pad-kbm-preview.png)
 
 ### MIDI
 
-| | |
-|---|---|
-| **Driver** | Windows MIDI Services |
-| **Outputs** | MIDI CC messages, MIDI Note On/Off messages |
-| **Best for** | Music production, live performance, VJing, lighting control |
-
-Creates a system-wide virtual MIDI device. No third-party loopback software needed. Axes send CC messages. Buttons send Note On/Off. A configuration bar sets channel, CC count, note count, starting CC/note numbers, and velocity.
-
-Turn any gamepad into a MIDI controller for DAWs (Ableton Live, FL Studio, Reaper), VJ software, or lighting apps.
+Backed by Windows MIDI Services. Axes send Control Change (CC) messages. Buttons send Note On / Note Off. A configuration bar on the slot's page sets channel, CC count, note count, starting CC and note numbers, and velocity. Creates a system-wide virtual MIDI device with no third-party loopback software needed. Turn any gamepad into a MIDI controller for DAWs (Ableton Live, FL Studio, Reaper), VJ software, or stage lighting.
 
 ![MIDI controller configuration](images/pad-midi-configbar.png)
 
@@ -170,7 +131,7 @@ The Windows **XInput API** only exposes **4 Xbox-type controllers**. This is a W
 
 ### DSU/Cemuhook 4-slot limit
 
-The [[DSU Motion Server|DSU/Cemuhook motion protocol]] supports a maximum of **4 slots**. Only the first 4 broadcast motion data. Slots 5 to 16 work normally for gamepad output but skip DSU. This is a protocol limit.
+The [[DSU/Cemuhook motion protocol|DSU Motion Server]] supports a maximum of **4 slots**. Only the first 4 broadcast motion data. Slots 5 to 16 work normally for gamepad output but skip DSU. This is a protocol limit.
 
 ---
 

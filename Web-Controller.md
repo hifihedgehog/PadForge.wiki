@@ -2,7 +2,7 @@
 
 Any device with a web browser becomes a game controller for your PC.
 
-Open the URL PadForge shows on the [[Dashboard]] from a phone, tablet, or another networked device. The tab shows up on the [[Devices]] page as a real input device, ready to assign to any [[Controller Slots|slot]].
+Open the URL PadForge shows on the [[Dashboard]] from a phone, tablet, or another networked device. The tab shows up on the [[Devices]] page as a real input device, ready to assign to any [[slot|Controller Slots]].
 
 Useful for an extra controller, a phone as a second pad, or touchscreen play on a tablet.
 

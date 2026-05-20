@@ -72,7 +72,7 @@ graph TB
 | **Rumble/FFB** | `HMController.FeedbackReceived` event (rumble for Xbox/PlayStation; full PID FFB for Extended) | No | No |
 | **Change detection** | None — HM is consumer-driven, every poll forwards a fresh frame (deduping risked dropping rapid press+release bursts between the game's HID reads) | XOR per 64-bit word in the keymask | Per CC/note value |
 | **Max instances** | 16 (across all three HM-backed categories combined, sharing the 16-slot total with KBM and MIDI) | 16 | 16 (limited by Windows MIDI Services) |
-| **Lifecycle** | HM `Connect()`/`Disconnect()` are off-polling-thread (wrapped in `Task.Run` by `Step5.VirtualDevices`); see [[HIDMaestro Deep Dive#Invariant 1]] | Synchronous | Synchronous |
+| **Lifecycle** | HM `Connect()`/`Disconnect()` are off-polling-thread (wrapped in `Task.Run` by `Step5.VirtualDevices`); see [[Lifecycle: Step 5 invariants|HIDMaestro Deep Dive#lifecycle-step-5-invariants]] | Synchronous | Synchronous |
 
 **Source files:**
 - `PadForge.Engine/Common/VirtualControllerTypes.cs` — `IVirtualController` interface + `VirtualControllerType` enum (`[XmlEnum("Sony")]` preserves the on-disk name "Sony" for v2 PadForge.xml back-compat).
