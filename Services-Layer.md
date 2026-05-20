@@ -187,7 +187,7 @@ Startup sequence:
 
 1. **Cleanup stale HIDMaestro nodes**. Removes USB device nodes from previous sessions (crash recovery).
 2. **Create InputManager**. Sets `PollingIntervalMs` from `SettingsViewModel.PollingRateMs`.
-3. **Copy slot config**. Copies `SlotControllerTypes[]`, Extended/MIDI configs from PadViewModels to engine. Calls `PreInitializeVigemCounts()` so the HIDMaestro device filter catches VCs on the first cycle.
+3. **Copy slot config**. Copies `SlotControllerTypes[]`, Extended/MIDI configs from PadViewModels to engine.
 4. **Subscribe to engine events**. `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`.
 5. **Subscribe to ViewModel changes**. `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
 6. **Create ForegroundMonitorService**. Subscribes to `ProfileSwitchRequired`.

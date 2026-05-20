@@ -1335,8 +1335,8 @@ private void DestroyVirtualController(int padIndex)
 1. **For Xbox**: Snapshot XInput slot mask
 2. `vc.Disconnect()`
 3. **For Xbox**: Wait up to 50 ms for slot to disappear from XInput
-4. `vc.Dispose()`. Releases native HIDMaestro target (`vigem_target_free`). Without this, targets leak as phantom USB devices.
-5. **In `finally`**: Decrement active counters (`Math.Max(0, count - 1)`). Must execute even if Disconnect/Dispose throws, otherwise Step 1 filter over-filters.
+4. `vc.Dispose()`. Releases the HIDMaestro device through `HMController.Dispose()`. Without this, devices leak as phantom HID nodes until the next launch.
+5. **In `finally`**: Clear `_virtualControllers[padIndex]` and `_slotInitializing[padIndex]` even if Disconnect/Dispose throws, so the next Pass 2 can re-create the slot cleanly.
 
 ### Slot Activity Check
 
@@ -1411,7 +1411,7 @@ Three concurrent threads:
 **Synchronization mechanisms:**
 - `SyncRoot` locks on `UserDevices`/`UserSettings` for collection access
 - Single-word `SlotControllerTypes[]` writes (torn-write-safe on x64) coordinate the UI's reorder with the polling thread's read
-- `_vigemClientLock` for double-checked lazy init
+- `_hmContextLock` for double-checked lazy init of the shared `HMContext`
 - `volatile` on `_running`/`_idle` for cross-thread visibility
 - Atomic reference swaps for `ud.InputState` and `MacroSnapshots[i]`
 - Struct value copies for `Gamepad` and small value types (word-aligned, atomic on x64)
