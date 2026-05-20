@@ -552,11 +552,19 @@ if ($slot) {
 
     # 9a. Triggers sensitivity dropdown
     Write-Host "[9a] Triggers: sensitivity curve dropdown"
-    Capture-PadPageDropdownByItemName -ProbeName "Aggressive" -OutName "pad-triggers-sensitivity-dropdown" | Out-Null
+    Capture-DropdownByAutomationId -AutomationId "TriggerPresetCombo" -OutName "pad-triggers-sensitivity-dropdown" | Out-Null
 
     # 10. Force Feedback
     Write-Host "[10/N] Force Feedback"
     Tab "Force Feedback"; Cap "pad-forcefeedback"
+
+    # 11. Impulse Triggers (3.2 — visible on Xbox + PS slots with trigger-motor pads)
+    Write-Host "[11/N] Impulse Triggers"
+    if (Tab "Impulse Triggers") { Cap "pad-impulse-triggers" } else { Write-Host "  Impulse Triggers tab hidden, skipping" -ForegroundColor Yellow }
+
+    # 12. Gyro (3.2 — visible on slots with a motion-capable pad)
+    Write-Host "[12/N] Gyro"
+    if (Tab "Gyro") { Cap "pad-gyro" } else { Write-Host "  Gyro tab hidden, skipping" -ForegroundColor Yellow }
 
 } else {
     Write-Host "  !! No controller slot found -- create one in PadForge first" -ForegroundColor Red

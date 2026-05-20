@@ -111,21 +111,24 @@ Three ways to bind a mapping. Pick whichever feels faster for what you're doing.
 2. **Pick from a dropdown.** Every input the controller exposes is in the list (including raw HID buttons past the standard 11).
 3. **Click Map All.** PadForge walks you through every output button and axis one at a time. PlayStation slots end the sequence with TouchpadClick.
 
-See [Button and Axis Mappings](Button-and-Axis-Mappings) for the full mapping reference.
+| | Page | What it covers |
+|:---:|---|---|
+| 🎯 | [Button and Axis Mappings](Button-and-Axis-Mappings) | The Mappings tab end-to-end. Multi-source rows. Cross-device chords. Six combine modes plus a chip-based custom formula editor. |
+| ⇧ | [Shift Layers](Shift-Layers) | A second mapping table that turns on while a button, chord, or axis is held. Hold, Toggle, Sticky, Cycle, and Custom modes. Per-layer color and emoji icon. |
 
 ---
 
 ## Tune the feel
 
-PadForge has six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped Scaled Axial, Sloped Axial), per-axis anti-deadzone, draggable sensitivity curves, and per-direction max range. The defaults are set so most controllers feel right with zero changes.
-
 | | Page | What it covers |
 |:---:|---|---|
-| ○ | [Stick Deadzones](Stick-Deadzones) | Per-axis deadzone shapes, anti-deadzone, center calibration, sensitivity curves with draggable points, per-direction max range. |
+| ○ | [Stick Deadzones](Stick-Deadzones) | Six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped Scaled Axial, Sloped Axial). Per-axis anti-deadzone. Draggable sensitivity curves. Per-direction max range. Center calibration. |
 | ▮ | [Trigger Deadzones](Trigger-Deadzones) | Trigger floor and ceiling. Anti-deadzone. Sensitivity curves. Up to 8 triggers shared with sticks for Extended profiles. |
-| 〰 | [Force Feedback](Force-Feedback) | Rumble passthrough. HID PID 1.0 force feedback for wheels and joysticks. Audio bass rumble synthesized from system audio. |
+| 〰 | [Force Feedback](Force-Feedback) | Body rumble passthrough. HID PID 1.0 force feedback for wheels and joysticks. Audio bass rumble synthesized from system audio. Constant force vector. |
+| 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
-| ☀ | [Lighting](Lighting) | Thirteen DualSense / DualShock 4 lightbar modes including audio-pulse, audio-band, and input-reactive. |
+| ☀ | [Lighting](Lighting) | Thirteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
+| 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Per-(device, slot) tuning persistence. |
 
 ---
 
@@ -133,9 +136,9 @@ PadForge has six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped S
 
 | | Page | What it covers |
 |:---:|---|---|
-| ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Four fire modes. |
-| 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles or toggle the PadForge window. |
-| 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, and mouse as a card. Per-device hiding. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
+| ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Four fire modes. |
+| 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
+| 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, and touchpad as a card. Per-device hiding. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
 | ➡️ | [DSU Motion Server](DSU-Motion-Server) | Broadcast gyro and accelerometer to Cemu, Dolphin, Yuzu, and Ryujinx over UDP port 26760. |
 | 🌐 | [Web Controller](Web-Controller) | Built-in server. Open a browser tab on any phone over Wi-Fi. Touch buttons, sticks, triggers, rumble feedback. |
 
