@@ -73,18 +73,15 @@ Always on. Maps controller inputs to keyboard keys and mouse moves. No driver re
 
 ### OpenXInput
 
-PadForge ships an embedded fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) at `Resources/OpenXInput/x64/xinput1_4.dll` and `devobj.dll`. At launch, PadForge tells the Windows loader to resolve those copies first. PadForge's own XInput enumeration then skips the virtual controllers it just created. The system XInput stays untouched, so games and Steam see PadForge's virtuals normally. Nothing to install.
+PadForge ships an embedded fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) at `Resources/OpenXInput/x64/xinput1_4.dll`, bundled inside the single-file `PadForge.exe`. At launch, PadForge tells the Windows loader to resolve that copy first. PadForge's own XInput enumeration then skips the virtual controllers it just created. The system XInput stays untouched, so games and Steam see PadForge's virtuals normally. Nothing to install.
 
 ---
 
-## Auto-elevation (administrator privileges)
+## Administrator privileges
 
-PadForge asks for elevation (a UAC prompt) at startup because HIDMaestro driver install/uninstall and HidHide whitelist edits both need administrator access.
+PadForge declares `requireAdministrator` in its manifest and shows a UAC prompt at startup. HIDMaestro driver install/uninstall and HidHide whitelist edits both need administrator access, and the engine path that reads physical controllers needs it too. Declining the prompt means PadForge does not start.
 
-| Scenario | Behavior |
-|----------|----------|
-| **Accept UAC** | PadForge runs elevated. Every virtual controller works normally. |
-| **Decline UAC** | PadForge runs without elevation. Driver install/uninstall and HidHide whitelist edits are unavailable. Already-installed drivers keep working. |
+The UAC shield is on the EXE icon as a hint. PadForge prompts once per launch.
 
 ---
 

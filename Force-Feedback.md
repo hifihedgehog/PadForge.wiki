@@ -237,7 +237,7 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - [[Stick Deadzones]]: thumbstick deadzone and response curves.
 - [[Trigger Deadzones]]: pair trigger adjustments with rumble tuning.
 - [[Impulse Triggers]]: trigger-motor passthrough, audio bass on triggers, constant trigger force.
-- [[Adaptive Triggers]]: dualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
+- [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 - [[Devices]]: check rumble and haptic capability per device.
 - [[Troubleshooting]]: wider help with rumble issues.
 
