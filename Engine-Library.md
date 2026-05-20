@@ -366,12 +366,14 @@ public class CustomInputState
     public const int MaxButtons = 256;
 
     // Fields
-    public int[] Axis;       // 0-65535, center = 32767
-    public int[] Sliders;    // 0-65535
-    public int[] Povs;       // centidegrees 0-35900, or -1 for centered
-    public bool[] Buttons;   // true = pressed
-    public float[] Gyro;     // [X, Y, Z] radians per second
-    public float[] Accel;    // [X, Y, Z] meters per second squared
+    public int[] Axis;            // 0-65535, center = 32767
+    public int[] Sliders;         // 0-65535
+    public int[] Povs;            // centidegrees 0-35900, or -1 for centered
+    public bool[] Buttons;        // true = pressed; index 16 = SDL_GAMEPAD_BUTTON_TOUCHPAD
+    public float[] Gyro;          // [X, Y, Z] radians per second
+    public float[] Accel;         // [X, Y, Z] meters per second squared
+    public float[] TouchpadFingers; // 6 floats: [finger*3+0]=x, [finger*3+1]=y, [finger*3+2]=pressure
+    public bool[] TouchpadDown;     // [2] contact state per finger
 
     // Constructors
     public CustomInputState();
@@ -408,6 +410,8 @@ public class CustomInputState
 | `Buttons` | bool | false | 256 max (covers full Windows VK range) |
 | `Gyro` | float[3] | 0.0 | Radians/s. Gyro-capable devices only |
 | `Accel` | float[3] | 0.0 | m/s&sup2;. Accelerometer-capable devices only |
+| `TouchpadFingers` | float[6] | 0.0 | Two-finger position + pressure. Layout `[f0.x, f0.y, f0.p, f1.x, f1.y, f1.p]`. X/Y are 0.0-1.0 across the pad surface |
+| `TouchpadDown` | bool[2] | false | Per-finger contact state. `true` when that finger is currently touching the pad |
 
 ---
 
