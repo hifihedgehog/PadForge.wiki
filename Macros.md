@@ -22,7 +22,7 @@ Each row has an enable checkbox. Unchecked macros stay in your settings but do n
 
 ## Triggers
 
-A trigger can mix buttons, axes, and D-pad directions. Up to 8 inputs in one combo. All of them must be active at the same time.
+A trigger can mix buttons, axes, and D-pad directions. Up to 8 inputs in one combo. All of them must be active at the same time. Combo entries can come from more than one physical controller. A left-hand pad and a right-hand pad can fire one shared macro.
 
 ### Trigger source
 
@@ -46,7 +46,7 @@ You pick where the trigger reads its inputs:
 | Type | Behavior |
 |---|---|
 | Button | Pressed buttons go into the combo. LB + A means both held. |
-| Axis | Fires when the stick or trigger crosses the threshold. A direction filter (Any / Positive / Negative) lets you bind separate macros to left-stick-left and left-stick-right. |
+| Axis | Fires when the stick or trigger crosses the threshold. Each axis entry has its own **Invert**, **Half**, **Bidirectional**, and **Deadzone** options, the same set the merge-mapping editor uses on axis-to-button sources. **Half** by itself picks one side of center (Invert flips which side). **Half** plus **Bidirectional** fires past the deadzone on either side. This lets you bind separate macros to left-stick-left and left-stick-right, or one macro to "deflected past N percent in any direction". |
 | D-pad / POV hat | Fires when the hat matches the recorded direction. The match is a 45-degree sector, so "Up" also catches small diagonals. |
 
 A mixed example: LB + Right Stick X (Positive) + D-pad Up. All three must hold for the macro to fire.
@@ -58,6 +58,51 @@ When the trigger has an axis, a threshold slider appears (1 to 100 percent, defa
 - 10 percent. A tiny push fires the macro.
 - 90 percent. You need to push almost all the way.
 - With a direction filter, the threshold only applies to that half of the axis.
+
+---
+
+## Custom Expression trigger mode
+
+A trigger mode that fires when a formula crosses 0.5 on the rising edge. Pick this when a chord, a not-condition, or any logic past a fixed combo is the right shape. The Trigger picker lists **Custom Expression** alongside the combo modes.
+
+### Variables
+
+Each row in the **Variables** table binds one letter (a, b, c, …) to one input. The formula references those letters.
+
+| Source | Reads from |
+|---|---|
+| **Input Device** | A button, POV, or axis on any physical device on the slot. |
+| **Output Controller** | A channel on the slot's combined virtual controller output. The macro reacts to whatever the slot is actually emitting after merge, so a macro can react to its own VC output. |
+
+Each row has **Record** and **Clear** buttons. Click Record, push the input you want, and PadForge fills the row. Click Clear to wipe the binding.
+
+### Trigger Formula
+
+The **Trigger Formula** text box accepts:
+
+- Variables: `a`, `b`, `c`, … (or the indexed form `s[0]`, `s[1]`, …).
+- Operators: `+`, `-`, `*`, `/`, `&&`, `||`, `?:`.
+- Math functions: `abs`, `min`, `max`, `clamp`, `sign`, `lerp`.
+
+### Starter recipes
+
+| Recipe | What it does |
+|---|---|
+| a alone | Fire when variable a goes from 0 to 1. |
+| a and b | Fire only when both a AND b are active (chord). |
+| a or b | Fire when either a OR b is active. |
+| a but not b | Fire when a is active and b is NOT active. |
+| Axis past 50% | Fire when stick axis a is deflected more than 50% from rest. |
+
+Click a recipe to drop it into the formula box.
+
+### How it fires
+
+Rising-edge detection. The macro fires once when the formula's value crosses 0.5 going up. It does not fire again until the value drops below 0.5 and rises past it.
+
+Boolean variables (button held, POV match) read as 0 or 1. Axis variables read from 0 to 1 by deflection. A chord of two buttons crosses 0.5 when both go high. An axis past 50 percent crosses 0.5 on the first frame the deflection exceeds half-range.
+
+See [[Button and Axis Mappings]] for the chip-style picker the variable rows share with the rest of the app.
 
 ---
 

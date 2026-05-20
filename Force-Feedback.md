@@ -4,7 +4,9 @@ Pass game rumble through to your pad, route HID PID 1.0 force feedback to wheels
 
 ![Force feedback settings with motor strength sliders and test button](images/pad-forcefeedback.png)
 
-The Force Feedback tab is **per (slot, device)**. Every physical pad mapped to the slot keeps its own Overall, Left, Right, Swap, Audio Rumble, Constant Force, and Constant Trigger Force values. Pick a different device in the assigned-devices dropdown and the tab rebinds to that device.
+The Force Feedback tab is **per (slot, device)**. Every physical pad mapped to the slot keeps its own Overall, Left, Right, Swap, Audio Rumble, and Constant Force values. Pick a different device in the assigned-devices dropdown and the tab rebinds to that device.
+
+See [[Impulse Triggers]] for trigger-motor effects.
 
 The tab appears on every slot type, including Keyboard+Mouse and MIDI. Those slot types do not send rumble upstream to games, but Audio Rumble still feeds into the same combined-vibration buffer routed to whichever physical device is mapped. Test Rumble fires haptics on the currently selected device only, so you can verify one pad without buzzing the others.
 
@@ -133,24 +135,6 @@ The same passthrough delivers gyroscope, accelerometer, touchpad, and battery st
 
 ---
 
-## Xbox Impulse Triggers passthrough
-
-New in PadForge 3.2.
-
-Forza, Gears, Halo, and any game that drives Xbox impulse trigger motors now reaches the real trigger motors on an assigned physical Xbox One, Elite, or Series pad. PadForge writes the HID output report directly (BT or GIP) and is the sole writer of impulse trigger data on those pads.
-
-The same trigger data also routes to any assigned DualSense as Adaptive Trigger Vibration. No setup. Plug a DualSense into the same virtual Xbox slot and impulse triggers buzz the DualSense triggers in step with the Xbox pad.
-
-Supported source devices for native impulse output:
-
-- Xbox One
-- Xbox Elite (Series 1 and Series 2)
-- Xbox Series X|S
-
-DualSense pads get the same data as Adaptive Trigger Vibration mode.
-
----
-
 ## Audio Bass Rumble
 
 PadForge can drive controller vibration from any system audio (games, music, video). It captures audio via Windows loopback, isolates bass with a 48 dB/octave low-pass filter, and converts bass energy into motor speed. The result is vibration that pulses with bass-heavy sounds.
@@ -188,26 +172,6 @@ The Level meter shows current bass energy as audio plays.
 
 ---
 
-## Audio Bass Trigger Rumble
-
-New in PadForge 3.2.
-
-A separate audio-bass channel that drives the trigger motors instead of the body motors. Trigger motors get their own sensitivity, bass cutoff, and per-trigger level, running alongside the body-motor audio rumble above.
-
-| Setting | Range | Default | What it does |
-|---|---|---|---|
-| Drive trigger motors from audio | On/Off | Off | Routes audio bass into the trigger motors on the selected device. |
-| Sensitivity | 1.0–20.0 | 4.0 | Bass intensity multiplier for the trigger channel. |
-| Bass Cutoff (Hz) | 20–200 Hz | 80 Hz | Low-pass cutoff for the trigger channel. |
-| Left Trigger | 0–100% | 100% | Audio-driven level for the left trigger motor. |
-| Right Trigger | 0–100% | 100% | Audio-driven level for the right trigger motor. |
-
-Supported targets: Xbox One, Elite, Series pads (writes via HID output report), and DualSense (via the dispatcher's Adaptive Trigger Vibration channel). Older Xbox 360 pads have no trigger motors and the toggle does nothing on them.
-
-Body audio rumble and trigger audio rumble can run at the same time. They share the loopback capture but keep independent sensitivity, cutoff, and per-motor scaling.
-
----
-
 ## Constant Force
 
 A per-device override that drives a continuous force on the assigned physical device until you turn it off. A toggle plus a 2D grid with signed X / Y sliders. Click or drag in the grid to set the direction and strength of the force vector. The grid origin is centered. The dot's distance from center sets magnitude. Its angle sets direction (0 → +1 vertical is forward, 0 → +1 horizontal is right).
@@ -228,33 +192,13 @@ The Motor Activity meter reflects the constant force when it is the active sourc
 
 ---
 
-## Constant Trigger Force
-
-New in PadForge 3.2.
-
-A per-device toggle and two sliders apply a continuous force to each trigger motor until you turn it off. Same override-with-resume behavior as Constant Force above. Game-driven trigger force takes over while active and the constant force resumes when the game stops sending.
-
-| Setting | Range | Default | What it does |
-|---|---|---|---|
-| Apply constant trigger force | On/Off | Off | Sends the configured force to the trigger motors. |
-| Left Trigger | 0–100% | 0% | Steady force on the left trigger motor. |
-| Right Trigger | 0–100% | 0% | Steady force on the right trigger motor. |
-
-Supported targets: Xbox One, Elite, Series pads, and DualSense (routed through the dispatcher as Adaptive Trigger Vibration). Older pads with no trigger motors ignore the setting.
-
-Persisted in `PadSetting` as `ConstantTriggerForceEnabled`, `ConstantTriggerForceLeft`, `ConstantTriggerForceRight`.
-
----
-
 ## Reset controls
 
 Every slider has its own reset button. Reset All restores everything in its section.
 
 - **Rumble Reset All**: Gain 100%, both motors 100%, Swap Motors off.
 - **Audio Rumble Reset All**: Disabled, sensitivity 4.0, cutoff 80 Hz, both motors 100%.
-- **Audio Bass Trigger Rumble Reset All**: Disabled, sensitivity 4.0, cutoff 80 Hz, both triggers 100%.
 - **Constant Force Reset All**: Toggle off, X = 0, Y = 0.
-- **Constant Trigger Force Reset All**: Toggle off, left 0%, right 0%.
 
 ---
 
@@ -267,7 +211,6 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - **Audio rumble runs alongside game rumble.** It activates when bass exceeds the game's own signal.
 - **Each device gets its own settings.** Tune force feedback per controller on each slot.
 - **Use Extended output for racing wheels.** Condition effects and directional forces are only available through the HID PID pipeline.
-- **Impulse triggers are automatic.** Drop any Xbox One / Elite / Series pad onto an Xbox slot and Forza, Gears, and Halo reach the trigger motors with no setup. A DualSense on the same slot mirrors the data through Adaptive Trigger Vibration.
 
 ---
 
@@ -282,8 +225,6 @@ Every slider has its own reset button. Reset All restores everything in its sect
 | Rumble stops intermittently | Check no other software (Steam Input, etc.) is competing for the device. |
 | Audio rumble not working | Confirm audio plays through your default output. Check the Level meter. Raise sensitivity if it barely moves. |
 | Audio rumble too aggressive | Lower sensitivity or drop the bass cutoff. |
-| Audio Bass Trigger Rumble silent | The pad needs trigger motors. Xbox One, Elite, Series, and DualSense work. Xbox 360 and most third-party pads do not. |
-| Impulse triggers not firing | The slot must be Xbox output. The assigned device must be an Xbox One, Elite, or Series pad. DualSense receives the same data as Adaptive Trigger Vibration. |
 | Wheel FFB feels wrong | Use an Extended output slot, not Xbox or PlayStation. |
 | Condition effects feel weak | Raise Overall Gain. Condition effects scale with it. |
 
@@ -295,6 +236,7 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - [[Button and Axis Mappings]]: Map physical inputs.
 - [[Stick Deadzones]]: Thumbstick deadzone and response curves.
 - [[Trigger Deadzones]]: Pair trigger adjustments with rumble tuning.
+- [[Impulse Triggers]]: Trigger-motor passthrough, audio bass on triggers, constant trigger force.
 - [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 - [[Devices]]: Check rumble and haptic capability per device.
 - [[Troubleshooting]]: Wider help with rumble issues.

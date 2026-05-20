@@ -20,12 +20,57 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## New in PadForge 3.2
 
-- **Bulk virtual-controller enable/disable shortcut.** A new profile-shortcut mode toggles every created controller on or off with one combo press. A bottom-of-screen flyout confirms the new state.
-- **Xbox Impulse Triggers passthrough.** Forza, Gears, Halo, and any game that drives Xbox impulse trigger motors now reaches the real trigger motors on your assigned physical Xbox One, Elite, or Series pad. The same trigger data also routes to assigned DualSense pads as Adaptive Trigger Vibration — automatic, no setup.
-- **Independent trigger-side Audio Bass Rumble.** Trigger motors can run their own audio-driven rumble with separate sensitivity, bass cutoff, and per-trigger scale, alongside the existing main-motor audio rumble.
-- **Constant Trigger Force.** A per-device toggle plus two sliders apply a continuous force to each trigger motor until you turn it off. Game-driven trigger force overrides while active and resumes when the game stops.
-- **Gyro Aim Engage button picker subtitle.** The device-name subtitle now sits under the dropdown, matching the mapping-row pattern across the rest of the app.
+3.2 is a feature release. The headline change is a rebuilt mapping engine that lets one virtual output read from many physical sources at once, with shift layers and a formula editor sitting on top. Plus a gyro overhaul that closes the Steam Input gap, a dedicated Impulse Triggers tab, and a long list of smaller wins.
+
+### Mapping
+
+- **[[Shift Layers]].** Each slot can carry extra mapping tables that activate while a button, chord, or axis is engaged. Five activation modes (Hold, Toggle, Sticky, Cycle, Custom jump-to). Per-layer color, emoji icon, and a Win11-style flyout that confirms the active layer. Layers replace the Base table or overlay it (with per-row no-inherit). Layers are cross-device. Activator chords work across two pads.
+- **[[Multi-source rows|Button-and-Axis-Mappings]].** The Mappings tab is now per-virtual-controller, not per-device. One row can take input from any number of physical sources, on any device. Combine modes: Strongest, Combined, Average, Either, Both, Only one, Custom formula.
+- **Custom formula editor.** Drag-and-drop chips for arithmetic, comparisons, logic, if-then-else, abs / min / max / clamp / sign / lerp. Live parse status. Starter recipes (Half scale, Weighted blend, Threshold gate, Both pressed, A unless idle, …).
+- **Source kinds.** Each source can be Direct, Incremental (rate-of-change via Up/Down buttons with sticky/clamp), or Invert On Hold (flip the row while a modifier is held).
+- **Bidirectional half-axis.** A half-axis source can fire past the deadzone in either direction. Renamed from "Either" to spell out what it does.
+- **Per-source gyro sensitivity.** When a row reads from a Gyro source, the sensitivity dial sits on the row, not buried in the Sticks tab.
+
+### Gyro (Steam Input parity)
+
+- **Dedicated [[Gyro]] Pad-page tab.** Moved out of Devices, given proper section cards (Calibration, Sensitivity, Response Shaping, Engage, Easy Aim).
+- **Reference frames.** Local, Player, World.
+- **Aim Engage.** Cross-device button picker that gates gyro to a button hold or stick deflection. Device-name subtitle under the picker.
+- **Dual-threshold smoothing**, real-world calibration, per-axis invert, per-(device, slot) persistence.
+- **Gyro-to-virtual-stick is rate-direct** (not integrated). Stick recenters on engage release.
+- **Gyro motion bindings** in the Mappings table — bind Gyro Pitch / Yaw / Roll like any other source.
+
+### Impulse Triggers
+
+- **[[Dedicated tab|Impulse Triggers]]** for Xbox One / Elite / Series and DualSense pads. Three sections in one place.
+- **Game-driven passthrough.** Forza, Gears, Halo, and any game that drives Xbox impulse trigger motors reaches the real trigger motors on the assigned pad. DualSense receives the same data as Adaptive Trigger Vibration. No setup.
+- **Constant Trigger Force.** Per-device toggle plus Left / Right sliders apply a continuous force to each trigger motor until you turn it off. Game-driven force overrides while active and resumes when the game stops.
+- **Audio Bass Trigger Rumble.** Trigger motors run their own audio-driven rumble with separate sensitivity, bass cutoff, and per-trigger level. Runs alongside the existing main-motor audio rumble.
+- **Xbox One+ rumble now writes raw HID directly.** Fixes inconsistent rumble across XInput, WGI, and GameInput backends.
+
+### [[Macros]]
+
+- **Custom Expression trigger mode.** Macros can fire on a formula crossing 0.5. Variables a, b, c, … bound to Input Device (a button / POV / axis) or Output Controller (the slot's combined virtual output). Same chip palette and recipes as the mapping formula editor.
+- **Multi-device combos in macro triggers**, axes included.
+- **Per-entry axis options** for axis triggers: Invert, Half-axis, Deadzone. Matches the merge-mapping options.
+
+### Profiles and shortcuts
+
+- **Bulk virtual-controller toggle.** A new Profile Shortcut mode toggles every created controller on or off with one combo press. A bottom-of-screen flyout confirms the new state.
 - **Stable selection across language switches.** The Profile Shortcuts dropdowns no longer clear their selection when you change the app language.
+
+### [[Lighting]]
+
+- **Strobe mode** for DualSense and DualShock 4. Square-wave flash at the configured period.
+- **Battery mode.** Lightbar color reflects current battery level (red → yellow → green). Push-driven refresh.
+
+### Devices and platform
+
+- **TouchpadClick is now a first-class button** (Buttons[21] = `SDL_GAMEPAD_BUTTON_TOUCHPAD`). Web Controller and overlays use the canonical channel.
+- **Misc 1 → Share** label on the Xbox VC, with auto-map.
+- **SDL3 and OpenXInput forks** bumped to 16-slot XInput builds. SDL3 surfaces the Share button via OpenXInput's `XInputGetSystemButtons`.
+- **KBM virtual controller**: sub-pixel accumulator on mouse delta and scroll.
+- **App and Engine assemblies share `SharedVersion.cs`** so versions cannot drift.
 
 See the [Release Notes](https://github.com/hifihedgehog/PadForge/releases) for the full per-version change list.
 
