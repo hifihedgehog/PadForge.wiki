@@ -344,16 +344,20 @@ A `TabControl` with hidden header (custom `ControlTemplate` showing only `PART_S
 
 ### Tab Visibility Rules
 
-Tabs hidden by output type:
+Tabs hidden by output type and by source-device capability:
 
-| Tab | Xbox / PlayStation / Extended | KB+Mouse | MIDI |
-|-----|------------------------------------|----------|------|
-| Controller | Visible | Visible | Visible |
-| Macros | Visible | Visible | Visible |
-| Mappings | Visible | Visible | Visible |
-| Sticks | Visible | Visible (Mouse X/Y + Scroll) | **Hidden** |
-| Triggers | Visible | **Hidden** | **Hidden** |
-| Force Feedback | Visible | **Hidden** | **Hidden** |
+| Tab | Xbox / PlayStation / Extended | KB+Mouse | MIDI | Capability gate |
+|-----|------------------------------------|----------|------|---|
+| Controller | Visible | Visible | Visible | always |
+| Macros | Visible | Visible | Visible | always |
+| Mappings | Visible | Visible | Visible | always |
+| Sticks | Visible | Visible (Mouse X/Y + Scroll) | **Hidden** | always within Xbox/PS/Extended |
+| Triggers | Visible | **Hidden** | **Hidden** | always within Xbox/PS/Extended |
+| Force Feedback | Visible | **Hidden** | **Hidden** | always within Xbox/PS/Extended |
+| Impulse Triggers | Visible if `hasImpulseTriggers` | **Hidden** | **Hidden** | source device has trigger motors (Xbox One+/Elite/Series or DualSense) |
+| Adaptive Triggers | Visible if `hasAdaptiveTriggers` | **Hidden** | **Hidden** | source device is a DualSense or DualSense Edge |
+| Lighting | Visible if `hasLightbar` | **Hidden** | **Hidden** | source device has a lightbar (DS4 or DualSense family) |
+| Gyro | Visible if `hasGyro` | **Hidden** | **Hidden** | source device has a gyro sensor |
 
 If the selected tab is hidden, the view auto-switches to Controller (index 0). `SyncTabVisibility()` also toggles motor activity bars (`MotorBarsGrid`).
 
