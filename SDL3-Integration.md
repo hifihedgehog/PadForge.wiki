@@ -450,36 +450,13 @@ All lookups use manual `for` loops (not LINQ) to avoid closure allocations in th
 
 ## Device Filtering (HIDMaestro)
 
-**File:** `PadForge.App/Common/Input/InputManager.Step1.UpdateDevices.cs`
-**Method:** `private bool IsHIDMaestroVirtualDevice(SdlDeviceWrapper wrapper)`
+HIDMaestro virtual controllers (Xbox / PlayStation / Extended) appear as real input devices to SDL3 by default. Without filtering, SDL would enumerate PadForge's own outputs as inputs, the engine would map them back to themselves, and a feedback loop would create controllers exponentially.
 
-PadForge's virtual controllers (Xbox / PlayStation / Extended via HIDMaestro) appear as real input devices to SDL. They must be filtered during enumeration to prevent feedback loops (reading own output as input, causing exponential controller creation). The full filtering architecture (SDL3 fork + OpenXInput shim + SetDllDirectory preload) is documented in [[HIDMaestro Deep Dive]].
+PadForge filters them at the SDL3 fork level. The fork's patched `SDL_GetJoysticks` walks each device's container ID up to the HIDMaestro root enumerator (`Root\HMCOMPANION` / similar) and drops any device whose container matches. HM virtuals never appear in the enumeration the engine consumes.
 
-Filtering runs **after** device open because some criteria (VID/PID, device path) require an opened handle.
+The previous in-engine filter (`IsHIDMaestroVirtualDevice` in `InputManager.Step1`) is gone. The engine no longer needs the per-cycle classification by device path, VID/PID, or active/expected count. The fork-side filter is upstream of every consumer (engine, `SDL_OpenJoystick`, `SDL_CloseJoystick`), so the rumble-killing close path that the in-engine filter used to guard against can't fire on HM devices.
 
-### Detection Order (Short-Circuit)
-
-Checks are evaluated in order; first match returns `true` (device filtered):
-
-| # | Method | Criteria | Rationale |
-|---|--------|----------|-----------|
-| 1 | **Device path** | Path contains `"vigem"` or `"virtual"` (case-insensitive) | Primary HIDMaestro detection. HIDMaestro's bus enumerator includes these strings in device paths |
-| 2 | **Zero VID/PID** | VID=0, PID=0, `IsGameController`, and VCs active/expected | HIDMaestro devices may report 0/0 via SDL pre-open queries. Only filters when PadForge has VCs |
-| 3 | **Xbox 360 VID/PID** | VID=0x045E, PID=0x028E, and Xbox VCs active/expected | HIDMaestro emulates this exact VID/PID. Modern Xbox controllers use different PIDs (0B12, 0B13, 0B20) |
-| 4 | **DS4 VID/PID** | VID=0x054C, PID=0x05C4, and PlayStation VCs active/expected | HIDMaestro emulates DS4v1 PID. Real DS4v2 and DualSense use different PIDs |
-
-### Counter-Based Filtering for Xbox 360 and DS4
-
-Xbox 360 and DS4 filters use `Math.Max(_activeCount, _expectedCount)` to cover the window between intent-to-create and actual creation:
-
-- **`_activeCount`**: Live HIDMaestro VCs of this type (from Step 5)
-- **`_expectedCount`**: Slots configured for this type (from `SlotControllerTypes[]`)
-
-When `Math.Max() > 0`, **all** matching VID/PID devices are filtered. This is intentionally aggressive. Without it, stale HIDMaestro nodes could slip through during the create gap, causing SDL to open them as input and trigger exponential controller growth.
-
-### Why Not PnP Tree Walking
-
-HIDMaestro DS4 devices use HIDMaestro Bus's own enumerator, not `USB\VID_054C&PID_05C4` in the registry. PnP tree walking is unreliable for distinguishing real from virtual. The counter-based approach is simpler and more reliable.
+For the SDL3 fork patches, see PadForge's SDL3 fork branch `feat/hidmaestro-filter`. The OpenXInput fork carries its own complementary filter for the XInput API surface, documented in [[HIDMaestro Deep Dive]].
 
 ---
 
