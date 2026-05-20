@@ -452,7 +452,7 @@ All lookups use manual `for` loops (not LINQ) to avoid closure allocations in th
 
 HIDMaestro virtual controllers (Xbox / PlayStation / Extended) appear as real input devices to SDL3 by default. Without filtering, SDL would enumerate PadForge's own outputs as inputs, the engine would map them back to themselves, and a feedback loop would create controllers exponentially.
 
-PadForge filters them at the SDL3 fork level. The fork's patched `SDL_GetJoysticks` walks each device's container ID up to the HIDMaestro root enumerator (`Root\HMCOMPANION` / similar) and drops any device whose container matches. HM virtuals never appear in the enumeration the engine consumes.
+PadForge filters them at the SDL3 fork level. The fork's patched enumeration walks each device's PnP parent chain looking for `HIDMAESTRO` in the Hardware ID list, with a substring fast path against the interface symlink before falling back to the parent walk. Any device that matches is dropped before `SDL_GetJoysticks` returns. HM virtuals never appear in the enumeration the engine consumes.
 
 The previous in-engine filter (`IsHIDMaestroVirtualDevice` in `InputManager.Step1`) is gone. The engine no longer needs the per-cycle classification by device path, VID/PID, or active/expected count. The fork-side filter is upstream of every consumer (engine, `SDL_OpenJoystick`, `SDL_CloseJoystick`), so the rumble-killing close path that the in-engine filter used to guard against can't fire on HM devices.
 
