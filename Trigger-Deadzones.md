@@ -206,8 +206,9 @@ Every trigger gets its own range slider, anti-deadzone, sensitivity curve, and l
 - [[Button and Axis Mappings]]: map physical triggers to virtual outputs.
 - [[Stick Deadzones]]: same shape of settings for thumbsticks.
 - [[3D and 2D Visualization]]: watch the trigger move on the controller model.
-- [[Force Feedback]]: rumble settings, including the new trigger-side audio rumble and constant trigger force.
-- [[Adaptive Triggers]]: dualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
+- [[Force Feedback]]: body-motor rumble settings.
+- [[Impulse Triggers]]: trigger-motor rumble, audio-bass-driven trigger rumble, and constant trigger force.
+- [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 
 ---
 

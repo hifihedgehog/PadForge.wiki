@@ -52,19 +52,11 @@ The [[Devices]] page shows live gyro and accelerometer values for any controller
 
 Motion data flows the moment both ends are running.
 
-### Per-slot broadcast toggle
+### Per-slot tuning lives on the Gyro tab
 
-Each controller slot has its own DSU on/off switch on the slot's **Motion** tab. Turn it off for slots that should stay quiet on the network. The Dashboard switch is the master.
+The DSU broadcast carries the calibrated gyro stream that the [[Gyro]] tab tunes for each (device, slot) pair. Calibration, sensitivity (horizontal and vertical), reference frame (Local / Player / World), and the Aim Engage button picker all live there. The Aim Engage button gates gyro output on a held button and applies to mapping rows that read from a Gyro source. The DSU broadcast itself uses the calibrated raw stream, not the gated post-engage value, so emulators see motion data regardless of whether the engage button is held.
 
-### Gyro Aim Engage button
-
-The slot's **Motion** tab also has a Gyro Aim Engage button picker. Pick any controller button. Gyro output routes to the right stick only while you hold that button.
-
-As of PadForge 3.2, the picker shows the source-device name as a subtitle under the dropdown, matching the rest of the mapping rows on the page.
-
-### Sensitivity sliders
-
-Per-slot sliders scale the broadcast gyro and accelerometer values. Lower for slow aiming, higher for twitch turns. The sliders affect the DSU stream and the Gyro Aim mapping at the same time.
+The Dashboard switch is the global on / off. There is no per-slot DSU enable toggle. Slots 1-4 broadcast when DSU is on; slots 5-16 are above the protocol cap and never broadcast.
 
 ---
 
