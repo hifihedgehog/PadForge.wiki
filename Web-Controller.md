@@ -1,8 +1,10 @@
 # Web Controller
 
-Any device with a web browser becomes a game controller. Open the URL shown on the Dashboard from a phone, tablet, or another network device. It appears as a physical input device in PadForge, ready to assign to any virtual controller slot.
+Any device with a web browser becomes a game controller for your PC.
 
-Useful for an extra controller, a phone as secondary input, or touchscreen play on a larger display.
+Open the URL PadForge shows on the [[Dashboard]] from a phone, tablet, or another networked device. The tab shows up on the [[Devices]] page as a real input device, ready to assign to any [[Controller Slots|slot]].
+
+Useful for an extra controller, a phone as a second pad, or touchscreen play on a tablet.
 
 ---
 
@@ -10,122 +12,149 @@ Useful for an extra controller, a phone as secondary input, or touchscreen play 
 
 ## Setup
 
-### 1. Enable the Server
+### 1. Turn on the server
 
-1. On the **Dashboard**, check the box in the **Web Controller** section.
-2. PadForge displays a URL (e.g., `http://192.168.1.100:8080`).
+1. On the [[Dashboard]], check the box in the **Web Controller** section.
+2. PadForge shows a URL (e.g., `http://192.168.1.100:8080`).
 
-### 2. Open the URL
+### 2. Open the URL on your phone
 
 1. On the phone, tablet, or other device, open any web browser.
-2. Navigate to the URL shown in PadForge.
-3. The landing page loads with the available layout options.
+2. Go to the URL PadForge shows.
+3. The landing page loads with the layout choices.
 
-### 3. Choose a Layout
+### 3. Pick a layout
 
-Tap **Xbox 360**, **DualShock 4**, or **Touchpad**. Xbox 360 and DualShock 4 produce identical button/axis input — the choice is purely visual. Both layouts use the same 2D artwork as the desktop view, so the trigger silhouette pokes up above the bumpers and the press-fill animates in front of the controller body when you pull a trigger. Touchpad is a multi-touch surface that drives the DS4 touchpad on whichever PlayStation slot it's assigned to.
+Tap **Xbox 360**, **DualShock 4**, or **Touchpad**.
 
-### 4. Assign to a Slot
+- Xbox 360 and DualShock 4 send the same button and axis codes. The choice is visual.
+- Both gamepad layouts use the same 2D art the desktop view renders. Trigger silhouettes sit behind the body PNG and the press-fill draws on top when you pull a trigger.
+- Touchpad is a multi-touch surface that drives the DS4 touchpad on whichever PlayStation slot it is assigned to.
 
-1. The browser controller appears on the **Devices** page as "Web Controller 1" (or next available number).
-2. Click the slot badge on the device card to assign it, same as any physical controller.
+### 4. Assign the controller to a slot
+
+1. The browser controller shows up on the [[Devices]] page as "Web Controller 1" (or the next free number).
+2. Click the slot badge on the device card to assign it. Same as any physical controller.
 3. Done. Start playing.
 
-> **Tip:** Use your browser's "Add to Home Screen" option for fullscreen mode without the address bar and tabs.
+> **Tip:** Use your browser's "Add to Home Screen" option for fullscreen mode without the address bar.
 
 ---
 
-## Network Requirements
+## Network requirements
 
-Phone/tablet and PC must be on the **same local network** (typically the same Wi-Fi).
+The phone or tablet and the PC must be on the **same local network** (the same Wi-Fi, usually).
 
 | Requirement | Details |
 |-------------|---------|
-| **Port** | TCP 8080 (default), configurable on the Dashboard |
-| **Firewall** | PadForge creates a Windows Firewall rule automatically. Third-party firewalls may need a manual TCP 8080 allow rule. |
-| **Max clients** | 16 simultaneous browser connections |
+| **Port** | TCP 8080 (default), settable on the [[Dashboard]] |
+| **Firewall** | PadForge creates a Windows Firewall rule on first run. Third-party firewalls may need a manual TCP 8080 allow rule. |
+| **Max clients** | 16 browser tabs at once |
 
-**Cannot reach the URL?**
-- Confirm both devices share the same Wi-Fi network.
-- Check that the firewall allows port 8080.
-- Try a different port if 8080 is already in use.
+**Can't reach the URL?**
+
+- Confirm both devices share the same Wi-Fi network
+- Confirm the firewall allows port 8080
+- Try a different port if 8080 is already in use
 
 ---
 
-## Controller Layouts
+## Server internals
 
-Both gamepad layouts use the same 2D artwork the desktop ControllerModel2DView renders, including the trigger silhouettes that sit behind the body PNG and the active press-fill that draws on top.
+The web controller is built into PadForge. No extra service or app to install.
+
+- **HTTP** serves the landing page, layout pages, and PNG art on TCP 8080.
+- **WebSocket** carries live input and rumble updates over the same port.
+- Both run in-process. Stopping PadForge stops the server.
+
+---
+
+## Controller layouts
+
+Both gamepad layouts use the same 2D artwork the desktop ControllerModel2DView renders. Trigger silhouettes sit behind the body PNG. The active press-fill draws on top.
 
 ### Xbox 360
 
-Full layout: A/B/X/Y, LB/RB, Back/Start/Guide, 8-way D-pad, dual analog sticks with L3/R3 click, LT/RT triggers.
+Full layout: A / B / X / Y, LB / RB, Back / Start / Guide, 8-way D-pad, dual analog sticks with L3 / R3 click, LT / RT triggers.
 
 ### DualShock 4
 
-Full layout: Cross/Circle/Square/Triangle, L1/R1, Share/Options/PS, 8-way D-pad, dual analog sticks with L3/R3 click, L2/R2 triggers, TouchpadClick.
+Full layout: Cross / Circle / Square / Triangle, L1 / R1, Share / Options / PS, 8-way D-pad, dual analog sticks with L3 / R3 click, L2 / R2 triggers, TouchpadClick.
 
 The DS4 layout collapses TouchpadClick into button index 11 so numbering stays contiguous: Cross, Circle, Square, Triangle, L1, R1, Share, Options, L3, R3, PS, TouchpadClick. No gap is left between Options and the stick clicks.
 
-Both gamepad layouts send identical button and axis codes. Switch layouts at any time by navigating back to the landing page.
+Both gamepad layouts send identical button and axis codes. Switch layouts at any time by going back to the landing page.
 
 ### Touchpad
 
-A multi-touch surface that maps directly to the DualShock 4 / DualSense touchpad on the assigned PlayStation slot. Useful as a second input device when a phone or tablet is already in another player's hands and the DS4/DS5 touchpad is the missing piece. No buttons or sticks — touchpad input only.
+A multi-touch surface that maps straight to the DualShock 4 / DualSense touchpad on the assigned PlayStation slot. Use it as a second input device when a phone or tablet is already in another player's hands and the DS4 / DS5 touchpad is the missing piece. No buttons or sticks, touchpad input only.
 
 ![Web controller in use](images/web-controller.png)
 
 ---
 
-## Touch Controls
+## Touch controls
 
 | Control | Behavior |
 |---------|----------|
-| **Buttons** | Tap to press. Touch zones are larger than visible art for easier targeting on small screens. |
-| **Analog sticks** | Drag within the stick zone to move. Release to re-center. **Stick click (L3/R3):** tap and release within 200 ms with minimal movement. |
-| **D-pad** | Touch and drag to select a direction. Supports all 8 directions (cardinal + diagonal). |
+| **Buttons** | Tap to press. Touch zones are larger than the visible art for easier targeting on small screens. |
+| **Analog sticks** | Drag inside the stick zone to move. Release to re-center. **Stick click (L3 / R3):** tap and release within 200 ms with little movement. |
+| **D-pad** | Touch and drag toward a direction. All 8 directions (cardinal and diagonal). |
 | **Triggers** | Tap to send a full press. Release to return to zero. |
 
 ---
 
-## Connection and Latency
+## Connection and latency
 
-The web controller uses a **WebSocket** for low-latency, persistent two-way communication. Input updates send immediately on touch events.
+The web controller uses a **WebSocket** for low-latency, persistent two-way communication. Input updates send right away on touch events.
 
 | Status | Meaning |
 |--------|---------|
-| **Connected** | Active connection. Input reaches PadForge |
-| **Disconnected** | Connection lost. Tap to reconnect |
+| **Connected** | Active connection. Input reaches PadForge. |
+| **Disconnected** | Connection lost. Tap to reconnect. |
 
-**Latency:** Expect 5-15 ms additional latency over home Wi-Fi compared to a wired controller. Fine for casual, puzzle, and platform games. Fast-paced competitive play may feel slightly less responsive.
+**Latency:** expect 5-15 ms more than a wired controller over home Wi-Fi. Fine for casual, puzzle, and platform games. Fast competitive play may feel a touch less responsive.
 
-**Reconnection:** Each browser tab keeps a persistent pad ID. Briefly losing connection (e.g., phone screen lock) preserves device identity and slot assignments. No reassignment needed.
-
----
-
-## Rumble Feedback
-
-PadForge forwards vibration commands to the browser via the Vibration API. Works on phones and tablets with vibration motors. Chrome on Android has good support; Safari on iOS does not.
+**Reconnection:** each browser tab keeps a persistent pad ID. A brief disconnect (phone screen lock) does not change the device identity or slot assignment. No reassignment needed.
 
 ---
 
-## Requirements Summary
+## Rumble feedback
+
+PadForge forwards vibration commands to the browser via the Vibration API. Works on phones and tablets with vibration motors. Chrome on Android handles it well. Safari on iOS does not.
+
+---
+
+## Known limitation: iOS Safari
+
+iOS Safari has a bug where a WebSocket upgrade fails on the first page load if the page was reached through link navigation. The connection works after a reload.
+
+The web controller pages include an auto-reload snippet that detects the first navigation and refreshes the page once, using `sessionStorage` to keep it from looping. You will see one quick refresh after tapping a layout link on iOS. That is expected. The controller works normally after it.
+
+Chrome, Firefox, Edge, and Chrome on Android are not affected.
+
+---
+
+## Requirements summary
 
 | Requirement | Details |
 |-------------|---------|
 | **Network** | PC and device on the same local network (Wi-Fi) |
-| **Port** | TCP 8080 (default), not blocked by firewall |
-| **Orientation** | Landscape required (warning appears in portrait) |
-| **Browser** | Any modern browser (Chrome, Safari, Firefox, Edge) |
-| **Touch** | Touchscreen recommended for analog stick and multi-touch support |
-| **Max clients** | 16 simultaneous browser connections |
+| **Port** | TCP 8080 (default), not blocked by the firewall |
+| **Orientation** | Landscape required. A warning shows in portrait. |
+| **Browser** | Any current browser (Chrome, Safari, Firefox, Edge) |
+| **Touch** | Touchscreen recommended for analog stick and multi-touch input |
+| **Max clients** | 16 browser tabs at once |
 
 ---
 
-## Related Pages
+## Related pages
 
-- [[Dashboard]]: Enable and configure the web controller server
-- [[Devices]]: See your web controller and assign it to a slot
+- [[Dashboard]]: Turn on and configure the web controller server
+- [[Devices]]: See the web controller card and assign it to a slot
 - [[Controller Slots]]: Create a virtual controller to use with the web controller
 - [[Settings]]: Configure the web controller port
 - [[Troubleshooting]]: Help with connection issues
 - [[3D and 2D Visualization]]: The same PNG assets power both the web controller and the desktop 2D view
+
+*Last updated for PadForge 3.2.0.*

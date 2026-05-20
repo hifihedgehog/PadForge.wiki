@@ -1,9 +1,10 @@
 ﻿# Input Pipeline
 
+*The six-step polling loop that runs at 1000 Hz and turns raw device input into virtual controller output.*
 
 ---
 
-The input pipeline is PadForge's core. It runs at ~1000 Hz on a dedicated background thread, processing physical device input through six steps to produce virtual controller output.
+The input pipeline runs on a dedicated background thread at ~1000 Hz. It processes physical device input through six steps to produce virtual controller output.
 
 ```mermaid
 graph TD

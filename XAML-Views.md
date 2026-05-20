@@ -1,7 +1,8 @@
 ﻿# XAML Views Reference
 
+*Every view file PadForge ships: the main window shell, page hierarchy, custom controls, value converters, and how themes switch at runtime.*
 
-> **v3 (2026-04-26):** This page has been rewritten for v3. Implementation detail describes the HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade. The deeper architecture rationale lives in [[HIDMaestro Deep Dive]]. If something cited here drifts from the live source, the live source wins.
+> **v3 (2026-04-26):** Rewritten for v3. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
 ---
 

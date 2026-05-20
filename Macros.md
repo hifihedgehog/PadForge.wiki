@@ -1,338 +1,344 @@
 # Macros
 
-Macros trigger action sequences from controller inputs. Button combos, stick deflection, D-pad directions, or no trigger at all. Actions include button presses, keystrokes, mouse control, delays, volume changes, and axis overrides. Configured per slot on the **Macros** tab.
+*Fire action sequences from controller inputs. Hold a combo, deflect a stick, push the D-pad, or run a macro every frame with no trigger at all.*
 
 ![Macros tab showing trigger setup and action list](images/pad-macros.png)
 
+Each slot has its own macro list. Open a slot, switch to the **Macros** tab, and click **Add**.
+
 ---
 
-## Creating a Macro
+## Make a macro
 
-1. Open a slot and switch to the **Macros** tab.
+1. Open a slot. Click the **Macros** tab.
 2. Click **Add** and name the macro.
-3. Set up a **trigger**. The input combination that activates it.
-4. Add **actions**. The steps that execute when it fires.
-5. Configure **fire mode**, **repeat**, and other options.
+3. Set a **trigger**. The input combo that fires the macro.
+4. Add one or more **actions**. The steps that run when the trigger fires.
+5. Pick a **fire mode** and a **repeat mode**.
 
-Each macro has an **enable checkbox**. Disabled macros stay in settings but never fire.
+Each row has an enable checkbox. Unchecked macros stay in your settings but do not fire.
 
 ---
 
-## Trigger Setup
+## Triggers
 
-Triggers combine **buttons**, **axes** (sticks/triggers), and **D-pad directions**. All must be active simultaneously for the macro to fire.
+A trigger can mix buttons, axes, and D-pad directions. Up to 8 inputs in one combo. All of them must be active at the same time.
 
-### Trigger Source
+### Trigger source
 
-Choose where to read the trigger before recording:
+You pick where the trigger reads its inputs:
 
-| Source | Reads From | Best For |
-|--------|-----------|----------|
-| **Output Controller** | Virtual controller's mapped output (A, B, X, Y, LB, etc.) | Most setups. Device-independent |
-| **Input Device** | Raw physical controller inputs | Device-specific buttons outside standard mapping (touchpad click, pressure buttons, flight stick extras) |
+| Source | Reads from | Use when |
+|---|---|---|
+| **Output Controller** | The virtual controller after mapping (A, B, X, Y, LB, LT, etc.) | Most setups. The trigger keeps working when you swap physical devices. |
+| **Input Device** | Raw inputs on one specific physical controller | The button is outside the standard 11 (touchpad click, pressure buttons, flight-stick extras), or you want a device-specific combo. |
 
-### Recording a Trigger
+### Record a trigger
 
 1. Click **Record Trigger**.
-2. Press and hold the desired button(s) on your controller.
-3. Deflect a **stick** or pull a **trigger** past the threshold to add an axis trigger.
-4. Press a **D-pad direction** to add a directional trigger.
-5. Click **Stop** when all desired inputs appear in the live display.
+2. Hold the buttons you want.
+3. Push a stick or pull a trigger past the threshold to add an axis input.
+4. Tap a D-pad direction to add a hat input.
+5. Click **Stop** when the inputs you want are listed.
 
-### Trigger Components
+### Trigger input types
 
-Mix and match in one trigger. All must be satisfied simultaneously.
+| Type | Behavior |
+|---|---|
+| Button | Pressed buttons go into the combo. LB + A means both held. |
+| Axis | Fires when the stick or trigger crosses the threshold. A direction filter (Any / Positive / Negative) lets you bind separate macros to left-stick-left and left-stick-right. |
+| D-pad / POV hat | Fires when the hat matches the recorded direction. The match is a 45-degree sector, so "Up" also catches small diagonals. |
 
-| Component | Behavior |
-|-----------|----------|
-| **Buttons** | Most common. Holding LB + A during recording creates a two-button combo. Both must be pressed. |
-| **Axes** | Fires when a stick or trigger exceeds a threshold (e.g., "Left Trigger > 50%"). **Direction filter**: Any (default), Positive (right/up/pressed), or Negative (left/down). Allows separate macros for left-stick-left vs. left-stick-right. |
-| **D-pad / POV** | Fires when the hat switch matches a direction. Uses a 45° sector, so "Up" also catches slight diagonals. |
+A mixed example: LB + Right Stick X (Positive) + D-pad Up. All three must hold for the macro to fire.
 
-**Combined example:** "LB + Right Stick X (Positive) + D-pad Up". LB held, right stick pushed right past threshold, D-pad up.
+### Axis threshold
 
-### Axis Trigger Threshold
+When the trigger has an axis, a threshold slider appears (1 to 100 percent, default 50). The axis must cross that percent to count.
 
-When a trigger includes an axis, a **threshold slider** appears (1–100%, default 50%). The axis must exceed this percentage to activate.
-
-- **Low** (10%). Slight stick movement fires it
-- **High** (90%). Requires near-full deflection
-- With a direction filter, the threshold applies within that half of the axis range
+- 10 percent. A tiny push fires the macro.
+- 90 percent. You need to push almost all the way.
+- With a direction filter, the threshold only applies to that half of the axis.
 
 ---
 
-## Fire Modes
+## Fire modes
 
-Controls when and how often the macro fires:
-
-| Mode | Fires | Example Use |
-|------|-------|-------------|
-| **On Press** | Once on activation | Toggle, one-shot command, single keystroke |
-| **On Release** | Once on trigger release | Charged shot release |
-| **While Held** | Every frame while held | Turbo fire, continuous mouse, real-time volume |
-| **Always** | Every frame, no trigger needed | Stick-to-mouse, permanent volume knob |
+| Mode | When it fires |
+|---|---|
+| **On Press** | Once, the moment the trigger becomes active. Good for one-shot commands and toggles. |
+| **On Release** | Once, the moment the trigger releases. Good for charged shots. |
+| **While Held** | Every frame while the trigger is active. Good for turbo fire and live mouse control. |
+| **Always** | Every frame, with no trigger. Good for stick-to-mouse and a permanent volume knob. |
 
 ---
 
 ## Actions
 
-Actions execute in order from top to bottom when the macro fires.
+Actions run in list order, top to bottom, each time the macro fires.
 
-### Action Types
+### Button Press / Button Release
 
-#### Button Press / Button Release
+Press or release a virtual controller button. Button Press has a duration in milliseconds and auto-releases.
 
-Presses or releases a virtual controller button. Button Press has a **duration** (ms). Held that long, then auto-released.
+- Names follow the slot's output type (Xbox labels, PlayStation labels, or numbered buttons for Extended Custom).
+- Select more than one button to fire them together.
 
-- Names match the output type: Xbox labels, PlayStation labels, or numbered buttons for Extended Custom profiles.
-- Select multiple buttons to press/release simultaneously.
+### Key Press / Key Release
 
-#### Key Press / Key Release
+Send a keyboard keystroke. The game sees it as a real key.
 
-Sends a keyboard keystroke indistinguishable from a real keyboard. Key Press has a **duration** (ms).
+- Combos work (Ctrl+C, Ctrl+Alt+Delete, etc.). Keys press in order and release in reverse.
+- Type the combo string or pick from the dropdown.
 
-- **Key combos** supported: Ctrl+C, Ctrl+Alt+Delete, etc. Keys press in order, release in reverse.
-- Select from the dropdown or type the combo string directly.
+### Delay
 
-#### Delay
+Pause the sequence for the given number of milliseconds.
 
-Pauses the action sequence for a specified number of milliseconds.
+### Axis Set
 
-#### Axis Set
+Force a virtual controller axis to a fixed value.
 
-Overrides a virtual controller axis to a fixed value.
+| Axis | Value range |
+|---|---|
+| Stick (LX, LY, RX, RY) | -32768 to 32767. 0 is center. |
+| Trigger (LT, RT) | 0 to 32767. 0 is released. |
 
-| Axis | Range |
-|------|-------|
-| Stick (LX, LY, RX, RY) | −32768 to 32767 (0 = center) |
-| Trigger (LT, RT) | 0 to 32767 (0 = released) |
+### System Volume
 
-#### System Volume
+Map an axis to Windows master volume. Updates every frame.
 
-Maps a controller axis to Windows master volume (0–100%), updated every frame.
+- **Axis.** Which axis drives volume.
+- **Invert.** Release-to-louder.
+- **Show volume OSD.** The Windows volume flyout. On by default. Updates at about 5 Hz so it does not spam.
+- **Volume Limit.** Caps the maximum. 30 to 50 percent is a safe start for protecting your ears.
 
-- **Axis**. Which axis drives volume (e.g., Left Trigger, Right Stick Y)
-- **Invert axis**. Reverses direction (release trigger = louder)
-- **Show volume OSD**. Displays the Windows volume flyout (on by default)
-- **Volume Limit**. Caps maximum volume (see [Volume Limit](#volume-limit))
+### App Volume
 
-#### App Volume
+Same as System Volume, but it drives one app in the Windows audio mixer.
 
-Controls a specific application's volume in the Windows audio mixer, independent of master volume.
+- **Process name.** The app to control (Spotify, Firefox, Discord). The dropdown lists apps that are playing audio right now.
+- The other options match System Volume.
 
-- **Process name**. The target app (e.g., "spotify", "firefox", "Discord"). Auto-suggest lists apps currently producing audio.
-- Other options match System Volume: axis, invert, volume limit.
+### Mouse Move
 
-#### Mouse Move
+Map an axis to cursor movement. Updates every frame.
 
-Maps a controller axis to continuous cursor movement, updated every frame.
+- **Sensitivity** (1 to 100). Pixels per frame at full deflection. 10 to 15 is a good start.
+- X axes move horizontally, Y axes move vertically.
+- Sub-pixel accumulation keeps the cursor smooth at low sensitivity.
 
-- **Axis**. Sticks give bidirectional movement; triggers give unidirectional
-- **Sensitivity** (1–100). Pixels per frame at full deflection. Start at 10–15.
-- X axes map to horizontal, Y axes to vertical automatically.
-- Sub-pixel accumulation ensures smooth movement at low sensitivity.
+### Mouse Button Press / Mouse Button Release
 
-#### Mouse Button Press / Mouse Button Release
+Press or release a mouse button. Press has a duration in milliseconds and auto-releases. Buttons: Left, Right, Middle, X1 (Back), X2 (Forward).
 
-Presses or releases a mouse button. Press has a **duration** (ms) and auto-releases. Supported: Left, Right, Middle, X1 (Back), X2 (Forward).
+### Mouse Scroll
 
-#### Mouse Scroll
+Map an axis to scroll wheel movement. Updates every frame.
 
-Maps a controller axis to continuous scroll wheel movement, updated every frame.
+- **Sensitivity.** Scroll units per frame at full deflection. 3 to 5 is a good start.
+- Stick Y scrolls in both directions. Triggers scroll one way.
 
-- **Sensitivity**. Scroll units per frame at full deflection
-- Stick Y axes give bidirectional scrolling; triggers give one-direction
+### Lightbar Color
 
-#### Lightbar Color
+Push an RGB color to every Sony pad on the slot as a temporary override. The override beats the base lightbar mode and the Input Reactive overlay. Game-driven writes still win at the packet level.
 
-Pushes an RGB triple as a temporary lightbar override on every Sony pad on the slot. Macro overrides beat both the base lightbar mode and the Input Reactive overlay — game-driven writes still win at packet level. Two hold modes:
+Two hold modes:
 
-- **Reactive**. Flash at full intensity on fire, fade linearly to 0 over the configured **Fade** window. Good for damage flashes or kill confirmations.
-- **Sticky**. Hold the configured RGB at full intensity until cleared by the next **Lightbar Color Clear** action or a fresh override. Good for armed / disarmed indicators.
+- **Reactive.** Run at full brightness, then fade to black over the Fade window. Good for damage flashes and kill confirms.
+- **Sticky.** Hold the color at full brightness until a **Lightbar Color Clear** action or a fresh override replaces it. Good for armed / disarmed markers.
 
-Available on slots that have at least one Sony pad mapped (DualShock 4, DualSense, or DualSense Edge).
+Available on slots that have at least one Sony pad (DualShock 4, DualSense, DualSense Edge).
 
-#### Lightbar Color Clear
+### Lightbar Color Clear
 
-Releases any active macro lightbar override on the slot, restoring the configured base mode + Input Reactive overlay.
+Drop any active macro lightbar override on the slot. The base mode and Input Reactive overlay come back.
 
-#### Lightbar Mode Set
+### Lightbar Mode Set
 
-Sets the slot's base lightbar mode to a specific value (Static, Rainbow, AudioPulse, etc.). Each Sony pad on the slot renders the new mode using its own per-device configuration (palette, colors, decay). Legacy Input Reactive base values auto-translate to `LightbarMode = Off` + the corresponding overlay variant.
+Change the slot's base lightbar mode to a specific value (Static, Rainbow, Audio Pulse, etc.). Every Sony pad on the slot renders the new mode with its own palette and decay settings. Old Input Reactive base values translate to `LightbarMode = Off` plus the matching overlay.
 
-#### Lightbar Mode Cycle
+### Lightbar Mode Cycle
 
-Steps through a configured ordered list of base lightbar modes per macro fire. The next fire advances to the next mode in the list, wrapping at the end.
+Step through an ordered list of base lightbar modes. Each fire advances one step. The list wraps at the end.
 
-#### Rumble
+### Rumble
 
-Drives the slot's physical device rumble from a macro. Per-motor strength (0–100% each) so a macro can fire one motor in isolation or both together. Two hold modes mirror Lightbar Color:
+Drive the slot's physical rumble from a macro. Per-motor strength from 0 to 100 percent, so a macro can hit one motor by itself or both together. Two hold modes match Lightbar Color:
 
-- **Reactive**. Run at full configured strength across the **Hold** window, then fade linearly to zero across the **Fade** window. Useful for shoot / hit / confirm pulses.
-- **Sticky**. Hold at full strength until a **Stop Rumble** action runs. Useful for armed / engaged states or click-and-hold-style sustain.
+- **Reactive.** Run at full strength across the Hold window, then fade to zero across the Fade window. Good for hit / shoot / confirm pulses.
+- **Sticky.** Hold at full strength until a **Stop Rumble** action runs. Good for armed states and click-and-hold sustain.
 
-Layers over game-driven rumble via `max()` so user-driven feedback always reaches the motors. Sony slots route through the same dispatcher that drives game rumble (sole-writer model preserved); non-Sony slots take the SDL haptic / rumble path.
+Macro rumble layers over game rumble with `max()`, so user feedback always reaches the motors. Sony slots write through the same dispatcher that drives game rumble. Non-Sony slots use the SDL rumble path.
 
-#### Stop Rumble
+### Stop Rumble
 
-Releases any active rumble override on the slot, regardless of which motor was driven. Pair with a Sticky Rumble action to give a macro a deliberate way to release the hold.
+End any active macro rumble override on the slot, no matter which motor was running. Pair this with a Sticky Rumble action to give the macro a clean release.
 
-### Volume Limit
+### Axis source for continuous actions
 
-Both **System Volume** and **App Volume** have a **Volume Limit** slider (1–100%), capping maximum volume regardless of axis position. Shown as "(max N%)" in the action list.
+System Volume, App Volume, Mouse Move, and Mouse Scroll all read from one of two sources:
 
-Full trigger pull normally hits 100%. A limit of 30% caps it there. Protects your ears.
+| Source | What you get |
+|---|---|
+| **Output Controller** (default) | The virtual controller's combined output after deadzone, range, and inversion. Device-independent. |
+| **Input Device** | Raw input on one specific physical controller. Pick the device and axis from dropdowns. |
 
-### Axis Source. Output Controller vs. Input Device
+Pick **Input Device** when the axis is unmapped (a throttle lever you want for volume) or you want to skip the deadzone and curve math.
 
-Continuous actions (**System Volume**, **App Volume**, **Mouse Move**, **Mouse Scroll**) read an axis value from one of two sources:
+### Axis options
 
-| Source | Description |
-|--------|-------------|
-| **Output Controller** (default) | Virtual controller's combined output. Reflects deadzone, range, inversion. Device-independent. |
-| **Input Device** | Raw input from a specific physical controller. Pick device and axis from dropdowns. |
+- **Invert axis.** Reverse the direction. Volume: release-to-louder. Mouse: opposite cursor.
+- **Show volume OSD.** The Windows volume flyout. System Volume only. On by default.
 
-Use **Input Device** when the axis is unmapped (e.g., throttle lever for volume), needs to stay on a specific device, or should bypass mapping transformations.
+### Build the sequence
 
-### Axis Options
+1. Click **Add Action** and pick the type.
+2. Set it up (button, key, delay, etc.).
+3. Add more rows. They run top to bottom.
+4. Use the delete icon to remove a row.
 
-Two optional controls on volume and mouse actions:
+Quick melee combo:
 
-- **Invert axis**. Reverses direction. Volume: releasing trigger = louder. Mouse: reverses cursor.
-- **Show volume OSD**. Toggles the Windows volume flyout (on by default, System Volume only). Updates at ~5 Hz to avoid overlay spam.
+1. Button Press: Y (50 ms)
+2. Delay: 100 ms
+3. Button Press: B (50 ms)
 
-### Building an Action Sequence
+Stick-to-mouse aiming (Always mode):
 
-1. Click **Add Action** and choose the type.
-2. Configure it (button, key, delay, etc.).
-3. Add more as needed. Executes top to bottom.
-4. Click delete to remove an action.
-
-> **Example. Quick melee combo:**
-> 1. Button Press: Y (50ms)
-> 2. Delay: 100ms
-> 3. Button Press: B (50ms)
-
-> **Example. Stick-to-mouse aiming (Always mode):**
-> 1. Mouse Move: Right Stick X, sensitivity 15
-> 2. Mouse Move: Right Stick Y, sensitivity 15
+1. Mouse Move: Right Stick X, sensitivity 15
+2. Mouse Move: Right Stick Y, sensitivity 15
 
 ---
 
-## Repeat Modes
+## Repeat modes
 
-| Mode | Behavior | Example Use |
-|------|----------|-------------|
-| **Once** | Runs one time | One-shot command, single key press |
-| **Fixed Count** | Repeats N times | Tap a button exactly 3 times for a combo |
-| **Until Release** | Loops until trigger released (requires **While Held**) | Turbo fire, rapid mashing |
+| Mode | Behavior |
+|---|---|
+| **Once** | Runs one time. |
+| **Fixed Count** | Runs N times in a row. |
+| **Until Release** | Loops while the trigger is held. Requires **While Held**. |
 
-**Fixed Count** and **Until Release** support a **Repeat Delay** (ms) between each repetition.
+Fixed Count and Until Release both have a **Repeat Delay** in milliseconds between runs.
 
-**Example. Turbo fire:** While Held + Until Release, Button Press A (50ms), repeat delay 50ms. A mashes every ~100ms (~10/sec) while held.
-
----
-
-## Consume Trigger Buttons
-
-When enabled (default), trigger buttons are removed from virtual controller output so the game never sees them. Only the macro output reaches the game. Disable to let trigger buttons pass through alongside macro actions.
-
-**Example:** Trigger = LB + RB, Consume on. Game sees only macro output. Consume off. Game sees LB + RB *and* macro output.
-
-> **Note:** Consumption applies only to button triggers on Output Controller. Input Device triggers are not part of the combined gamepad state and cannot be consumed.
+Turbo fire: While Held plus Until Release, Button Press A (50 ms), repeat delay 50 ms. A presses every 100 ms (about 10 times a second) while held.
 
 ---
 
-## Continuous vs. Sequential Actions
+## Consume trigger buttons
+
+On by default. The trigger's buttons are stripped from the virtual controller output, so the game only sees the macro's actions.
+
+| State | Game sees |
+|---|---|
+| On (default) | Macro output only. LB + RB are hidden. |
+| Off | The trigger buttons and the macro output, both. |
+
+Consume only applies to buttons on the Output Controller source. Input Device triggers are not part of the combined gamepad state, so there is nothing to consume.
+
+---
+
+## How actions run together
 
 | Type | Actions | Behavior |
-|------|---------|----------|
-| **Sequential** | Button/Key/Mouse Button Press/Release, Delay, Axis Set | One at a time, top to bottom |
-| **Continuous** | System Volume, App Volume, Mouse Move, Mouse Scroll | Every frame, all in parallel |
+|---|---|---|
+| Sequential | Button Press / Release, Key Press / Release, Mouse Button Press / Release, Delay, Axis Set | One at a time, top to bottom. |
+| Continuous | System Volume, App Volume, Mouse Move, Mouse Scroll | Every frame, all in parallel. |
 
-Both types mix freely. Two Mouse Move actions (X + Y) run simultaneously while a Button Press in the same macro executes in sequence alongside them.
+Both types mix in one macro. Two Mouse Move actions (X and Y) run in parallel while a Button Press in the same list runs in sequence next to them.
 
 ---
 
-## Common Recipes
+## Recipes
 
-### 1. Left Trigger as Volume Knob
+### Left Trigger as a volume knob
 
-- **Fire mode:** Always
-- **Actions:** System Volume. Left Trigger axis, Volume Limit 50%, OSD on
-- **Notes:** Always mode = no trigger needed. Volume Limit prevents accidental blasts.
+- Fire mode: Always
+- Action: System Volume. Axis: Left Trigger. Volume Limit 50 percent. OSD on.
 
-### 2. Right Stick as Mouse Cursor
+Always mode means there is no trigger combo. The Volume Limit prevents an accidental blast.
 
-- **Fire mode:** Always
-- **Actions:**
+### Right Stick as a mouse cursor
+
+- Fire mode: Always
+- Actions:
   1. Mouse Move: Right Stick X, sensitivity 15
   2. Mouse Move: Right Stick Y, sensitivity 15
-- **Notes:** Both run in parallel every frame. Lower sensitivity = precision, higher = speed. Pair with mouse button macros below.
 
-### 3. Bumpers as Mouse Clicks
+Lower sensitivity gives you precision. Higher gives you speed. Pair this with the bumper recipe below for full mouse control.
 
-Pair with the mouse cursor recipe above for full mouse control.
+### Bumpers as mouse clicks
 
-| Macro | Fire Mode | Trigger | Action |
-|-------|-----------|---------|--------|
-| Left Click | On Press | LB | Mouse Button Press: Left (50ms) |
-| Right Click | On Press | RB | Mouse Button Press: Right (50ms) |
+| Macro | Fire mode | Trigger | Action |
+|---|---|---|---|
+| Left Click | On Press | LB | Mouse Button Press: Left (50 ms) |
+| Right Click | On Press | RB | Mouse Button Press: Right (50 ms) |
 
-### 4. Turbo Fire (Rapid Mash)
+### Turbo fire
 
-- **Fire mode:** While Held
-- **Trigger:** Right Trigger axis (threshold 50%)
-- **Repeat:** Until Release, delay 50ms
-- **Actions:** Button Press: A (30ms)
-- **Notes:** A presses every ~80ms (30ms press + 50ms delay) while trigger exceeds 50%. Release to stop.
+- Fire mode: While Held
+- Trigger: Right Trigger axis, threshold 50 percent
+- Repeat: Until Release, delay 50 ms
+- Action: Button Press: A (30 ms)
 
-### 5. Per-App Music Volume
+A presses about every 80 ms (30 ms press plus 50 ms delay) while the trigger is past 50 percent. Release to stop.
 
-- **Fire mode:** While Held
-- **Trigger:** LB
-- **Consume trigger buttons:** On
-- **Actions:** App Volume. Left Stick Y axis, process "Spotify", Volume Limit 80%
-- **Notes:** Hold LB, move left stick up/down to adjust Spotify (0–80%). Game never sees LB. Volume stays where you leave it.
+### Per-app music volume
 
-### 6. Quick Chat Combo
+- Fire mode: While Held
+- Trigger: LB
+- Consume trigger buttons: On
+- Action: App Volume. Axis: Left Stick Y. Process: Spotify. Volume Limit 80 percent.
 
-- **Fire mode:** On Press
-- **Trigger:** D-pad Down + A
-- **Actions:**
-  1. Key Press: T (50ms). Opens chat
-  2. Delay: 100ms
-  3. Key Press: G (50ms)
-  4. Delay: 50ms
-  5. Key Press: G (50ms)
-  6. Delay: 50ms
-  7. Key Press: Return (50ms). Sends message
-- **Notes:** Fires once per press. Increase delays if the game needs more time between keystrokes.
+Hold LB and move the left stick up or down to set Spotify volume. The game never sees LB. The level stays where you leave it.
+
+### Quick chat combo
+
+- Fire mode: On Press
+- Trigger: D-pad Down + A
+- Actions:
+  1. Key Press: T (50 ms). Opens chat.
+  2. Delay: 100 ms
+  3. Key Press: G (50 ms)
+  4. Delay: 50 ms
+  5. Key Press: G (50 ms)
+  6. Delay: 50 ms
+  7. Key Press: Return (50 ms). Sends the message.
+
+Increase the delays if the game needs more time between keystrokes.
 
 ---
 
-## Extended Custom Button Support
+## Extended Custom button support
 
-Extended slots running the **Custom** profile support up to **128 buttons**. Trigger recording and button action lists expand dynamically based on ButtonCount. Xbox, PlayStation, and Extended gamepad-shaped HIDMaestro profiles use standard button names.
+Extended slots set to **Custom** support up to 128 buttons. The trigger recorder and the Button Press dropdown grow to match the slot's ButtonCount. Xbox, PlayStation, and gamepad-shaped HIDMaestro profiles use the standard button names.
 
 ---
 
 ## Tips
 
-- **Delays under 10ms** may not register in some games. Start at 50ms and reduce.
-- **Test in-game**. Timing needs vary per title.
-- **Combine trigger types** (button + stick deflection) to reduce accidental activation.
-- **Volume Limit 30–50%** is a safe starting point for protecting your ears.
-- **Mouse sensitivity:** 10–15 for cursor, 3–5 for scrolling.
-- **Profile-aware:** Macros save per-profile. Different games get different setups via [[Profiles]].
+- Delays under 10 ms may not register in some games. Start at 50 ms and work down.
+- Test in the actual game. Timing needs change per title.
+- Mixing button and axis inputs in one trigger cuts down on accidental fires.
+- Mouse sensitivity 10 to 15 for cursor work. 3 to 5 for scrolling.
+- Macros save per profile. Different games can have different macro lists through [[Profiles]].
 
 ---
 
-## Related Pages
+## Limitations
 
-- [[Button and Axis Mappings]]: Set up base mappings before adding macros
-- [[Controller Slots]]: Each slot has its own independent macros
-- [[Devices]]: Assign physical devices for Input Device trigger sources
-- [[Force Feedback]]: Rumble and vibration settings
-- [[Profiles]]: Macros save per-profile for per-game configurations
-- [[Troubleshooting]]: Help with macro issues
+- Macro lightbar overrides do not override what the game writes at the packet level. A game that drives the lightbar each frame wins.
+- Macro rumble layers with `max()`, so a game holding a motor at full strength masks a weaker macro pulse.
+- Input Device triggers cannot use **Consume trigger buttons**. The raw input layer is upstream of the combined gamepad state.
+
+---
+
+## Related pages
+
+- [[Button and Axis Mappings]]. Set up base mappings before you add macros.
+- [[Controller Slots]]. Every slot has its own macro list.
+- [[Devices]]. Pick the physical device for Input Device triggers.
+- [[Force Feedback]]. Rumble and vibration settings the macro layers over.
+- [[Profiles]]. Macros save per profile, so each game can have its own set.
+- [[Troubleshooting]]. Fixes for macros that do not fire.
+
+*Last updated for PadForge 3.2.0.*

@@ -1,189 +1,207 @@
-﻿# Profiles
+# Profiles
 
-Profiles switch your entire controller configuration automatically when games change. Set up a profile once; PadForge handles the rest.
+*A full snapshot of your PadForge setup. Switch profiles and the slots, mappings, deadzones, macros, and feedback settings all change at once.*
 
 ![Profiles page with profile list and executable matching](images/profiles.png)
 
----
-
-## What a Profile Stores
-
-Each profile captures a complete snapshot:
-
-| Setting | Details |
-|---------|---------|
-| **Virtual controller topology** | Created slots, enabled slots, and each slot's type (Xbox, PlayStation, Extended, MIDI, or Keyboard+Mouse) |
-| **Button and axis mappings** | Every per-device mapping for every slot ([[Button and Axis Mappings]]) |
-| **Deadzones** | Per-axis [[Stick Deadzones]] and per-trigger [[Trigger Deadzones]] |
-| **Force feedback** | [[Force Feedback]] configuration per slot |
-| **Macros** | All [[Macros]] definitions. Triggers, actions, and conditions |
-| **Extended (HIDMaestro) configurations** | Per-slot axis count, button count, and POV settings |
-
-When PadForge switches profiles, **all of these settings change at once**. Physical devices stay connected. Only the virtual controller configuration changes.
+Profiles can switch on their own when a game gains focus, or from a controller-button combo you record.
 
 ---
 
-## The Default Profile
+## What a profile holds
 
-**Default** loads on startup and activates when no other profile matches. It cannot be deleted or renamed.
+| Setting | What is captured |
+|---|---|
+| Virtual controller topology | Created slots, enabled slots, and the type of each slot (Xbox, PlayStation, Extended, MIDI, Keyboard+Mouse). |
+| Button and axis mappings | Every per-device mapping for every slot. See [[Button and Axis Mappings]]. |
+| Deadzones | Per-axis [[Stick Deadzones]] and per-trigger [[Trigger Deadzones]]. |
+| Force feedback | Per-slot [[Force Feedback]] settings. |
+| Adaptive triggers | DualSense [[Adaptive Triggers]] modes and curves. |
+| Lighting | [[Lighting]] modes for DualSense and DualShock 4 lightbars. |
+| Macros | All [[Macros]]. Triggers, actions, repeat modes. |
+| Extended slot shape | Per-slot axis count, button count, and POV count for HIDMaestro Custom profiles. |
 
-Set up Default as your general-purpose layout (e.g., standard Xbox for platformers). Create game-specific profiles only where needed.
-
-> **Important:** Changes made on any page (Dashboard, Mappings, Macros, etc.) save to whichever profile is currently active.
-
----
-
-## Auto-Switching
-
-Auto-switching monitors the foreground window (~30 Hz) and switches profiles to match:
-
-1. Associate each profile with one or more game executables.
-2. When a matching application gains focus, PadForge applies that profile.
-3. When an unmatched application gains focus (desktop, browser, etc.), PadForge reverts to Default.
-
-The outgoing profile's state is saved, then the incoming profile applies. No controller connection interruption.
-
-**Enable it:** On the **Profiles** page, check **Auto-switch profiles based on foreground application**.
+A profile switch changes all of these at once. Physical controllers stay connected. Only the virtual side changes.
 
 ---
 
-## Creating a Profile
+## The Default profile
 
-1. Go to the **Profiles** page in the sidebar.
-2. Click **New** (empty profile) or **Save As** (clone current configuration).
-3. Enter a name (e.g., "Racing Games", "Elden Ring", "Flight Sim").
-4. Click **Browse...** to add game executables (multi-select supported).
+**Default** loads at startup and runs any time no other profile matches the foreground app. You cannot delete or rename it.
 
-### Recommended: Save As
+Set Default to your general layout, like a standard Xbox pad for platformers. Make game-specific profiles only where you want something different.
 
-1. Configure PadForge for a game. Mappings, deadzones, macros, slots.
-2. Go to Profiles and click **Save As**.
-3. Name the profile after the game.
-4. Click **Browse...** and select the game's executable.
-
-The entire working configuration is captured and ready for auto-switching.
+> **Important.** Changes you make on any page (Dashboard, Mappings, Macros, etc.) save into the profile that is loaded right now.
 
 ---
 
-## Executable Matching
+## Auto-switch on app focus
 
-Each profile matches one or more game executables. When the foreground window belongs to a matching process, that profile activates.
+PadForge watches the foreground window at about 30 Hz. When the app in front matches a profile, that profile loads.
 
-- Added via the **Browse...** file dialog; stored as full paths
-- Multiple executables per profile. Useful for sharing one profile across several games
-- **Case-insensitive**. `EldenRing.exe` matches `eldenring.exe`
-- Use the **Remove** button to delete a selected executable from the list
+1. Add one or more game executables to a profile.
+2. The matching app gains focus. PadForge loads the profile.
+3. An unmatched app gains focus (desktop, browser, etc.). PadForge goes back to Default.
 
-### Pipe-Separated Format
+The outgoing profile's state saves before the new one loads. The virtual controllers stay connected through the switch.
 
-Internally, executables are stored as a pipe-separated (`|`) string of full paths:
+Turn it on from the **Profiles** page. Check **Auto-switch profiles based on foreground application**.
+
+---
+
+## Make a profile
+
+1. Open the **Profiles** page in the sidebar.
+2. Click **New** for an empty profile, or **Save As** to clone the current setup.
+3. Type a name (Forza, Elden Ring, Flight Sim, etc.).
+4. Click **Browse...** and pick the game's executable. Multi-select works.
+
+### The Save As path
+
+The fastest way to make a per-game profile:
+
+1. Set PadForge up the way you want for one game. Mappings, deadzones, macros, slots.
+2. Open **Profiles** and click **Save As**.
+3. Name it after the game.
+4. Click **Browse...** and pick the game's executable.
+
+The full working setup is now a saved profile and is ready to auto-switch.
+
+---
+
+## Executable matching
+
+Each profile can list one or more executables. When the foreground process matches one of them, the profile loads.
+
+- Added through the **Browse...** dialog. Stored as full paths.
+- Multiple executables per profile. One profile can cover several launchers or game versions.
+- Case-insensitive. `EldenRing.exe` matches `eldenring.exe`.
+- Click **Remove** to drop an executable from the list.
+
+### Storage format
+
+PadForge.xml stores the executable list as full paths joined by `|`:
 
 `C:\Games\game1.exe|D:\Steam\game2.exe|E:\Epic\game3.exe`
 
-Visible when editing PadForge.xml directly. Each path is matched against the foreground process path (case-insensitive, full-path comparison).
+Each path is compared against the foreground process path with a case-insensitive full-path match.
 
 ---
 
-## Topology Display
+## Topology badges
 
-Each profile shows badges for virtual controller counts by type:
+Each profile row shows badges for the slot count by type:
 
-- **Xbox**. Xbox slot count
-- **PlayStation**. PlayStation slot count
-- **Extended**. Extended (HIDMaestro) slot count
-- **MIDI**. MIDI slot count
-- **KB+M**. Keyboard+Mouse slot count
+| Badge | Counts |
+|---|---|
+| Xbox | Xbox slots in the profile. |
+| PlayStation | PlayStation slots. |
+| Extended | Extended (HIDMaestro) slots. |
+| MIDI | MIDI slots. |
+| KB+M | Keyboard+Mouse slots. |
 
-A quick visual summary without loading the profile.
-
----
-
-## Managing Profiles
-
-| Action | How |
-|--------|-----|
-| **New** | Empty profile with no controller slots |
-| **Save As** | Clones current configuration (all slots, mappings, macros) into a new profile |
-| **Edit** | Rename or modify the executable list |
-| **Load** | Apply the selected profile (double-click also loads) |
-| **Delete** | Remove the selected profile (Default cannot be deleted) |
+The badges give you a quick read of the profile's shape without loading it.
 
 ---
 
-## Controller Shortcuts
+## Manage profiles
 
-Assign button combos on your controller to switch profiles or toggle the PadForge window. No keyboard needed.
-
-### Shortcut Modes
-
-| Mode | Behavior |
-|------|----------|
-| **Next** | Cycle forward through the profile list |
-| **Previous** | Cycle backward through the profile list |
-| **Specific** | Jump directly to a named profile |
-| **Toggle Window** | Minimize PadForge if it is in the foreground; restore and bring to foreground if minimized, hidden, or in the background. Respects the "Minimize to tray" setting and fullscreen state. |
-
-### Adding a Shortcut
-
-1. On the **Profiles** page, click **Add Shortcut** under the **Profile Shortcuts** card.
-2. Choose a **Mode** from the dropdown.
-3. If using **Specific** mode, pick the target profile from the **Profile** dropdown.
-4. Choose a **Device**. Select a specific controller or **Any Device** to trigger from any connected controller.
-5. Click the **Learn** button (record icon) and press your desired button or axis combo within 5 seconds.
-
-### Recording Details
-
-- **Buttons**: Press one or more buttons simultaneously to create a combo.
-- **Axes**: Triggers and sticks work as shortcut triggers with direction awareness (e.g., left stick left = previous, left stick right = next).
-- **Cross-device combos**: Buttons from different controllers can form a single shortcut.
+| Action | What it does |
+|---|---|
+| **New** | Empty profile with no slots. |
+| **Save As** | Clones the current setup into a new profile. |
+| **Edit** | Rename and edit the executable list. |
+| **Load** | Apply the selected profile. Double-click also loads. |
+| **Delete** | Remove the selected profile. Default cannot be deleted. |
 
 ---
 
-## Switch Notification
+## Controller shortcuts
 
-When a profile switch occurs. Whether from auto-switching or a controller shortcut. A small flyout notification appears above the taskbar.
+Record a controller button combo and have it switch profiles, toggle the window, or turn every virtual controller on or off. You can do this without a keyboard.
 
-### Notification Flow
+### Shortcut modes
 
-| Stage | What You See |
-|-------|-------------|
-| **Profile name** | Name of the new profile (displayed for 2 seconds) |
-| **Initializing** | Flashing icon while virtual controllers start up |
-| **Active** | Accent-colored checkmark. Controllers are ready |
-| **Offline warning** | If one or more controllers have no online devices, a warning icon and "One or more controllers offline" message appears after the Active state |
+| Mode | What it does |
+|---|---|
+| **Next** | Move forward one step in the profile list. |
+| **Previous** | Move backward one step. |
+| **Specific Profile** | Jump straight to a named profile. |
+| **Toggle Window** | Minimize PadForge when it is in front. Restore and raise it when it is minimized, hidden, or in the background. Honors the "Minimize to tray" setting and fullscreen. |
+| **Toggle Virtual Controllers Disabled** | Turn every created controller on or off with one combo. If any slot is enabled, the combo disables all of them. If every slot is already disabled, the combo enables them all. A bottom-of-screen flyout confirms the new state. New in 3.2. |
 
-The notification slides up from the taskbar edge and slides down when it dismisses. It follows Windows 11 volume OSD styling and adapts to dark/light theme.
+### Add a shortcut
+
+1. Open the **Profiles** page. Click **Add Shortcut** under the **Profile Shortcuts** card.
+2. Pick a **Mode** from the dropdown.
+3. For **Specific Profile**, pick the target profile from the **Profile** dropdown.
+4. Pick a **Device**. One specific controller, or **Any Connected Device** to fire from any pad.
+5. Click **Record** (the record icon) and press your combo within 5 seconds.
+
+### Recording details
+
+- Buttons. Press one or more at the same time to make a combo.
+- Axes. Triggers and sticks count as inputs, with direction (left-stick-left can be Previous, left-stick-right can be Next).
+- Cross-device combos. Buttons from different controllers can combine into one shortcut.
 
 ---
 
-## Practical Examples
+## Switch flyout
+
+A small flyout slides up from the taskbar each time a profile changes, no matter whether the change came from auto-switch or a shortcut.
+
+| Stage | What shows |
+|---|---|
+| Profile name | The new profile's name. Two seconds. |
+| Initializing | Flashing icon while the virtual controllers start up. |
+| Active | Accent-colored checkmark. The controllers are ready. |
+| Offline warning | If one or more controllers have no online physical devices, a warning icon and "One or more controllers offline" message replace the Active state. |
+
+The flyout matches the Windows 11 volume OSD styling and follows your light or dark theme.
+
+The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled or disabled) instead of the profile flyout.
+
+---
+
+## Examples
 
 | Scenario | Setup |
-|----------|-------|
-| **Racing game with custom deadzones** | Create a "Forza" profile with wider trigger deadzones and a specific stick curve. Associate with `ForzaHorizon5.exe`. Auto-switches on launch; reverts on Alt-Tab. |
-| **Flight sim with Extended (HIDMaestro)** | Create an "MSFS" profile using a Extended (HIDMaestro) slot instead of Xbox. Map axes to flight stick axes. Associate with `FlightSimulator.exe`. Normal games keep the Default Xbox profile. |
-| **Emulators sharing one profile** | Create an "Emulators" profile and add `Dolphin.exe`, `Cemu.exe`, and `Ryujinx.exe`. All three activate the same configuration. |
-| **Macros for one game only** | Create a profile with D-pad-to-keyboard macros for an MMO. Associate with the MMO executable. Default has no macros, so they only activate when that game is in focus. |
+|---|---|
+| Racing game with custom deadzones | Make a "Forza" profile with wider trigger deadzones and a steeper stick curve. Add `ForzaHorizon5.exe`. It loads on launch and reverts on Alt+Tab. |
+| Flight sim on Extended (HIDMaestro) | Make an "MSFS" profile that uses an Extended slot instead of Xbox. Map axes to flight-stick axes. Add `FlightSimulator.exe`. Other games keep the Default Xbox profile. |
+| Several emulators, one profile | Make an "Emulators" profile and add `Dolphin.exe`, `Cemu.exe`, and `Ryujinx.exe`. All three load the same setup. |
+| Macros for one game only | Make a profile with D-pad-to-keyboard macros for an MMO. Add the MMO executable. Default has no macros, so they only run when the MMO is in front. |
+| Quick on/off from the couch | Bind **Toggle Virtual Controllers Disabled** to LS + RS. Press it to make every virtual pad go away (for keyboard play), press again to bring them all back. |
 
 ---
 
 ## Tips
 
-- **Set up Default first** as the general-purpose configuration. Create game-specific profiles only for differences.
-- **Use Save As** from a working configuration. Faster than building from scratch.
-- **Test auto-switching** by Alt-Tabbing and watching the active profile indicator.
-- **Macros are per-profile**. Game-specific macros only activate when that game runs.
-- **Physical device connections persist.** Only virtual controller configuration changes during a switch.
-- **Back up PadForge.xml** to preserve your profiles.
-- **Controller shortcuts** are the fastest way to switch profiles mid-game without Alt-Tabbing.
+- Set up Default first. It is your everyday layout.
+- **Save As** from a working setup is faster than building a profile from scratch.
+- Test auto-switch by Alt+Tabbing between your game and another app. Watch the active-profile flyout.
+- Macros save per profile. Per-game macros only run when their game is in front.
+- Physical device connections stay open across switches. Only the virtual side changes.
+- Back up PadForge.xml to keep your profiles safe.
+- Controller shortcuts beat Alt+Tabbing for mid-game profile changes.
 
 ---
 
-## Related Pages
+## Limitations
 
-- [[Dashboard]]: Shows the currently active profile
-- [[Controller Slots]]: Profile switching updates all slot configurations
-- [[Devices]]: Physical device connections persist across profile switches
-- [[Settings]]: Enable auto-profile switching globally
-- [[Button and Axis Mappings]]: Mappings stored per-profile
-- [[Macros]]: Macros stored per-profile
+- Auto-switch reads the foreground window. Games launched from a launcher that stays in front (some bootstrappers) may need the launcher's executable in the list too.
+- Match is by full file path. A game installed in two places needs both paths added.
+- Toggle Virtual Controllers Disabled only acts on slots you have created. It does not create or remove slots.
+
+---
+
+## Related pages
+
+- [[Dashboard]]. Shows the currently active profile.
+- [[Controller Slots]]. A profile switch updates every slot in the configuration.
+- [[Devices]]. Physical device connections stay open across switches.
+- [[Settings]]. Turn auto-switch on or off globally.
+- [[Button and Axis Mappings]]. Stored per profile.
+- [[Macros]]. Stored per profile.
+
+*Last updated for PadForge 3.2.0.*

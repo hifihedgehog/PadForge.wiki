@@ -1,423 +1,434 @@
-﻿# Devices
+# Devices
 
-The Devices page lists every physical input device PadForge detects. Select a device to inspect its identity, view live raw input, assign it to [[Controller Slots|virtual controller]] slots, or configure input hiding and raw mode.
+Every gamepad, joystick, keyboard, mouse, and touchpad PadForge can see lives on this page as a card.
 
 ![Devices page showing detected controllers with status and slot badges](images/devices.png)
 
 ---
 
-## Page Layout
+## Page layout
 
-| Area | Contents |
+| Area | What it holds |
 |------|----------|
-| **Left panel** | Device card list, one card per detected device |
-| **Right panel** | Detail pane for the selected device: identity, slot assignment, hiding options, live raw input |
-| **Page header** | **Refresh** button (re-scan), **Online** count, **Total** count (includes disconnected) |
+| **Left panel** | One card for each detected device |
+| **Right panel** | Detail pane for the selected device. Identity, slot assignment, hiding, live raw input. |
+| **Header** | **Refresh** button, **Online** count, **Total** count (includes disconnected) |
 
 ---
 
-## Device Card List
+## Device card list
 
-Each device appears as a rounded card, sorted alphabetically by name then by VID:PID.
+Cards sort alphabetically by name, then by VID:PID.
 
-### Card Layout
+### Card layout
 
-**Top row:**
+Top row:
 
 | Element | Description |
 |---------|-------------|
-| **Status dot** | Green = connected, gray = disconnected |
-| **Device name** | Hardware-reported name (e.g., "Xbox Wireless Controller"). Merged devices show "All Keyboards (Merged)" or "All Mice (Merged)". |
-| **Slot badges** | Assigned [[Controller Slots|slot]] numbers, or a dim "Unassigned" label |
-| **Remove button** | X button, permanently deletes the device and its settings |
+| **Status dot** | Green for connected, gray for disconnected |
+| **Device name** | The name the hardware reports (e.g., "Xbox Wireless Controller"). Merged devices show "All Keyboards (Merged)" or "All Mice (Merged)". |
+| **Slot badges** | [[Controller Slots\|Slot]] numbers the device is assigned to. A dim "Unassigned" label appears if none. |
+| **Remove button** | X. Deletes the device and its settings. |
 
-**Bottom row:**
+Bottom row:
 
 | Element | Description |
 |---------|-------------|
 | **Type** | Gamepad, Joystick, Wheel, Flight Stick, Mouse, Keyboard, etc. |
-| **VID:PID** | USB Vendor and Product ID in hex (e.g., "054C:0CE6" for DualSense) |
-| **Capabilities** | Axis, button, and POV hat counts plus feature labels (Rumble, Gyro, Accel) |
+| **VID:PID** | USB Vendor and Product ID in hex (`054C:0CE6` for DualSense) |
+| **Capabilities** | Axis, button, and POV hat counts plus feature tags (Rumble, Gyro, Accel) |
 
-### Selection
+### Selecting a card
 
-Click a card to select it. The selected card shows a vertical accent-colored bar on its left edge and populates the detail pane.
+Click a card. A vertical accent bar appears on the left edge. The detail pane fills in.
 
-### Removing a Device
+### Removing a device
 
-The X button removes the device and all its settings (mappings, slot assignments, hiding preferences). The [[Controller Slots|slot]] itself stays; it just becomes unassigned.
+The X button deletes the device and all its settings (mappings, slot assignments, hiding). The [[Controller Slots|slot]] stays. It just becomes unassigned.
 
-If the device is still physically connected, it reappears on the next scan as a fresh device with no settings.
+If the device is still plugged in, it comes back on the next scan as a fresh device with no settings.
 
 ---
 
-## Device Detail Pane
+## Device detail pane
 
-### Identity Information
+### Identity
 
 | Field | Description |
 |-------|-------------|
 | **Device name** | Large heading |
 | **Product** | Product name from hardware |
 | **Type** | Device category |
-| **Capabilities** | Axis/button/POV counts and feature labels |
-| **GUID** | Instance GUID built from device path, VID/PID, and serial number. Marquee-scrolls if long. |
-| **Instance Path** | HID path used for HidHide blacklisting. Shown only for devices with a resolvable HID path (not merged keyboard/mouse). Marquee-scrolls if long. |
+| **Capabilities** | Axis / button / POV counts and feature tags |
+| **GUID** | Instance GUID built from device path, VID:PID, and serial number. Marquee-scrolls if long. |
+| **Instance Path** | HID path used for HidHide blacklisting. Shown only for devices that report a resolvable HID path. Marquee-scrolls if long. |
 | **VID:PID** | Vendor and Product ID in hex |
 
-### Submit Mapping Button
+### Submit Mapping button
 
-Appears on the device card for any joystick-class HID device that PadForge does not already recognize as a standard gamepad. Hidden for gamepads (already mapped), keyboards, mice, and touchpads.
+Shows on the card for any joystick-class HID device PadForge does not already know as a standard gamepad. Hidden for known gamepads, keyboards, mice, and touchpads.
 
-Clicking it opens a GitHub issue in your default browser pre-filled with everything PadForge can pull from the device automatically:
+Click it. Your browser opens a GitHub issue pre-filled with every field PadForge can read from the device:
 
 - Device name
 - USB Vendor ID (hex)
 - USB Product ID (hex)
-- SDL GUID (the 32-character hex string SDL uses to look up the mapping)
+- SDL GUID (the 32-character hex string SDL uses to look up mappings)
 - Axis count
 - Button count
 - Hat / POV count
 
-What you fill in by hand is the per-input mapping table: which raw axis index corresponds to Left Stick X, which raw button index corresponds to A, and so on. Read those off the **raw input visualization** on the same Devices page while pressing each control on the device.
+You fill in the per-input mapping by hand. Which raw axis index is Left Stick X. Which raw button index is A. Read those off the **raw input** section on this page while pressing each control.
 
-Once submitted and merged, the mapping ships in PadForge's `gamecontrollerdb_padforge.txt` and is auto-loaded by every PadForge install on startup. Future users with the same hardware get the device recognized as a standard gamepad without further setup.
+Once the issue is merged, the mapping ships in `gamecontrollerdb_padforge.txt` and auto-loads on every PadForge install. Future users with the same hardware get the device recognized without further setup.
 
-#### Why use this button instead of opening a blank template
+#### Why use the button over a blank template
 
-The blank Device Mapping issue template requires you to type or copy in the device's identification fields manually. The in-app Submit Mapping button reads them straight from PadForge's live SDL3 enumeration, which removes the chance of typos in the SDL GUID. Always prefer the button when the controller is plugged in.
+The blank Device Mapping issue template makes you type the device identification fields yourself. The in-app button reads them straight from PadForge's live SDL3 enumeration, so the SDL GUID can't be mistyped. Use the button when the device is plugged in.
 
 ---
 
-## Assigning Devices to Slots
+## Assigning devices to slots
 
-### Toggle Buttons (Detail Pane)
+### Toggle buttons
 
-The **Virtual Controller Assignment** section shows numbered toggle buttons, one per existing [[Controller Slots|slot]].
+The **Virtual Controller Assignment** section in the detail pane shows numbered toggles, one per existing [[Controller Slots|slot]].
 
 - **Highlighted** = assigned to that slot
 - **Normal** = not assigned
-- Multiple toggles can be active (see Multi-Slot Assignment below)
+- More than one toggle can be on at the same time (see Multi-slot below)
 
-Assigning a device creates a default [[Button and Axis Mappings|mapping]] if none exists and navigates to the controller configuration page.
+Assigning a device builds a default [[Button and Axis Mappings|mapping]] if none exists, then opens the controller config page.
 
-### Drag and Drop
+### Drag and drop
 
-Drag a device card from the left panel onto a sidebar slot card. This assigns the device, identical to clicking the toggle button.
+Drag a card from the left panel onto a sidebar slot card. Same result as clicking the toggle.
 
-### What Happens on Assignment
+### What happens on assignment
 
-1. The slot's [[Controller Slots|virtual controller]] is created if it does not exist
-2. A default [[Button and Axis Mappings|mapping]] is generated based on device type and output type (Xbox, PlayStation, Extended, etc.)
-3. For gamepads and joysticks, "Hide from games" is auto-enabled if HidHide is installed
-4. Slot badges update immediately
+1. The slot's [[Controller Slots|virtual controller]] is created if it does not exist yet
+2. A default [[Button and Axis Mappings|mapping]] is built for the device type and output type (Xbox, PlayStation, Extended, etc.)
+3. For gamepads and joysticks, "Hide from games" turns on if HidHide is installed
+4. Slot badges update right away
 
-Unassigning a device from all slots clears both hiding options.
-
----
-
-## Multi-Slot Assignment
-
-A single physical device can feed multiple [[Controller Slots|slots]] at once. Use cases:
-
-- **Dual output types**. One controller feeding both an Xbox slot for a game and an Extended slot for a flight sim overlay
-- **Split button subsets**. Left side mapped to one slot, right side to another
-- **Comparing configurations**. Test different [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping devices
-- **MIDI + gamepad**. Simultaneous game input and MIDI control signals
-
-Toggle on multiple slot buttons in the detail pane. Each slot has its own independent [[Button and Axis Mappings|mapping]], so the same physical input can translate differently per slot.
-
-Slot badges show all assigned slot numbers at a glance.
+Unassigning a device from every slot clears both hiding options.
 
 ---
 
-## Raw Input State
+## Multi-slot assignment
 
-The bottom section of the detail pane shows live, unprocessed hardware data before any [[Button and Axis Mappings|mappings]], [[Stick Deadzones|deadzones]], or sensitivity curves. Updates at the engine's polling rate.
+One physical device can feed more than one [[Controller Slots|slot]] at the same time. Real uses:
+
+- **Two output types at once.** One pad feeding an Xbox slot for the game and an Extended slot for a flight sim overlay.
+- **Split button subsets.** Left side mapped to one slot, right side to another.
+- **A/B testing.** Compare [[Stick Deadzones|deadzone]], sensitivity, or [[Macros|macro]] setups without swapping hardware.
+- **MIDI plus gamepad.** Game input and MIDI signals from the same pad.
+
+Toggle multiple slot buttons in the detail pane. Each slot keeps its own [[Button and Axis Mappings|mapping]], so the same physical input can mean different things on different slots.
+
+Slot badges show every assigned slot number at a glance.
+
+---
+
+## Raw input
+
+The bottom of the detail pane shows live hardware data before any [[Button and Axis Mappings|mapping]], [[Stick Deadzones|deadzone]], or sensitivity work. Updates at the engine polling rate.
 
 ### Axes
 
-Each axis shows:
+Each axis row has:
 
 | Element | Description |
 |---------|-------------|
 | **Name** | Gamepad mode: LX, LY, LT, RX, RY, RT. Raw mode: Axis 0, Axis 1, etc. |
-| **Progress bar** | Horizontal bar, 0-1 range. Centered stick reads ~50%. |
-| **Raw value** | Exact integer (0-65535) in monospace font |
+| **Progress bar** | Horizontal, 0-1 range. A centered stick reads ~50%. |
+| **Raw value** | Exact integer (0-65535) in monospace |
 
-What to watch for:
+Look for:
 
-- **Center drift**. Axis does not rest at ~32768 when untouched. Use Calibrate Center on the [[Stick Deadzones|Sticks]] tab.
-- **Trigger baseline**. Some triggers rest at 0, others at 32768, depending on hardware and input mode.
-- **Dead axes**. Axis never moves. The mapping database may have an error. Try Force Raw Joystick Mode.
+- **Center drift.** The axis does not rest at ~32768 when you let go. Use Calibrate Center on the [[Stick Deadzones|Sticks]] tab.
+- **Trigger baseline.** Some triggers rest at 0, others at 32768. Depends on hardware and input mode.
+- **Dead axes.** Axis never moves. The mapping database may have a bad entry. Try Force Raw Joystick Mode.
 
 ### Buttons
 
-Small circles in a flowing wrap layout, labeled by index (0, 1, 2...).
+Small circles in a wrap layout, labeled by index (0, 1, 2...).
 
-| State | Appearance |
+| State | Look |
 |-------|------------|
-| Released | Dim gray circle |
-| Pressed | Filled with system accent color |
+| Released | Dim gray |
+| Pressed | Filled with the system accent color |
 
-Gamepad mode shows 11 standard buttons (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide). Raw mode shows all physical buttons (e.g., 13 or 17 on some controllers).
+Gamepad mode shows 11 standard buttons (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide). Raw mode shows every physical button (13 or 17 on some controllers).
 
-### Keyboard Devices
+### Keyboards
 
-A visual QWERTY layout replaces axes and buttons: main keyboard, navigation cluster, arrows, and numpad. Keys light up with the accent color in real time.
+A QWERTY layout replaces axes and buttons. Main keys, navigation cluster, arrows, numpad. Keys light up in the accent color as you press them.
 
-### Mouse Devices
+### Mice
 
-A visual mouse graphic replaces axes and buttons:
+A mouse graphic replaces axes and buttons:
 
-- Button presses highlighted on the mouse body
-- Motion direction shown visually
-- Scroll wheel activity as scroll intensity
+- Button presses highlight on the mouse body
+- Motion direction shows visually
+- Scroll wheel activity reads as scroll intensity
 
-### POV / D-Pad
+### POV / D-pad
 
-Compass widgets with a directional indicator line, labeled "POV 0", "POV 1", etc.
+Compass widgets with a direction line, labeled "POV 0", "POV 1", etc.
 
-| State | Appearance |
+| State | Look |
 |-------|------------|
 | Centered | Background circle with center dot, no line |
-| Direction pressed | Accent-colored line from center toward pressed direction |
+| Direction pressed | Accent line from center toward the pressed direction |
 
-Supports all 8 directions (N, NE, E, SE, S, SW, W, NW). Some specialty controllers report continuous angular values.
+All 8 directions are supported (N, NE, E, SE, S, SW, W, NW). Some specialty controllers report continuous angular values.
 
 ### Gyroscope
 
-Appears for devices with a gyro sensor (DualSense, DualShock 4, Switch Pro Controller, etc.). Shows rotational velocity. Used by the [[DSU Motion Server]] for motion-enabled emulators.
+Shows on devices with a gyro sensor (DualSense, DualShock 4, Switch Pro, others). Rotational velocity. Used by the [[DSU Motion Server]] for motion-enabled emulators.
 
 | Axis | Motion |
 |------|--------|
-| **X** | Pitch (forward/backward tilt) |
-| **Y** | Yaw (left/right rotation) |
+| **X** | Pitch (forward / backward tilt) |
+| **Y** | Yaw (left / right rotation) |
 | **Z** | Roll (side-to-side tilt) |
 
-Values show three decimal places. A stationary controller reads near 0.000.
+Three decimal places. A still controller reads near 0.000.
 
 ### Accelerometer
 
-Appears for devices with an accelerometer. Shows linear acceleration:
+Shows on devices with an accelerometer. Linear acceleration:
 
 | Axis | Motion |
 |------|--------|
-| **X** | Left/right |
-| **Y** | Up/down (includes gravity. ~1.0 or -1.0 when stationary) |
-| **Z** | Forward/backward |
+| **X** | Left / right |
+| **Y** | Up / down (includes gravity, so ~1.0 or -1.0 when still) |
+| **Z** | Forward / backward |
 
 ---
 
-## Input Hiding
+## Touchpads
 
-When a physical device is assigned to a [[Controller Slots|slot]], games may detect both devices, causing double input. PadForge provides two prevention methods, configurable per device.
+PadForge reads two kinds of touch surfaces.
+
+- **Gamepad touchpads.** The touch surfaces on DualShock 4, DualSense, Steam Controller, and Steam Deck. SDL3 reports them as part of the gamepad. They show up in the raw input view with contact position and finger count.
+- **Windows Precision Touchpad.** Laptop trackpads and external precision touchpads. PadForge reads them through the precision-touchpad reader and treats each one as its own device card with live touch preview.
+
+---
+
+## Input hiding
+
+When a physical device feeds a [[Controller Slots|slot]], games can see both devices and double up the input. PadForge offers two ways to stop that, set per device.
 
 ### Hide from Games (HidHide)
 
-Uses [HidHide](https://github.com/nefarius/HidHide) to hide the physical device at the OS level. Games cannot see it. PadForge is whitelisted automatically.
+Hides the physical device at the OS level using [HidHide](https://github.com/nefarius/HidHide). Games cannot see it. PadForge is whitelisted automatically.
 
 | | |
 |-|-|
 | **Best for** | Gamepads, joysticks, wheels, flight sticks |
-| **Requires** | HidHide installed. Grayed out otherwise. Install via [[Driver Management]]: |
-| **Scope** | Entire device hidden from all non-whitelisted apps |
-| **Takes effect** | Immediately. Persists across restarts. |
+| **Requires** | HidHide installed. Grayed out otherwise. Install from [[Driver Management]]. |
+| **Scope** | The whole device is hidden from every non-whitelisted app |
+| **Takes effect** | Right away. Persists across restarts. |
 
-Additional apps can be whitelisted in [[Settings]] to see hidden devices (e.g., streaming overlays, secondary remappers).
+You can whitelist more apps in [[Settings]] so they can still see hidden devices (streaming overlays, secondary remappers, etc.).
 
 ### Consume Mapped Inputs (Hooks)
 
-Suppresses only the specific keys or mouse buttons actively [[Button and Axis Mappings|mapped]] to a virtual controller output. Unmapped inputs pass through normally.
+Suppresses only the specific keys or mouse buttons [[Button and Axis Mappings|mapped]] to a virtual controller output. Unmapped inputs pass through.
 
 | | |
 |-|-|
-| **Best for** | Keyboards and mice: suppress mapped keys only, typing and cursor unaffected |
-| **Requires** | Nothing (uses Windows low-level input hooks) |
-| **Scope** | Only mapped keys/buttons suppressed |
-| **Visibility** | Shown only for keyboard and mouse devices |
+| **Best for** | Keyboards and mice. Mapped keys are blocked, typing and the cursor still work. |
+| **Requires** | Nothing. Uses Windows low-level input hooks. |
+| **Scope** | Only mapped keys / buttons are suppressed |
+| **Visibility** | Shows only for keyboards and mice |
 
-### When to Use Which
+### Which to use
 
-| Scenario | Method |
+| Situation | Method |
 |----------|--------|
-| Xbox/PlayStation/Switch controller | Hide from Games |
+| Xbox / PlayStation / Switch controller | Hide from Games |
 | Racing wheel or flight stick | Hide from Games |
 | Keyboard with a few keys mapped | Consume Mapped Inputs |
 | Mouse with side buttons mapped | Consume Mapped Inputs |
-| Hide a keyboard entirely | Hide from Games (see safety warnings) |
+| Hide a keyboard entirely | Hide from Games (read the warnings) |
 
-### Auto-Enable Defaults
+### Auto-enable defaults
 
-| Device Type | Hide from Games | Consume Mapped Inputs |
+| Device type | Hide from Games | Consume Mapped Inputs |
 |-------------|----------------|----------------------|
-| Gamepad / Joystick / Wheel / Flight Stick | Auto-enabled (if HidHide installed) | Not shown |
-| Keyboard | Not enabled | Not enabled |
-| Mouse | Not enabled | Not enabled |
+| Gamepad / Joystick / Wheel / Flight Stick | Auto-enabled (if HidHide is installed) | Not shown |
+| Keyboard | Off | Off |
+| Mouse | Off | Off |
 
-Keyboards and mice do **not** auto-enable any hiding. Accidental blocking makes the computer difficult to control.
+Keyboards and mice **do not** auto-enable any hiding. Blocking them by accident makes the PC hard to use.
 
-Unassigning a device from all slots clears both hiding options.
+Unassigning a device from every slot clears both hiding options.
 
-### Safety Warnings
+### Safety warnings
 
-PadForge shows a confirmation flyout when hiding is enabled on a keyboard or mouse:
+PadForge shows a confirmation flyout when you turn on hiding for a keyboard or mouse:
 
-- **HidHide on keyboard**. The entire keyboard is hidden from all apps. On "All Keyboards (Merged)", every connected keyboard is affected.
-- **HidHide on mouse**. Mouse control is lost in all apps outside PadForge. On "All Mice (Merged)", every connected mouse is affected.
-- **Consume on keyboard**. Mapped keys stop working in other apps while PadForge runs.
-- **Consume on mouse**. Mapped buttons (potentially left/right click) are suppressed.
+- **HidHide on keyboard.** Every app loses keyboard access. "All Keyboards (Merged)" affects every connected keyboard.
+- **HidHide on mouse.** Every app outside PadForge loses mouse control. "All Mice (Merged)" affects every connected mouse.
+- **Consume on keyboard.** Mapped keys stop working in other apps while PadForge runs.
+- **Consume on mouse.** Mapped buttons (possibly left / right click) are suppressed.
 
-Click **Cancel** to revert or **Proceed** to confirm.
+Click **Cancel** to back out or **Proceed** to confirm.
 
-### Master Switch
+### Master switch
 
-The global **"Hide devices from games"** toggle in [[Settings]] (under Input Engine) acts as a master on/off. When off, no hiding or suppression occurs regardless of per-device settings. Turning it back on restores all per-device settings.
+The global **"Hide devices from games"** toggle in [[Settings]] (under Input Engine) is the master on / off. With it off, no hiding or suppression runs, no matter what each device is set to. Flipping it back on restores every per-device setting.
 
 ---
 
 ## Force Raw Joystick Mode
 
-By default, PadForge uses SDL3's gamepad remapping layer for recognized gamepads, translating raw button/axis indices into a standard layout (A/B/X/Y, LX/LY, LT/RT) via a built-in controller database.
+By default, PadForge uses SDL3's gamepad layer for known gamepads. SDL3 translates raw button and axis indices into a standard layout (A/B/X/Y, LX/LY, LT/RT) via a built-in controller database.
 
-**Force Raw Joystick Mode** bypasses this remapping and reads raw hardware indices directly, the same values shown in Windows Game Controllers (joy.cpl).
+**Force Raw Joystick Mode** skips that translation and reads raw hardware indices straight, the same values Windows Game Controllers (joy.cpl) shows.
 
-### When to Enable
+### Turn it on when
 
-| Symptom | Explanation |
+| Symptom | Why |
 |---------|-------------|
-| Buttons mapped to wrong outputs | SDL3's mapping does not match the device |
-| Some buttons produce no input | SDL3 consumes buttons and maps them to non-matching slots |
-| Extra buttons missing | Controllers with >11 buttons lose extras in gamepad mode |
+| Buttons map to the wrong outputs | SDL3's mapping does not match the device |
+| Some buttons read no input | SDL3 ate the button and sent it to a slot that does not match |
+| Extra buttons go missing | Controllers with more than 11 buttons lose the extras in gamepad mode |
 | Works in joy.cpl but not PadForge | SDL3 mapping is wrong |
-| Third-party or niche gamepads | Budget controllers, retro adapters, arcade sticks often have incorrect entries |
-| DsHidMini SDF mode | DualShock 3 via SDF needs raw mode; SDL3 drops some buttons |
+| Off-brand or niche gamepads | Budget controllers, retro adapters, arcade sticks often have wrong database entries |
+| DsHidMini SDF mode | DualShock 3 via SDF needs raw mode. SDL3 drops some buttons. |
 
-### How to Enable
+### How to turn it on
 
 1. Select the device card
-2. In the detail pane, find the **Input Mode** section (gamepad-type devices only; the section is hidden entirely for PadForge's own virtual controllers and other virtual input sources)
+2. In the detail pane, find the **Input Mode** section (gamepad-type devices only. The section is hidden for PadForge's own virtual controllers and other virtual input sources.)
 3. Check **Force raw joystick mode**
-4. Saved immediately, persists across restarts
+4. Saved right away. Persists across restarts.
 
-### What Changes
+### What changes
 
-- Axis names: LX, LY, LT... become Axis 0, Axis 1, Axis 2... (matching joy.cpl)
+- Axis names: LX, LY, LT... become Axis 0, Axis 1, Axis 2... (same as joy.cpl)
 - Button names: A, B, X, Y... become Button 0, Button 1, Button 2...
-- Button count may increase (raw mode exposes all physical buttons)
-- Auto-mapping is unavailable; record each [[Button and Axis Mappings|mapping]] manually via the Record button
-- Raw input display updates immediately
+- Button count can rise. Raw mode exposes every physical button.
+- Auto-mapping is off. Record each [[Button and Axis Mappings|mapping]] by hand from the Record button.
+- The raw input display updates right away
 
-### When Not to Use
+### When not to use it
 
-If the controller works correctly in gamepad mode, raw mode has no benefit. Gamepad mode provides friendly names and automatic default mappings.
+If the controller works fine in gamepad mode, raw mode gains you nothing. Gamepad mode gives you friendly names and a default mapping.
 
-The toggle only appears for devices SDL3 recognizes as gamepads. Devices already operating as raw joysticks (flight sticks, wheels, generic HID) always use raw indices.
+The toggle only shows for devices SDL3 recognizes as gamepads. Devices already running as raw joysticks (flight sticks, wheels, generic HID) always use raw indices.
 
 ---
 
-## Device Reconnection and GUID Persistence
+## Reconnection and GUID persistence
 
-PadForge identifies devices using deterministic GUIDs for reliable recognition across reboots, re-plugs, and port changes.
+PadForge identifies devices with deterministic GUIDs so they survive reboots, re-plugs, and port changes.
 
-### GUID Generation Priority
+### How the GUID is built
 
 | Priority | Source | Stability |
 |----------|--------|-----------|
 | 1 | **Serial number** (e.g., Bluetooth MAC address) | Stable across reboots, re-pairing, and port changes |
-| 2 | **Device path** | Stable for the same USB port; changes if port changes |
-| 3 | **SDL instance ID** + VID/PID | May change on every reconnection |
+| 2 | **Device path** | Stable for the same USB port. Changes if you switch ports. |
+| 3 | **SDL instance ID** + VID:PID | Can change on every reconnect |
 
-### Practical Implications
+### What that means
 
-- **Bluetooth controllers** (DualSense, DualShock 4, Switch Pro). GUID stays the same across reboots and re-pairs. Settings persist automatically.
-- **Wired USB controllers**. GUID stays the same for the same USB port. Different port generates a new GUID; old settings remain on the offline (gray) card.
-- **[[Profiles]]**. Uses a ProductGuid fallback. If a profile was saved with a device that now has a different InstanceGuid (e.g., port change), PadForge matches by VID/PID so the profile still applies.
+- **Bluetooth controllers** (DualSense, DualShock 4, Switch Pro). GUID stays the same across reboots and re-pairs. Settings stick.
+- **Wired USB controllers.** GUID stays the same on the same USB port. A different port makes a new GUID. The old settings stay on the offline (gray) card.
+- **[[Profiles]].** Uses a ProductGuid fallback. If a profile was saved with a device that now has a different InstanceGuid (port change, for example), PadForge matches by VID:PID so the profile still applies.
 
-### Offline Device Cards
+### Offline device cards
 
-Disconnected devices stay in the list with a gray dot:
+Disconnected devices stay in the list with a gray dot.
 
-- All mappings, slot assignments, and settings are preserved
-- Reconnecting with the same GUID restores everything
-- Remove with the X button if no longer needed
-- Offline cards consume no resources (stored settings only)
+- Every mapping, slot assignment, and setting is kept
+- Reconnect with the same GUID and everything comes back
+- Remove with the X button if you no longer need it
+- Offline cards cost nothing at runtime. Stored settings only.
 
 ---
 
-## Stick Calibration
+## Stick calibration
 
-### Center Offset
+### Center offset
 
-Compensates for center drift: a stick resting slightly off-center when untouched.
+Fixes center drift: a stick that does not rest in the middle.
 
-1. Go to the **Sticks** tab on the controller's configuration page (see [[Stick Deadzones]])
+1. Go to the **Sticks** tab on the controller's config page (see [[Stick Deadzones]])
 2. Click **Calibrate Center** while the stick is at rest (do not touch it)
-3. PadForge samples hardware values for ~500ms and calculates the offset
+3. PadForge samples hardware values for ~500 ms and calculates the offset
 
-The offset is applied before deadzone processing, keeping the deadzone circle centered on the actual rest position.
+The offset is applied before deadzone processing, which keeps the deadzone circle centered on the real rest position.
 
-### Max Range
+### Max range
 
-Controls the maximum physical travel (0-100%) that maps to full output. If the stick cannot physically reach the corners, reducing max range ensures full output is still achievable within the stick's actual travel.
+Sets the maximum physical travel (0-100%) that maps to full output. If the stick cannot reach the corners, lower the max range so full output is reachable within the stick's actual travel.
 
 ---
 
 ## Troubleshooting
 
-### Device Does Not Appear
+### Device does not appear
 
 - Click **Refresh** to re-scan
-- Verify the device appears in Device Manager or joy.cpl
-- For Bluetooth controllers, confirm pairing in Windows Bluetooth settings
-- PadForge filters out its own [[Controller Slots|virtual controllers]] (HIDMaestro outputs) automatically
-- Some devices need manufacturer-specific drivers
+- Confirm the device shows up in Device Manager or joy.cpl
+- For Bluetooth controllers, check pairing in Windows Bluetooth settings
+- PadForge filters out its own [[Controller Slots|virtual controllers]] (HIDMaestro outputs) on purpose
+- Some devices need a manufacturer driver
 
-### Device Appears but Shows No Input
+### Device appears but shows no input
 
-- Check the raw input state section: are axes, buttons, and POVs displayed?
-- If they appear but never change, try **Force Raw Joystick Mode**
-- For Bluetooth devices, verify a stable connection (green status dot)
+- Check the raw input section. Are axes, buttons, and POVs drawn?
+- If they show but never change, try **Force Raw Joystick Mode**
+- For Bluetooth devices, confirm a stable connection (green status dot)
 
-### Buttons Missing or Mapped Wrong
+### Buttons missing or mapped wrong
 
-- Enable **Force Raw Joystick Mode** to bypass SDL3's incorrect mapping
-- Compare PadForge's raw input display with joy.cpl
-- For unmapped joystick-type devices, click **Submit Mapping** to contribute a mapping
+- Turn on **Force Raw Joystick Mode** to skip SDL3's mapping
+- Compare PadForge's raw input view with joy.cpl
+- For an unmapped joystick-type device, click **Submit Mapping** to contribute a mapping
 
-### Double Input in Games
+### Double input in games
 
-- Enable **Hide from Games** on the device, or **Consume Mapped Inputs** for keyboard/mouse
-- Verify the master **"Hide devices from games"** toggle in [[Settings]] is on
+- Turn on **Hide from Games** on the device, or **Consume Mapped Inputs** for keyboards and mice
+- Confirm the master **"Hide devices from games"** toggle in [[Settings]] is on
 - Confirm HidHide is installed via [[Driver Management]]
 
-### Device Lost Settings After Reconnecting
+### Settings lost after reconnecting
 
-- Wired controller on a different USB port gets a new GUID. Old settings remain on the offline (gray) card. Plug back into the original port, or reconfigure on the new card.
-- Bluetooth controllers keep their GUID via MAC address; settings persist automatically.
+- A wired controller on a different USB port gets a new GUID. Old settings stay on the offline (gray) card. Plug back into the original port, or reconfigure on the new card.
+- Bluetooth controllers keep their GUID via MAC address. Settings persist.
 
-### Center Drift Even After Calibration
+### Center drift after calibration
 
-- Ensure the stick was completely at rest during calibration
-- For severe drift, the stick may be physically worn. Increase [[Stick Deadzones|deadzone]] size on the Sticks tab to compensate.
+- Make sure the stick was completely at rest during calibration
+- For bad drift, the stick may be worn out. Raise the [[Stick Deadzones|deadzone]] on the Sticks tab to cover it.
 
-### HidHide Toggle Grayed Out or Missing
+### HidHide toggle grayed out or missing
 
 - **Grayed out**: HidHide is not installed. Install via [[Driver Management]] and restart PadForge.
-- **Missing entirely**: the device is a virtual input source (PadForge's own virtual controllers, software keyboards, etc.). Hiding a virtual source from games has no meaning, so the toggle is hidden rather than shown disabled.
+- **Missing**: the device is a virtual input source (PadForge's own virtual controllers, software keyboards, etc.). Hiding a virtual source has no meaning, so the toggle is left out instead of shown disabled.
 
 ---
 
-## Related Pages
+## Related pages
 
 - [[Controller Slots]]: Create slots before assigning devices
 - [[Button and Axis Mappings]]: Map inputs after assigning a device
 - [[Stick Deadzones]]: Calibrate center offset and deadzones
 - [[Macros]]: Automated actions triggered by device inputs
 - [[Force Feedback]]: Device rumble and haptic capabilities
-- [[DSU Motion Server]]: Gyro/accel data for motion-enabled emulators
+- [[DSU Motion Server]]: Gyro and accel data for motion-enabled emulators
 - [[Profiles]]: Device connections persist across profile switches
 - [[Dashboard]]: Connected device counts at a glance
 - [[Settings]]: Master device hiding toggle
 - [[Driver Management]]: HIDMaestro and HidHide driver installation
 - [[Troubleshooting]]: General troubleshooting guide
+
+*Last updated for PadForge 3.2.0.*

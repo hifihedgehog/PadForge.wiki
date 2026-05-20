@@ -2,6 +2,8 @@
 
 Common problems and fixes. If your issue is not listed, check [GitHub Issues](https://github.com/hifihedgehog/PadForge/issues).
 
+Related pages: [[Installation]], [[Settings]], [[Driver Management]], [[Devices]].
+
 ---
 
 ## No Devices Detected
@@ -105,7 +107,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 2. Verify the HIDMaestro driver shows "Installed" on the [[Settings]] page.
 3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create an Extended slot on the Dashboard first.
 4. Restart PadForge after installing HIDMaestro.
-5. If a slot stays stuck on "Initializing," check the **HM inactivity destroy timeout** in Settings. After the timeout, a slot whose mapped devices stay offline has its live VC torn down to free its kernel slot — the slot configuration (mappings, profile, position) is preserved and the VC recreates automatically when devices return online.
+5. If a slot stays stuck on "Initializing," check the **HM inactivity destroy timeout** in Settings. After the timeout, a slot whose mapped devices stay offline has its live virtual controller torn down to free its kernel slot. The slot configuration (mappings, profile, position) is preserved. The virtual controller recreates automatically when the devices return online.
 
 ---
 
@@ -259,6 +261,19 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 ---
 
+## Web Controller drops on iOS Safari After Tab Switch
+
+**On iPhone or iPad Safari, the web controller shows "Disconnected" after locking the screen, switching tabs, or returning from another app.**
+
+iOS Safari kills WebSocket connections when the page loses focus. The web controller page detects the dropped socket and auto-reloads to reconnect. If reconnection does not happen, do this:
+
+1. Tap the page to bring it back into focus.
+2. Pull down to refresh, or close the tab and reopen the URL.
+3. Keep Safari in the foreground while playing. Background-tab WebSockets are not reliable on iOS.
+4. Add the page to the Home Screen as a PWA for a more stable foreground session.
+
+---
+
 ## Profile Not Switching Automatically
 
 **Auto-profile switching is enabled but PadForge does not switch when the game is in the foreground.**
@@ -372,6 +387,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | No motion in emulator | Enable DSU server, match port, use 127.0.0.1 |
 | DSU port in use | Close conflicting app or change port |
 | Web controller disconnected | Same network, check firewall, try another port |
+| iOS Safari drops the web controller | Keep Safari in the foreground or install the page as a PWA |
 | Profile not switching | Verify exe path, enable auto-switching |
 | Sensitivity curve no effect | Check axis (X vs Y), preset not Linear |
 | Settings lost | Wait for autosave, check file permissions |
@@ -388,7 +404,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Volume macro wrong direction | Enable Invert axis |
 | Volume OSD unwanted | Disable Show volume OSD |
 | DS3 buttons missing | Force raw joystick mode, re-record |
-| DS3 rumble not working | SDF mode lacks rumble; use XInput mode |
+| DS3 rumble not working | SDF mode lacks rumble. Use XInput mode |
 
 ---
 
@@ -408,3 +424,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 - [[Profiles]]: Per-application profiles
 - [[DSU Motion Server]]: Motion data for emulators
 - [[Web Controller]]: Browser-based virtual controller
+
+---
+
+*Last updated for PadForge 3.2.0.*

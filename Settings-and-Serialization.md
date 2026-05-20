@@ -1,11 +1,12 @@
 ﻿# Settings and Serialization
 
+*XML file format, data models, the SettingsManager, and the save/load pipeline that backs every persistent setting.*
 
-> **v3 (2026-04-26):** This page has been rewritten for v3. Implementation detail describes the HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade. The deeper architecture rationale lives in [[HIDMaestro Deep Dive]]. If something cited here drifts from the live source, the live source wins.
+> **v3 (2026-04-26):** Rewritten for v3. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
 ---
 
-Developer reference for PadForge's settings persistence: XML file format, data models, SettingsManager, and serialization pipeline.
+This page is a developer reference for PadForge's settings persistence.
 
 ```mermaid
 flowchart TD

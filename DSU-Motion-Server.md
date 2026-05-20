@@ -1,33 +1,35 @@
 # DSU Motion Server
 
-PadForge streams gyroscope and accelerometer data from physical controllers to emulators over UDP, enabling motion controls in Wii, Wii U, and Switch games running in Dolphin, Cemu, Ryujinx, and other emulators.
+PadForge broadcasts gyro and accelerometer data from your controller over UDP so emulators can use motion in Wii, Wii U, Switch, and 3DS games.
 
 ---
 
-## What Is DSU?
+## What it is
 
-DSU (DualShock UDP) is a network protocol created by the cemuhook project. Despite the name, it works with any motion-capable controller. Not just PlayStation. It is the standard way emulators receive motion data. PadForge acts as the server; emulators connect as clients.
+DSU (DualShock UDP) is the network format that emulators use to receive motion data. It came from the cemuhook project. The name says DualShock, but any controller with a gyro and accelerometer works. PadForge runs the server. Your emulator connects as a client.
 
-### Supported Emulators
+PadForge accepts more than one subscriber at the same time. Run Cemu and Dolphin side by side and both receive the same motion stream.
 
-| Emulator | Platform | DSU Name in UI |
-|----------|----------|----------------|
+### Emulators that connect
+
+| Emulator | Platform | What to pick in its UI |
+|---|---|---|
 | **Cemu** | Wii U | DSU1 / By Slot |
 | **Dolphin** | Wii / GameCube | DSUClient |
 | **Ryujinx** | Switch | CemuHook compatible motion |
-| **Yuzu** (discontinued) | Switch | CemuHook motion server |
+| **Yuzu** (no longer maintained) | Switch | CemuHook motion server |
 | **Lime3DS** / **Citra** | 3DS | CemuHook motion server |
 
-Any application requesting a "cemuhook motion server" or "DSU server" speaks this protocol.
+Any app that asks for a "cemuhook motion server" or "DSU server" speaks this format.
 
 ---
 
-## Motion-Capable Controllers
+## Controllers that report motion
 
-Only controllers with built-in gyroscopes and accelerometers report motion data.
+A controller has to ship a gyro and accelerometer for any of this to work.
 
-| Has Motion Sensors | No Motion Sensors |
-|--------------------|-------------------|
+| Reports motion | No motion sensors |
+|---|---|
 | DualSense (PS5) | Xbox 360 |
 | DualShock 4 (PS4) | Xbox One |
 | Switch Pro Controller | Xbox Series |
@@ -35,104 +37,117 @@ Only controllers with built-in gyroscopes and accelerometers report motion data.
 | Joy-Con (left and right) | |
 | Steam Deck built-in controller | |
 
-On the [[Devices]] page, motion-capable controllers show gyro/accel data in their input state display.
+The [[Devices]] page shows live gyro and accelerometer values for any controller that has them.
 
 ---
 
-## Getting Started
+## Turn it on
 
-1. Connect a motion-capable controller.
-2. On the **Dashboard**, check **Enable DSU motion server (cemuhook)**.
-3. The status indicator turns green and shows the port (default: **26760**).
-4. Configure your emulator to connect to `127.0.0.1` port `26760` (see guides below).
-5. Start the PadForge input engine (play button on Dashboard).
+1. Plug in a controller that reports motion.
+2. On the [[Dashboard]], tick **Enable DSU motion server (cemuhook)**. The status dot turns green and shows port **26760**.
+3. Start the input engine with the play button.
+4. Point your emulator at `127.0.0.1` port `26760` (see tables below).
 
-Motion data now streams to the emulator.
+Motion data flows the moment both ends are running.
+
+### Per-slot broadcast toggle
+
+Each controller slot has its own DSU on/off switch on the slot's **Motion** tab. Turn it off for slots that should stay quiet on the network. The Dashboard switch is the master.
+
+### Gyro Aim Engage button
+
+The slot's **Motion** tab also has a Gyro Aim Engage button picker. Pick any controller button. Gyro output routes to the right stick only while you hold that button.
+
+As of PadForge 3.2, the picker shows the source-device name as a subtitle under the dropdown, matching the rest of the mapping rows on the page.
+
+### Sensitivity sliders
+
+Per-slot sliders scale the broadcast gyro and accelerometer values. Lower for slow aiming, higher for twitch turns. The sliders affect the DSU stream and the Gyro Aim mapping at the same time.
 
 ---
 
-## Emulator Setup Guides
+## Emulator setup
 
-All guides assume the default port 26760. Substitute if changed.
+All four guides assume the default port `26760`. Change the number on both ends if you move it.
 
-> **Note:** `127.0.0.1` means "this computer" (localhost). Correct when PadForge and the emulator run on the same machine.
+> `127.0.0.1` means "this computer." Use it when PadForge and the emulator run on the same PC.
 
 ### Cemu (Wii U)
 
-1. Go to **Options > GamePad motion source > DSU1 > By Slot**.
-2. Set server address to `127.0.0.1`, port to `26760`.
-3. Select **Slot 1**.
-4. Launch a motion-enabled Wii U game (e.g., Splatoon, Breath of the Wild).
+1. **Options > GamePad motion source > DSU1 > By Slot**.
+2. Server: `127.0.0.1`. Port: `26760`.
+3. Pick **Slot 1**.
+4. Launch a motion-using Wii U game (Splatoon, Breath of the Wild).
 
 ### Dolphin (Wii / GameCube)
 
-1. Go to **Controllers**.
+1. **Controllers**.
 2. Set Wii Remote to "Emulated Wii Remote" and click **Configure**.
-3. Find **Motion Simulation** or **Motion Input** and set source to **DSUClient**.
-4. Click **Configure** next to DSUClient and enter `127.0.0.1:26760`.
+3. Under **Motion Simulation** or **Motion Input**, pick source **DSUClient**.
+4. Click **Configure** next to DSUClient. Enter `127.0.0.1:26760`.
 
 ### Ryujinx (Switch)
 
-1. Go to **Options > Settings > Input**.
-2. Under **Motion**, enable **Use CemuHook compatible motion**.
-3. Set server address to `127.0.0.1`, port to `26760`.
-4. Click **Save**.
+1. **Options > Settings > Input**.
+2. Under **Motion**, tick **Use CemuHook compatible motion**.
+3. Server: `127.0.0.1`. Port: `26760`.
+4. **Save**.
 
-### Yuzu (Legacy)
+### Yuzu (legacy)
 
-1. Go to **Emulation > Configure > Controls**.
+1. **Emulation > Configure > Controls**.
 2. Under **Motion**, click **Configure**.
 3. Add a CemuHook motion server at `127.0.0.1:26760`.
 
 ---
 
-## The 4-Slot Limit
+## The 4-slot cap
 
-The DSU protocol caps motion data at **4 controller slots** (a protocol limitation).
+The DSU format only carries 4 slots. PadForge supports 16. Slots 5-16 do not appear in the broadcast.
 
-PadForge supports up to 16 virtual controller slots, but only **slots 1-4** broadcast motion via DSU. Slots 5-16 are skipped.
-
-- Single-player: assign the motion controller to slot 1.
+- Single player: put the motion controller in slot 1.
 - Local multiplayer with motion: up to 4 controllers.
-- Motion controller in slot 5 or later? Move it to slots 1-4 to enable DSU.
+- Motion controller in slot 5 or later does not show up in the emulator. Move it to slots 1-4.
 
 ---
 
-## Port Configuration
+## Port
 
-Default UDP port: **26760** (the standard cemuhook port all emulators expect).
+Default UDP port: **26760**. Every emulator expects this number out of the box.
 
-- Port must match the emulator's configuration.
-- No other DSU server (BetterJoy, DS4Windows, etc.) can occupy the same port.
-- Binds to localhost (`127.0.0.1`) only. No firewall rules needed when the emulator runs on the same machine.
+- The number has to match on both ends.
+- No other DSU server (BetterJoy, DS4Windows) can hold the same port.
+- PadForge binds to localhost only. No firewall rule needed when the emulator runs on the same PC.
 
-**"Port already in use":** Another application runs a DSU server on 26760. Stop it or change PadForge's port (e.g., 26761) and update the emulator to match.
-
----
-
-## Axis Mapping
-
-PadForge automatically translates SDL3 motion data to the DSU/DualShock 4 coordinate convention. Tested with DualSense, DualShock 4, and Switch Pro Controller. No manual axis configuration required.
+If the Dashboard shows "Port already in use," another DSU server is running. Stop it, or change PadForge's port (try `26761`) and update the emulator.
 
 ---
 
-## Troubleshooting
+## Axis convention
 
-| Problem | Solution |
-|---------|----------|
-| Emulator does not detect motion | Confirm DSU server shows "Running" on the Dashboard and the engine is running (play button). |
-| Port already in use | Stop other DSU servers (BetterJoy, DS4Windows, etc.) or change PadForge's port. |
-| Motion directions wrong | Report as a bug with the controller model. |
-| Motion only works for first controller | DSU supports 4 slots max. Move the motion device to slots 1-4. |
-| No motion sensors on device | Not all controllers have gyroscopes (e.g., Xbox). Check the [[Devices]] page. |
-| Emulator shows "connected" but no data | The physical controller must be assigned to a virtual controller slot, not just detected on the Devices page. |
+PadForge converts SDL3 motion data to the DSU / DualShock 4 axis convention. Tested with DualSense, DualShock 4, and Switch Pro Controller. No manual axis flipping needed.
 
 ---
 
-## Related Pages
+## Trouble
 
-- [[Dashboard]]: Enable and configure the DSU server
-- [[Controller Slots]]: DSU broadcasts from the first 4 slots
-- [[Devices]]: Check which controllers have motion sensors
-- [[Settings]]: General application settings
-- [[Troubleshooting]]: More help with common issues
+| Problem | Fix |
+|---|---|
+| Emulator does not see motion | Check the Dashboard shows DSU "Running." Check the engine is running (play button). |
+| Port already in use | Stop BetterJoy or DS4Windows, or change PadForge's port and the emulator to match. |
+| Motion directions are wrong | Open an issue with the controller model and what's flipped. |
+| Only one controller has motion | DSU caps at 4 slots. Move the motion device to slots 1-4. |
+| Device has no motion sensors | Some controllers (Xbox) ship without a gyro. Check the [[Devices]] page. |
+| Emulator says "connected" but no values | The physical controller has to be assigned to a slot, not only detected on the Devices page. |
+
+---
+
+## Related pages
+
+- [[Dashboard]]: master DSU on/off and status dot
+- [[Controller Slots]]: per-slot DSU broadcast and Gyro Aim mapping
+- [[Devices]]: which controllers report motion
+- [[Settings]]: language, polling, drivers
+- [[Troubleshooting]]: more help
+
+*Last updated for PadForge 3.2.0.*
