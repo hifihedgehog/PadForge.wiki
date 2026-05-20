@@ -574,7 +574,7 @@ SDL3.dll (HID / XInput / HIDAPI backend)
   ▼
 Step 1: UpdateDevices()
   │  SDL_GetJoysticks() → open new devices → SdlDeviceWrapper
-  │  Filter HIDMaestro virtual controllers (VID/PID + device path + container ID walk)
+  │  HIDMaestro virtuals are already filtered upstream by the SDL3 fork
   │  Update UserDevices collection (add new, mark disconnected)
   │
   ▼
