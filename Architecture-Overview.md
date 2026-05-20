@@ -624,7 +624,7 @@ Step 6: RetrieveOutputStates()
 Game reads virtual controller via XInput / DirectInput / SDL / raw HID
 ```
 
-### Reverse data flow (game rumble → physical controller):
+### Reverse data flow (game rumble → physical controller)
 
 ```
 Game sends rumble via XInput / DirectInput FFB
