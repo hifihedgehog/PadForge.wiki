@@ -41,8 +41,8 @@ The shape dropdown changes the geometry of the ignored region. Default is Scaled
 
 Circular (or elliptical) deadzone. Output is rescaled so it starts at zero at the deadzone edge and ramps up to full. No jump at the boundary.
 
-- Best for: most games and most players. Treats all directions equally. Diagonals feel natural.
-- Example: third-person movement feels the same whether you push forward, sideways, or diagonally.
+- Best for most games and most players. Every direction is treated equally, so diagonals feel natural.
+- Third-person movement feels the same whether you push forward, sideways, or diagonally.
 
 ### Radial
 
