@@ -125,23 +125,25 @@ Adds a Startup-folder shortcut so PadForge runs when you log into Windows.
 
 ## Driver Management
 
-Each optional driver (**HIDMaestro**, **HidHide**, **Windows MIDI Services**) gets a card.
+Three driver cards. Each card has a status dot (green = installed, red = not installed) and the installed version when present.
 
-- **Status dot.** Green = installed. Red = not installed.
-- **Version.** Installed version when present.
-- **Install / Uninstall buttons.** One click, one UAC prompt.
+- **HIDMaestro** card: status only. The driver auto-installs when the engine starts and is required for every Xbox / PlayStation / Extended slot.
+- **HidHide** card: Install and Uninstall buttons.
+- **Windows MIDI Services** card: Install and Uninstall buttons (button is disabled on Windows 10 and pre-24H2 Windows 11).
+
+Each button click triggers one UAC prompt.
 
 ### Driver summary
 
-| Driver | What it does | Install when | Skip when |
-|---|---|---|---|
-| **HIDMaestro** | Single user-mode driver that creates Xbox, PlayStation, and Extended (DirectInput) virtual controllers. 225+ device profiles. Replaces ViGEmBus and vJoy from v2. | You have any Xbox, PlayStation, or Extended slot (most setups). | You only output MIDI or Keyboard+Mouse. |
-| **HidHide** | Hides physical controllers from games so they only see the virtuals. Stops double input. | Games see both the physical and the virtual. | MIDI-only output, or no double-input problem. |
-| **Windows MIDI Services** | Sends MIDI virtual-controller output. Needs Windows 11 24H2 (build 26100)+. | You drive a DAW, synth, or other MIDI app from a controller. | No MIDI use, or you run Windows 10 or older Windows 11. |
+| Driver | What it does | When to install |
+|---|---|---|
+| **HIDMaestro** | Single user-mode driver that creates Xbox, PlayStation, and Extended (DirectInput) virtual controllers. 225+ device profiles. Replaces ViGEmBus and vJoy from v2. | Auto-installs on first engine start. Required for any non-KBM virtual controller. |
+| **HidHide** | Hides physical controllers from games so they only see the virtuals. Stops double input. | Games see both the physical and the virtual. |
+| **Windows MIDI Services** | Sends MIDI virtual-controller output. Needs Windows 11 24H2 (build 26100)+. | You drive a DAW, synth, or other MIDI app from a controller. |
 
 ### Uninstall guards
 
-PadForge blocks uninstall while a slot still uses the driver. HIDMaestro **Uninstall** stays disabled as long as any Xbox, PlayStation, or Extended slot exists. Delete or retype the [[slots|Controller Slots]] first.
+PadForge blocks the HidHide uninstall while any slot still has the cloak armed on a mapped device. Disarm the cloak on the [[Devices]] page first.
 
 ### HidHide Whitelisted Applications
 
