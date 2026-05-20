@@ -129,7 +129,7 @@ public partial class InputManager : IDisposable
 | Property | Type | Written By | Read By | Description |
 |---|---|---|---|---|
 | `CombinedOutputStates` | `Gamepad[MaxPads]` | Step 4 (engine) | Step 5, Step 6, UI | Combined gamepad state per slot |
-| `CombinedExtendedRawStates` | `ExtendedRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined raw vJoy state for custom presets |
+| `CombinedExtendedRawStates` | `ExtendedRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined raw HID state for Extended Custom-profile slots |
 | `CombinedMidiRawStates` | `MidiRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined MIDI raw state |
 | `CombinedKbmRawStates` | `KbmRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined KBM raw state |
 | `RetrievedOutputStates` | `Gamepad[MaxPads]` | Step 6 (engine) | UI timer | Copy of combined states for UI display |
@@ -715,7 +715,7 @@ private void UpdateOutputStates()
    e. Map to gamepad: `us.OutputState = MapInputToGamepad(ud.InputState, ps, out rawMapped)`
    f. Save `us.RawMappedState = rawMapped` (pre-deadzone snapshot for UI preview)
    g. **Type-specific raw mapping** based on `SlotControllerTypes[slot]`:
-      - Custom vJoy: `MapInputToExtendedRaw(ud.InputState, ps, cfg)` using dictionary-based vJoy mappings
+      - Extended Custom HID: `MapInputToExtendedRaw(ud.InputState, ps, cfg)` using dictionary-based vJoy mappings
       - MIDI: `MapInputToMidiRaw(ud.InputState, ps, ccCount, noteCount)` for MIDI CC/note output
       - KeyboardMouse: `MapInputToKbmRaw(ud.InputState, ps)` for keyboard/mouse output
 
@@ -943,7 +943,7 @@ Returns unsigned 0–65535:
 | Button | 65535 (pressed) or 0 (released) |
 | POV | `PovDirectionToAxisValue`. Up/Left = 0, Down/Right = 65535, inactive = 32767 |
 
-### vJoy Custom Mapping
+### Extended Custom HID Mapping
 
 ```csharp
 private static ExtendedRawState MapInputToExtendedRaw(CustomInputState state, PadSetting ps,
@@ -986,7 +986,7 @@ For each of the 16 slots:
 3. **0 devices**: clear all applicable state arrays for this slot
 4. **1 device**: direct struct copy. No merge needed (optimization for the common case)
 5. **N devices**: iterate and call `MergeGamepad()` for each. Also merge type-specific raw states:
-   - Custom vJoy: `MergeExtendedRaw()` (first device is copied, subsequent are merged)
+   - Extended Custom HID: `MergeExtendedRaw()` (first device is copied, subsequent are merged)
    - MIDI: `MidiRawState.Combine()` (static method)
    - KBM: `KbmRawState.Combine()` (static method)
 
@@ -1022,7 +1022,7 @@ private static void MergeExtendedRaw(ref ExtendedRawState dest, ref ExtendedRawS
 
 **File:** `InputManager.Step4b.EvaluateMacros.cs`
 
-Evaluates macro trigger conditions and injects macro actions into the combined gamepad/vJoy state. Runs after Step 4 and before Step 5. Also contains Windows Core Audio COM interfaces for volume control and Win32 `SendInput` helpers for keyboard/mouse output.
+Evaluates macro trigger conditions and injects macro actions into the combined gamepad / Extended-raw state. Runs after Step 4 and before Step 5. Also contains Windows Core Audio COM interfaces for volume control and Win32 `SendInput` helpers for keyboard/mouse output.
 
 ### Method Signature
 
@@ -1041,7 +1041,7 @@ private void EvaluateMacros()
 For each slot (0–15):
 1. Read `MacroSnapshots[i]`. If null or empty, skip
 2. Delegate to type-specific evaluator:
-   - `EvaluateSlotMacros(ref Gamepad, MacroItem[])` for standard slots (Xbox/PlayStation/Gamepad-preset vJoy/KBM)
+   - `EvaluateSlotMacros(ref Gamepad, MacroItem[])` for standard slots (Xbox / PlayStation / Gamepad-preset Extended / KBM)
    - `EvaluateSlotMacrosCustomExtended(ref ExtendedRawState, MacroItem[])` for custom Extended slots (operates on `uint[]` button words instead of `ushort` Gamepad.Buttons)
 
 ### Trigger Detection
@@ -1050,7 +1050,7 @@ For each slot (0–15):
 
 1. **Button flags**: Three sub-types (checked via priority):
    - **Raw device buttons** (`UsesRawTrigger`): Reads `FindOnlineDeviceByInstanceGuid(macro.TriggerDeviceGuid).InputState.Buttons[rawIndices[i]]`. Bypasses the mapping pipeline. Reads directly from the physical device's raw button state.
-   - **Custom vJoy button words** (`UsesCustomTrigger`): Checks `(raw.Buttons[w] & tw[w]) == tw[w]` against the combined ExtendedRawState.
+   - **Extended Custom HID button words** (`UsesCustomTrigger`): Checks `(raw.Buttons[w] & tw[w]) == tw[w]` against the combined ExtendedRawState.
    - **Xbox bitmask** (default): `(gp.Buttons & triggerButtons) == triggerButtons` against the combined Gamepad.
 
 2. **Axis thresholds** (`macro.TriggerAxisTargets[]`): Each axis target is evaluated:
@@ -1313,7 +1313,7 @@ else
 private IVirtualController CreateVirtualController(int padIndex)
 ```
 
-1. Check prerequisites: HIDMaestro client required for Xbox and PlayStation (not for vJoy/MIDI/KBM)
+1. Check prerequisites: HIDMaestro client required for Xbox, PlayStation, and Extended (not for MIDI / KBM)
 2. **For Xbox**: Snapshot XInput slot mask BEFORE connecting via `GetXInputConnectedSlotMask()`
 3. Create concrete controller instance based on `SlotControllerTypes[padIndex]`:
    - `CreateHMaestroController(VirtualControllerType.Xbox, profileId, padIndex)` for Xbox slots
@@ -1394,7 +1394,7 @@ For each of the 16 slots:
    - For KBM VCs: also copy `RetrievedKbmRawStates[padIndex] = CombinedKbmRawStates[padIndex]`
 3. Otherwise: `RetrievedOutputStates[padIndex].Clear()` and `RetrievedKbmRawStates[padIndex].Clear()`
 
-This replaced the original XInput readback (`XInputGetStateEx`). Direct copy is more universal (works for PlayStation, vJoy, MIDI, KBM. Not just Xbox) and more accurate (no ~1 ms round-trip delay).
+This replaced the original XInput readback (`XInputGetStateEx`). Direct copy is more universal (works for PlayStation, Extended, MIDI, KBM — not just Xbox) and more accurate (no ~1 ms round-trip delay).
 
 ---
 
@@ -1453,7 +1453,7 @@ CombinedOutputStates[slot]  /  CombinedExtendedRawStates[slot]  /  etc.
 IVirtualController.SubmitGamepadState()  /  SubmitRawState()  /  SubmitMidiRawState()  /  SubmitKbmState()
     |                                           |                    |                       |
     v                                           v                    v                       v
-HIDMaestro Xbox / PlayStation                vJoy (HID IOCTL)    MIDI (WinRT)         Win32 SendInput
+HIDMaestro Xbox / PlayStation / Extended    MIDI (WinRT)        Win32 SendInput
 (XInput / DirectInput)                  (joy.cpl)            (MIDI endpoint)     (keyboard + mouse)
     |
     v  [Step 6: RetrieveOutputStates]
@@ -1561,7 +1561,7 @@ public enum VirtualControllerType
 {
     Xbox360 = 0,       // HIDMaestro Xbox 360 (appears in XInput stack)
     DualShock4 = 1,    // HIDMaestro DualShock 4 (appears in DirectInput)
-    Extended = 2,          // vJoy virtual joystick (HID, appears in joy.cpl)
+    Extended = 2,          // HIDMaestro Extended profile (DirectInput, appears in joy.cpl)
     Midi = 3,          // Windows MIDI Services virtual endpoint
     KeyboardMouse = 4  // Win32 SendInput keyboard + mouse
 }
