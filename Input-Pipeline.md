@@ -476,7 +476,7 @@ For each SDL instance ID:
 5. Mark `ud.IsOnline = true`
 6. Track in `_openedSdlInstanceIds`
 
-HIDMaestro virtual controllers never reach this loop: PadForge's SDL3 fork filters them out of `SDL_GetJoysticks` by walking each device's container ID up to the HIDMaestro root enumerator. See [[SDL3 Integration]] for the fork-side patch.
+HIDMaestro virtual controllers never reach this loop: PadForge's SDL3 fork filters them out of `SDL_GetJoysticks` by walking each device's PnP parent chain for `HIDMAESTRO` in the Hardware ID list. See [[SDL3 Integration]] for the fork-side patch.
 
 **Phase 1b: Enumerate keyboards** via `EnumerateKeyboards()`
 
