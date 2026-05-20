@@ -130,7 +130,10 @@ PadForge writes these bytes only when no game is driving the trigger. Game write
 
 ## Related pages
 
-- [[Force Feedback]]: [[Trigger Deadzones]].
-- [[Lighting]]: [[Button and Axis Mappings]].
+- [[Force Feedback]]: rumble passthrough, audio bass rumble, and constant force on the body motors.
+- [[Trigger Deadzones]]: floor, ceiling, and curve for the trigger axis before it reaches the game.
+- [[Impulse Triggers]]: Xbox impulse trigger motors, audio bass trigger rumble, and constant trigger force.
+- [[Lighting]]: lightbar modes, palettes, and Input Reactive overlay.
+- [[Button and Axis Mappings]]: the trigger axis source picker.
 
 *Last updated for PadForge 3.2.0.*

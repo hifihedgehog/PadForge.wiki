@@ -167,8 +167,9 @@ The layout rebuilds when MIDI configuration changes (note count, start note, CC 
 
 ## Related pages
 
-- [[Button and Axis Mappings]]: [[Controller Slots]].
-- [[Stick Deadzones]]: [[Trigger Deadzones]].
-- [[Macros]]
+- [[Button and Axis Mappings]]: where click-to-record assigns its source.
+- [[Controller Slots]]: how the 3D and 2D views render different controller types.
+- [[Stick Deadzones]] and [[Trigger Deadzones]]: tuning controls that don't appear on the controller model itself.
+- [[Macros]]: trigger and action authoring that uses the same recording flow.
 
 *Last updated for PadForge 3.2.0.*

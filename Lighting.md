@@ -174,7 +174,8 @@ The audio peak feeds in from the same WASAPI loopback capture as Audio Rumble. S
 
 ## Related pages
 
-- [[Force Feedback]]: [[Adaptive Triggers]].
-- [[Macros]]
+- [[Force Feedback]]: rumble and audio bass body rumble (the audio capture is shared with the lightbar's Audio modes).
+- [[Adaptive Triggers]]: DualSense trigger effects on the same physical pads that drive the lightbar.
+- [[Macros]]: macro-driven Lightbar Color, Lightbar Mode Set, and Lightbar Mode Cycle action types.
 
 *Last updated for PadForge 3.2.0.*
