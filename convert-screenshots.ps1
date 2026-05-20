@@ -53,6 +53,9 @@ $nameMap = @{
     "pad-playstation-configbar.png"  = "playstation"
     "pad-adaptive-triggers.png"      = "adaptive-triggers"
     "pad-lighting.png"               = "lighting"
+    "pad-gyro.png"                   = "gyro"
+    "pad-impulse-triggers.png"       = "impulse-triggers"
+    "pad-shift-layers.png"           = "shift-layers"
 }
 
 # Encoder + quality params

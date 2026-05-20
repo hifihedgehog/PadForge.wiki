@@ -558,12 +558,20 @@ if ($slot) {
     Write-Host "[10/N] Force Feedback"
     Tab "Force Feedback"; Cap "pad-forcefeedback"
 
-    # 11. Impulse Triggers (3.2 — visible on Xbox + PS slots with trigger-motor pads)
+    # 11. Impulse Triggers (3.2 — visible on slots with trigger-motor pads)
     Write-Host "[11/N] Impulse Triggers"
     if (Tab "Impulse Triggers") { Cap "pad-impulse-triggers" } else { Write-Host "  Impulse Triggers tab hidden, skipping" -ForegroundColor Yellow }
 
-    # 12. Gyro (3.2 — visible on slots with a motion-capable pad)
-    Write-Host "[12/N] Gyro"
+    # 12. Adaptive Triggers (visible when a DualSense is assigned as source)
+    Write-Host "[12/N] Adaptive Triggers"
+    if (Tab "Adaptive Triggers") { Cap "pad-adaptive-triggers" } else { Write-Host "  Adaptive Triggers tab hidden on slot 1, skipping" -ForegroundColor Yellow }
+
+    # 13. Lighting (visible when a DS4 or DualSense is assigned as source)
+    Write-Host "[13/N] Lighting"
+    if (Tab "Lighting") { Cap "pad-lighting" } else { Write-Host "  Lighting tab hidden on slot 1, skipping" -ForegroundColor Yellow }
+
+    # 14. Gyro (visible on slots with a motion-capable pad)
+    Write-Host "[14/N] Gyro"
     if (Tab "Gyro") { Cap "pad-gyro" } else { Write-Host "  Gyro tab hidden, skipping" -ForegroundColor Yellow }
 
 } else {
@@ -604,10 +612,9 @@ Cap-SlotControllerView -SlotNumber 3 -OutName "pad-playstation-configbar"
 # PlayStation-only tabs (Adaptive Triggers + Lighting). The PlayStation
 # slot is still selected from the configbar capture above; just navigate
 # to each tab and snap.
-Write-Host "[+] PlayStation: Adaptive Triggers tab"
-Tab "Adaptive Triggers"; Cap "pad-adaptive-triggers"
-Write-Host "[+] PlayStation: Lighting tab"
-Tab "Lighting"; Cap "pad-lighting"
+# AT/Lighting captures live in the slot-1 sequence above where a DualSense
+# source makes those tabs visible. The slot-3 (PS) flow only needs the
+# Controller-view configbar capture above.
 
 Cap-SlotControllerView -SlotNumber 4 -OutName "pad-extended-configbar"
 Cap-SlotControllerView -SlotNumber 5 -OutName "pad-kbm-preview"

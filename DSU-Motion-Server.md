@@ -2,6 +2,8 @@
 
 *PadForge broadcasts gyro and accelerometer data from your controller over UDP so emulators can use motion in Wii, Wii U, Switch, and 3DS games.*
 
+![The Motion Server controls on the Dashboard](images/dashboard.png)
+
 ---
 
 ## What it is

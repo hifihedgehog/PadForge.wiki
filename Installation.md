@@ -2,6 +2,8 @@
 
 *Install PadForge, run it the first time, and set up the optional drivers.*
 
+![Add Controller popup, the first thing you reach after install](images/add-controller-popup.png)
+
 ## Quick start (2 minutes)
 
 1. Download `PadForge-v{version}-win-x64.zip` from the [Releases page](https://github.com/hifihedgehog/PadForge/releases).

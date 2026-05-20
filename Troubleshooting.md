@@ -2,6 +2,8 @@
 
 *Common problems and how to fix them. If your issue is not on this page, check [GitHub Issues](https://github.com/hifihedgehog/PadForge/issues).*
 
+![Settings page where most troubleshooting starts (driver install, polling interval, language)](images/settings.png)
+
 Related pages: [[Installation]], [[Settings]], [[Driver Management]], [[Devices]].
 
 ---

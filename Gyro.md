@@ -2,6 +2,8 @@
 
 *Per-pad motion-sensor mapping with calibration, sensitivity, smoothing, and engage gates.*
 
+![Gyro tab with Calibration, Sensitivity, Response Shaping, and Engage cards](images/pad-gyro.png)
+
 The Gyro tab appears when the slot's assigned physical device exposes a gyroscope. Each tuned value is kept per (device, slot), so the same pad on two different slots can carry two different feels.
 
 ---
