@@ -1,6 +1,6 @@
 # Lighting
 
-DualSense and DualShock 4 lightbar control with thirteen modes plus a per-press overlay, player LEDs for DualSense, and the lightbar above the DS4 touchpad.
+*DualSense and DualShock 4 lightbar control with thirteen modes plus a per-press overlay, player LEDs for DualSense, and the lightbar above the DS4 touchpad.*
 
 ![Lighting tab with mode picker and audio-band cards](images/pad-lighting.png)
 
@@ -174,8 +174,7 @@ The audio peak feeds in from the same WASAPI loopback capture as Audio Rumble. S
 
 ## Related pages
 
-- [[Force Feedback]]
-- [[Adaptive Triggers]]
+- [[Force Feedback]]: [[Adaptive Triggers]].
 - [[Macros]]
 
 *Last updated for PadForge 3.2.0.*

@@ -1,6 +1,6 @@
 # Input Precision
 
-PadForge polls at 1000 Hz, holds 16-bit stick values, and passes the raw axis through to the virtual controller bit-for-bit at default settings.
+*PadForge polls at 1000 Hz, holds 16-bit stick values, and passes the raw axis through to the virtual controller bit-for-bit at default settings.*
 
 This page covers the polling loop, the axis value pipeline, the deadzone math, POV hats, and output throughput. It uses an Extended slot (HIDMaestro custom HID) as the reference path. That path has the fewest protocol constraints. Xbox and PlayStation slots use bit depths fixed by the protocol. See [Stage 5: HIDMaestro output](#stage-5-hidmaestro-output) for the per-type breakdown.
 

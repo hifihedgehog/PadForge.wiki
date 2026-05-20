@@ -1,6 +1,6 @@
 # Web Controller
 
-Any device with a web browser becomes a game controller for your PC.
+*Any device with a web browser becomes a game controller for your PC.*
 
 Open the URL PadForge shows on the [[Dashboard]] from a phone, tablet, or another networked device. The tab shows up on the [[Devices]] page as a real input device, ready to assign to any [[slot|Controller Slots]].
 
@@ -150,11 +150,11 @@ Chrome, Firefox, Edge, and Chrome on Android are not affected.
 
 ## Related pages
 
-- [[Dashboard]]: Turn on and configure the web controller server
-- [[Devices]]: See the web controller card and assign it to a slot
-- [[Controller Slots]]: Create a virtual controller to use with the web controller
-- [[Settings]]: Configure the web controller port
-- [[Troubleshooting]]: Help with connection issues
-- [[3D and 2D Visualization]]: The same PNG assets power both the web controller and the desktop 2D view
+- [[Dashboard]]: Turn on and configure the web controller server.
+- [[Devices]]: See the web controller card and assign it to a slot.
+- [[Controller Slots]]: Create a virtual controller to use with the web controller.
+- [[Settings]]: Configure the web controller port.
+- [[Troubleshooting]]: Help with connection issues.
+- [[3D and 2D Visualization]]: the same PNG assets power both the web controller and the desktop 2D view.
 
 *Last updated for PadForge 3.2.0.*

@@ -1,6 +1,6 @@
 # Force Feedback
 
-Pass game rumble through to your pad, route HID PID 1.0 force feedback to wheels and sticks, and drive extra rumble from your system audio.
+*Pass game rumble through to your pad, route HID PID 1.0 force feedback to wheels and sticks, and drive extra rumble from your system audio.*
 
 ![Force feedback settings with motor strength sliders and test button](images/pad-forcefeedback.png)
 
@@ -233,11 +233,11 @@ Every slider has its own reset button. Reset All restores everything in its sect
 ## Related pages
 
 - [[Controller Slots]]: Create and configure virtual controllers.
-- [[Button and Axis Mappings]]: Map physical inputs.
+- [[Button and Axis Mappings]]: map physical inputs.
 - [[Stick Deadzones]]: Thumbstick deadzone and response curves.
 - [[Trigger Deadzones]]: Pair trigger adjustments with rumble tuning.
 - [[Impulse Triggers]]: Trigger-motor passthrough, audio bass on triggers, constant trigger force.
-- [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
+- [[Adaptive Triggers]]: dualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 - [[Devices]]: Check rumble and haptic capability per device.
 - [[Troubleshooting]]: Wider help with rumble issues.
 

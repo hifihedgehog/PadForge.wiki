@@ -88,7 +88,7 @@ DualSense pads receive impulse data as Adaptive Trigger Vibration mode. Plug a D
 
 ## How the writes reach the pad
 
-On Xbox One, Elite, and Series pads, PadForge writes the raw HID output report directly through the XUSB device interface class. PadForge is the sole writer of impulse trigger data on those pads — `SDL_RumbleGamepadTriggers` is not called. Same architectural pattern as the Sony sole-writer for DualSense and DualShock 4 rumble. See [[Force Feedback]] for body-motor rumble routing.
+On Xbox One, Elite, and Series pads, PadForge writes the raw HID output report directly through the XUSB device interface class. PadForge is the sole writer of impulse trigger data on those pads. `SDL_RumbleGamepadTriggers` is not called. Same architectural pattern as the Sony sole-writer for DualSense and DualShock 4 rumble. See [[Force Feedback]] for body-motor rumble routing.
 
 ---
 
@@ -117,7 +117,7 @@ Every slider has its own reset button. Each card has a Reset All.
 ## Related pages
 
 - [[Force Feedback]]: Body-motor rumble, audio bass rumble on body motors, HID PID 1.0 FFB for wheels and sticks, Constant Force.
-- [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
+- [[Adaptive Triggers]]: dualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 - [[Devices]]: Check trigger-motor capability per device.
 - [[Controller Slots]]: Create and configure virtual controllers.
 

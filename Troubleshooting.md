@@ -1,6 +1,6 @@
 ﻿# Troubleshooting
 
-Common problems and fixes. If your issue is not listed, check [GitHub Issues](https://github.com/hifihedgehog/PadForge/issues).
+*Common problems and how to fix them. If your issue is not on this page, check [GitHub Issues](https://github.com/hifihedgehog/PadForge/issues).*
 
 Related pages: [[Installation]], [[Settings]], [[Driver Management]], [[Devices]].
 

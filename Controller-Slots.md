@@ -196,14 +196,17 @@ You can override the grouping by dragging slots by hand.
 
 ## Open a slot
 
-Click a controller card on the [[Dashboard]] or its sidebar entry. The slot's config page opens with these tabs:
+Click a controller card on the [[Dashboard]] or its sidebar entry. The slot's config page opens with a row of tabs. Every slot type gets these:
 
-- [[3D and 2D Visualization]]: Interactive controller model
-- [[Button and Axis Mappings]]: Map physical inputs to virtual outputs
-- [[Stick Deadzones]]: Thumbstick deadzone and response curves
-- [[Trigger Deadzones]]: Trigger range and deadzone
-- [[Force Feedback]]: Rumble passthrough and strength
-- [[Macros]]: Button combo triggers and action sequences
+- [[3D and 2D Visualization]]: live interactive controller view.
+- [[Button and Axis Mappings]]: maps physical inputs to virtual outputs, with shift layers.
+- [[Macros]]: combo triggers and action sequences.
+- [[Stick Deadzones]]: thumbstick deadzones and response curves.
+- [[Trigger Deadzones]]: trigger range and curve.
+- [[Force Feedback]]: rumble strength, audio bass rumble, constant force.
+- [[Gyro]]: motion-sensor calibration, sensitivity, and engage gates.
+
+PlayStation slots also get [[Adaptive Triggers]] and [[Lighting]]. Xbox slots and PlayStation slots both get [[Impulse Triggers]] for trigger-motor effects.
 
 ---
 
@@ -228,17 +231,17 @@ Each slot-device pairing has its own mappings, deadzones, and settings. The same
 
 ## Related pages
 
-- [[Dashboard]]: Virtual controller cards and engine status
-- [[Devices]]: Assign physical controllers to slots
-- [[Installation]]: First-time setup and driver install
-- [[Profiles]]: Save and switch slot configs per game
-- [[3D and 2D Visualization]]: Interactive controller model
-- [[Button and Axis Mappings]]: Map physical inputs to virtual outputs
-- [[Stick Deadzones]]: Thumbstick deadzone and response curves
-- [[Trigger Deadzones]]: Trigger range and deadzone
-- [[Force Feedback]]: Rumble passthrough and strength
-- [[Macros]]: Button combo triggers and action sequences
-- [[Settings]]: Engine, appearance, and driver config
-- [[Driver Management]]: Driver requirements per controller type
+- [[Dashboard]]: virtual controller cards and engine status.
+- [[Devices]]: assign physical controllers to slots.
+- [[Installation]]: first-time setup and driver install.
+- [[Profiles]]: save and switch slot configs per game.
+- [[Button and Axis Mappings]]: map physical inputs to virtual outputs, with shift layers.
+- [[Shift Layers]]: per-slot overlay mapping tables.
+- [[Macros]]: button combo triggers, axis triggers, and Custom Expression triggers.
+- [[Stick Deadzones]] and [[Trigger Deadzones]]: stick and trigger tuning.
+- [[Force Feedback]] and [[Impulse Triggers]]: body-rumble and trigger-motor effects.
+- [[Adaptive Triggers]] and [[Lighting]]: DualSense-specific effects.
+- [[Gyro]]: motion-sensor mapping.
+- [[Driver Management]]: driver requirements per controller type.
 
 *Last updated for PadForge 3.2.0.*

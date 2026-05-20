@@ -1,6 +1,6 @@
 # Devices
 
-Every gamepad, joystick, keyboard, mouse, and touchpad PadForge can see lives on this page as a card.
+*Every gamepad, joystick, keyboard, mouse, and touchpad PadForge can see lives on this page as a card.*
 
 ![Devices page showing detected controllers with status and slot badges](images/devices.png)
 
@@ -224,13 +224,13 @@ When a physical device feeds a [[slot|Controller Slots]], games can see both dev
 
 ### Hide from Games (HidHide)
 
-Hides the physical device at the OS level using [HidHide](https://github.com/nefarius/HidHide). The whole device disappears from every non-whitelisted app, the moment you toggle the option. PadForge is whitelisted automatically. The setting persists across restarts. Best for gamepads, joysticks, racing wheels, and flight sticks. The toggle is grayed out if HidHide is not installed — install it from [[Driver Management]].
+Hides the physical device at the OS level using [HidHide](https://github.com/nefarius/HidHide). The whole device disappears from every non-whitelisted app the moment you toggle the option. PadForge is whitelisted automatically. The setting persists across restarts. Best for gamepads, joysticks, racing wheels, and flight sticks. The toggle is grayed out if HidHide is not installed. Install it from [[Driver Management]].
 
 You can whitelist more apps in [[Settings]] so they can still see hidden devices (streaming overlays, secondary remappers, etc.).
 
 ### Consume Mapped Inputs (Hooks)
 
-Suppresses only the specific keys or mouse buttons [[mapped|Button and Axis Mappings]] to a virtual controller output. Unmapped keys still type. The cursor still moves. No driver needed — Windows low-level input hooks handle it. The toggle only shows for keyboards and mice.
+Suppresses only the specific keys or mouse buttons [[mapped|Button and Axis Mappings]] to a virtual controller output. Unmapped keys still type. The cursor still moves. No driver needed. Windows low-level input hooks handle it. The toggle only shows for keyboards and mice.
 
 ### Which to use
 
@@ -405,16 +405,16 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 
 ## Related pages
 
-- [[Controller Slots]]: Create slots before assigning devices
-- [[Button and Axis Mappings]]: Map inputs after assigning a device
-- [[Stick Deadzones]]: Calibrate center offset and deadzones
-- [[Macros]]: Automated actions triggered by device inputs
-- [[Force Feedback]]: Device rumble and haptic capabilities
-- [[DSU Motion Server]]: Gyro and accel data for motion-enabled emulators
-- [[Profiles]]: Device connections persist across profile switches
-- [[Dashboard]]: Connected device counts at a glance
-- [[Settings]]: Master device hiding toggle
-- [[Driver Management]]: HIDMaestro and HidHide driver installation
-- [[Troubleshooting]]: General troubleshooting guide
+- [[Controller Slots]]: Create slots before assigning devices.
+- [[Button and Axis Mappings]]: map inputs after assigning a device.
+- [[Stick Deadzones]]: Calibrate center offset and deadzones.
+- [[Macros]]: Automated actions triggered by device inputs.
+- [[Force Feedback]]: Device rumble and haptic capabilities.
+- [[DSU Motion Server]]: Gyro and accel data for motion-enabled emulators.
+- [[Profiles]]: Device connections persist across profile switches.
+- [[Dashboard]]: Connected device counts at a glance.
+- [[Settings]]: Master device hiding toggle.
+- [[Driver Management]]: hIDMaestro and HidHide driver installation.
+- [[Troubleshooting]]: General troubleshooting guide.
 
 *Last updated for PadForge 3.2.0.*

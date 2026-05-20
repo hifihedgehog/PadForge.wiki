@@ -1,6 +1,6 @@
 # Stick Deadzones
 
-Stop drift, defeat in-game deadzones, and reshape stick response per axis.
+*Stop drift, defeat in-game deadzones, and reshape stick response per axis.*
 
 ![Stick deadzone settings with circular preview and sliders](images/pad-sticks.png)
 
@@ -371,7 +371,7 @@ Every stick gets its own deadzone, anti-deadzone, linear setting, and preview.
 ## Related pages
 
 - [[Controller Slots]]: Create and configure virtual controllers.
-- [[Button and Axis Mappings]]: Map physical stick axes to virtual outputs.
+- [[Button and Axis Mappings]]: map physical stick axes to virtual outputs.
 - [[Trigger Deadzones]]: Same shape of settings for triggers.
 - [[Force Feedback]]: Rumble and haptic settings on the same tab row.
 - [[3D and 2D Visualization]]: Watch the stick move on the controller model.

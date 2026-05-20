@@ -1,6 +1,6 @@
 # Adaptive Triggers
 
-Per-trigger feedback effects for DualSense and DualSense Edge, with a live preview that draws the curve before you pull the trigger.
+*Per-trigger feedback effects for DualSense and DualSense Edge, with a live preview that draws the curve before you pull the trigger.*
 
 ![Adaptive Triggers tab with effect-profile preview](images/pad-adaptive-triggers.png)
 
@@ -130,9 +130,7 @@ PadForge writes these bytes only when no game is driving the trigger. Game write
 
 ## Related pages
 
-- [[Force Feedback]]
-- [[Trigger Deadzones]]
-- [[Lighting]]
-- [[Button and Axis Mappings]]
+- [[Force Feedback]]: [[Trigger Deadzones]].
+- [[Lighting]]: [[Button and Axis Mappings]].
 
 *Last updated for PadForge 3.2.0.*

@@ -1,6 +1,6 @@
 # Settings
 
-Language, theme, engine timing, window behavior, drivers, and the settings file on disk all live on one page in the sidebar.
+*Language, theme, engine timing, window behavior, drivers, and the settings file on disk all live on one page in the sidebar.*
 
 ![Settings page showing language, theme, and engine configuration](images/settings.png)
 
@@ -221,12 +221,12 @@ Paste these into any issue you file.
 
 ## Related pages
 
-- [[Installation]]: first-time setup
-- [[Dashboard]]: engine status and overview
-- [[Controller Slots]]: add and manage virtual controllers
-- [[Devices]]: physical controllers and assignments
-- [[Driver Management]]: driver install detail
-- [[Profiles]]: per-app config and Profile Shortcuts
-- [[Troubleshooting]]: more help
+- [[Installation]]: first-time setup.
+- [[Dashboard]]: engine status and overview.
+- [[Controller Slots]]: add and manage virtual controllers.
+- [[Devices]]: physical controllers and assignments.
+- [[Driver Management]]: driver install detail.
+- [[Profiles]]: per-app config and Profile Shortcuts.
+- [[Troubleshooting]]: more help.
 
 *Last updated for PadForge 3.2.0.*

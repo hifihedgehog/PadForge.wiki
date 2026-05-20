@@ -12,7 +12,7 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 <a href="https://github.com/hifihedgehog/HIDMaestro"><img src="images/hidmaestro-logo-dark.png" alt="HIDMaestro" width="96"></a>
 
-*Powered by HIDMaestro — one driver, 225+ device profiles.*
+*Powered by HIDMaestro. One driver, 225+ device profiles.*
 
 </div>
 
@@ -20,7 +20,7 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## New in PadForge 3.2
 
-3.2 is a feature release. The headline change is a rebuilt mapping engine that lets one virtual output read from many physical sources at once, with shift layers and a formula editor sitting on top. Plus a gyro overhaul that closes the Steam Input gap, a dedicated Impulse Triggers tab, and a long list of smaller wins.
+The headline change in 3.2 is a rebuilt mapping engine. One virtual output can read from any number of physical sources, with shift layers and a chip-based formula editor sitting on top. The other big change is a gyro overhaul that closes the gap with Steam Input. Plus a dedicated Impulse Triggers tab and a year's worth of smaller fixes.
 
 ### Mapping
 
@@ -38,7 +38,7 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 - **Aim Engage.** Cross-device button picker that gates gyro to a button hold or stick deflection. Device-name subtitle under the picker.
 - **Dual-threshold smoothing**, real-world calibration, per-axis invert, per-(device, slot) persistence.
 - **Gyro-to-virtual-stick is rate-direct** (not integrated). Stick recenters on engage release.
-- **Gyro motion bindings** in the Mappings table — bind Gyro Pitch / Yaw / Roll like any other source.
+- **Gyro motion bindings** in the Mappings table. Bind Gyro Pitch / Yaw / Roll like any other source.
 
 ### Impulse Triggers
 

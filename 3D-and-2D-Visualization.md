@@ -1,6 +1,6 @@
 # 3D and 2D Visualization
 
-Live visualization of every button press, stick movement, trigger pull, key press, and MIDI note, with click-to-record hit testing on every drawn input.
+*Live visualization of every button press, stick movement, trigger pull, key press, and MIDI note, with click-to-record hit testing on every drawn input.*
 
 ![Controller 3D View](images/pad-controller-3d.png)
 
@@ -167,10 +167,8 @@ The layout rebuilds when MIDI configuration changes (note count, start note, CC 
 
 ## Related pages
 
-- [[Button and Axis Mappings]]
-- [[Controller Slots]]
-- [[Stick Deadzones]]
-- [[Trigger Deadzones]]
+- [[Button and Axis Mappings]]: [[Controller Slots]].
+- [[Stick Deadzones]]: [[Trigger Deadzones]].
 - [[Macros]]
 
 *Last updated for PadForge 3.2.0.*

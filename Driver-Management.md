@@ -1,6 +1,6 @@
 # Driver Management
 
-PadForge needs one driver (HIDMaestro) and offers two more (HidHide, Windows MIDI Services). Install and uninstall every one from **Settings**.
+*PadForge needs one driver (HIDMaestro) and offers two more (HidHide, Windows MIDI Services). Install and uninstall every one from **Settings**.*
 
 ![Driver management cards](images/settings-drivers.png)
 
@@ -267,12 +267,12 @@ Delete the slots or turn the feature off. Then **Uninstall** becomes available.
 
 ## Related pages
 
-- [[Installation]]: first-time setup and driver install
-- [[Settings]]: where the driver cards live
-- [[Dashboard]]: at-a-glance driver status
-- [[Controller Slots]]: which driver each slot type needs
-- [[Devices]]: per-device hiding with HidHide
-- [[HIDMaestro Deep Dive]]: how PadForge talks to HIDMaestro
-- [[Troubleshooting]]: more help
+- [[Installation]]: first-time setup and driver install.
+- [[Settings]]: where the driver cards live.
+- [[Dashboard]]: at-a-glance driver status.
+- [[Controller Slots]]: which driver each slot type needs.
+- [[Devices]]: per-device hiding with HidHide.
+- [[HIDMaestro Deep Dive]]: how PadForge talks to HIDMaestro.
+- [[Troubleshooting]]: more help.
 
 *Last updated for PadForge 3.2.0.*

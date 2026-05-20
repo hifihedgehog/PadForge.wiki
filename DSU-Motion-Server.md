@@ -1,6 +1,6 @@
 # DSU Motion Server
 
-PadForge broadcasts gyro and accelerometer data from your controller over UDP so emulators can use motion in Wii, Wii U, Switch, and 3DS games.
+*PadForge broadcasts gyro and accelerometer data from your controller over UDP so emulators can use motion in Wii, Wii U, Switch, and 3DS games.*
 
 ---
 
@@ -144,10 +144,10 @@ PadForge converts SDL3 motion data to the DSU / DualShock 4 axis convention. Tes
 
 ## Related pages
 
-- [[Dashboard]]: master DSU on/off and status dot
-- [[Controller Slots]]: per-slot DSU broadcast and Gyro Aim mapping
-- [[Devices]]: which controllers report motion
-- [[Settings]]: language, polling, drivers
-- [[Troubleshooting]]: more help
+- [[Dashboard]]: master DSU on/off and status dot.
+- [[Controller Slots]]: per-slot DSU broadcast and Gyro Aim mapping.
+- [[Devices]]: which controllers report motion.
+- [[Settings]]: language, polling, drivers.
+- [[Troubleshooting]]: more help.
 
 *Last updated for PadForge 3.2.0.*
