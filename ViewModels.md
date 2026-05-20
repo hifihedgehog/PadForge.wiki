@@ -795,10 +795,28 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | Property | Type | Description |
 |----------|------|-------------|
 | `Mappings` | `ObservableCollection<MappingItem>` | Rows linking physical inputs to output targets. Rebuilt by `RebuildMappings()`. |
+| `MappingSet` | `MappingSet` | Per-virtual-controller mapping store (multi-source rows, shift layers, activators). Drives `Mappings` on layer / activator change. New in 3.2 — see [[Button and Axis Mappings]] and [[Shift Layers]]. |
+| `CurrentLayerMask` | `string` | Active shift layer mask. `Base` when no layer is engaged. UI rebinds the mapping grid on change. |
+| `ActiveLayers` | `ObservableCollection<ShiftLayerViewModel>` | Tab strip entries above the mapping grid, one per layer (Base + each shift layer). |
 
 | Event | Description |
 |-------|-------------|
 | `MappingsRebuilt` | Raised after `RebuildMappings()` completes so InputService can reload descriptors. |
+| `LayerEngaged` / `LayerReleased` | Fired by the engine's activator scan; updates `CurrentLayerMask` and triggers the engaged-layer flyout. |
+
+### Per-Device Test Routing (3.2)
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `TestRumbleTargetGuid` | `Guid` | InstanceGuid of the device currently visible in per-device tabs (Impulse Triggers, Force Feedback, Adaptive Triggers, Lighting). Test/Probe actions on those tabs gate on `target == Empty \|\| ud.InstanceGuid == target` so only the selected physical pad fires. See `feedback_per_device_test_isolation.md` in project memory for the architectural rule. |
+
+### Touchpad State (3.2 canonical slot)
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `TouchpadClickPressed` | `bool` | Derived from `state.Buttons[16]` (= `SDL_GAMEPAD_BUTTON_TOUCHPAD`). Drives the 2D/3D model click highlight and the per-press lightbar overlay synth. |
+| `TouchpadX0` / `TouchpadY0` / `TouchpadDown0` | `float` / `float` / `bool` | First finger position and contact state on the source touchpad. |
+| `TouchpadX1` / `TouchpadY1` / `TouchpadDown1` | `float` / `float` / `bool` | Second finger position and contact state. |
 
 | Method | Description |
 |--------|-------------|
