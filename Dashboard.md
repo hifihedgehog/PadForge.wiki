@@ -77,7 +77,7 @@ Click anywhere on a card (except the delete or power button) to open the slot's 
 
 Drag a card by its body to reorder slots inside the same type group. Xbox, PlayStation, Extended, Keyboard+Mouse, and MIDI each reorder on their own. Cross-type drops are ignored. The per-type instance number (the `2` on the second Xbox slot) updates as soon as you drop.
 
-Same-profile reorders are a pointer swap. No kernel rebuild, no game disconnection. Different-profile reorders rebuild only the positions whose profile actually changed. See [[Controller Slots#what-rebuilds-on-reorder|Controller Slots]].
+Same-profile reorders are a pointer swap. No kernel rebuild, no game disconnection. Different-profile reorders rebuild only the positions whose profile changed. See [[Controller Slots#what-rebuilds-on-reorder|Controller Slots]].
 
 ### Add Controller
 

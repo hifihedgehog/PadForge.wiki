@@ -1394,7 +1394,7 @@ For each of the 16 slots:
    - For KBM VCs: also copy `RetrievedKbmRawStates[padIndex] = CombinedKbmRawStates[padIndex]`
 3. Otherwise: `RetrievedOutputStates[padIndex].Clear()` and `RetrievedKbmRawStates[padIndex].Clear()`
 
-This replaced the original XInput readback (`XInputGetStateEx`). Direct copy is more universal (works for PlayStation, Extended, MIDI, KBM — not just Xbox) and more accurate (no ~1 ms round-trip delay).
+This replaced the original XInput readback (`XInputGetStateEx`). Direct copy works for every output type and avoids the ~1 ms XInput round-trip.
 
 ---
 

@@ -305,7 +305,7 @@ tools/
   deploy_and_restart.ps1        # Deploy + restart PadForge
   dump_ui_tree.ps1              # WPF visual tree dump for debugging
   overlay_positions.py          # 2D controller overlay coordinate generator
-  (+ various legacy vJoy diagnostic scripts from v2)
+  (+ legacy vJoy diagnostic scripts from v2)
 ```
 
 ---
