@@ -65,7 +65,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 6. Restart the game after changing HidHide settings.
 7. Check the game's controller settings. Disable the physical controller and keep the virtual one.
 8. If using Steam, disable Steam Input for the game or close Steam entirely.
-9. BLE controllers (e.g., Xbox via Bluetooth) are now properly hidden by HidHide. If peek-through persists after enabling "Hide from games," ensure you are running PadForge v2.2.1 or later.
+9. BLE controllers (e.g., Xbox via Bluetooth) are properly hidden by HidHide on current PadForge builds. If peek-through still happens, check that the per-device "Hide from games" toggle is on and that the master switch in Settings > Input Engine is not off.
 
 ---
 
@@ -105,7 +105,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **Extended (HIDMaestro) controllers do not appear in games or `joy.cpl`.**
 
-1. Run PadForge as administrator. HIDMaestro install/uninstall requires elevation. If the UAC prompt was cancelled, right-click PadForge.exe and select "Run as administrator."
+1. Accept the UAC prompt at PadForge startup. PadForge's manifest declares `requireAdministrator`; cancelling the prompt blocks startup entirely, so the engine never initializes HIDMaestro.
 2. Verify the HIDMaestro driver shows "Installed" on the [[Settings]] page.
 3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create an Extended slot on the Dashboard first.
 4. Restart PadForge after installing HIDMaestro.
@@ -131,7 +131,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 **The MIDI button does not appear in the "Add Controller" popup.**
 
 1. Install **Windows MIDI Services** from [[Settings]].
-2. Windows MIDI Services requires **Windows 11**. It is not available on Windows 10.
+2. Windows MIDI Services requires **Windows 11 24H2 (build 26100) or later**. Earlier Windows 11 builds and any Windows 10 build are unsupported by Microsoft's SDK.
 3. Restart PadForge after installing.
 4. Verify the "Windows MIDI Services" service is running (Win+R > `services.msc`).
 5. "Failed to create MIDI session" means the SDK initialized but cannot reach the service. Restart the service or reboot.
