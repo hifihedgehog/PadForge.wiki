@@ -19,9 +19,10 @@ PadForge.sln
 │   ├── ViewModels/           MVVM ViewModels
 │   ├── Services/             InputService, SettingsService, DeviceService, etc.
 │   ├── WebAssets/             HTML/CSS/JS for browser virtual controller
-│   ├── Models3D/             3D model classes + OBJ meshes (3DModels/)
-│   ├── Models2D/             2D overlay layout classes
-│   ├── 2DModels/             PNG overlay images (DS4/, XBOX360/)
+│   ├── Models3D/             3D model classes (Xbox360 / XboxOne / DS4 / DualSense)
+│   ├── Models2D/             2D overlay layout classes (5 layouts)
+│   ├── 2DModels/             PNG overlay images (DS4/, DualSense/, XBOX360/, XBOXONE/, XBOXSERIES/)
+│   ├── 3DModels/             OBJ meshes (DS4/, DualSense/, XBOX360/, XBOXONE/)
 │   ├── Converter/            WPF value converters
 │   ├── Controls/             Custom controls (RangeSlider)
 │   ├── Resources/            Icons, SDL3 DLL, embedded driver installers, localization
