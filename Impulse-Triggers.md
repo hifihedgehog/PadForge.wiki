@@ -88,7 +88,7 @@ DualSense pads receive impulse data as Adaptive Trigger Vibration mode. Plug a D
 
 ## How the writes reach the pad
 
-On Xbox One, Elite, and Series pads, PadForge writes the raw HID output report directly through the XUSB device interface class. PadForge is the sole writer of impulse trigger data on those pads. `SDL_RumbleGamepadTriggers` is not called. Same architectural pattern as the Sony sole-writer for DualSense and DualShock 4 rumble. See [[Force Feedback]] for body-motor rumble routing.
+On Xbox One, Elite, and Series pads, PadForge writes the raw HID output report (9-byte Bluetooth or 13-byte GIP shape, per SDL3 HIDAPI's `SDL_hidapi_xboxone.c`) directly through the HID device interface. SDL3, XInput, WGI, and GameInput are bypassed entirely. PadForge is the sole writer of rumble and impulse-trigger data on those pads. `SDL_RumbleGamepad` and `SDL_RumbleGamepadTriggers` are not called. Same architectural pattern as the Sony sole-writer for DualSense and DualShock 4 effect packets. See [[Force Feedback]] for body-motor rumble routing.
 
 ---
 

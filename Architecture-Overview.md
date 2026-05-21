@@ -140,6 +140,14 @@ PadForge.App/
       HMaestroFfbDescriptor.cs        # Feedback descriptor for HM controllers (rumble + FFB ranges)
       HMaestroFfbDecoder.cs           # Decodes raw HM feedback packets into Vibration / FFB state
       SonyReportPackers.cs            # DS3 / DS4 / DualSense Report 0x01 input passthrough packers
+      UserEffectsDispatcher.cs        # Per-Sony-slot sole writer of effect packets (rumble + lightbar + AT + mic LED)
+      SonyEffectWriter.cs             # Low-level Sony effect packet write helper called by the dispatcher
+      DualSensePassthroughDispatcher.cs # Per-slot worker forwarding game-driven DS5 effect output reports (AT)
+      Ds5EffectSynthesizer.cs         # Builds DS5 (DualSense) effect packets from PadSetting state
+      Ds4EffectSynthesizer.cs         # Builds DS4 (DualShock 4) effect packets from PadSetting state
+      XboxImpulseHidWriter.cs         # Raw HID writer for Xbox One+ rumble + impulse triggers (sole writer; bypasses SDL)
+      AudioBassDetector.cs            # WASAPI loopback capture + low-pass filter for audio-driven rumble
+      AudioMuteService.cs             # Tracks system default-output mute state for audio-rumble gating
       MidiVirtualController.cs        # IVirtualController for Windows MIDI Services
       KeyboardMouseVirtualController.cs # IVirtualController for Win32 SendInput (KB+Mouse)
       InputEventArgs.cs               # Event args for input state change notifications
@@ -342,16 +350,18 @@ SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH2, "1");         // Switch 2 Pro (cus
 // NEVER set SDL_HINT_JOYSTICK_RAWINPUT. Conflicts with XInput enumeration
 ```
 
-### Why HIDMaestro (not ScpVBus)
+### Why HIDMaestro (not ViGEmBus + vJoy)
 
-Virtual Xbox and PlayStation controllers use **HIDMaestro**:
+Virtual Xbox, PlayStation, and Extended controllers all come from **HIDMaestro**. v2 used ViGEmBus for Xbox / DS4 virtuals and vJoy for everything else. v3 replaces both:
 
 | Advantage | Detail |
 |---|---|
-| Maintained driver | Signed for Windows 10/11. ScpVBus is abandoned with signing issues |
-| DS4 support | Native virtual DS4. ScpVBus only supports Xbox 360 |
-| Rumble feedback | Per-controller `FeedbackReceived` callback delivers game rumble back to PadForge. ScpVBus has no equivalent |
-| Slot control | Create controllers at specific XInput slots with proper lifecycle management |
+| One driver, two roles | HIDMaestro covers Xbox-family, DS4 / DualSense, and arbitrary HID descriptors (flight sticks, wheels, HOTAS). v2 needed ViGEmBus + vJoy side by side |
+| 225+ profiles in the catalog | Pre-built profiles for the long tail of DirectInput devices, plus a profile builder for custom HID descriptors. vJoy was generic-only |
+| DualSense native | A real virtual DualSense (lightbar, adaptive triggers, mic LED, touchpad). ViGEmBus only emulated Xbox 360, Xbox One, and DS4 |
+| Per-controller `OutputReceived` | One callback per virtual device delivers full game output (rumble, lightbar, AT, FFB). Feeds Sony's `UserEffectsDispatcher` and the FFB decoder |
+| Single bus enumerator | One enumerator GUID, one stack to filter from SDL enumeration. v2's two drivers needed two filters and produced N² phantom controllers at edge cases |
+| User-mode (UMDF2) | No kernel-mode HID stack to fight with, no SetupAPI device-node rebuild rules, no `vJoyInterface.dll` handle generation logic |
 
 ### Why Polling (not event-driven)
 
