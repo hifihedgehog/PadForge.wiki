@@ -410,7 +410,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 **The Touchpad Overlay window is enabled but touch input doesn't reach the game.**
 
 1. The overlay drives the touchpad on the assigned **PlayStation** slot only. Confirm the slot type is PlayStation, not Xbox or Extended.
-2. The slot needs at least one mapped device. The overlay forwards finger contacts; the slot needs to exist for them to land somewhere.
+2. The slot needs at least one mapped device. The overlay forwards finger contacts. The slot needs to exist for them to land somewhere.
 3. Some touchpad-aware games read the touchpad through the Sony Report 0x01 passthrough. If the slot source is a real DualSense or DS4, that passthrough takes priority over the overlay.
 
 ---
@@ -454,8 +454,8 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | DS3 rumble not working | SDF mode lacks rumble. Use XInput mode |
 | Shift layer won't engage | Check DelayMs debounce, axis threshold, activator device online |
 | Impulse Triggers tab missing | Slot needs an Xbox One+/Elite/Series or DualSense pad assigned |
-| Custom Expression macro silent | Watch live preview value; rising-edge means it must cross 0.5 |
-| Touchpad Overlay no input in game | Slot must be PlayStation type; Sony Report 0x01 passthrough may override |
+| Custom Expression macro silent | Watch live preview value. Rising-edge means it must cross 0.5 |
+| Touchpad Overlay no input in game | Slot must be PlayStation type. Sony Report 0x01 passthrough may override |
 
 ---
 

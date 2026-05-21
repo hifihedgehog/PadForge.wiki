@@ -126,7 +126,7 @@ An on-screen, transparent touch surface you can pin to any monitor. Drives the t
 | **Monitor** | Picks which display the overlay snaps to. |
 | **Reset position** | Snaps the overlay back to the default size and position on the current monitor. |
 
-The overlay tracks 1-2 finger contacts and forwards them to whichever PlayStation-output slot has a touchpad bound. Multi-touch is supported when the OS reports touch events; mouse drag falls back to single-finger.
+The overlay tracks 1-2 finger contacts and forwards them to whichever PlayStation-output slot has a touchpad bound. Multi-touch is supported when the OS reports touch events. Mouse drag falls back to single-finger.
 
 ---
 
