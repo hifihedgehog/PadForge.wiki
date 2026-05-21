@@ -1133,6 +1133,10 @@ public class ExtendedSlotConfigData
     [XmlAttribute] public int ButtonCount { get; set; } = 11;
     [XmlAttribute] public bool OemNameOverride { get; set; }
     [XmlAttribute] public string ProductString { get; set; } = string.Empty;
+    // Default true so v3.0.0-3.0.2 PadForge.xml files (which never wrote
+    // this attribute) deserialize with FFB enabled. Customize-gated like
+    // the count overrides — only honored when Customize == true.
+    [XmlAttribute] public bool ForceFeedbackEnabled { get; set; } = true;
 }
 ```
 
