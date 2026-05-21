@@ -718,7 +718,7 @@ private void UpdateOutputStates()
    e. Map to gamepad: `us.OutputState = MapInputToGamepad(ud.InputState, ps, out rawMapped)`
    f. Save `us.RawMappedState = rawMapped` (pre-deadzone snapshot for UI preview)
    g. **Type-specific raw mapping** based on `SlotControllerTypes[slot]`:
-      - Extended Custom HID: `MapInputToExtendedRaw(ud.InputState, ps, cfg)` using dictionary-based vJoy mappings
+      - Extended Custom HID: `MapInputToExtendedRaw(ud.InputState, ps, SlotCustomLayouts[slot], mappingSet, deviceGuid, slot)` using dictionary-based descriptor mappings
       - MIDI: `MapInputToMidiRaw(ud.InputState, ps, ccCount, noteCount)` for MIDI CC/note output
       - KeyboardMouse: `MapInputToKbmRaw(ud.InputState, ps)` for keyboard/mouse output
 
@@ -1469,18 +1469,21 @@ CombinedOutputStates[slot]  /  CombinedExtendedRawStates[slot]  /  etc.
     v  [Step 5: UpdateVirtualDevices]
     |     Create/destroy VCs, submit reports
     |
-IVirtualController.SubmitGamepadState()  /  SubmitRawState()  /  SubmitMidiRawState()  /  SubmitKbmState()
-    |                                           |                    |                       |
-    v                                           v                    v                       v
-HIDMaestro Xbox / PlayStation / Extended    MIDI (WinRT)        Win32 SendInput
-(XInput / DirectInput)                  (joy.cpl)            (MIDI endpoint)     (keyboard + mouse)
+IVirtualController.SubmitGamepadState()  /  SubmitExtendedRawState()  /  SubmitMidiRawState()  /  SubmitKbmState()
+    |                                               |                        |                       |
+    v                                               v                        v                       v
+HIDMaestro Xbox / PlayStation / Extended            MIDI (Windows MIDI Services)    Win32 SendInput
+(XInput / DirectInput)                              (MIDI endpoint)                 (keyboard + mouse)
     |
     v  [Step 6: RetrieveOutputStates]
 RetrievedOutputStates[slot]  ->  UI Display (dashboard gauges, axis bars, button indicators)
 
     <--- Feedback path (game -> controller -> PadForge -> physical device) --->
 Game calls XInputSetState()  ->  HIDMaestro FeedbackReceived  ->  VibrationStates[slot]
-    ->  Step 2: ApplyForceFeedback()  ->  SDL_RumbleJoystick()  ->  Physical device vibrates
+    ->  Step 2: ApplyForceFeedback()  ->  per-pad-family output:
+            - Sony (DS4/DualSense): UserEffectsDispatcher (sole writer; SDL skipped)
+            - Xbox One+ (One/Elite/Series): XboxImpulseHidWriter raw HID (sole writer; SDL skipped)
+            - Everything else: SDL_RumbleGamepad / SDL haptic effects
 ```
 
 ---
