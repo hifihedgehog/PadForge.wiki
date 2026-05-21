@@ -2,7 +2,7 @@
 
 *A second mapping table that turns on while an input is engaged. Think of it as Shift or Caps Lock for your controller.*
 
-![Mappings tab — shift layers live in the tab strip above the mapping grid](images/pad-mappings.png)
+![Mappings tab: shift layers live in the tab strip above the mapping grid](images/pad-mappings.png)
 
 A shift layer overlays or replaces your Base mappings while an activator is engaged. Hold a button to remap your face buttons to pit-menu commands. Toggle a switch to swap from menu controls to gameplay. Cycle through three layouts with one bumper.
 

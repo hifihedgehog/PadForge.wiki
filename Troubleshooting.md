@@ -423,7 +423,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Detected but no mapping | Assign to slot, check source dropdown |
 | No virtual controller in game | Install HIDMaestro / MIDI Services |
 | Double input | Install HidHide, enable "Hide devices from games" |
-| BLE controller not hidden | Update to PadForge v2.2.1+ for BLE HidHide support |
+| BLE controller not hidden | Update to the latest PadForge v3 release for BLE HidHide support |
 | Wrong button mapping | Force raw joystick mode, re-record |
 | No rumble | Overall Gain > 0%, motor strength > 0%, Test Rumble |
 | Audio bass rumble flat | Check audio playing, raise sensitivity |
