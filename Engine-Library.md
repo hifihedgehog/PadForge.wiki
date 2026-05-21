@@ -374,6 +374,8 @@ public class CustomInputState
     public float[] Accel;         // [X, Y, Z] meters per second squared
     public float[] TouchpadFingers; // 6 floats: [finger*3+0]=x, [finger*3+1]=y, [finger*3+2]=pressure
     public bool[] TouchpadDown;     // [2] contact state per finger
+    public int BatteryPercent;      // 0..100 or -1 if unknown. Refreshed periodically, not per-frame.
+    public bool BatteryCharging;    // True when the source pad reports charging or fully charged.
 
     // Constructors
     public CustomInputState();
@@ -390,14 +392,14 @@ public class CustomInputState
 
 | Constructor | Description |
 |-------------|-------------|
-| `CustomInputState()` | Zeroed arrays at default sizes. POVs init to &minus;1 (centered). Gyro/Accel are `float[3]`. |
+| `CustomInputState()` | Zeroed arrays at default sizes. POVs init to &minus;1 (centered). Gyro/Accel are `float[3]`. TouchpadFingers `float[6]`, TouchpadDown `bool[2]`. `BatteryPercent` defaults to &minus;1 (unknown), `BatteryCharging` to false. |
 | `CustomInputState(int[], int[], int[], bool[])` | Copies arrays up to max lengths (snapshot isolation). POVs init to &minus;1 before copy. |
 
 ### Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays (including Gyro and Accel). |
+| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays (Axis, Sliders, Povs, Buttons, Gyro, Accel, TouchpadFingers, TouchpadDown) and the scalar Battery fields. |
 | `GetAxisMask` | `static void GetAxisMask(DeviceObjectItem[], int, out int, out int, out int)` | Scans device objects to build axis and FFB actuator bitmasks. Bit N = axis/actuator N exists. |
 
 ### Value Conventions
@@ -412,6 +414,8 @@ public class CustomInputState
 | `Accel` | float[3] | 0.0 | m/s&sup2;. Accelerometer-capable devices only |
 | `TouchpadFingers` | float[6] | 0.0 | Two-finger position + pressure. Layout `[f0.x, f0.y, f0.p, f1.x, f1.y, f1.p]`. X/Y are 0.0-1.0 across the pad surface |
 | `TouchpadDown` | bool[2] | false | Per-finger contact state. `true` when that finger is currently touching the pad |
+| `BatteryPercent` | int | -1 | SDL3-reported charge level. 0-100 = percentage; -1 = unknown. Not refreshed every frame. |
+| `BatteryCharging` | bool | false | `true` when the source pad reports charging or fully charged. Drives the lightbar Battery mode |
 
 ---
 
