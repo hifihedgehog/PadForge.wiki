@@ -156,7 +156,7 @@ PadForge is open source. These pages document every layer of the codebase for co
 | 🎮 | [3D Model System](3D-Model-System) | HelixToolkit rendering. ControllerModelBase. Per-controller meshes. Click-to-record via ray-cast hit testing. |
 | 🗺 | [2D Overlay System](2D-Overlay-System) | Resolution-independent PNG overlays. ControllerOverlayLayout generation. Schematic view for Extended profiles. |
 | 📨 | [DSU Protocol Implementation](DSU-Protocol-Implementation) | MotionSnapshot. DsuMotionServer UDP socket. Packet format. CRC32. Subscription management. |
-| 🔧 | [Driver Installation Internals](Driver-Installation-Internals) | DriverInstaller class. HIDMaestro INF install. HidHide WiX bootstrapper. Windows MIDI Services release query. |
+| 🔧 | [Driver Installation Internals](Driver-Installation-Internals) | DriverInstaller class. HidHide WiX bootstrapper. Windows MIDI Services release query. (HIDMaestro registers itself in-engine via `HMContext.InstallDriver()`; not a DriverInstaller responsibility.) |
 | 📦 | [Engine Library](Engine-Library) | PadForge.Engine assembly. Gamepad struct. ExtendedRawState. KbmRawState. ForceFeedbackState. IInputDevice surface. |
 | 🛠 | [Build and Publish](Build-and-Publish) | Building from source. Single-file publish. Native DLL packaging. Release workflow. |
 
