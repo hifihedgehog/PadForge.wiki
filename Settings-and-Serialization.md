@@ -139,8 +139,8 @@ public class SettingsFileData
       <CapFlags>0</CapFlags>
       <HasGyro>false</HasGyro>
       <HasAccel>false</HasAccel>
-      <DateCreated>2025-01-15T10:30:00</DateCreated>
-      <DateUpdated>2025-01-15T10:30:00</DateUpdated>
+      <DateCreated>2026-01-15T10:30:00</DateCreated>
+      <DateUpdated>2026-01-15T10:30:00</DateUpdated>
       <IsEnabled>true</IsEnabled>
       <IsHidden>false</IsHidden>
       <DisplayName></DisplayName>
@@ -161,8 +161,8 @@ public class SettingsFileData
       <MapTo>0</MapTo>
       <PadSettingChecksum>A1B2C3D4</PadSettingChecksum>
       <IsEnabled>true</IsEnabled>
-      <DateCreated>2025-01-15T10:30:00</DateCreated>
-      <DateUpdated>2025-01-15T10:30:00</DateUpdated>
+      <DateCreated>2026-01-15T10:30:00</DateCreated>
+      <DateUpdated>2026-01-15T10:30:00</DateUpdated>
     </Setting>
   </UserSettings>
 
