@@ -28,7 +28,7 @@ One mapping row can now read from any number of physical inputs across any numbe
 
 ### Gyro at Steam Input parity
 
-A new [[Gyro]] tab on every slot whose pad has a motion sensor. Reference frames: Local, Player, World. Real-world calibration. A cross-device Aim Engage button (hold a paddle on the wheel to wake the gyro on the handheld). Per-(device, slot) tuning. Gyro Pitch / Yaw / Roll bind in the Mappings table as first-class sources.
+A new [[Gyro]] tab on every slot whose pad has a motion sensor. Reference frames: Local, Player, World. Real-world calibration. A cross-device Aim Engage button (hold a paddle on the wheel to wake the gyro on the handheld). Tuning saves per pad per slot. Gyro Pitch / Yaw / Roll bind in the Mappings table as first-class sources.
 
 ### Impulse Triggers tab
 
@@ -110,7 +110,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
 | ☀ | [Lighting](Lighting) | Thirteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
-| 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Per-(device, slot) tuning persistence. |
+| 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Tuning saves per pad per slot. |
 
 ---
 

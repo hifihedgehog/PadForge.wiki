@@ -4,7 +4,7 @@
 
 ![Gyro tab with Calibration, Sensitivity, Response Shaping, and Engage cards](images/pad-gyro.png)
 
-The Gyro tab appears when the slot's assigned physical device exposes a gyroscope. Each tuned value is kept per (device, slot), so the same pad on two different slots can carry two different feels.
+The Gyro tab appears when the slot's assigned physical device exposes a gyroscope. Tuning saves per pad per slot, so the same pad on two different slots can carry two different feels.
 
 ---
 
@@ -169,9 +169,9 @@ Use the per-row dial when one mapping needs to feel different from the rest. A c
 
 ---
 
-## Per-(device, slot) persistence
+## Per pad, per slot persistence
 
-Calibration, sensitivity, smoothing, curve, and engage values live on the (device, slot) pair. Assigning the same pad to two slots gives you two independent tunings. Removing the pad from a slot keeps the values cached against that pair for next time.
+Calibration, sensitivity, smoothing, curve, and engage values save per pad per slot. Assigning the same pad to two slots gives you two independent tunings. Removing the pad from a slot keeps the values cached for next time.
 
 The values are written to `PadForge.xml` whenever you change anything on this tab.
 

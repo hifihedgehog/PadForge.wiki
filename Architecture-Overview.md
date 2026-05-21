@@ -280,7 +280,7 @@ PadForge.Engine/
 
   Data/
     DeadZoneShape.cs            # Deadzone shape enum
-    DeviceTuning.cs             # Per-(device, slot) tuning bag (gyro, etc.)
+    DeviceTuning.cs             # Per-pad-per-slot tuning bag (gyro, etc.)
     MappingRow.cs               # One output row inside a MappingSet (Target, Sources, CombineMode, LayerMask)
     MappingSet.cs               # Per-VC mapping table — rows + ShiftActivators (Issue #61)
     MappingSetMigrator.cs       # Loads v2 per-device PadSetting mapping fields into the v3 MappingSet shape
