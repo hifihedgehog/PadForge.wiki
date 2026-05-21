@@ -125,7 +125,7 @@ The Extended virtual controller advertises full PID FFB capability by default. T
 
 ## Sony pads: dispatcher as sole writer
 
-When a slot uses **PlayStation** output (DualShock 4 or DualSense) and the source physical device is itself a DS4 or DualSense, the `UserEffectsDispatcher` is the sole writer of effect packets to that physical pad. Rumble, lightbar, adaptive triggers, and the mic LED all ride one HID write per dispatcher tick. SDL's `SDL_RumbleGamepad` is not called on Sony pads (Step 2's `ApplyForceFeedback` returns early for Sony VID/PID).
+When a slot uses **PlayStation** output (DualShock 4 or DualSense) and the source physical device is itself a DS4 or DualSense, the `UserEffectsDispatcher` is the sole writer of effect packets to that physical pad. Rumble, lightbar, adaptive triggers, and the mic LED all ride one HID write per dispatcher tick. SDL's `SDL_RumbleJoystick` is not called on Sony pads (Step 2's `ApplyForceFeedback` returns early for Sony VID/PID).
 
 - Game writes left/right rumble to the virtual DualShock 4 or DualSense.
 - HM's `OutputReceived` callback hands the effect bytes to the dispatcher.

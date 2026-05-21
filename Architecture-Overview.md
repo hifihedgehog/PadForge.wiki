@@ -663,7 +663,7 @@ Step 2: ApplyForceFeedback() (engine thread)
   │  Routes by source-pad VID/PID to the per-family writer:
   │    Sony (DS4/DualSense) → UserEffectsDispatcher (sole writer; SDL skipped)
   │    Xbox One+ (One/Elite/Series) → XboxImpulseHidWriter raw HID (sole writer; SDL skipped)
-  │    Everything else → SDL_RumbleGamepad or SDL haptic effects
+  │    Everything else → SDL_RumbleJoystick or SDL haptic effects
 ```
 
 ---

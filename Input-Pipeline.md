@@ -685,7 +685,7 @@ Everything else falls through to the standard scratch-vibration handoff:
 ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedVibration);
 ```
 
-`ForceFeedbackState.SetDeviceForces` then picks `SDL_RumbleGamepad` (with `uint.MaxValue` duration + change-detection) for the scalar-rumble path, or falls back to SDL haptic effects (LeftRight > Sine > Constant) for devices without native rumble. The directional-haptic branch handles HID PID joysticks / wheels.
+`ForceFeedbackState.SetDeviceForces` then picks `SDL_RumbleJoystick` (with `uint.MaxValue` duration + change-detection) for the scalar-rumble path, or falls back to SDL haptic effects (LeftRight > Sine > Constant) for devices without native rumble. The directional-haptic branch handles HID PID joysticks / wheels.
 
 ---
 
@@ -1485,7 +1485,7 @@ Game calls XInputSetState()  ->  HMController.OutputReceived  ->  VibrationState
     ->  Step 2: ApplyForceFeedback()  ->  per-pad-family output:
             - Sony (DS4/DualSense): UserEffectsDispatcher (sole writer, SDL skipped)
             - Xbox One+ (One/Elite/Series): XboxImpulseHidWriter raw HID (sole writer, SDL skipped)
-            - Everything else: SDL_RumbleGamepad / SDL haptic effects
+            - Everything else: SDL_RumbleJoystick / SDL haptic effects
 ```
 
 ---
