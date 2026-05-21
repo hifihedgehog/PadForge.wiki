@@ -165,17 +165,20 @@ This cascade fires on *deletion* of a slot (or its inactivity-timeout equivalent
 
 ## FFB through HM PID descriptors
 
-For Extended (and PlayStation) slots that expose force feedback, PadForge wires a HID PID (Physical Interface Device) descriptor inside the HM profile's HID report descriptor. Games using DirectInput discover the FFB device, send PT_EFOPREP / PT_BLOCKFREE / PT_DEVCTL effect reports, and PadForge's `FfbCallback` (registered via `HMController.FeedbackReceived`) routes per-effect state into the polling thread's `VibrationStates[]`.
+For Extended (and Custom HID) slots that expose force feedback, PadForge wires a HID PID (Physical Interface Device) descriptor inside the HM profile's HID report descriptor. Games using DirectInput discover the FFB device and write PID effect reports; `HMController.OutputReceived` delivers those raw output packets to PadForge, which feeds them into `HMaestroFfbDecoder` for parsing.
 
-Three structures track FFB:
+Decoder internals (all in `PadForge.App/Common/Input/HMaestroFfbDecoder.cs`):
 
 ```csharp
-class FfbDeviceState   // per-controller: gain, current effects table
-class FfbEffectState   // per-effect: type, magnitude, direction, duration, started/stopped
-class FfbConditionAxis // per-axis condition data for Spring/Damper/Friction/Inertia
+internal sealed class HMaestroFfbDecoder
+{
+    // Per-effect state, keyed by EffectBlockIndex.
+    private sealed class EffectState     { ... }   // type, magnitude, direction, duration, started/stopped
+    private struct ConditionAxis         { ... }   // per-axis Spring/Damper/Friction/Inertia coefficients
+}
 ```
 
-`ApplyMotorOutput` collapses the active effects into a `LeftMotor / RightMotor` pair using polar-direction-to-motor-split for vector forces and condition-effect dispatch for spring/damper/friction/inertia. The result lands in the same `VibrationStates[]` that Xbox-category rumble passthrough writes to.
+The decoder's resolve step collapses every active effect into a `Vibration` struct (`LeftMotorSpeed` / `RightMotorSpeed` plus a directional / condition payload). Step 2's `ApplyForceFeedback` reads that `Vibration` through `VibrationStates[padIndex]` and hands it off to the per-pad-family writer (UserEffectsDispatcher for Sony, XboxImpulseHidWriter for Xbox One+, `ForceFeedbackState.SetDeviceForces` for SDL-rumble devices). Mirrors the v2 `ApplyMotorOutput` polar-split + dominant-effect-passthrough semantics but lives inside the decoder now.
 
 ---
 
