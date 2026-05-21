@@ -340,7 +340,7 @@ public void SwapSlotData(int slotA, int slotB)
 
 Swaps all per-slot data arrays and VC instances between two slots. Used by `EnsureTypeGroupOrder` bubble sort on the UI thread. Unlike `SwapSlots`, this swap also moves `_slotInactiveCounter`, `_slotInitializing`, `VibrationStates`, all Combined*States arrays, and `_midiConfigs`, so Step 5 sees no type mismatch and avoids needless destroy/recreate cycles that would cause phantom Xbox controllers.
 
-After swapping, updates `FeedbackPadIndex` on each VC and calls `ExtendedVirtualController.UpdateFfbPadIndex` to fix FFB device map entries.
+After swapping, updates `FeedbackPadIndex` directly on each surviving `HMaestroVirtualController` so the rumble callback's `vibrationStates[]` write target follows the slot.
 
 **Thread safety:** Single-word writes for the type/enabled state are torn-write-safe on x64. Atomic array reference swaps happen before any pointer-array fix-up.
 
@@ -950,10 +950,11 @@ Returns unsigned 0–65535:
 
 ```csharp
 private static ExtendedRawState MapInputToExtendedRaw(CustomInputState state, PadSetting ps,
-    ExtendedVirtualController.ExtendedDeviceConfig cfg)
+    CustomControllerLayout cfg,
+    MappingSet mappingSet, string thisDeviceGuid, int slotIndex)
 ```
 
-Uses dictionary-based mappings (`ps.GetExtendedMapping("ExtendedAxis0")`, etc.) instead of fixed gamepad field names. Supports arbitrary axis/button/POV counts from `ExtendedDeviceConfig`.
+Uses dictionary-based mappings (`ps.GetExtendedMapping("ExtendedAxis0")`, etc.) instead of fixed gamepad field names. Supports arbitrary axis/button/POV counts from `CustomControllerLayout`. The trailing `mappingSet` / `thisDeviceGuid` / `slotIndex` arguments hand the v3.2 `MappingSet` evaluator the context it needs to resolve multi-source rows that target Extended channels.
 
 - **Axes**: Uses `MapToThumbAxisWithNeg` for each axis (signed short range). No `NegateAxis` needed. Unlike the gamepad path, the raw path has no second inversion in `SubmitRawState`.
 - **Buttons**: Uses `MapToButtonPressed` for each button, sets via `raw.SetButton(i, true)`
@@ -1252,8 +1253,10 @@ private void UpdateVirtualDevices()
 | `_hmContextLock` | `static object` | Lock for double-checked lazy init |
 | `_virtualControllers` | `IVirtualController[MaxPads]` | VC instances per slot; `null` = no VC |
 | `SlotControllerTypes` | `VirtualControllerType[MaxPads]` | Type per slot. UI writes at 30 Hz, Step 5 reads at ~1000 Hz. |
-| `SlotExtendedConfigs` | `ExtendedDeviceConfig[MaxPads]` | Per-slot HID descriptor config (axes, buttons, POVs) for Extended Custom profile |
-| `SlotExtendedIsCustom` | `bool[MaxPads]` | true = custom HIDMaestro profile (raw pipeline), false = gamepad preset |
+| `SlotCustomLayouts` | `CustomControllerLayout[MaxPads]` | Per-slot HID descriptor layout (axes, buttons, POVs, FFB) for Extended Custom profile |
+| `SlotExtendedIsCustom` | `bool[MaxPads]` | true = HM Custom-profile path (raw descriptor), false = catalog profile (preset path) |
+| `SlotExtendedCustomize` | `bool[MaxPads]` | Per-slot Customize toggle: when true the catalog profile is overridden with the user's `SlotCustomLayouts[]` shape |
+| `SlotExtendedFfbEnabled` | `bool[MaxPads]` | Per-slot toggle for the HID PID FFB descriptor block |
 | `_midiConfigs` | `MidiSlotConfig[MaxPads]` | Per-slot MIDI config snapshot |
 | `_slotInactiveCounter` | `int[MaxPads]` | Consecutive inactive cycles per slot |
 | `SlotDestroyGraceCycles` | `const int` | `10000` (~10 s at 1000 Hz before destroying an inactive HM virtual) |
@@ -1300,14 +1303,27 @@ for (int padIndex = 0; padIndex < MaxPads; padIndex++)
 
 For each slot with a connected VC and zero inactive counter:
 ```csharp
-if (vc is ExtendedVirtualController vjoyVc && SlotExtendedIsCustom[padIndex])
-    vjoyVc.SubmitRawState(CombinedExtendedRawStates[padIndex]);
-else if (vc is MidiVirtualController midiVc)
+if (vc is MidiVirtualController midiVc)
     midiVc.SubmitMidiRawState(CombinedMidiRawStates[padIndex]);
 else if (vc is KeyboardMouseVirtualController kbmVc)
     kbmVc.SubmitKbmState(CombinedKbmRawStates[padIndex]);
+else if (SlotControllerTypes[padIndex] == VirtualControllerType.Extended
+         && SlotExtendedIsCustom[padIndex]
+         && vc is HMaestroVirtualController hmExt)
+{
+    var layout = SlotCustomLayouts[padIndex];
+    hmExt.SubmitExtendedRawState(
+        CombinedExtendedRawStates[padIndex],
+        layout.Sticks, layout.Triggers);
+}
 else
+{
+    // Xbox / PlayStation / Extended-non-custom slots take the
+    // standard XInput-shaped path. PlayStation slots additionally
+    // submit Sony Report 0x01 (touchpad / gyro / accel / battery)
+    // via SubmitRawReport after SubmitGamepadState in the same poll.
     vc.SubmitGamepadState(CombinedOutputStates[padIndex]);
+}
 ```
 
 ### Virtual Controller Creation
