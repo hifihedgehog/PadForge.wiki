@@ -150,9 +150,9 @@ Xbox slots emit the Xbox 360 HID report. The protocol fixes the bit depth, not H
 
 Sticks pass through at full input resolution. Triggers downsample to 8-bit because the Xbox 360 HID descriptor uses one byte per trigger.
 
-#### PlayStation slots (DS4 protocol)
+#### PlayStation slots (DS4 / DualSense protocol)
 
-PlayStation slots emit the DualShock 4 HID report. Both sticks and triggers are 8-bit unsigned, set by the DS4 descriptor.
+PlayStation slots emit the DualShock 4 or DualSense HID report depending on the selected HIDMaestro profile. Both protocols set sticks and triggers at 8-bit unsigned.
 
 | Property | Sticks | Triggers |
 |----------|--------|----------|
@@ -160,7 +160,7 @@ PlayStation slots emit the DualShock 4 HID report. Both sticks and triggers are 
 | Range | 0 to 255 | 0 to 255 |
 | Resolution | 256 positions | 256 positions |
 
-If you want 16-bit stick precision and PlayStation button labels at the same time, use an Extended slot with a custom DS4-style profile instead of an Xbox or PlayStation slot. Extended profiles are not bound by the original protocol's bit depth.
+If you want 16-bit stick precision and PlayStation button labels at the same time, use an Extended slot with a custom DS4-style or DualSense-style profile. Extended profiles are not bound by the original protocol's bit depth.
 
 ---
 

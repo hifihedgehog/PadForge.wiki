@@ -1058,7 +1058,7 @@ All five views share the same architecture:
 2. **Bind/Unbind lifecycle**. `PadPage.BindActiveModelView()` calls `Unbind()` on all five, then `Bind(vm)` on the active one. Only one view processes `CompositionTarget.Rendering` at a time.
 3. **Dirty-flag rendering**. `CompositionTarget.Rendering` gated by `_dirty`, set by `PropertyChanged`.
 4. **Interactions**. Click-to-record, hover highlight, flash animation (Map All). Same target names across views.
-5. **Model selection** (2D/3D only). `EnsureModel()` maps `OutputType` to `"DS4"` for `PlayStation` and `"XBOX360"` for everything else. Extended slots route to `ControllerSchematicView` instead, so this logic only fires for Xbox and PlayStation slots.
+5. **Model selection** (2D/3D only). `EnsureModel()` resolves the asset folder via `HMaestroProfileCatalog.ResolveAssetFolders(ProfileId, OutputType)`, which picks one of `"DS4"`, `"DualSense"`, `"XBOXONE"`, `"XBOXSERIES"`, or `"XBOX360"`. Extended slots route to `ControllerSchematicView` instead, so this logic only fires for Xbox and PlayStation slots.
 
 Key differences:
 

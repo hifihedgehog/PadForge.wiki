@@ -363,14 +363,14 @@ If the selected tab is hidden, the view auto-switches to Controller (index 0). `
 
 ### Controller Tab Type Icon
 
-Controller tab header shows a dynamic type icon via nested DataTriggers:
-- `Microsoft` → `XboxControllerIcon` (Image)
+Controller tab header shows a dynamic type icon via nested DataTriggers on `OutputType`:
+- `Xbox` → `XboxControllerIcon` (Image)
 - `PlayStation` → `DS4ControllerIcon` (Image)
 - `Extended` → `ExtendedControllerIcon` (Image)
 - `Midi` → `E8D6` glyph (music note, TextBlock, Image collapsed)
 - `KeyboardMouse` → `E961` glyph (keyboard, TextBlock, Image collapsed)
 
-The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) retain their v2 names for backward compatibility with the icon dictionary; the matched DataTrigger values are the v3 enum names. `TypeInstanceLabel` shows the per-type instance number (e.g., "2" for the second Xbox slot).
+The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) keep the v2 short names — one icon represents the whole family regardless of which specific HM profile (Xbox 360 / Xbox One / Series / Elite / Adaptive, or DS4 / DualSense / DualSense Edge) the slot ends up running. `TypeInstanceLabel` shows the per-type instance number (e.g., "2" for the second Xbox slot).
 
 ### Multi-Device Selector
 
