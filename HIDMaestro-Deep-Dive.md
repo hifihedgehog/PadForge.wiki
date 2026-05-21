@@ -46,8 +46,10 @@ context.InstallDriver();          // register HM with Windows (idempotent)
 // HMProfile: handle to a profile (Xbox 360 wired, DualSense Edge, etc.).
 // Returns HMProfile? — null when the id is not in the catalog.
 HMProfile profile = context.GetProfile("xbox-series-xs-bt");
-//   profile.Id, .Name, .ProductString
-//   profile.Vid, .Pid
+//   profile.Id, .Name, .ProductString, .VendorId, .ProductId
+//   profile.AxisCount, .ButtonCount, .HasHat
+//   profile.StickBits, .TriggerBits, .InputReportSize
+//   profile.ExtendedReport, .ExtendedOutputReport (DS4 / DualSense extras)
 
 // HMController: a live virtual device instance. Construct via the context.
 HMController controller = context.CreateController(profile);
