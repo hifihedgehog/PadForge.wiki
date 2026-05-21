@@ -109,7 +109,7 @@ Two-project .NET 10 solution:
 
 ```
 PadForge.App/
-  App.xaml / App.xaml.cs              # Entry point, auto-elevation, global exception handling
+  App.xaml / App.xaml.cs              # Entry point, single-file OpenXInput SetDllDirectory, global exception handling
   MainWindow.xaml / MainWindow.xaml.cs # Shell: app branding bar, sidebar navigation, page hosting, event wiring
   gamecontrollerdb_padforge.txt       # Custom SDL gamepad mappings (DS3 SDF, etc.)
   Properties/

@@ -216,8 +216,8 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **PadForge does not start, closes immediately, or shows a UAC prompt every time.**
 
-1. UAC is expected. PadForge auto-elevates so HIDMaestro driver install/uninstall and HidHide whitelist edits work.
-2. Clicking "No" on UAC lets PadForge run without elevation. Already-installed drivers continue to work, but driver install/uninstall and HidHide whitelist edits stay disabled until you relaunch and accept the prompt.
+1. UAC is expected. PadForge's app.manifest declares `requireAdministrator` so the whole engine — HIDMaestro driver registration, HidHide whitelist edits, the polling loop — runs in one elevated process.
+2. Clicking "No" on UAC blocks startup. Windows does not start a `requireAdministrator` app when the user declines the prompt. Run PadForge again and accept the prompt.
 3. PadForge allows only one instance. Check Task Manager for existing PadForge processes.
 4. PadForge requires the **.NET 10 Desktop Runtime**. Download it from Microsoft if missing.
 5. If `SDL3.dll` is missing, PadForge crashes on startup. Re-extract from the release zip.
@@ -438,7 +438,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Profile not switching | Verify exe path, enable auto-switching |
 | Sensitivity curve no effect | Check axis (X vs Y), preset not Linear |
 | Settings lost | Wait for autosave, check file permissions |
-| UAC prompt every launch | Expected. PadForge auto-elevates for driver operations. |
+| UAC prompt every launch | Expected. PadForge's manifest declares `requireAdministrator`. |
 | App crashes on start | Check SDL3.dll present, .NET 10 installed |
 | High CPU | Increase polling interval in Settings |
 | Steam conflict | Disable Steam Input or close Steam |

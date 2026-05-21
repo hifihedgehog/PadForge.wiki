@@ -248,7 +248,7 @@ Delete the slots or turn the feature off. Then **Uninstall** becomes available.
 |---|---|
 | Xbox / PlayStation / Extended buttons grayed in **Add Controller** | Install HIDMaestro. |
 | MIDI button grayed or missing | Install MIDI Services (needs Windows 11 24H2+). |
-| UAC prompt on every launch | Expected. PadForge auto-elevates so HIDMaestro install and uninstall and HidHide whitelist edits work. |
+| UAC prompt on every launch | Expected. PadForge's app.manifest declares `requireAdministrator`, so Windows prompts at startup. The HIDMaestro auto-install and HidHide whitelist edits run inside that already-elevated session without a second prompt. |
 | Double input (every press counts twice) | Install HidHide. Turn on **Hide from games** for the physical controller on the [[Devices]] page. |
 | Double input still there after HidHide | Restart the game. Some games only enumerate controllers at launch. Restart the PC if the install was new. |
 | Virtual controller shows up but games do not see it | The OpenXInput shim in PadForge's folder has to sit next to the system XInput. Do not move the `Resources` folder. If you only copied the EXE, copy the whole release zip. |
