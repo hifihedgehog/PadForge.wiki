@@ -76,7 +76,7 @@ All SDL3 functions are `[DllImport("SDL3")]` P/Invoke bindings in the static cla
 | `SDL_JoystickGetGUID()` | `SDL_GetJoystickGUID()` | Returns `SDL_GUID` (was `SDL_JoystickGUID`) |
 | `SDL_INIT_GAMECONTROLLER` | `SDL_INIT_GAMEPAD` | Renamed flag |
 | Return `int` (negative = error) | Return `bool` | SDL3 uses C `bool` returns |
-| `SDL_JoystickCurrentPowerLevel` | `SDL_GetJoystickPowerInfo()` | Returns `SDL_PowerState` + percentage |
+| `SDL_JoystickCurrentPowerLevel` | `SDL_GetGamepadPowerInfo()` | Returns `SDL_PowerState` value + percentage (PadForge binds the gamepad variant) |
 | `SDL_JoystickHasRumble()` | Properties system | Via `SDL_GetJoystickProperties()` + `SDL_GetBooleanProperty()` |
 | `SDL_GetVersion(SDL_version*)` | `SDL_GetVersion()` returning packed int | `major * 1000000 + minor * 1000 + patch` |
 
@@ -210,7 +210,7 @@ public static uint[] SDL_GetKeyboards();
 public static uint[] SDL_GetMice();
 
 // Power info
-public static SDL_PowerState SDL_GetJoystickPowerInfo(IntPtr joystick, out int percent);
+public static int SDL_GetGamepadPowerInfo(IntPtr gamepad, out int percent);
 ```
 
 ### SDL_HapticCondition
