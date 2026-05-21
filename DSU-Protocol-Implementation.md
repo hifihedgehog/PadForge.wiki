@@ -29,7 +29,7 @@ Single slot's motion data, ready for DSU transmission. Units already in DSU conv
 
 ### SDL-to-DSU Axis Mapping
 
-SDL uses a right-handed coordinate system; the DS4/DSU protocol expects different sign conventions. Mapping derived from Switch Pro Controller's BetterJoy-to-DSU mapping, translated through SDL standard coordinates, and verified with DualSense (all axes match across DualSense and Switch 2 Pro Controller).
+SDL uses a right-handed coordinate system. The DS4/DSU protocol expects different sign conventions. Mapping derived from Switch Pro Controller's BetterJoy-to-DSU mapping, translated through SDL standard coordinates, and verified with DualSense (all axes match across DualSense and Switch 2 Pro Controller).
 
 | DSU Field | SDL Source | Sign | Derivation |
 |---|---|---|---|
@@ -40,7 +40,7 @@ SDL uses a right-handed coordinate system; the DS4/DSU protocol expects differen
 | `GyroYaw` | `gy` | **Not inverted** (`gy`) | Same sign in both coordinate systems |
 | `GyroRoll` | `gz` | Inverted (`-gz`) | DS4 roll is opposite to SDL gyro Z |
 
-Accel and gyro must be in the same coordinate frame. `AccelX` and `GyroPitch` must reference the same physical axis. Four of six axes are inverted; only `GyroYaw` preserves sign.
+Accel and gyro must be in the same coordinate frame. `AccelX` and `GyroPitch` must reference the same physical axis. Four of six axes are inverted. Only `GyroYaw` preserves sign.
 
 ---
 
@@ -386,10 +386,10 @@ Two subscription dictionaries, both protected by `lock(_subscriptions)`:
 
 1. Acquire `lock(_subscriptions)`.
 2. Compute `timeoutTicks` from `Stopwatch.Frequency * ClientTimeoutMs / 1000` (5 s in high-resolution ticks).
-3. **Per-slot subscribers**: iterate `_subscriptions` for entries matching the requested slot. Expired entries go to a removal list; active ones go to the result list and a `seen` HashSet.
-4. **All-slot subscribers**: iterate `_allSlotSubscriptions`. Expired entries go to a removal list; active ones go to the result if not already in `seen` (prevents duplicates).
+3. **Per-slot subscribers**: iterate `_subscriptions` for entries matching the requested slot. Expired entries go to a removal list. Active ones go to the result list and a `seen` HashSet.
+4. **All-slot subscribers**: iterate `_allSlotSubscriptions`. Expired entries go to a removal list. Active ones go to the result if not already in `seen` (prevents duplicates).
 5. **Prune expired**: remove all expired entries from both dictionaries.
-6. Release lock; return result list.
+6. Release lock and return result list.
 
 ### Expiration
 
@@ -530,7 +530,7 @@ The DSU protocol supports 4 slots (0–3). PadForge supports up to 16 virtual co
 `BroadcastMotion()` runs at ~1000 Hz per active slot. Optimizations for zero-subscriber overhead:
 
 1. **Guard clause**: returns immediately on `!_running`, null socket, or out-of-range slot (no lock).
-2. **Subscriber check before build**: `GetSubscribers(slot)` runs first; empty result skips `BuildPadDataPacket()` (no 100-byte allocation).
+2. **Subscriber check before build**: `GetSubscribers(slot)` runs first. Empty result skips `BuildPadDataPacket()` (no 100-byte allocation).
 3. **Lazy expiration**: expired subscriptions pruned during `GetSubscribers()`, not via a separate timer.
 
 At 1000 Hz with 4 active slots and no subscribers: ~4000 dictionary lookups/s (under `lock`), zero allocation.

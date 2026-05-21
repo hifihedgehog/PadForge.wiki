@@ -101,7 +101,7 @@ private static extern bool _SDL_IsGamepad(uint instance_id);
 public static bool SDL_IsGamepad(uint instance_id) => _SDL_IsGamepad(instance_id);
 ```
 
-The private `_`-prefixed extern uses `MarshalAs(UnmanagedType.U1)` for correct bool marshaling; the public wrapper provides a clean API surface.
+The private `_`-prefixed extern uses `MarshalAs(UnmanagedType.U1)` for correct bool marshaling. The public wrapper provides a clean API surface.
 
 ### String Marshaling
 
@@ -542,7 +542,7 @@ private void CloseInternal()
 
 **Method:** `private void OpenHaptic()` in `SdlDeviceWrapper.cs`
 
-Decision tree determining whether a device uses simple rumble (`SDL_RumbleJoystick`), haptic effects (`SDL_RunHapticEffect`), or neither. Decided once at open time; stored in `HapticStrategy`.
+Decision tree determining whether a device uses simple rumble (`SDL_RumbleJoystick`), haptic effects (`SDL_RunHapticEffect`), or neither. Decided once at open time and stored in `HapticStrategy`.
 
 ```
 OpenHaptic()
@@ -713,7 +713,7 @@ for (int i = 11; i < rawCount && i < CustomInputState.MaxButtons; i++)
 }
 ```
 
-`_mappedRawButtonIndices` is populated during `Open()` for gamepads; null for raw joystick devices.
+`_mappedRawButtonIndices` is populated during `Open()` for gamepads. Null for raw joystick devices.
 
 ### Hat/POV Conversion
 
@@ -785,7 +785,7 @@ public static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid,
 
 Deterministic GUID from MD5 hash. Priority:
 
-1. **VID+PID+Serial** (`serial:{VID}:{PID}:{serial}`). Best for Bluetooth devices; serial (BT MAC address) is stable across reboots
+1. **VID+PID+Serial** (`serial:{VID}:{PID}:{serial}`). Best for Bluetooth devices, where the serial (BT MAC address) is stable across reboots
 2. **Device path**. Stable for wired/USB devices
 3. **VID+PID+SDL instance ID** (`sdl:{VID}:{PID}:{instanceId}`). Session-specific last resort
 
@@ -944,7 +944,7 @@ Rumble from any mapped slot reaches the physical controller. Test rumble targeti
 
 **File:** `PadForge.Engine/Common/ISdlInputDevice.cs`
 
-Common interface for all device wrappers; enables uniform state reading across the pipeline.
+Common interface for all device wrappers. Enables uniform state reading across the pipeline.
 
 ```csharp
 public interface ISdlInputDevice : IDisposable
@@ -1097,7 +1097,7 @@ Full cleanup on disconnect:
 
 1. **Stop force feedback:** `StopDeviceForces()`. Sends rumble stop before handle close (best-effort, try/catch)
 2. **Dispose SDL handle:** `CloseInternal()`. Closes haptic, gamepad, joystick in order (best-effort)
-3. **Clear runtime state:** `ClearRuntimeState()`. Nulls Device, InputState, ForceFeedbackState; sets IsOnline=false. The `UserDevice` record remains for settings preservation
+3. **Clear runtime state:** `ClearRuntimeState()`. Nulls Device, InputState, ForceFeedbackState, and sets IsOnline=false. The `UserDevice` record remains for settings preservation
 
 The SDL instance ID is removed from `_openedSdlInstanceIds` by the caller, enabling the device to be re-detected if reconnected.
 
@@ -1131,9 +1131,9 @@ Interface 1 uses a WinUSB-compatible INF (DeviceInterfaceGUID `{6F13725E-EF0E-4F
 
 ### WinUSB Details
 
-- `FILE_FLAG_OVERLAPPED` required for `CreateFile` on the WinUSB interface; without it, `WinUsb_Initialize` fails
+- `FILE_FLAG_OVERLAPPED` required for `CreateFile` on the WinUSB interface. Without it, `WinUsb_Initialize` fails
 - Init sequence uses overlapped I/O with per-transfer timeouts
-- Calibration via WinUSB bulk transfers; timeout (-7) after re-plug is non-fatal. Falls back to default calibration
+- Calibration via WinUSB bulk transfers. Timeout (-7) after re-plug is non-fatal. Falls back to default calibration
 
 ### SDL Hint: `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2`
 

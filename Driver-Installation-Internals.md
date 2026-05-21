@@ -5,7 +5,7 @@ PadForge v3 deals with three drivers/services and a legacy v2 cleanup path:
 1. **HIDMaestro** is the user-mode UMDF2 driver that publishes every virtual gamepad except Keyboard+Mouse. It is **not** installed by `DriverInstaller`. The driver binaries, INF, profiles, and signing tools all ship inside `HIDMaestro.Core.dll`; `HMContext.InstallDriver()` (called from the engine on startup) registers them with Windows.
 2. **HidHide** is the kernel-mode driver that hides physical controllers from games. Embedded as a WiX Burn bootstrapper EXE, install/uninstall via `msiexec`.
 3. **Windows MIDI Services** is downloaded on demand from GitHub releases (the installer is ~210 MB, too large to embed) and run with `/install /quiet /norestart`.
-4. **Legacy v2 driver cleanup** offers to uninstall ViGEmBus and vJoy on first v3 launch when either is detected. v2 used those two drivers as PadForge's virtual-controller backends; v3 replaces both with HIDMaestro.
+4. **Legacy v2 driver cleanup** offers to uninstall ViGEmBus and vJoy on first v3 launch when either is detected. v2 used those two drivers as PadForge's virtual-controller backends. v3 replaces both with HIDMaestro.
 
 Driver-side code lives in two files:
 
@@ -55,7 +55,7 @@ graph TD
     LC -.-> ELEV
 ```
 
-`app.manifest` declares `<requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>`, so Windows shows the UAC shield on the icon and prompts once when the process starts. Every install/uninstall path runs inside the already-elevated process; there are no further UAC prompts mid-session.
+`app.manifest` declares `<requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>`, so Windows shows the UAC shield on the icon and prompts once when the process starts. Every install/uninstall path runs inside the already-elevated process. There are no further UAC prompts mid-session.
 
 The OpenXInput shim (`xinput1_4.dll` under `Resources/OpenXInput/x64/`) is **not** managed by `DriverInstaller`. It ships embedded inside `PadForge.exe` as a `<Content>` item bundled by `IncludeNativeLibrariesForSelfExtract`. `App.xaml.cs` calls `SetDllDirectory` on the single-file extract directory so the loader resolves PadForge's copy ahead of `C:\Windows\System32\xinput1_4.dll`. Nothing to install or uninstall, the shim is removed when you delete the PadForge folder.
 
@@ -71,7 +71,7 @@ The OpenXInput shim (`xinput1_4.dll` under `Resources/OpenXInput/x64/`) is **not
 | `Resources\HidHide_1.5.230_x64.exe` | EXE (WiX Burn bootstrapper) | ~3 MB | HidHide kernel driver. Bundled MSI extracted and run silently. |
 | `Resources\OpenXInput\x64\xinput1_4.dll` | DLL (Content) | ~150 KB | OpenXInput shim. **Not** an installer. Bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract` and loaded via `SetDllDirectory` on the extract directory at runtime. |
 
-Windows MIDI Services is **not** embedded. It is downloaded on demand from `api.github.com/repos/microsoft/MIDI/releases` (~210 MB). The download path is ephemeral; nothing is bundled with PadForge.
+Windows MIDI Services is **not** embedded. It is downloaded on demand from `api.github.com/repos/microsoft/MIDI/releases` (~210 MB). The download path is ephemeral. Nothing is bundled with PadForge.
 
 Declared in `PadForge.App.csproj`:
 
@@ -210,7 +210,7 @@ Both delegate to `TryGetHidHideMsiInfo(out displayVersion, out productCode)`, wh
 
 ## Windows MIDI Services
 
-The installer is ~210 MB so it is not embedded; it is downloaded from the GitHub API at install time.
+The installer is ~210 MB so it is not embedded. It is downloaded from the GitHub API at install time.
 
 ### InstallMidiServicesAsync()
 
@@ -242,7 +242,7 @@ flowchart TD
 private static async Task<string> FindMidiServicesDownloadUrl(HttpClient http)
 ```
 
-Parses the GitHub releases JSON to find the SDK Runtime x64 installer URL. Uses simple string search (no JSON library): finds `"browser_download_url"` occurrences, extracts URLs, matches on `"SDK.Runtime"` + `"x64"` + `.exe` (case-insensitive). Returns the first match; throws `InvalidOperationException` if none found.
+Parses the GitHub releases JSON to find the SDK Runtime x64 installer URL. Uses simple string search (no JSON library): finds `"browser_download_url"` occurrences, extracts URLs, matches on `"SDK.Runtime"` + `"x64"` + `.exe` (case-insensitive). Returns the first match. Throws `InvalidOperationException` if none found.
 
 **Asset pattern**: `Windows.MIDI.Services.SDK.Runtime.and.Tools.*-x64.exe`
 
@@ -285,7 +285,7 @@ The dialog only fires when both:
 
 If neither legacy driver is detected, the flag is flipped to `true` and the offer is silently skipped. Otherwise PadForge raises a `Wpf.Ui.Controls.MessageBox` titled "Legacy Driver Cleanup", listing the detected legacy drivers, and offers Uninstall / Keep buttons. On Uninstall, both `UninstallViGEmBus()` and `UninstallVJoy()` run inline (try/catch wraps the pair so a failure in one still attempts the other, and any exception surfaces a follow-up "encountered an error" dialog). The flag is then flipped to `true` regardless of outcome to avoid re-prompting on every launch.
 
-The whole entry point is wrapped in a top-level `try/catch` that swallows everything because it runs as `async void` from the dispatcher; an unhandled exception there would surface as a generic "unexpected error" dialog at startup. On detection failure, the flag is **not** flipped, so the next launch retries.
+The whole entry point is wrapped in a top-level `try/catch` that swallows everything because it runs as `async void` from the dispatcher. An unhandled exception there would surface as a generic "unexpected error" dialog at startup. On detection failure, the flag is **not** flipped, so the next launch retries.
 
 ### Detection
 
@@ -318,7 +318,7 @@ public static void UninstallViGEmBus()
 
 Calls `FindUninstallProductCode("ViGEm")` to look up the MSI ProductCode GUID. If found, runs `msiexec /x {ProductCode} /qb /norestart` via `RunMsiElevated`. No-op if no ProductCode is found.
 
-Registry-based lookup means PadForge does not have to embed the 6 MB ViGEmBus installer; the MSI is already on the user's machine via Windows Installer cache.
+Registry-based lookup means PadForge does not have to embed the 6 MB ViGEmBus installer. The MSI is already on the user's machine via Windows Installer cache.
 
 ### UninstallVJoy()
 
@@ -393,7 +393,7 @@ After the path list, calls `CleanExtendedDeviceClassEntries()`.
 private static void CleanExtendedDeviceClassEntries()
 ```
 
-Enumerates subkeys under `HKLM\SYSTEM\ControlSet001\Control\Class\{781ef630-72b2-11d2-b852-00c04fad5101}` (the shared HID device class key) and deletes any whose `Class` value equals `"vjoy"` (case-insensitive). Best-effort; exceptions caught silently.
+Enumerates subkeys under `HKLM\SYSTEM\ControlSet001\Control\Class\{781ef630-72b2-11d2-b852-00c04fad5101}` (the shared HID device class key) and deletes any whose `Class` value equals `"vjoy"` (case-insensitive). Best-effort. Exceptions caught silently.
 
 ### FindExtendedOemInfs()
 
@@ -495,7 +495,7 @@ PadForge requires elevation unconditionally. `app.manifest` declares:
 <requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>
 ```
 
-Windows shows the UAC shield on the icon and prompts once when the process starts. The previous v2 approach of relaunching mid-session via `Verb = "runas"` (and the conditional auto-elevation tied to vJoy presence) is gone; every code path that needs admin runs inside the already-elevated process.
+Windows shows the UAC shield on the icon and prompts once when the process starts. The previous v2 approach of relaunching mid-session via `Verb = "runas"` (and the conditional auto-elevation tied to vJoy presence) is gone. Every code path that needs admin runs inside the already-elevated process.
 
 | Scenario | Elevation Method | UAC Prompts |
 |---|---|---|
