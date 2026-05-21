@@ -38,6 +38,7 @@ A controller has to ship a gyro and accelerometer for any of this to work.
 | Switch 2 Pro Controller | Most third-party USB gamepads |
 | Joy-Con (left and right) | |
 | Steam Deck built-in controller | |
+| 2026 Steam Controller | |
 
 The [[Devices]] page shows live gyro and accelerometer values for any controller that has them.
 
