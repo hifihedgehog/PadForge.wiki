@@ -1000,7 +1000,7 @@ Last-engaged-wins resolves conflicts between simultaneously-active activators (t
 | `Target` | `[XmlAttribute]` | `string` | Output target name (e.g. `"ButtonA"`, `"LeftThumbAxisX"`, `"LeftTrigger"`, `"DPadUp"`). Must match a `PadSetting` mapping field. |
 | `LayerMask` | `[XmlAttribute]` | `string` | Layer this row belongs to. `"Base"` (default) is always live; non-Base values (`"Shift"`, `"Shift1"`, etc.) only fire when their layer is active. |
 | `CombineMode` | `[XmlAttribute]` | `string` | How sources merge. `""` = per-target-type default (`MaxAbs` for axes, `OR` for buttons). Named: `"MaxAbs"`, `"Sum"`, `"Average"`, `"OR"`, `"AND"`, `"XOR"`, `"Custom"`. The UI labels these as Strongest / Combined / Average / Either / Both / Only one / Custom. |
-| `CombineExpression` | `[XmlAttribute]` | `string` | Custom-mode formula. Variables `a..z` bind to the first 26 sources; `s[i]` indexes the source list. Only meaningful when `CombineMode == "Custom"`. |
+| `CombineExpression` | `[XmlAttribute]` | `string` | Custom-mode formula. Variables `a..z` bind to the first 26 sources. `s[i]` indexes the source list. Only meaningful when `CombineMode == "Custom"`. |
 | `NoInherit` | `[XmlAttribute]` | `bool` | When true on a non-Base row, suppresses Base fallthrough for this target on this layer even if the row has zero sources. |
 | `Sources` | `[XmlElement("Source")]` | `List<MappingSource>` | Physical inputs feeding this row. Letter-tagged a, b, c, ... in order. |
 
