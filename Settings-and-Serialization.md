@@ -1454,14 +1454,15 @@ public class GlobalMacroData
 ```csharp
 public enum SwitchProfileMode
 {
-    Specific,      // Switch to a specific profile (TargetProfileId)
-    Next,          // Cycle forward through profiles
-    Previous,      // Cycle backward through profiles
-    ToggleWindow   // Show/hide the main window (no profile change)
+    Specific,           // Switch to a specific profile (TargetProfileId)
+    Next,               // Cycle forward through profiles
+    Previous,           // Cycle backward through profiles
+    ToggleWindow,       // Show/hide the main window (no profile change)
+    ToggleVCsDisabled,  // (v3.2) Disable / re-enable every created virtual controller
 }
 ```
 
-`ToggleWindow` was added to support controller-based window toggle without a profile switch. The engine sets `InputManager.PendingToggleWindow` instead of `PendingProfileSwitchId`.
+`ToggleWindow` supports controller-based window toggle without a profile switch — the engine sets `InputManager.PendingToggleWindow` instead of `PendingProfileSwitchId`. `ToggleVCsDisabled` (new in 3.2) bulk-flips every created slot's `SlotEnabled` state with one combo press; if any slot is enabled the combo disables all of them, if every slot is already disabled it enables them all. A bottom-of-screen flyout confirms the new state.
 
 ### TriggerButtonEntry
 
