@@ -293,7 +293,7 @@ The dispatch logic mirrors the v2 vJoy `FfbCallback` semantics:
 
 ### Report-ID dispatch
 
-Report IDs are defined in `HMaestroFfbDescriptor.OutputReportId` and dispatched by `OnHidOutput` (`HMaestroFfbDecoder.cs:143`):
+Report IDs are defined in `HMaestroFfbDescriptor.OutputReportId` and dispatched by `OnHidOutput` (`HMaestroFfbDecoder.cs:183`):
 
 | Report ID | Constant | Decoder |
 |---|---|---|
@@ -311,7 +311,7 @@ The descriptor bytes that carry these IDs to the host are produced by HIDMaestro
 
 ### PublishInitialState()
 
-`HMaestroFfbDecoder.cs:57`. Called from `HMaestroVirtualController.Connect()` immediately after `CreateController`. Publishes the PID Pool and the initial PID State via `_controller.PublishPidPool(...)` and `_controller.PublishPidState(0, _stateFlags)`. Without these the SDK returns `STATUS_NO_SUCH_DEVICE` for the Pool Report and DirectInput cleanly concludes "no FFB". This is the gate that turns the Custom-VID device into a real DirectInput PID FFB device on the wire.
+`HMaestroFfbDecoder.cs:97` (method `PublishInitialState`). Called from `HMaestroVirtualController.Connect()` immediately after `CreateController`. Publishes the PID Pool and the initial PID State via `_controller.PublishPidPool(...)` and `_controller.PublishPidState(0, _stateFlags)`. Without these the SDK returns `STATUS_NO_SUCH_DEVICE` for the Pool Report and DirectInput cleanly concludes "no FFB". This is the gate that turns the Custom-VID device into a real DirectInput PID FFB device on the wire.
 
 Block Load is driver-owned: HM v1.1.37+ allocates the `EffectBlockIndex` and writes BL fields synchronously inside the `SetFeature(0x11)` IOCTL handler, so PadForge does not pre-publish a Block Load.
 
@@ -335,7 +335,7 @@ Step 1 carries the magnitude / period; `_pending` captures it, then `OnHidFeatur
 
 ### Apply(Vibration vib)
 
-`HMaestroFfbDecoder.cs:173`. Aggregates running effects into the supplied `Vibration`:
+`HMaestroFfbDecoder.cs:238` (method `Apply`). Aggregates running effects into the supplied `Vibration`:
 
 1. For each running, non-zero effect: gain-scale magnitude (`absMag * (es.Gain / 255.0)`), pick dominant by gain-scaled magnitude, polar-split via `sin((direction / 32767 * 360 + 180) % 360)` into `leftScale` / `rightScale`, accumulate into `leftSum` / `rightSum`.
 2. Apply device-level gain: `* (_deviceGain / 255.0)`.

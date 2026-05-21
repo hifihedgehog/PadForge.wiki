@@ -537,5 +537,5 @@ A handful of `*vjoy*` scripts (`cleanup_vjoy.ps1`, `check_vjoy_state.ps1`, etc.)
 - [[Settings and Serialization]]: XML persistence, data models
 - [[SDL3 Integration]]: Custom SDL3 fork, build instructions
 - [[Driver Installation Internals]]: Driver lifecycle (HIDMaestro, HidHide, MIDI Services) and legacy v2 cleanup
-- [[HIDMaestro Deep Dive]]: HM SDK surface, OpenXInput shim, three-surface filtering architecture
+- [[HIDMaestro Deep Dive]]: HM SDK surface, OpenXInput shim, four-surface filtering architecture
 - [[DSU Protocol Implementation]]: `DsuDiag` diagnostic tool in `tools/`
