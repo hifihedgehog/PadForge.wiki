@@ -223,7 +223,7 @@ Summary card for one virtual controller slot on the Dashboard.
 | `IsEnabled` | `bool` | `true` | Slot enabled for output. |
 | `SlotNumber` | `int` | `1` | 1-based controller number among active slots. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. |
-| `OutputType` | `VirtualControllerType` | `Microsoft` | Virtual controller output type. |
+| `OutputType` | `VirtualControllerType` | `Xbox` | Virtual controller output type. (XML on-disk name is `"Microsoft"` via `[XmlEnum]` for v2/early-v3 back-compat; in-code identifier is `Xbox`.) |
 
 ---
 
@@ -704,7 +704,7 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 | `PadIndex` | `int` | - | Zero-based slot index (0–15). Read-only. |
 | `SlotNumber` | `int` | `PadIndex + 1` | 1-based number among active slots. |
 | `SlotLabel` | `string` | - | Display label (e.g., `"Virtual Controller 1"`). |
-| `OutputType` | `VirtualControllerType` | `Microsoft` | Output type. Resets deadzones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
+| `OutputType` | `VirtualControllerType` | `Xbox` | Output type. Resets deadzones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. Set by `RefreshNavControllerItems`. |
 | `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Microsoft, `1`=PlayStation, `2`=Extended, `3`=Midi, `4`=KeyboardMouse). Maps directly to `VirtualControllerType` enum values. |
 | `ConfigItemDirtyCallback` | `Action` | `null` | Called on config item change. Wired to `SettingsService.MarkDirty()`. |

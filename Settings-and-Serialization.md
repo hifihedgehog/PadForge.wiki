@@ -1645,7 +1645,7 @@ Swaps all persisted slot data between two indices.
 
 ```csharp
 public static PadSetting CreateDefaultPadSetting(UserDevice ud,
-    VirtualControllerType outputType = VirtualControllerType.Microsoft)
+    VirtualControllerType outputType = VirtualControllerType.Xbox)
 ```
 
 Creates a default PadSetting with auto-mapped inputs. Only auto-maps when `ud.CapType == InputDeviceType.Gamepad` and `ForceRawJoystickMode` is off. Non-gamepads get an empty PadSetting.

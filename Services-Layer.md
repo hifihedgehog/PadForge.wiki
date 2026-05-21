@@ -913,7 +913,7 @@ Removes all slot assignments for a device.
 
 ### Slot Management
 
-#### `CreateSlot(VirtualControllerType type = Microsoft)` (public) -> `int`
+#### `CreateSlot(VirtualControllerType type = Xbox)` (public) -> `int`
 
 Creates the next available slot:
 1. Sets `OutputType` before `SlotCreated` (order matters for sidebar rebuild).
@@ -954,7 +954,7 @@ Sets default hiding for newly assigned devices. Gamepads: auto-enables HidHide (
 | `UnwireEvents` | `void UnwireEvents()` | Unsubscribes from events |
 | `AssignDeviceToSlot` | `void AssignDeviceToSlot(Guid instanceGuid, int slotIndex)` | Public assignment for drag-and-drop |
 | `UnassignDevice` | `void UnassignDevice(Guid instanceGuid)` | Removes all slot assignments |
-| `CreateSlot` | `int CreateSlot(VirtualControllerType type = Microsoft)` | Creates next available slot |
+| `CreateSlot` | `int CreateSlot(VirtualControllerType type = Xbox)` | Creates next available slot |
 | `DeleteSlot` | `void DeleteSlot(int slotIndex)` | Deletes a slot and unassigns devices |
 | `SetSlotEnabled` | `void SetSlotEnabled(int slotIndex, bool enabled)` | Enables/disables a slot |
 
