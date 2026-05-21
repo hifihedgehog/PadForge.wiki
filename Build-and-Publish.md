@@ -37,7 +37,7 @@ PadForge.sln
     ├── vJoy/                 Legacy v2 vJoy SDK / test utilities (kept for reference, unused by v3)
     ├── deploy.ps1            Build + deploy to C:\PadForge
     ├── deploy_and_restart.ps1  Deploy + restart running instance
-    ├── capture_screenshots.ps1 Automated wiki screenshot capture
+    ├── capture_*.ps1         Wiki screenshot capture (~20 scripts, one per surface)
     └── (~50 ad-hoc diagnostic / UI-automation scripts, mostly v2 vJoy holdovers)
 ```
 
@@ -191,7 +191,7 @@ App and Engine share one version via `SharedVersion.cs` at the repo root. Both c
 
 `SharedVersion.cs` carries `AssemblyVersion` and `AssemblyFileVersion`. The two assemblies cannot drift apart because they compile against the same file. `Properties/AssemblyInfo.cs` in each project carries the other assembly metadata (title, copyright, COM GUID, theme info) and explicitly does **not** carry version attributes. Both projects set `<GenerateAssemblyInfo>false</GenerateAssemblyInfo>` so the build does not regenerate either file.
 
-**Important:** Edit `SharedVersion.cs` to bump the version. Never re-introduce `AssemblyVersion` to `Properties/AssemblyInfo.cs` — it would override the shared version on whichever assembly carries it and the drift guard breaks. GitHub Releases use git tag names (e.g., `v3.2.0`) as the user-facing version, but the binary's `AssemblyVersion` should match.
+**Important:** Edit `SharedVersion.cs` to bump the version. Never re-introduce `AssemblyVersion` to `Properties/AssemblyInfo.cs`. It would override the shared version on whichever assembly carries it and the drift guard breaks. GitHub Releases use git tag names (e.g., `v3.2.0`) as the user-facing version, but the binary's `AssemblyVersion` should match.
 
 ## NuGet Dependencies
 
