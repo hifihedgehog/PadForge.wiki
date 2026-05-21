@@ -822,13 +822,14 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 |----------|------|-------------|
 | `Mappings` | `ObservableCollection<MappingItem>` | Rows linking physical inputs to output targets. Rebuilt by `RebuildMappings()`. |
 | `MappingSet` | `MappingSet` | Per-virtual-controller mapping store (multi-source rows, shift layers, activators). Drives `Mappings` on layer / activator change. New in 3.2. See [[Button and Axis Mappings]] and [[Shift Layers]]. |
-| `CurrentLayerMask` | `string` | Active shift layer mask. `Base` when no layer is engaged. UI rebinds the mapping grid on change. |
-| `ActiveLayers` | `ObservableCollection<ShiftLayerViewModel>` | Tab strip entries above the mapping grid, one per layer (Base + each shift layer). |
+| `ActiveLayerMask` | `string` | Active shift layer mask. `Base` when no layer is engaged. UI rebinds the mapping grid on change. |
+| `LayerTabs` | `ObservableCollection<ShiftLayerInfo>` | Tab strip entries above the mapping grid, one per layer (Base + each shift layer). Populated by `RebuildLayerTabs` from the slot's `ShiftActivators`. |
+| `HasShiftLayers` | `bool` | True when at least one shift activator is authored (i.e. at least one tab beyond Base). |
 
 | Event | Description |
 |-------|-------------|
 | `MappingsRebuilt` | Raised after `RebuildMappings()` completes so InputService can reload descriptors. |
-| `LayerEngaged` / `LayerReleased` | Fired by the engine's activator scan. Updates `CurrentLayerMask` and triggers the engaged-layer flyout. |
+| `LayerActivated` | Raised when `ActiveLayerMask` changes. Subscribers reload per-row source data so the DataGrid reflects the active layer's rows. |
 
 ### Per-Device Test Routing (3.2)
 
