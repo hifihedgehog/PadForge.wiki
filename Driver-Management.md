@@ -55,9 +55,9 @@ PadForge runs whether or not the optional drivers are installed. Missing drivers
 
 ## Admin rights
 
-PadForge always runs elevated. Driver install, driver uninstall, and HidHide whitelist edits all need administrator. The UAC prompt fires on startup.
+PadForge always runs elevated. Driver install, driver uninstall, and HidHide whitelist edits all need administrator. The UAC prompt fires once per launch when PadForge itself starts.
 
-Driver install and uninstall trigger one more UAC prompt of their own. That is standard Windows behavior for driver operations.
+HIDMaestro driver install runs inside PadForge's own elevated process (no extra prompt). HidHide and Windows MIDI Services install/uninstall spawn `msiexec` (or the bundled installer) with `Verb = "runas"`; because the parent process is already elevated, Windows passes the elevation through without a second UAC prompt.
 
 ---
 
@@ -81,17 +81,13 @@ One user-mode UMDF2 (User-Mode Driver Framework 2) bus driver that publishes vir
 - DirectInput force feedback (PID effects)
 - Custom HID descriptors for niche games or dev work
 
-### Install steps
+### Install
 
-1. Open **Settings**. Scroll to **HIDMaestro**.
-2. Click **Install**. Approve UAC.
-3. PadForge runs `pnputil` to register the HIDMaestro INF. The dot turns green. No restart. Add Xbox, PlayStation, or Extended slots from the Dashboard.
+HIDMaestro auto-installs on first engine start. The Settings page's HIDMaestro card is status-only — there is no Install button. PadForge already runs elevated (`requireAdministrator` in the manifest), so no extra UAC prompt fires for the driver registration. The card flips to a green **Installed** dot once `HMContext.InstallDriver()` returns. After that, Xbox, PlayStation, and Extended slots are available on the Dashboard.
 
-### Uninstall steps
+### Uninstall
 
-1. Delete every Xbox, PlayStation, and Extended slot on the Dashboard. **Uninstall** stays disabled while any slot of those types exists.
-2. Open **Settings**. Scroll to **HIDMaestro**.
-3. Click **Uninstall**. Approve UAC.
+There is no in-app Uninstall button for HIDMaestro. The driver does not behave like an ordinary user-mode component, and removing it through Device Manager or `pnputil` is not supported. If you stop using PadForge, deleting the EXE leaves HIDMaestro registered but inert — it only services PadForge's virtual-device creation requests.
 
 For the contract between PadForge and HIDMaestro, see [[HIDMaestro Deep Dive]].
 
