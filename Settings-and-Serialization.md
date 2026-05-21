@@ -999,18 +999,24 @@ Last-engaged-wins resolves conflicts between simultaneously-active activators (t
 
 **File:** `PadForge.Engine/Data/MappingSource.cs`
 
-| Element | Type | Description |
-|---|---|---|
-| `<DeviceGuid>` | `Guid` | Physical device instance GUID. |
-| `<Descriptor>` | `string` | Input descriptor ("Button 0", "Axis 1", "POV 0 Up", "Gyro Pitch", etc.). |
-| `<Kind>` | `SourceKind` | `Direct`, `Incremental`, `InvertOnHold`. |
-| `<Invert>` | `bool` | Flip sign before combine. |
-| `<Half>` | `bool` | Bipolar axis treated as half-range. |
-| `<Bidirectional>` | `bool` | Half-axis fires past deadzone on either side of center. |
-| `<Deadzone>` | `int` | Per-source axis-to-button activation threshold (0–100). |
-| `<GyroSensitivity>` | `float` | Gyro-source-only per-row multiplier on the calibrated rate. |
-| `<IncrementalRate>` / `<IncrementalSticky>` / `<IncrementalMin>` / `<IncrementalMax>` | — | Incremental-kind tuning. |
-| `<InvertOnHoldModifier>` | `MappingSource` | Modifier-input descriptor for InvertOnHold kind. |
+Every field is an `[XmlAttribute]` (no child elements). Kind-specific fields are read only when the matching `Kind` is set, but persist across kind changes so flipping back-and-forth keeps the user's settings.
+
+| Member | Type | Default | Description |
+|---|---|---|---|
+| `Kind` | `string` | `"Direct"` | One of `"Direct"`, `"Incremental"`, `"InvertOnHold"`. Unknown values treated as Direct. |
+| `DeviceGuid` | `string` | `""` | Physical device instance GUID. Empty = first available device on the VC. |
+| `Descriptor` | `string` | `""` | Input descriptor (`"Button N"`, `"Axis N"`, `"IHAxis N"`, `"POV N Dir"`, `"Slider N"`, `"Gyro Pitch"`, ...). For InvertOnHold, the inner source's input. Ignored for Incremental. |
+| `Invert` | `bool` | `false` | Flip per-source value sign before combine. |
+| `HalfAxis` | `bool` | `false` | Treat bipolar axis as half-range; `Invert` picks which half. |
+| `Bidirectional` | `bool` | `false` | When `HalfAxis` is also true, fire on absolute deflection past deadzone (either side of center). |
+| `DeadZone` | `int` | `50` | Per-source axis-to-button activation threshold, 0–100%. |
+| `GyroSensitivity` | `double` | `1.0` | Multiplier on the engine's calibrated gyro rate. Only affects sources whose descriptor starts with `"Gyro "`. |
+| `ParamUp` / `ParamDown` | `string` | `""` | Incremental kind: button descriptors that ramp the accumulator up / down. |
+| `ParamRate` | `double` | `0.5` | Incremental kind: units per second (full sweep takes 1 / Rate seconds). |
+| `ParamSticky` | `bool` | `true` | Incremental kind: hold last value when both released (vs snap to `ParamMin`). |
+| `ParamMin` / `ParamMax` | `double` | `0` / `1` | Incremental kind: clamp range. |
+| `ParamModifier` | `string` | `""` | InvertOnHold kind: descriptor of the button that flips the inner source while held. |
+| `NoInherit` | `bool` | `false` | Reserved for per-source fall-through suppression. Current evaluator uses `MappingRow.NoInherit` at row granularity. |
 
 ### ShiftActivator
 
