@@ -370,7 +370,7 @@ Controller tab header shows a dynamic type icon via nested DataTriggers on `Outp
 - `Midi` → `E8D6` glyph (music note, TextBlock, Image collapsed)
 - `KeyboardMouse` → `E961` glyph (keyboard, TextBlock, Image collapsed)
 
-The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) keep the v2 short names — one icon represents the whole family regardless of which specific HM profile (Xbox 360 / Xbox One / Series / Elite / Adaptive, or DS4 / DualSense / DualSense Edge) the slot ends up running. `TypeInstanceLabel` shows the per-type instance number (e.g., "2" for the second Xbox slot).
+The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) keep the v2 short names. One icon represents the whole family regardless of which specific HM profile (Xbox 360 / Xbox One / Series / Elite / Adaptive, or DS4 / DualSense / DualSense Edge) the slot ends up running. `TypeInstanceLabel` shows the per-type instance number (e.g., "2" for the second Xbox slot).
 
 ### Multi-Device Selector
 

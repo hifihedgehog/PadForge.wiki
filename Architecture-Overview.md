@@ -2,7 +2,7 @@
 
 High-level architecture: solution structure, project layout, design philosophy, threading model, data flow, dependencies, and build system.
 
-> **Note for v3:** This page describes the cross-cutting architecture and project layout. The day-to-day virtual-controller lifecycle (HIDMaestro thread-pool create/destroy, OpenXInput shim, bubble-up cascade, inactivity timeout) is documented in [[HIDMaestro Deep Dive]] — that's the canonical v3 source. Some implementation detail in the deeper subsections of this page still describes v2 mechanics under v3 names; treat the diagrams and high-level flow as current, and cross-check specific class names against the source.
+> **Note for v3:** This page describes the cross-cutting architecture and project layout. The day-to-day virtual-controller lifecycle (HIDMaestro thread-pool create/destroy, OpenXInput shim, bubble-up cascade, inactivity timeout) is documented in [[HIDMaestro Deep Dive]]. That's the canonical v3 source. Some implementation detail in the deeper subsections of this page still describes v2 mechanics under v3 names. Treat the diagrams and high-level flow as current, and cross-check specific class names against the source.
 
 ```mermaid
 graph TB
@@ -710,7 +710,7 @@ Embedded resources (extracted at install/runtime):
 | `WebAssets/**/*` | Web controller frontend (served by WebControllerServer) |
 | `2DModels/**/*.png` | 2D controller sprites (included as `<Resource>`, not `<EmbeddedResource>`) |
 
-HIDMaestro's user-mode driver is installed by the bundled installer (downloaded and extracted on first launch by `DriverInstaller`). The driver is not embedded in the EXE. OpenXInput's `xinput1_4.dll` is embedded in the single-file EXE via `<Content>` + `IncludeNativeLibrariesForSelfExtract`; `App.xaml.cs` calls `SetDllDirectory` on the extract directory so the loader resolves PadForge's copy ahead of `C:\Windows\System32\xinput1_4.dll`. `devobj.dll` is deliberately not bundled — a stub `devobj.dll` from OpenXInput's source tree would hijack `setupapi.dll`'s own `DevObj*` imports and crash HID class enumeration. The system `devobj.dll` resolves from System32 unaided.
+HIDMaestro's user-mode driver is installed by the bundled installer (downloaded and extracted on first launch by `DriverInstaller`). The driver is not embedded in the EXE. OpenXInput's `xinput1_4.dll` is embedded in the single-file EXE via `<Content>` + `IncludeNativeLibrariesForSelfExtract`. `App.xaml.cs` calls `SetDllDirectory` on the extract directory so the loader resolves PadForge's copy ahead of `C:\Windows\System32\xinput1_4.dll`. `devobj.dll` is deliberately not bundled. A stub `devobj.dll` from OpenXInput's source tree would hijack `setupapi.dll`'s own `DevObj*` imports and crash HID class enumeration. The system `devobj.dll` resolves from System32 unaided.
 
 ---
 
