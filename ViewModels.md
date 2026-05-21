@@ -1696,8 +1696,11 @@ Serializable DTO for persisting in PadForge.xml. All properties have `[XmlAttrib
 | `ButtonCount` | `int` | `11` |
 | `OemNameOverride` | `bool` | `false` |
 | `ProductString` | `string` | `""` |
+| `ForceFeedbackEnabled` | `bool` | `true` |
 
-Older PadForge.xml files written by v2 contained a `Preset` attribute (`Xbox360` / `DualShock4` / `Custom`); v3 ignores it on read since the `ExtendedPreset` enum was removed in commit `d57a725`. Equivalent layouts in v3 come from the active HIDMaestro profile.
+`ForceFeedbackEnabled` defaults to `true` so v3.0.0/v3.0.1/v3.0.2 PadForge.xml files (which never wrote this attribute) deserialize with FFB enabled. Customize-gated like the layout overrides: only honored when `Customize == true`.
+
+Older PadForge.xml files written by v2 contained a `Preset` attribute (`Xbox360` / `DualShock4` / `Custom`). v3 ignores it on read since the `ExtendedPreset` enum was removed in commit `d57a725`. Equivalent layouts in v3 come from the active HIDMaestro profile.
 
 ---
 
