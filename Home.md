@@ -44,7 +44,7 @@ A new Profile Shortcut mode toggles every created controller on or off with one 
 
 ### Lightbar Strobe and Battery
 
-[[Lighting]] picks up two new modes. Strobe is a hard square-wave flash at the period you set. Battery paints the lightbar with your charge level — red at low, yellow at mid, green at full.
+[[Lighting]] picks up two new modes. Strobe is a hard square-wave flash at the period you set. Battery paints the lightbar with your charge level: red at low, yellow at mid, green at full.
 
 ### Platform
 

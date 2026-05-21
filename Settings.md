@@ -97,7 +97,7 @@ Slider range: 1-16 ms.
 
 Seconds an HIDMaestro virtual controller stays alive after all its mapped physical devices go offline. Default: **60 s**. Set to **0** to disable (the VC sticks around indefinitely).
 
-When a slot's mapped pads disconnect (laptop sleeps, USB hub unplugged, battery dies), PadForge holds the virtual controller open for this many seconds. If the devices come back, the VC stays in place. If not, PadForge tears it down to free its kernel slot. Slot configuration is kept either way — plug back in and Pass 2 of Step 5 recreates the same VC at the same visual position.
+When a slot's mapped pads disconnect (laptop sleeps, USB hub unplugged, battery dies), PadForge holds the virtual controller open for this many seconds. If the devices come back, the VC stays in place. If not, PadForge tears it down to free its kernel slot. Slot configuration is kept either way. Plug back in and Pass 2 of Step 5 recreates the same VC at the same visual position.
 
 Range: 0-3600 seconds.
 
