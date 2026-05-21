@@ -1439,7 +1439,7 @@ public class GlobalMacroData
     public TriggerButtonEntry[] TriggerEntries { get; set; }
 
     // Legacy migration fields (read-only, cleared after migration)
-    [XmlArray("TriggerButtons")][XmlArrayItem("Btn")]
+    [XmlArray("TriggerButtons")][XmlArrayItem("Index")]
     public int[] LegacyTriggerRawButtons { get; set; }
 }
 ```
