@@ -119,7 +119,7 @@ When a slot uses **Extended** output, force feedback flows through the HID PID 1
 - PadForge decodes the effect blocks and translates them into rumble or haptic commands for your physical controller.
 - All settings (Overall Gain, per-motor strength, Swap Motors) apply normally.
 
-The Extended virtual controller advertises full PID FFB capability. DirectInput games discover and use it on their own.
+The Extended virtual controller advertises full PID FFB capability by default. Toggling **Force Feedback** off on the Extended config bar (with **Customize** on) rebuilds the HID descriptor without the PID block, so DirectInput games see a non-FFB joystick instead.
 
 ---
 
