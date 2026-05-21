@@ -134,7 +134,7 @@ This is the path you use when you build a custom controller in PadForge. An Exte
 
 Sticks and triggers are 16-bit unsigned (HID logical range 0 to 65535) by default in PadForge's Extended profile builder. HIDMaestro requires axis bit depths to be a multiple of 8. The only valid alternative is 8-bit. Non-aligned sizes (such as 10-bit) are rejected because they force a `Const` pad item that Chromium's RawInput parser surfaces as a phantom axis.
 
-16-bit stick resolution exceeds the effective precision of typical consumer analog sticks. Most consumer-controller stick ADCs report 10 to 12 bits of effective resolution. HIDMaestro's 16-bit output preserves every bit the hardware can produce, with 16× the headroom of vJoy's 15-bit (32768-position) format. That precision floor matters for flight sticks and HOTAS, where small stick deflections drive long-throw control surfaces. It matters for racing wheels, where smooth sub-degree steering input reaches the sim without quantization.
+16-bit stick resolution exceeds the effective precision of typical consumer analog sticks. Most consumer-controller stick ADCs report 10 to 12 bits of effective resolution. HIDMaestro's 16-bit output (65536 positions) preserves every bit the hardware can produce, double the resolution of vJoy's 15-bit (32768-position) format. That precision floor matters for flight sticks and HOTAS, where small stick deflections drive long-throw control surfaces. It matters for racing wheels, where smooth sub-degree steering input reaches the sim without quantization.
 
 POV hats use continuous values (0 to 35900 in hundredths of a degree) for full 8-way diagonal support. See [POV hat support](#pov-hat-support).
 
