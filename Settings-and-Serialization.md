@@ -1181,26 +1181,36 @@ public class MacroData
     [XmlAttribute] public int PadIndex { get; set; }
     [XmlElement] public string Name { get; set; } = "New Macro";
     [XmlElement] public bool IsEnabled { get; set; } = true;
+
+    // Legacy single-device trigger fields (v3.2 superseded by TriggerInputs
+    // when non-empty; runtime migrates legacy fields on first access).
     [XmlElement] public ushort TriggerButtons { get; set; }
     [XmlElement] public string TriggerDeviceGuid { get; set; }
     [XmlElement] public string TriggerRawButtons { get; set; }
+    [XmlElement] public string TriggerCustomButtons { get; set; }
+    [XmlElement] public string TriggerAxisTargets { get; set; }
+    [XmlElement] public int TriggerAxisThreshold { get; set; } = 50;
+    [XmlArray("TriggerPovs")][XmlArrayItem("Pov")]
+    public string[] TriggerPovs { get; set; }
+
     [XmlElement] public MacroTriggerSource TriggerSource { get; set; }
     [XmlElement] public MacroTriggerMode TriggerMode { get; set; }
     [XmlElement] public bool ConsumeTriggerButtons { get; set; } = true;
     [XmlElement] public MacroRepeatMode RepeatMode { get; set; }
     [XmlElement] public int RepeatCount { get; set; } = 1;
     [XmlElement] public int RepeatDelayMs { get; set; } = 100;
-    [XmlElement] public string TriggerCustomButtons { get; set; }
 
-    [XmlElement] public string TriggerAxisTargets { get; set; }
-    [XmlElement] public int TriggerAxisThreshold { get; set; } = 50;
+    // v3.2: multi-device trigger combo (cross-device button + POV combos).
+    // Pipe-separated TriggerInputEntry.Spec entries. When non-empty,
+    // authoritative over the legacy fields above.
+    [XmlElement] public string TriggerInputs { get; set; }
 
-    [XmlArray("TriggerPovs")]
-    [XmlArrayItem("Pov")]
-    public string[] TriggerPovs { get; set; }
+    // v3.2: Custom Expression trigger formula (used when TriggerMode is
+    // CustomExpression). Pipe-separated variable bindings in a/b/c/... order.
+    [XmlElement] public string TriggerExpression { get; set; }
+    [XmlElement] public string TriggerExpressionVariables { get; set; }
 
-    [XmlArray("Actions")]
-    [XmlArrayItem("Action")]
+    [XmlArray("Actions")][XmlArrayItem("Action")]
     public ActionData[] Actions { get; set; }
 }
 ```
@@ -1242,8 +1252,24 @@ public class ActionData
     [XmlElement] public MacroMouseButton MouseButton { get; set; }
     [XmlElement] public bool InvertAxis { get; set; }
     [XmlElement] public bool ShowVolumeOsd { get; set; } = true;
+
+    // v3.1+: Lightbar override action fields
+    [XmlElement] public byte LightbarR { get; set; } = 0xFF;
+    [XmlElement] public byte LightbarG { get; set; } = 0xFF;
+    [XmlElement] public byte LightbarB { get; set; } = 0xFF;
+    [XmlElement] public MacroLightbarHoldMode LightbarHoldMode { get; set; } = MacroLightbarHoldMode.Reactive;
+    [XmlElement] public MacroLightbarColorSource LightbarColorSource { get; set; } = MacroLightbarColorSource.Fixed;
+    [XmlElement] public int LightbarHoldMs { get; set; } = 0;
+    [XmlElement] public int LightbarFadeMs { get; set; } = 600;
+    [XmlElement] public string LightbarPaletteCsv { get; set; } = "";
+
+    // LightbarModeSet / LightbarModeCycle action fields
+    [XmlElement] public LightbarMode LightbarTargetMode { get; set; } = LightbarMode.Static;
+    [XmlElement] public string LightbarCycleModesCsv { get; set; } = "1,2,3,4,11,12,13";
 }
 ```
+
+`MacroActionType` covers the v3.x action set: `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), and `Rumble` / `RumbleStop` (v3.1+). The Rumble action's per-motor strength + hold/fade window fields live on `MacroAction` (the VM class) and the runtime applies them via `MacroRumbleOverride.Fire*`; the serialized form does not yet round-trip the rumble parameters.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
