@@ -145,7 +145,7 @@ Semi-transparent overlay during driver install/uninstall:
 
 `MainWindow.xaml.cs` is the service wiring hub (~3200 lines). Constructor:
 
-1. Creates `MainViewModel` as root; sets `DataContext`.
+1. Creates `MainViewModel` as root and sets `DataContext`.
 2. Sets child `DataContext` on Dashboard, Devices, Settings, Profiles pages.
 3. Creates services: `SettingsService`, `InputService`, `RecorderService`, `DeviceService`.
 4. Wires ViewModel events to services:
@@ -248,7 +248,7 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 
 ### Type Switch Buttons
 
-5 type buttons per slot card (Xbox, PlayStation, Extended, KB+M, MIDI) using a custom `TypeSwitchButton` style. Dark gray rounded background on hover, transparent border. Active type at Opacity 1.0; inactive at 0.3. Unavailable types (missing prerequisite, e.g. MIDI without Windows MIDI Services) show `Cursor.No` and a tooltip explaining the requirement; clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
+5 type buttons per slot card (Xbox, PlayStation, Extended, KB+M, MIDI) using a custom `TypeSwitchButton` style. Dark gray rounded background on hover, transparent border. Active type at Opacity 1.0, inactive at 0.3. Unavailable types (missing prerequisite, e.g. MIDI without Windows MIDI Services) show `Cursor.No` and a tooltip explaining the requirement. Clicks are guarded in code-behind. The power button also uses the `TypeSwitchButton` style for visual consistency.
 
 ### UI Automation
 
@@ -281,7 +281,7 @@ Drag to reorder (same adorner system as sidebar):
 - `CardDragAdorner`. Ghost preview from `RenderTargetBitmap` snapshot. Adds 4 physical pixels to bitmap dimensions to prevent clipping at high DPI.
 - `InsertionLineAdorner`. Accent-colored vertical line at insertion point.
 - **Three zones per card**: left 25% = insert before, middle 50% = swap, right 25% = insert after.
-- **Type-group validation**: cross-type drag blocked; same-type only.
+- **Type-group validation**: cross-type drag blocked. Same-type only.
 - **Sidebar rebuild suppression**: `RebuildControllerSection()` is suppressed while a card drag is in progress to avoid visual disruption.
 - Events: `SlotSwapRequested(PadIndexA, PadIndexB)` and `SlotMoveRequested(SourcePadIndex, TargetVisualPos)`.
 
@@ -825,7 +825,7 @@ Custom `ListBoxItem` `ControlTemplate`:
 | Handler | Trigger | Action |
 |---------|---------|--------|
 | `RemoveDevice_Click` | Button.Click | Selects device, executes `RemoveDeviceCommand` |
-| `HidingToggle_Changed` | CheckBox.Checked/Unchecked | Shows warning flyout for mouse/keyboard enable; clears `LastRawStateDeviceGuid` for rebuild; calls `NotifyDeviceHidingChanged` |
+| `HidingToggle_Changed` | CheckBox.Checked/Unchecked | Shows warning flyout for mouse/keyboard enable, clears `LastRawStateDeviceGuid` for rebuild, calls `NotifyDeviceHidingChanged` |
 | `ShowHidingWarningFlyout` | (internal) | WPF UI `Flyout` with warning icon, message, Proceed/Cancel buttons. Reverts checkbox immediately, re-checks only on Proceed. |
 | `SubmitMapping_Click` | Button.Click | Opens browser to GitHub issue template with device info pre-filled |
 | `DeviceCard_MouseDown` | PreviewMouseLeftButtonDown | Records drag start position; skips if inside a Button |
@@ -853,7 +853,7 @@ Two horizontal `Canvas` areas:
 
 ### Interaction
 
-All elements are clickable for **click-to-record**. Fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41`, `KbmMBtn0`, `KbmMouseX`). Hover highlights use blue; recording targets flash at 400ms with orange.
+All elements are clickable for **click-to-record**. Fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41`, `KbmMBtn0`, `KbmMouseX`). Hover highlights use blue. Recording targets flash at 400ms with orange.
 
 ### Rendering
 
@@ -1017,7 +1017,7 @@ ScrollViewer (Padding="24,16")
 
 ### Code-Behind
 
-Constructor only; all logic in ViewModel.
+Constructor only. All logic in ViewModel.
 
 ---
 
@@ -1223,7 +1223,7 @@ ScrollViewer (Padding="24,16")
 
 ### Code-Behind
 
-Constructor only; all text from localized string bindings.
+Constructor only. All text from localized string bindings.
 
 ---
 

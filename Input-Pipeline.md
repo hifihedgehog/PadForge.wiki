@@ -303,7 +303,7 @@ long drift = wallClock.ElapsedTicks - expectedTicks;
 long adjustedTarget = targetTicks - drift;
 ```
 
-If behind (positive drift), future cycles shorten; if ahead (negative drift), they lengthen. This converges the long-term average rate to the target Hz.
+If behind (positive drift), future cycles shorten. If ahead (negative drift), they lengthen. This converges the long-term average rate to the target Hz.
 
 Safety mechanisms:
 - If drift exceeds 10x the target interval (e.g., after sleep/resume), the wall clock resets instead of sprinting to catch up
@@ -976,7 +976,7 @@ private void CombineOutputStates()
 
 **Called by:** `PollingLoop()` (every active cycle)
 
-**Thread safety:** Uses non-allocating `FindByPadIndex` for zero-allocation lookups. `CombinedOutputStates[]` is written by this step and read by Steps 4b, 5, 6, and the UI timer. The engine thread is the sole writer; no tearing on aligned word-sized fields.
+**Thread safety:** Uses non-allocating `FindByPadIndex` for zero-allocation lookups. `CombinedOutputStates[]` is written by this step and read by Steps 4b, 5, 6, and the UI timer. The engine thread is the sole writer. No tearing on aligned word-sized fields.
 
 **Error handling:** Per-slot try/catch. On exception, clears the slot's combined state to zero.
 

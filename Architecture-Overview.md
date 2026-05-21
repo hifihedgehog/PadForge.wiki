@@ -481,7 +481,7 @@ Runs the 6-step pipeline (see [[Input Pipeline]]). Uses a 3-tier sleep strategy 
 3. **Tier 3. Thread.Sleep(1)**: Legacy fallback when remaining > 1.5ms and both timers unavailable.
 4. **Final spin-wait**: `Thread.SpinWait(1)` loop against `Stopwatch.ElapsedTicks` for sub-ms cycle boundary.
 
-**Drift compensation**: Each cycle accumulates `expectedTicks += targetTicks` and compares against `wallClock.ElapsedTicks`. Late cycles shorten; early cycles lengthen. Drift exceeding 10 cycles (e.g., after system sleep) resets the wall clock.
+**Drift compensation**: Each cycle accumulates `expectedTicks += targetTicks` and compares against `wallClock.ElapsedTicks`. Late cycles shorten. Early cycles lengthen. Drift exceeding 10 cycles (e.g., after system sleep) resets the wall clock.
 
 `timeBeginPeriod(1)` is set for the polling loop's lifetime. **Auto-idle** (~20 Hz via `Thread.Sleep(50)`) activates when no slots are created. Timing target recalculates each cycle from the adjustable `PollingIntervalMs` (default 1ms, configurable in Settings).
 
@@ -522,7 +522,7 @@ Per-device state tracked via `RAWINPUT.header.hDevice` in concurrent dictionarie
 
 ### 5. DSU Receive Thread
 
-`DsuMotionServer` uses `UdpClient.ReceiveAsync()` on a background task for DSU client subscriptions (Cemu, Dolphin). Motion data is broadcast by the engine thread after Step 2 (no separate send thread). DSU protocol limited to 4 slots; slots 4–15 skip broadcast.
+`DsuMotionServer` uses `UdpClient.ReceiveAsync()` on a background task for DSU client subscriptions (Cemu, Dolphin). Motion data is broadcast by the engine thread after Step 2 (no separate send thread). DSU protocol is limited to 4 slots. Slots 4–15 skip broadcast.
 
 ### 6. Input Hook Thread (InputHookManager, on demand)
 
@@ -821,7 +821,7 @@ internal bool[] SlotExtendedIsCustom;                // Custom Extended config v
 internal MidiSlotConfig[] _midiConfigs;          // Per-slot MIDI configuration
 ```
 
-Pad indices are data identity. A pad's mappings, profile, devices, and settings live at its pad index and never move. Visual position within an HM-backed group (Xbox / PlayStation / Extended) is the kernel-slot anchor: drag-reorder mutates `SettingsManager.SlotOrders` and reroutes the pad-index pointer in `_virtualControllers[]` so the data at the new pad-at-position-V feeds into V's kernel slot. Same-profile reorders pointer-swap; different-profile positions destroy + recreate. See [[Services Layer#slot-reordering]].
+Pad indices are data identity. A pad's mappings, profile, devices, and settings live at its pad index and never move. Visual position within an HM-backed group (Xbox / PlayStation / Extended) is the kernel-slot anchor: drag-reorder mutates `SettingsManager.SlotOrders` and reroutes the pad-index pointer in `_virtualControllers[]` so the data at the new pad-at-position-V feeds into V's kernel slot. Same-profile reorders pointer-swap. Different-profile positions destroy + recreate. See [[Services Layer#slot-reordering]].
 
 ---
 

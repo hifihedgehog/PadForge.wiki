@@ -302,7 +302,7 @@ public enum VirtualControllerType
 }
 ```
 
-Numeric values are preserved across the rename so legacy PadForge.xml files keep loading. The `[XmlEnum]` attributes on `Xbox` and `PlayStation` are a back-compat accept-list for older settings files written with the prior identifiers; this is the exception path, not the canonical naming.
+Numeric values are preserved across the rename so legacy PadForge.xml files keep loading. The `[XmlEnum]` attributes on `Xbox` and `PlayStation` are a back-compat accept-list for older settings files written with the prior identifiers. This is the exception path, not the canonical naming.
 
 ---
 
@@ -678,7 +678,7 @@ Wraps a keyboard device for unified input via `ISdlInputDevice`. State read from
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from Raw Input enumeration. Builds GUID from device path; path hash as pseudo SDL instance ID. |
+| `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from Raw Input enumeration. Builds GUID from device path. Path hash is used as the pseudo SDL instance ID. |
 | `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads from `RawInputListener.GetKeyboardState`, merges hooked state via `InputHookManager.MergeHookedKeyState` (suppressed keys bypass Raw Input). |
 | `GetDeviceObjects` | `DeviceObjectItem[]` | 256 button items with `ObjectGuid.Key` GUIDs. Names from `SDL.VirtualKeyName`. |
 | `GetInputDeviceType` | `int` | `InputDeviceType.Keyboard` (19). |
