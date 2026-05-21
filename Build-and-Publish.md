@@ -297,7 +297,9 @@ OBJ mesh files for 3D controller visualization. Loaded at runtime via `Controlle
 | Directory | Contents |
 |-----------|----------|
 | `3DModels/XBOX360/` | 31 OBJ files (Xbox 360 controller parts) |
+| `3DModels/XBOXONE/` | 46 OBJ files (Xbox One parts, shared with Elite / Series / Adaptive) |
 | `3DModels/DS4/` | 36 OBJ files (DualShock 4 controller parts) |
+| `3DModels/DualSense/` | 48 OBJ files (DualSense parts, Touchpad split for click-mapping) |
 
 ### Web Controller Assets (EmbeddedResource)
 
@@ -349,7 +351,7 @@ The default `Strings.resx` uses `PublicResXFileCodeGenerator` to produce `String
 <Resource Include="2DModels\**\*.png" />
 ```
 
-PNG overlay images for 2D controller schematic view (`DS4/` and `XBOX360/` parts). Uses `Resource` (not `EmbeddedResource`) so they load as WPF pack URIs (`pack://application:,,,/2DModels/...`).
+PNG overlay images for 2D controller schematic view (`DS4/`, `DualSense/`, `XBOX360/`, `XBOXONE/`, `XBOXSERIES/`). Uses `Resource` (not `EmbeddedResource`) so they load as WPF pack URIs (`pack://application:,,,/2DModels/...`).
 
 ### Other Resources
 

@@ -196,18 +196,18 @@ PadForge.App/
   Models2D/
     ControllerOverlayLayout.cs        # 2D overlay positioning data (button/stick coordinates)
 
-  2DModels/
-    DS4/                              # DualShock 4 PNG sprites (Gamepad-Asset-Pack, MIT)
-    DualSense/                        # DualSense PNG sprites
-    XBOX360/                          # Xbox 360 PNG sprites
-    XBOXONE/                          # Xbox One S PNG sprites (shared with Elite / Adaptive)
-    XBOXSERIES/                       # Xbox Series PNG sprites (adds Share button overlay)
+  2DModels/                           # PNG sprites from Gamepad-Asset-Pack (MIT)
+    DS4/                              # DualShock 4 sprites
+    DualSense/                        # DualSense sprites
+    XBOX360/                          # Xbox 360 sprites
+    XBOXONE/                          # Xbox One S sprites (shared with Elite / Adaptive)
+    XBOXSERIES/                       # Xbox Series sprites (adds Share button overlay)
 
-  3DModels/
-    DS4/                              # DualShock 4 OBJ meshes (from Handheld Companion, CC BY-NC-SA 4.0)
-    DualSense/                        # DualSense OBJ meshes (Touchpad split out for click-mapping)
-    XBOX360/                          # Xbox 360 OBJ meshes
-    XBOXONE/                          # Xbox One OBJ meshes (shared with Elite / Series / Adaptive)
+  3DModels/                           # OBJ meshes from Handheld Companion (CC BY-NC-SA 4.0)
+    DS4/                              # DualShock 4 meshes
+    DualSense/                        # DualSense meshes (Touchpad split out for click-mapping)
+    XBOX360/                          # Xbox 360 meshes
+    XBOXONE/                          # Xbox One meshes (shared with Elite / Series / Adaptive)
 
   Controls/
     CurveEditor.xaml(.cs)             # Interactive sensitivity curve editor (Bezier/linear)
