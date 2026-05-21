@@ -29,6 +29,7 @@ graph TB
         SKW[SdlKeyboardWrapper<br/>per-device keyboard]
         SMW[SdlMouseWrapper<br/>per-device mouse]
         WCD[WebControllerDevice<br/>browser gamepad]
+        TOD[TouchpadOverlayDevice<br/>on-screen touchpad window]
     end
 
     subgraph "Force Feedback"
@@ -49,6 +50,7 @@ graph TB
     SKW -.->|implements| ISDI
     SMW -.->|implements| ISDI
     WCD -.->|implements| ISDI
+    TOD -.->|implements| ISDI
     IVC -->|accepts| GP
     IVC -->|accepts| VRS
     IVC -->|accepts| KRS
@@ -92,6 +94,7 @@ graph TB
 - [SdlKeyboardWrapper](#sdlkeyboardwrapper) (SdlKeyboardWrapper.cs)
 - [SdlMouseWrapper](#sdlmousewrapper) (SdlMouseWrapper.cs)
 - [WebControllerDevice](#webcontrollerdevice) (WebControllerDevice.cs)
+- [TouchpadOverlayDevice](#touchpadoverlaydevice) (TouchpadOverlayDevice.cs)
 - [DeviceObjectItem](#deviceobjectitem) (DeviceObjectItem.cs)
 - [DeviceEffectItem](#deviceeffectitem) (DeviceEffectItem.cs)
 - [InputTypes](#inputtypes) (InputTypes.cs)
@@ -825,6 +828,30 @@ Creates a web controller. `clientId` is a unique browser localStorage identifier
 | `UpdateButton` | `void UpdateButton(int code, bool pressed)` | Sets button (0=A through 10=Guide). Thread-safe. |
 | `UpdatePov` | `void UpdatePov(int value)` | Sets POV hat (centidegrees or &minus;1). Thread-safe. |
 | `SetConnected` | `void SetConnected(bool connected)` | Sets connection state (volatile write). |
+
+---
+
+## TouchpadOverlayDevice
+
+**File:** `PadForge.Engine/Common/TouchpadOverlayDevice.cs`
+**Namespace:** `PadForge.Engine`
+
+(v3.2) Virtual input device that backs the on-screen touchpad overlay. Implements `ISdlInputDevice` so the overlay shows up on the Devices page like any other gamepad and can be assigned to PlayStation slots. The window reads its position / size / monitor / opacity from `AppSettingsData.TouchpadOverlay*` fields.
+
+| Property | Value |
+|----------|-------|
+| `Name` | `"Touchpad Overlay"` |
+| `VendorId` / `ProductId` | `0xBEEF` / `0xCA7F` |
+| `OverlayInstanceGuid` | `BEBC0001-0000-0000-0000-CAFEFACE0002` (fixed) |
+| `OverlayProductGuid` | `BEBC0000-0000-0000-0000-CAFEFACE0002` (fixed) |
+| `NumAxes` / `NumHats` | `0` / `0` |
+| `NumButtons` / `RawButtonCount` | `17` (touchpad click lives at `Buttons[16]`) |
+| `SupportedButtonIndices` | `[16]` (sparse, only the touchpad click is populated) |
+| `HasTouchpad` | `true` |
+| `HasRumble` / `HasGyro` / `HasAccel` | all `false` |
+| `DevicePath` | `"overlay://touchpad"` |
+
+Touch state is fed in by the overlay window through a callback; the device exposes the resulting `CustomInputState` (`TouchpadFingers` / `TouchpadDown` / `Buttons[16]`) through the standard `GetCurrentState` interface so Step 2 reads it the same way it reads SDL devices. There is only ever one overlay device per session (`SdlInstanceId = 0xFFFFFFFE`).
 
 ---
 
