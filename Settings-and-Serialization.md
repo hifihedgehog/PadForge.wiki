@@ -437,9 +437,9 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `ProductName` | `string` | `<ProductName>` | Product name. |
 | `VendorId` | `ushort` | `<VendorId>` | USB Vendor ID (e.g., 1118 = Microsoft). |
 | `ProdId` | `ushort` | `<ProdId>` | USB Product ID. |
-| `DevRevision` | `ushort` | `<DevRevision>` | USB revision. Joystick devices only (from `SdlDeviceWrapper.ProductVersion`). |
 | `DevicePath` | `string` | `<DevicePath>` | File system device path. Used for `InstanceGuid` generation. |
 | `SerialNumber` | `string` | `<SerialNumber>` | Serial number (e.g., Bluetooth MAC). Empty if unavailable. |
+| `SdlGuid` | `string` | `<SdlGuid>` | SDL joystick GUID (32 hex chars). Used by `gamecontrollerdb` matching. |
 
 ### Serializable Capability Properties
 
@@ -447,13 +447,13 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 |---|---|---|---|
 | `CapAxeCount` | `int` | `<CapAxeCount>` | Axis count. |
 | `CapButtonCount` | `int` | `<CapButtonCount>` | Button count (gamepad-mapped count for gamepads, always 11). |
-| `RawButtonCount` | `int` | `<RawButtonCount>` | Raw joystick button count before gamepad remapping. Higher than `CapButtonCount` on gamepads (exposes extras like DualSense touchpad click). Equals `CapButtonCount` on non-gamepads. |
+| `RawButtonCount` | `int` | `<RawButtonCount>` | Raw joystick button count before gamepad remapping. For gamepads may exceed `CapButtonCount` when the HID descriptor reports more buttons than SDL's 22 standardized slots; extras surface as raw passthrough indices ≥22 for macro triggers. Equals `CapButtonCount` on non-gamepads. |
 | `CapPovCount` | `int` | `<CapPovCount>` | POV hat count. |
-| `CapType` | `int` | `<CapType>` | `InputDeviceType` static class constants (17=Device, 18=Mouse, 19=Keyboard, 20=Joystick, 21=Gamepad, 22=Driving, 23=Flight, 24=FirstPerson, 25=Supplemental). Values match DirectInput. |
-| `CapSubType` | `int` | `<CapSubType>` | Subtype (SDL unavailable, always 0). |
-| `CapFlags` | `int` | `<CapFlags>` | Capability flags (SDL unavailable, always 0). |
-| `HasGyro` | `bool` | `<HasGyro>` | Has gyroscope (e.g., DualSense, Switch Pro). |
+| `CapType` | `int` | `<CapType>` | `InputDeviceType` static-class constant (17=Device, 18=Mouse, 19=Keyboard, 20=Joystick, 21=Gamepad, 22=Driving, 23=Flight, 24=FirstPerson, 25=Supplemental). Values match DirectInput. |
+| `HasGyro` | `bool` | `<HasGyro>` | Has gyroscope (DualSense, Switch Pro, DS4, Switch 2 Pro, Steam Controller, Steam Deck). |
 | `HasAccel` | `bool` | `<HasAccel>` | Has accelerometer. |
+| `HasTouchpad` | `bool` | `<HasTouchpad>` | Has SDL-visible touchpad (DS4, DualSense, Steam Controller, Steam Deck). |
+| `HasRumbleTriggers` | `bool` | `<HasRumbleTriggers>` | Has impulse-trigger motors (Xbox One / Elite / Series). Driven by `SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN`. |
 | `DeviceObjects` | `DeviceObjectItem[]` | `<DeviceObjects>` | Axis/button/hat metadata. Populated in Step 1 and persisted so mapping dropdowns remain populated when devices are offline. |
 
 ### Serializable Metadata
