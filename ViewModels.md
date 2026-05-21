@@ -473,6 +473,11 @@ All detected input devices (online and offline) with raw input state for the sel
 | `KeyboardKeys` | `ObservableCollection<KeyboardKeyItem>` | Keyboard layout items. |
 | `IsKeyboardDevice` | `bool` | Selected device is a keyboard. |
 | `IsMouseDevice` | `bool` | Selected device is a mouse. |
+| `IsTouchpadDevice` | `bool` | Selected device exposes a touchpad surface (DS4 / DualSense / Steam Controller / Steam Deck / overlay touchpad). |
+| `HasTouchpadData` | `bool` | At least one finger is currently in contact. |
+| `TouchpadX0` / `TouchpadY0` | `double` | First finger normalized position (0.0–1.0). |
+| `TouchpadX1` / `TouchpadY1` | `double` | Second finger normalized position. |
+| `TouchpadDown0` / `TouchpadDown1` | `bool` | Per-finger contact state. |
 | `MouseMotionX` | `double` | Mouse X motion. |
 | `MouseMotionY` | `double` | Mouse Y motion. |
 | `MouseScrollIntensity` | `double` | Normalized scroll intensity (−1 to 1). |
