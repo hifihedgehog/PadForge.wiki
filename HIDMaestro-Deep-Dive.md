@@ -81,7 +81,7 @@ This filter is **PadForge-only**. Other applications (games, Steam, etc.) load t
 
 The same filter exists in two other places for redundancy:
 
-1. **SDL3 fork** — branch `feat/hidmaestro-filter`. Stops SDL from opening the HM virtuals as joysticks during `SDL_OpenJoystick`. Substring list lives in `joystick/windows/SDL_xinputjoystick.c`.
+1. **SDL3 fork** — branch `feat/hidmaestro-filter` of `hifihedgehog/SDL`. Stops SDL from opening the HM virtuals as joysticks during `SDL_OpenJoystick`. The classifier (`hid_internal_is_hidmaestro_device` + a 256-entry path cache) lives in `src/hidapi/windows/hid.c`; the DirectInput and Raw Input enumeration paths each carry one `SDL_HidmaestroIsAnsiHidPathHm` call site in `src/joystick/windows/SDL_dinputjoystick.c` and `SDL_rawinputjoystick.c`. The XInput backend is pristine upstream — XInput-side filtering happens through the OpenXInput fork PadForge ships next to SDL3.
 2. **PnP enumeration walks** — Step 1's UpdateDevices walks `\\?\HID#...` device paths and skips paths whose ContainerID matches HM's bus enumerator GUID.
 
 If you change HM's enumerator name, hardware ID, or ContainerID, all three places need to be kept in sync. See `hidmaestro-fork-resync-recipe.md` in project memory.

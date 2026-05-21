@@ -1,6 +1,6 @@
 ﻿# SDL3 Integration
 
-PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, and the custom SDL3 fork for Switch 2 Pro Controller support.
+PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, and the custom SDL3 fork (6 commits across four features: HIDMaestro filter, Switch 2 Pro Controller, 16-XInput, XInput Share).
 
 ```mermaid
 flowchart TD
