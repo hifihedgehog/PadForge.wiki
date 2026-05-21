@@ -678,12 +678,14 @@ When `firstPadSetting.AudioRumbleEnabled == "1"` and `AudioBassDetector` is set:
 3. Scales `detector.MotorValue` by `AudioRumbleLeftMotor` / `AudioRumbleRightMotor` percentages
 4. Combines with game vibration via `max()`. Audio rumble fills gaps without overriding native game FFB
 
-**Output:** Writes to a scratch `_combinedVibration` instance (reused to avoid allocation) and calls:
+**Output:** `ApplyForceFeedback(ud)` early-routes by source-pad VID/PID before any SDL call. Sony pads (DualShock 4 / DualSense) get skipped here entirely — `UserEffectsDispatcher` is the sole writer of Sony output packets (rumble + lightbar + adaptive triggers + mic LED) and runs on its own per-device tick. Xbox One+ pads (Xbox One / Elite / Series) are diverted to `XboxImpulseHidWriter.Write` which writes the raw HID output report (9-byte BT or 13-byte GIP) directly; SDL rumble is also skipped on this family.
+
+Everything else falls through to the standard scratch-vibration handoff:
 ```csharp
 ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedVibration);
 ```
 
-`ForceFeedbackState.SetDeviceForces` early-routes by source-pad VID/PID: Sony pads (DualShock 4 / DualSense) hand off to `UserEffectsDispatcher` (sole writer of Sony output packets), Xbox One+ pads (Xbox One / Elite / Series) hand off to `XboxImpulseHidWriter` (raw HID, sole writer on that family). Everything else uses `SDL_RumbleGamepad` (with `uint.MaxValue` duration + change-detection) or falls back to SDL haptic effects (LeftRight > Sine > Constant) for devices without native rumble.
+`ForceFeedbackState.SetDeviceForces` then picks `SDL_RumbleGamepad` (with `uint.MaxValue` duration + change-detection) for the scalar-rumble path, or falls back to SDL haptic effects (LeftRight > Sine > Constant) for devices without native rumble. The directional-haptic branch handles HID PID joysticks / wheels.
 
 ---
 
