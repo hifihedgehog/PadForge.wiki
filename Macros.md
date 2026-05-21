@@ -213,7 +213,7 @@ Drive the slot's physical rumble from a macro. Per-motor strength from 0 to 100 
 - **Reactive.** Run at full strength across the Hold window, then fade to zero across the Fade window. Good for hit / shoot / confirm pulses.
 - **Sticky.** Hold at full strength until a **Stop Rumble** action runs. Good for armed states and click-and-hold sustain.
 
-Macro rumble layers over game rumble with `max()`, so user feedback always reaches the motors. Sony slots write through the same dispatcher that drives game rumble. Non-Sony slots use the SDL rumble path.
+Macro rumble layers over game rumble with `max()`, so user feedback always reaches the motors. The merged rumble flows through the same per-pad-family writer the game uses: the dispatcher on Sony pads (DualShock 4, DualSense, DualSense Edge), raw HID on Xbox One+ pads (Xbox One, Elite, Series), and SDL on everything else.
 
 ### Stop Rumble
 
