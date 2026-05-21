@@ -129,7 +129,7 @@ When a slot uses **PlayStation** output (DualShock 4 or DualSense) and the sourc
 
 - Game writes left/right rumble to the virtual DualShock 4 or DualSense.
 - HM's `OutputReceived` callback hands the effect bytes to the dispatcher.
-- The dispatcher's per-tick worker writes a complete Sony effect packet to the physical pad through `SDL_SendGamepadEffect`.
+- The dispatcher's per-tick worker assembles the full Sony effect packet (rumble + lightbar + adaptive triggers + mic LED) and writes it to the physical pad through `SonyEffectWriter.Write`, which uses a raw Win32 `WriteFile` against the device handle.
 
 The companion **input** direction packs the physical Sony pad's sticks, buttons, gyro, accelerometer, touchpad, and battery into the canonical Sony USB Report 0x01 byte layout and submits it through HM's `SubmitRawReport`, so games see a complete Sony input report alongside the game-driven rumble.
 
