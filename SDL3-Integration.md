@@ -1120,7 +1120,7 @@ The branch carries six commits that span four logical features:
 
 The 2026 Steam Controller was originally a candidate fifth patch but Valve's upstream PR has since merged into `libsdl-org/SDL` mainline, so the fork just rebases against that work for the v3.2 release.
 
-If you change HM's enumerator name, hardware ID, or `ContainerID`, the filter substring on `feat/hidmaestro-filter` (commit 2 above) plus the same substring in the OpenXInput fork and Step 1's PnP walk all have to be kept in sync. See `hidmaestro-fork-resync-recipe.md` in project memory.
+If you change HM's enumerator name, hardware ID, or `ContainerID`, the filter substring on `feat/hidmaestro-filter` (commit 2 above) plus the same substring in the OpenXInput fork, `XboxImpulseHidWriter`'s HID-interface enumeration, and `HidHideController.IsHidMaestroDevice` all have to be kept in sync. See `hidmaestro-fork-resync-recipe.md` in project memory.
 
 ### Architecture
 
@@ -1137,7 +1137,7 @@ Interface 1 uses a WinUSB-compatible INF (DeviceInterfaceGUID `{6F13725E-EF0E-4F
 
 | File | Change |
 |------|--------|
-| `SDL_hidapi.c` | Filter Switch 2 PIDs from libusb on Windows (libusb cannot open individual interfaces of a composite device); keep in platform HID backend |
+| `SDL_hidapi.c` | Filter Switch 2 PIDs from libusb on Windows (libusb cannot open individual interfaces of a composite device). Keep in platform HID backend |
 | `SDL_hidapi_switch2.c` | New HIDAPI driver: WinUSB bulk init, HID input parsing, rumble output, stick/sensor calibration |
 
 ### WinUSB Details
