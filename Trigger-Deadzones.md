@@ -187,7 +187,7 @@ Keep defaults. Physical range maps 1:1 to virtual.
 
 ## Custom DirectInput triggers
 
-When a slot uses Extended output with the **Custom** preset, the Triggers tab adapts to **TriggerCount**:
+When a slot uses Extended output with the **Customize** toggle on, the Triggers tab adapts to **TriggerCount**:
 
 | TriggerCount | Display |
 |---|---|

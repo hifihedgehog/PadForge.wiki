@@ -355,7 +355,7 @@ Axial isolates each axis for clean cardinal movement without diagonals. Higher d
 
 ## Custom DirectInput sticks
 
-When a slot uses Extended output with the **Custom** preset, the Sticks tab adapts to **ThumbstickCount**:
+When a slot uses Extended output with the **Customize** toggle on, the Sticks tab adapts to **ThumbstickCount**:
 
 | Thumbstick count | Behavior |
 |---|---|
