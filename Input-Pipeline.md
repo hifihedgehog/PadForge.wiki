@@ -1233,7 +1233,7 @@ Both `PendingProfileSwitchId` and `PendingToggleWindow` are `volatile` fields on
 
 **File:** `InputManager.Step5.VirtualDevices.cs`
 
-Submits combined gamepad states to virtual controllers via `HMContext.SubmitState` (gamepad path) and `HMContext.SubmitRawReport` (Sony Report 0x01 passthrough on DS4 / DualSense, plus Extended raw HID), plus `MidiVirtualController` and `KeyboardMouseVirtualController` for the non-HM categories. Manages VC lifecycle: creation, destruction, type changes, activity tracking, and the inactivity-destroy + bubble-up cascade documented in [[HIDMaestro Deep Dive]]. HM lifecycle (create / destroy) is dispatched to the thread pool so the polling thread does not block on driver IPC.
+Submits combined gamepad states to virtual controllers via `HMController.SubmitState` (gamepad path) and `HMController.SubmitRawReport` (Sony Report 0x01 passthrough on DS4 / DualSense, plus Extended raw HID), plus `MidiVirtualController` and `KeyboardMouseVirtualController` for the non-HM categories. Manages VC lifecycle: creation, destruction, type changes, activity tracking, and the inactivity-destroy + bubble-up cascade documented in [[HIDMaestro Deep Dive]]. HM lifecycle (create / destroy) is dispatched to the thread pool so the polling thread does not block on driver IPC.
 
 ### Method Signature
 

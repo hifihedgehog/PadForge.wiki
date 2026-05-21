@@ -462,7 +462,7 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 | `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Map `CustomInputState` → `OutputState` via `PadSetting` descriptors (deadzones, curves, inversion, range clamping) |
 | `InputManager.Step4.CombineOutputStates.cs` | Step 4 | Merge device OutputStates per slot into `CombinedOutputStates[]` (max-wins axes, OR buttons) |
 | `InputManager.Step4b.EvaluateMacros.cs` | Step 4b | Evaluate macro triggers, execute actions (button/axis overrides, volume OSD, toggle) |
-| `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController` (HM lifecycle on thread pool, see [[HIDMaestro Deep Dive]]), submit `CombinedOutputStates[]` via `HMContext.SubmitState` / `SubmitRawReport` (HM) or per-VC paths (MIDI/KBM), XInput slot detection |
+| `InputManager.Step5.VirtualDevices.cs` | Step 5 | Create/destroy `IVirtualController` (HM lifecycle on thread pool, see [[HIDMaestro Deep Dive]]), submit `CombinedOutputStates[]` via `HMController.SubmitState` / `SubmitRawReport` (HM) or per-VC paths (MIDI/KBM), XInput slot detection |
 | `InputManager.Step6.RetrieveOutputStates.cs` | Step 6 | Copy `CombinedOutputStates[]` → `RetrievedOutputStates[]` for UI |
 
 `SettingsManager` is also a partial class. Its collection types are declared alongside the Step 1 code that populates them.
@@ -631,8 +631,8 @@ Step 5: UpdateVirtualDevices()
   │      (HM lifecycle dispatched to thread pool, see [[HIDMaestro Deep Dive]])
   │    Submit CombinedOutputStates[i] → virtual controller
   │    Xbox / PlayStation / Extended: HMaestroVirtualController
-  │      → HMContext.SubmitState (gamepad path)
-  │      → HMContext.SubmitRawReport (Sony Report 0x01 passthrough on DS4 / DualSense)
+  │      → HMController.SubmitState (gamepad path)
+  │      → HMController.SubmitRawReport (Sony Report 0x01 passthrough on DS4 / DualSense)
   │    KBM: SendInput() → Win32 keyboard/mouse events
   │    MIDI: Windows MIDI Services → virtual MIDI port
   │
@@ -652,15 +652,18 @@ Game reads virtual controller via XInput / DirectInput / SDL / raw HID
 Game sends rumble via XInput / DirectInput FFB
   │
   ▼
-HIDMaestro feedback packet (UMDF2 driver → HM SDK callback)
+HIDMaestro feedback packet (UMDF2 driver → HMController.OutputReceived)
   │  HMaestroFfbDecoder parses packet → Vibration / FFB state
   │  Writes to VibrationStates[slotIndex]
   │
   ▼
 Step 2: ApplyForceFeedback() (engine thread)
   │  Reads VibrationStates[slot] for each device in that slot
-  │  max(gameRumble, audioBass) → SdlDeviceWrapper.SetRumble()
-  │  SDL3 → USB rumble command → physical controller
+  │  Merges with audio-bass rumble (max), macro rumble (max), and Constant Force
+  │  Routes by source-pad VID/PID to the per-family writer:
+  │    Sony (DS4/DualSense) → UserEffectsDispatcher (sole writer; SDL skipped)
+  │    Xbox One+ (One/Elite/Series) → XboxImpulseHidWriter raw HID (sole writer; SDL skipped)
+  │    Everything else → SDL_RumbleGamepad or SDL haptic effects
 ```
 
 ---
