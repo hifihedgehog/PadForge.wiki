@@ -52,7 +52,7 @@ PadForge.sln
 
 Minimum supported OS: Windows 10 1809 (build 17763), set via `SupportedOSPlatformVersion` in the App csproj.
 
-All native DLLs, driver installers, and model assets are included in the repository. No external downloads needed.
+All native DLLs, the HidHide installer, and model assets are checked into the repository. The build needs no external downloads. The Windows MIDI Services SDK installer is fetched from GitHub releases on demand at runtime when the user clicks Install, not at build time.
 
 ## Build Commands
 
