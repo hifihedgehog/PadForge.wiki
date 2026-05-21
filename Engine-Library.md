@@ -68,9 +68,10 @@ graph TB
 
 | Namespace | Contents |
 |-----------|----------|
-| `PadForge.Engine` | Common types |
-| `PadForge.Engine.Data` | Data models |
-| `PadForge.Engine.Common` | InputHookManager |
+| `PadForge.Engine` | Output state types, device wrappers, force-feedback types, common interfaces |
+| `PadForge.Engine.Data` | XML-persisted data models (PadSetting, UserSetting, UserDevice, MappingSet, etc.) |
+| `PadForge.Engine.Common` | `InputHookManager` (LL hook host) |
+| `PadForge.Engine.Common.Mapping` | (v3.2) Multi-source mapping helpers — `CombineHelper`, `SourceEvaluator`, `SourceCoercion`, `SourceKindRuntime`, `MappingExpression` |
 | `SDL3` | P/Invoke |
 
 ---
