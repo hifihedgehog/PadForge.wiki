@@ -223,7 +223,7 @@ public void Stop()
 5. Calls `DestroyAllVirtualControllers()`. Disconnects and disposes all VCs
 6. Calls `CloseAllDevices()`. Disposes all SDL handles and clears runtime state
 
-In v3 HIDMaestro takes a parameter-free `Disconnect()`. The v2 vJoy "preserve nodes" path is gone — HM creates and destroys virtual devices dynamically without leaving stale joy.cpl entries behind.
+In v3 HIDMaestro takes a parameter-free `Disconnect()`. The v2 vJoy "preserve nodes" path is gone. HM creates and destroys virtual devices dynamically without leaving stale joy.cpl entries behind.
 
 ### Main Polling Loop
 
