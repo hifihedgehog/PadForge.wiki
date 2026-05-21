@@ -1022,22 +1022,24 @@ Every field is an `[XmlAttribute]` (no child elements). Kind-specific fields are
 
 **File:** `PadForge.Engine/Data/ShiftActivator.cs`
 
-| Element | Type | Description |
-|---|---|---|
-| `<LayerName>` | `string` | Display label on the tab and engaged-layer flyout. |
-| `<LayerMask>` | `string` | Stable identifier rows tag against. |
-| `<Kind>` | `ActivatorKind` | `Button`, `Chord`, `Axis`. |
-| `<Mode>` | `ActivatorMode` | `Hold`, `Toggle`, `Sticky`, `Cycle`, `Custom`. |
-| `<Input>` | `MappingSource` | The input that engages the layer. Cross-device picker uses the same `MappingSource` shape as `MappingRow`. |
-| `<ChordSecondInput>` | `MappingSource` | Optional second input for Chord kind. |
-| `<AxisThreshold>` | `float` | Axis kind: deflection threshold (0.0–1.0). |
-| `<Color>` | `string` | Tab and flyout tint. Hex `#RRGGBB`. |
-| `<EmojiIcon>` | `string` | Single grapheme on the flyout. |
-| `<DelayMs>` | `int` | Debounce. |
-| `<PostponeMapping>` | `bool` | Activator input also fires its own row alongside the layer change. |
-| `<InheritUnmapped>` | `bool` | Per-layer overlay-with-fallthrough vs replace. |
-| `<CycleLayerList>` | `string` | Cycle-mode pipe-separated layer list. |
-| `<CustomTargetLayer>` | `string` | Custom-mode jump target. |
+Every field is an `[XmlAttribute]` (no child elements).
+
+| Member | Type | Default | Description |
+|---|---|---|---|
+| `LayerName` | `string` | `""` | Display label on the tab and engaged-layer flyout. |
+| `LayerMask` | `string` | `"Shift"` | Stable identifier rows tag against (`MappingRow.LayerMask` matches this). |
+| `Kind` | `string` | `"Button"` | Activator kind. `"Button"`, `"Chord"`, or `"Axis"`. |
+| `Mode` | `string` | `"Hold"` | Activation mode. `"Hold"`, `"Toggle"`, `"Sticky"`, `"Cycle"`, `"Custom"`. |
+| `DeviceGuid` / `Descriptor` | `string` / `string` | `""` / `""` | The input that engages the layer. Same DeviceGuid + descriptor split as `MappingSource`. Cross-device activation works because the device-guid lives on the activator, not on the slot. |
+| `ChordSecondDeviceGuid` / `ChordSecondDescriptor` | `string` / `string` | `""` / `""` | Chord kind: second input. Empty for Button / Axis kinds. |
+| `AxisThreshold` | `double` | `0.5` | Axis kind: \|deflection\| past this engages the layer (normalized -1..1 absolute value). |
+| `Color` | `string` | `""` | Tab and flyout tint. `#AARRGGBB` hex. Empty = no color. |
+| `Icon` | `string` | `""` | Emoji / single-grapheme glyph on the engaged-layer flyout. Empty falls back to ⇧. |
+| `DelayMs` | `int` | `0` | Debounce. Milliseconds the activator must stay engaged before the layer change fires. |
+| `PostponeMapping` | `bool` | `false` | When true, the activator input also fires its own row alongside the layer change. When false (default), the input is consumed by the layer transition. |
+| `InheritUnmapped` | `bool` | `false` | When true, layer overlays Base (targets without a row fall through to Base). When false, layer replaces Base (targets without a row output zero). |
+| `CycleLayers` | `string` | `""` | Cycle-mode pipe-separated layer-mask list (e.g. `"Shift1\|Shift2\|Shift3"`). |
+| `JumpToLayer` | `string` | `""` | Custom-mode jump-target layer mask. |
 
 ### MappingSetMigrator
 
