@@ -167,6 +167,31 @@ public struct Gamepad
 
 ---
 
+## TouchpadState
+
+**File:** `PadForge.Engine/Common/GamepadTypes.cs`
+**Namespace:** `PadForge.Engine`
+
+Two-finger touchpad surface state for PlayStation slots. Step 5's `HMaestroVirtualController.SubmitGamepadState` overload takes a `TouchpadState` alongside the `Gamepad` struct so games see touchpad finger positions on the DS4 / DualSense extended report.
+
+```csharp
+public struct TouchpadState
+{
+    public float X0;             // Finger 0 X (0.0–1.0, left → right)
+    public float Y0;             // Finger 0 Y (0.0–1.0, top → bottom)
+    public float X1;             // Finger 1 X
+    public float Y1;             // Finger 1 Y
+    public bool  Down0;          // Finger 0 contact state
+    public bool  Down1;          // Finger 1 contact state
+    public bool  Click;          // Touchpad click button
+    public byte  PacketCounter;  // Increments on each finger down/up edge (DS4_TOUCH encoding)
+}
+```
+
+X / Y coordinates are normalized [0, 1] across the active touch surface. `PacketCounter` increments only on finger-state transitions (not every frame) so the DS4 / DualSense touch encoder can fire its own internal touch-event accounting.
+
+---
+
 ## ExtendedRawState
 
 **File:** `PadForge.Engine/Common/GamepadTypes.cs`
@@ -204,6 +229,30 @@ Buttons use a 128-bit bitmask stored as `uint[4]` (32 buttons per word).
 ### POV Values
 
 Hundredths of degrees: 0=N, 4500=NE, 9000=E, 13500=SE, 18000=S, 22500=SW, 27000=W, 31500=NW, `0xFFFFFFFF` (&minus;1) = centered.
+
+---
+
+## CustomControllerLayout
+
+**File:** `PadForge.Engine/Common/CustomControllerLayout.cs`
+**Namespace:** `PadForge.Engine`
+
+Per-slot HID-descriptor shape for the Extended (custom DirectInput) virtual controller path. Replaces the v2 `ExtendedDeviceConfig` struct that used to live inside `ExtendedVirtualController`. The Step 3 → Step 5 pipeline reads these counts to translate per-axis / button / POV mappings into raw HID report indices.
+
+```csharp
+public struct CustomControllerLayout
+{
+    public int Axes;       // Total axis report fields (sticks*2 + triggers)
+    public int Buttons;    // Total button report fields
+    public int Povs;       // Total POV (hat) report fields
+    public int Sticks;     // Number of thumbsticks (each consumes 2 of Axes)
+    public int Triggers;   // Number of triggers (each consumes 1 of Axes)
+
+    public bool IsTriggerSlot(int axisIndex);
+}
+```
+
+`IsTriggerSlot` resolves the interleaved-then-trailing axis layout that `ExtendedSlotConfig.ComputeAxisLayout` produces. Sticks and triggers need different rest-state and combine rules; centralizing the index → role formula here keeps Step 3 (mapping), Step 4 (multi-device merge), and the deadzone pipeline in agreement even when the layout edits.
 
 ---
 
