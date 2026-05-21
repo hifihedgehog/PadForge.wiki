@@ -66,6 +66,7 @@ Sidebar entry for one virtual controller. Shows controller type icon, slot numbe
 | `IsEnabled` | `bool` | Virtual controller enabled. |
 | `ConnectedDeviceCount` | `int` | Mapped physical devices connected. |
 | `IsInitializing` | `bool` | Virtual controller initializing. |
+| `IsVirtualControllerConnected` | `bool` | Live virtual controller is alive (created + reporting `IsConnected`). Drives the sidebar green-vs-yellow indicator so the slot stays green through the HM-inactivity grace window and only turns yellow once the timeout tears the VC down. |
 
 **XAML binding:** Sidebar `ListBox` binds to `MainViewModel.NavControllerItems`. Each template binds `SlotNumber`, `InstanceLabel`, `IconKey` (via `DynamicResource`), and `IsEnabled`.
 
@@ -105,7 +106,7 @@ Root ViewModel. Manages navigation state, 16 pad ViewModels, sidebar controller 
 | `IsEngineRunning` | `bool` | `false` | Polling loop active. Calls `RefreshEngineStatus()`. |
 | `HasActiveSlots` | `bool` | `false` | Any virtual controller slots exist. Calls `RefreshEngineStatus()`. |
 | `EngineStatusText` | `string` | - | Computed: `"Running"` / `"Idle"` / `"Stopped"` based on engine and slot state. |
-| `EngineStatusBrush` | `Brush` | - | Computed: Green (#4CAF50) = Running, Amber (#FFB300) = Idle, Gray (#9E9E9E) = Stopped. Frozen (thread-safe). |
+| `EngineStatusBrush` | `Brush` | - | Computed: Red (#F44336) = Stopped, Amber (#FFB300) = Idle (engine running, no created slots), Green (#4CAF50) = Running with active slots. Frozen (thread-safe). |
 | `PollingFrequency` | `double` | `0` | Current polling frequency in Hz. |
 | `ConnectedDeviceCount` | `int` | `0` | Connected input device count. |
 
