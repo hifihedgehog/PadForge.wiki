@@ -511,10 +511,7 @@ The v2 `vJoy/Test` and `vJoy/FfbTest` utilities are still in the repo under `too
 |--------|---------|
 | `deploy.ps1` | Build + publish + copy to `C:\PadForge` |
 | `deploy_and_restart.ps1` | Deploy + kill running instance + restart |
-| `capture_screenshots.ps1` | Automated wiki screenshot capture |
-| `capture_pads.ps1` | Screenshot the Pads/mapping page |
-| `capture_macros.ps1` | Screenshot the Macros page |
-| `capture_3d_2d.ps1` | Screenshot 3D/2D controller views |
+| `capture_*.ps1` | ~20 per-surface wiki screenshot scripts (e.g. `capture_all.ps1`, `capture_pad_*.ps1`, `capture_macros.ps1`, `capture_3d_2d.ps1`, `capture_3d_web.ps1`, `capture_extra_slots.ps1`). One per major UI surface; `capture_all_wrapper.ps1` runs them in sequence. |
 
 A handful of `*vjoy*` scripts (`cleanup_vjoy.ps1`, `check_vjoy_state.ps1`, etc.) are v2 holdovers kept for diagnosing legacy installs the cleanup dialog encounters. The remaining ~50 scripts are ad-hoc UI automation and screenshot utilities.
 
