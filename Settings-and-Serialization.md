@@ -508,16 +508,13 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 
 ```csharp
 public void LoadFromSdlDevice(SdlDeviceWrapper wrapper)
-```
-
-Entry point for joystick/gamepad devices. Calls `LoadFromDevice()` and sets `DevRevision`.
-
-```csharp
 public void LoadFromKeyboardDevice(SdlKeyboardWrapper wrapper)
 public void LoadFromMouseDevice(SdlMouseWrapper wrapper)
+public void LoadFromWebDevice(WebControllerDevice wrapper)
+public void LoadFromOverlayDevice(TouchpadOverlayDevice wrapper)
 ```
 
-Entry points for keyboard and mouse. Call `LoadFromDevice()`.
+Entry points for each device family. All call into the shared `LoadFromDevice(ISdlInputDevice)` helper. The web-controller and touchpad-overlay entry points cover the v3.2 in-browser pad and on-screen touchpad surfaces respectively.
 
 ```csharp
 private void LoadFromDevice(ISdlInputDevice wrapper)
