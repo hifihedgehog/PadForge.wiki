@@ -45,7 +45,7 @@ graph TB
     KRS -->|"SubmitKbmState()"| KBM
     MRS -->|"SubmitMidiRawState()"| MIDI
 
-    HMVC -->|"HMController.SubmitGamepadState()<br/>or SubmitRawReport()"| HM
+    HMVC -->|"HMController.SubmitState()<br/>or SubmitRawReport()"| HM
     KBM -->|"SendInput()<br/><i>per event</i>"| WIN
     MIDI -->|"SendSingleMessagePacket()<br/><i>per CC/note</i>"| WMS
 
