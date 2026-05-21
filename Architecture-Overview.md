@@ -189,18 +189,25 @@ PadForge.App/
   Models3D/
     ControllerModelBase.cs            # Abstract base for 3D models (OBJ loading, part animation)
     ControllerModelXbox360.cs         # Xbox 360 3D model parts and animation bindings
+    ControllerModelXboxOne.cs         # Xbox One / Elite / Series / Adaptive 3D model
     ControllerModelDS4.cs             # DualShock 4 3D model parts and animation bindings
+    ControllerModelDualSense.cs       # DualSense / DualSense Edge 3D model
 
   Models2D/
     ControllerOverlayLayout.cs        # 2D overlay positioning data (button/stick coordinates)
 
   2DModels/
     DS4/                              # DualShock 4 PNG sprites (Gamepad-Asset-Pack, MIT)
+    DualSense/                        # DualSense PNG sprites
     XBOX360/                          # Xbox 360 PNG sprites
+    XBOXONE/                          # Xbox One S PNG sprites (shared with Elite / Adaptive)
+    XBOXSERIES/                       # Xbox Series PNG sprites (adds Share button overlay)
 
   3DModels/
     DS4/                              # DualShock 4 OBJ meshes (from Handheld Companion, CC BY-NC-SA 4.0)
+    DualSense/                        # DualSense OBJ meshes (Touchpad split out for click-mapping)
     XBOX360/                          # Xbox 360 OBJ meshes
+    XBOXONE/                          # Xbox One OBJ meshes (shared with Elite / Series / Adaptive)
 
   Controls/
     CurveEditor.xaml(.cs)             # Interactive sensitivity curve editor (Bezier/linear)
