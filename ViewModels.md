@@ -706,7 +706,7 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 | `SlotLabel` | `string` | - | Display label (e.g., `"Virtual Controller 1"`). |
 | `OutputType` | `VirtualControllerType` | `Xbox` | Output type. Resets deadzones, rebuilds mappings/stick/trigger configs, syncs macro button style. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. Set by `RefreshNavControllerItems`. |
-| `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Microsoft, `1`=PlayStation, `2`=Extended, `3`=Midi, `4`=KeyboardMouse). Maps directly to `VirtualControllerType` enum values. |
+| `OutputTypeIndex` | `int` | - | ComboBox SelectedIndex (`0`=Xbox, `1`=PlayStation, `2`=Extended, `3`=Midi, `4`=KeyboardMouse). Maps directly to `VirtualControllerType` enum values. |
 | `ConfigItemDirtyCallback` | `Action` | `null` | Called on config item change. Wired to `SettingsService.MarkDirty()`. |
 
 ### Extended Configuration
@@ -846,6 +846,49 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | `AudioRumbleLevelMeter` | `double` | `0` | - | Live audio bass level meter. |
 
 **Reset commands:** `ResetForceAllCommand`, `ResetOverallGainCommand`, `ResetLeftMotorCommand`, `ResetRightMotorCommand`, `ResetAudioRumbleAllCommand`, `ResetAudioSensitivityCommand`, `ResetAudioCutoffCommand`, `ResetAudioLeftMotorCommand`, `ResetAudioRightMotorCommand`.
+
+**Constant Force (per-device, FFB-capable + scalar-rumble pads):**
+
+| Property | Type | Default | Range | Description |
+|----------|------|---------|-------|-------------|
+| `ConstantForceEnabled` | `bool` | `false` | - | Apply a continuous force vector until toggled off. Resumes after game/macro forces stop. |
+| `ConstantForceX` | `double` | `0` | −1.0–1.0 | X component of the force vector. |
+| `ConstantForceY` | `double` | `0` | −1.0–1.0 | Y component (+ = up in the UI grid). |
+
+### Impulse Triggers Tab (3.2)
+
+Per-pad-per-slot per-trigger-motor effects. Tab visible only when an assigned device exposes `SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN` (Xbox One+, DualSense).
+
+| Property | Type | Default | Range | Description |
+|----------|------|---------|-------|-------------|
+| `ImpulseOverallGain` | `int` | `100` | 0–100 | Master scale for the trigger-motor pipeline. |
+| `ImpulseLeftStrength` | `int` | `100` | 0–100 | Left trigger motor scale. |
+| `ImpulseRightStrength` | `int` | `100` | 0–100 | Right trigger motor scale. |
+| `ImpulseSwapTriggers` | `bool` | `false` | - | Swap left/right trigger motor assignment. |
+
+**Constant Trigger Force:**
+
+| Property | Type | Default | Range | Description |
+|----------|------|---------|-------|-------------|
+| `ConstantTriggerForceEnabled` | `bool` | `false` | - | Override-with-resume continuous force on the trigger motors. |
+| `ConstantTriggerForceLeft` | `double` | `0` | 0.0–1.0 | Left trigger steady force. |
+| `ConstantTriggerForceRight` | `double` | `0` | 0.0–1.0 | Right trigger steady force. |
+
+**Audio Bass Trigger Rumble:**
+
+| Property | Type | Default | Range | Description |
+|----------|------|---------|-------|-------------|
+| `AudioRumbleTriggersEnabled` | `bool` | `false` | - | Drive trigger motors from system audio bass. Runs alongside the body-motor audio rumble. |
+| `AudioRumbleTriggersSensitivity` | `double` | `4.0` | 1.0–20.0 | Bass intensity multiplier (trigger channel). |
+| `AudioRumbleTriggersCutoffHz` | `double` | `80.0` | 20–200 | Low-pass cutoff (trigger channel). |
+| `AudioRumbleLeftTrigger` | `int` | `100` | 0–100 | Audio-driven left-trigger motor scale. |
+| `AudioRumbleRightTrigger` | `int` | `100` | 0–100 | Audio-driven right-trigger motor scale. |
+| `AudioRumbleTriggersLevelMeter` | `double` | `0` | - | Live trigger-channel level. |
+
+| Event | Args | Description |
+|-------|------|-------------|
+| `TestLeftImpulseTriggerRequested` | `EventArgs` | Per-device test pulse on the left trigger motor. |
+| `TestRightImpulseTriggerRequested` | `EventArgs` | Per-device test pulse on the right trigger motor. |
 
 ### Deadzone Settings
 
