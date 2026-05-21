@@ -29,7 +29,7 @@ The five `VirtualControllerType` values map to HM as follows:
 | MIDI (`Midi = 3`) | Windows MIDI Services | NOT HM. Virtual MIDI endpoint via the Windows MIDI Services SDK. |
 | KeyboardMouse (`KeyboardMouse = 4`) | Win32 SendInput | NOT HM. No driver — pumps `INPUT` structures into the OS input queue. |
 
-Numeric values are preserved across the rename so legacy PadForge.xml files keep loading. `Xbox` carries `[XmlEnum("Microsoft")]` and `PlayStation` carries `[XmlEnum("Sony")]` purely as a back-compat accept-list for older settings files; this is the exception path, not the canonical naming.
+Numeric values are preserved across the rename so legacy PadForge.xml files keep loading. `Xbox` carries `[XmlEnum("Microsoft")]` and `PlayStation` carries `[XmlEnum("Sony")]` purely as a back-compat accept-list for older settings files. This is the exception path, not the canonical naming.
 
 ---
 
@@ -180,12 +180,12 @@ class FfbConditionAxis // per-axis condition data for Spring/Damper/Friction/Ine
 
 Anything you remember from the old `vJoy-Deep-Dive.md` that does not appear above is **gone**. Specifically:
 
-- **Phantom controller doubling (N nodes × N registry keys = N² controllers)** — gone. HM uses a single bus driver; there is no per-instance registry to manage.
-- **DLL namespace cache (`StatNS_global`)** — gone. HM SDK is managed; no per-process caching DLL.
+- **Phantom controller doubling (N nodes × N registry keys = N² controllers)** — gone. HM uses a single bus driver. There is no per-instance registry to manage.
+- **DLL namespace cache (`StatNS_global`)** — gone. HM SDK is managed. No per-process caching DLL.
 - **VJOYRAWPDO vs HID collection accounting** — gone. HM exposes one HID device per controller, no sideband IOCTL PDO.
-- **Single-node architecture rules / DICS_PROPCHANGE rebuild rules** — gone. HM doesn't use SetupAPI device-node creation; it's WDF.
+- **Single-node architecture rules / DICS_PROPCHANGE rebuild rules** — gone. HM doesn't use SetupAPI device-node creation. It's WDF.
 - **Generation-based re-acquire for `vJoyInterface.dll` handles** — gone. HM SDK handles are GC-managed and don't go stale across device restarts.
-- **HID descriptor written to registry, parsed only at EvtDeviceAdd** — gone. HM profiles bundle the descriptor; changing button/axis counts is a profile swap.
+- **HID descriptor written to registry, parsed only at EvtDeviceAdd** — gone. HM profiles bundle the descriptor. Changing button/axis counts is a profile swap.
 - **Auto-elevation for vJoy SetupAPI calls** — still required, but for HM it's so the user-mode driver can register its INF, not for SetupAPI device creation.
 
 The legacy v2 driver cleanup dialog (offered on first v3 launch when ViGEmBus or vJoy is detected) handles uninstalling them. After that dialog runs, the user's machine has only HIDMaestro, HidHide, and (optionally) Windows MIDI Services. See [Driver Installation Internals](Driver-Installation-Internals).
