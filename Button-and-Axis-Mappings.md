@@ -156,12 +156,12 @@ Pick **Custom** in the Combine column to open the formula editor under the row.
 | **a**, **b**, **c**, … | The row's sources in order. **a** is the first source, **b** the second, and so on. |
 | **s[0]**, **s[1]**, … | Index-based alias for the same sources. **s[0]** is **a**, **s[1]** is **b**, … |
 
-### Chip palette
+### Operator palette
 
-The chip palette sits next to the formula box. Drag a chip into the formula or click **Insert** to drop it at the cursor.
+The operator palette sits next to the formula box. Drag an operator into the formula or click **Insert** to drop it at the cursor.
 
-| Group | Chips |
-|-------|-------|
+| Group | Operators |
+|-------|-----------|
 | Arithmetic | `+`, `−`, `×`, `÷`, `(`, `)`, `-a` |
 | Comparisons | `<`, `>`, `≤`, `≥`, `=`, `≠` |
 | Logic | `&&`, `\|\|`, `!` |

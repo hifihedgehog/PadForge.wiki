@@ -102,7 +102,7 @@ Rising-edge detection. The macro fires once when the formula's value crosses 0.5
 
 Boolean variables (button held, POV match) read as 0 or 1. Axis variables read from 0 to 1 by deflection. A chord of two buttons crosses 0.5 when both go high. An axis past 50 percent crosses 0.5 on the first frame the deflection exceeds half-range.
 
-See [[Button and Axis Mappings]] for the chip-style picker the variable rows share with the rest of the app.
+See [[Button and Axis Mappings]] for the cross-device input picker the variable rows share with the rest of the app, and for the operator palette the Trigger Formula box uses.
 
 ---
 
