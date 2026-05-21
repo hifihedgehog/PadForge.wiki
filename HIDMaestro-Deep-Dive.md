@@ -79,7 +79,7 @@ The fix is a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) (b
 
 This filter is **PadForge-only**. Other applications (games, Steam, etc.) load the system XInput and see PadForge's virtuals normally. That's the entire point of having virtual controllers.
 
-The same filter logic exists in two other places PadForge owns:
+The same filter logic exists in three other places PadForge owns:
 
 1. **SDL3 fork**, branch `feat/hidmaestro-filter` of `hifihedgehog/SDL`. Stops SDL from opening the HM virtuals as joysticks during `SDL_OpenJoystick`. The classifier (`hid_internal_is_hidmaestro_device` + a 256-entry path cache) lives in `src/hidapi/windows/hid.c`. The DirectInput and Raw Input enumeration paths each carry one `SDL_HidmaestroIsAnsiHidPathHm` call site in `src/joystick/windows/SDL_dinputjoystick.c` and `SDL_rawinputjoystick.c`. The XInput backend is pristine upstream. XInput-side filtering happens through the OpenXInput fork PadForge ships next to SDL3.
 2. **`XboxImpulseHidWriter` raw-HID enumeration**, in `PadForge.App/Common/Input/XboxImpulseHidWriter.cs`. When PadForge writes rumble + impulse-trigger reports directly to a physical Xbox One+ pad, it walks `HidD_GetHidGuid` + `DIGCF_DEVICEINTERFACE` and rejects any interface whose path contains `HIDMAESTRO` or whose `StableXInputInstance.FindAll` lookup misses (substring + 16-level PnP parent walk against hardware IDs).
