@@ -977,11 +977,10 @@ Per-virtual-controller mapping store. One `MappingSet` per slot, persisted under
 
 | Element | Type | Description |
 |---|---|---|
-| `<Layers>` | `MappingLayer[]` | One entry per shift layer. Always contains a Base layer (`LayerMask = "Base"`); additional shift layers append. |
-| `<Activators>` | `ShiftActivator[]` | One entry per non-Base shift layer. Defines the input that engages the layer, the mode, color, emoji, and debounce. |
-| `<DefaultCombineModes>` | dictionary | Per-output-category default combine mode for auto-mapping (buttons / D-pad → Either; sticks / triggers → Strongest). |
+| `<Row>` | `MappingRow[]` | Every row across every layer, tagged by `MappingRow.LayerMask`. Base rows tag `Base`; shift-layer rows tag the activator's mask. A single target can have multiple rows when more than one layer is configured. |
+| `<ShiftActivator>` | `ShiftActivator[]` | One entry per non-Base shift layer. Names the layer (`LayerMask`), the input that engages it, the mode, color, emoji, and debounce. Empty list = Base-only slot. |
 
-Each `MappingLayer` is a list of `MappingRow` entries with a `LayerMask` tag.
+Last-engaged-wins resolves conflicts between simultaneously-active activators (the most recently engaged activator's layer is the active one).
 
 ### MappingRow
 
