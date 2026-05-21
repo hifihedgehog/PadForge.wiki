@@ -41,7 +41,7 @@ graph TD
     end
 
     subgraph "HIDMaestro Callback Thread"
-        VIB[FeedbackReceived<br/>writes VibrationStates]
+        VIB[OutputReceived<br/>writes VibrationStates]
     end
 
     S6 -.->|struct copy| UI_READ
@@ -135,7 +135,7 @@ public partial class InputManager : IDisposable
 | `CombinedKbmRawStates` | `KbmRawState[MaxPads]` | Step 4 (engine) | Step 5 | Combined KBM raw state |
 | `RetrievedOutputStates` | `Gamepad[MaxPads]` | Step 6 (engine) | UI timer | Copy of combined states for UI display |
 | `RetrievedKbmRawStates` | `KbmRawState[MaxPads]` | Step 6 (engine) | UI timer | Copy of KBM raw states for UI preview |
-| `VibrationStates` | `Vibration[MaxPads]` | HIDMaestro callback thread | Step 2 (engine) | Per-slot rumble from games. **Cross-thread**: HIDMaestro's FeedbackReceived writes, engine reads. |
+| `VibrationStates` | `Vibration[MaxPads]` | HIDMaestro callback thread | Step 2 (engine) | Per-slot rumble from games. **Cross-thread**: `HMController.OutputReceived` (via `IVirtualController.RegisterFeedbackCallback`) writes, engine reads. |
 | `MotionSnapshots` | `MotionSnapshot[MaxPads]` | Engine (polling loop) | DSU broadcast | Per-slot motion sensor data for Cemuhook |
 | `MacroSnapshots` | `MacroItem[][MaxPads]` | UI timer (30 Hz) | Step 4b (engine) | Per-slot macro definitions. **Cross-thread**: atomic reference swap. |
 | `TestRumbleTargetGuid` | `Guid[MaxPads]` | UI | Step 2 | When non-empty, restricts test rumble to one device GUID in the slot |
@@ -1345,7 +1345,7 @@ private IVirtualController CreateVirtualController(int padIndex)
 4. Call `vc.Connect()`
 5. **For Xbox**: Spin-wait up to 50 ms for XInput slot to appear (mask delta)
 6. Increment active counters
-7. Register feedback callback: `vc.RegisterFeedbackCallback(padIndex, VibrationStates)`. Wires HIDMaestro's `FeedbackReceived` to `VibrationStates[padIndex]`
+7. Register feedback callback: `vc.RegisterFeedbackCallback(padIndex, VibrationStates)`. Wires HIDMaestro's `HMController.OutputReceived` to `VibrationStates[padIndex]`
 
 ### Virtual Controller Destruction
 
@@ -1481,10 +1481,10 @@ HIDMaestro Xbox / PlayStation / Extended            MIDI (Windows MIDI Services)
 RetrievedOutputStates[slot]  ->  UI Display (dashboard gauges, axis bars, button indicators)
 
     <--- Feedback path (game -> controller -> PadForge -> physical device) --->
-Game calls XInputSetState()  ->  HIDMaestro FeedbackReceived  ->  VibrationStates[slot]
+Game calls XInputSetState()  ->  HMController.OutputReceived  ->  VibrationStates[slot]
     ->  Step 2: ApplyForceFeedback()  ->  per-pad-family output:
-            - Sony (DS4/DualSense): UserEffectsDispatcher (sole writer; SDL skipped)
-            - Xbox One+ (One/Elite/Series): XboxImpulseHidWriter raw HID (sole writer; SDL skipped)
+            - Sony (DS4/DualSense): UserEffectsDispatcher (sole writer, SDL skipped)
+            - Xbox One+ (One/Elite/Series): XboxImpulseHidWriter raw HID (sole writer, SDL skipped)
             - Everything else: SDL_RumbleGamepad / SDL haptic effects
 ```
 
