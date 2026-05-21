@@ -40,22 +40,23 @@ The relevant assembly is `HIDMaestro.Core` (bundled at `Resources/HIDMaestro/HID
 ```csharp
 // HMContext: process-wide entry point. One instance.
 var context = new HMContext();
-context.Initialize();
+context.LoadDefaultProfiles();    // load the 225+ embedded profile JSONs
+context.InstallDriver();          // register HM with Windows (idempotent)
 
 // HMProfile: handle to a profile (Xbox 360 wired, DualSense Edge, etc.).
+// Returns HMProfile? — null when the id is not in the catalog.
 HMProfile profile = context.GetProfile("xbox-series-xs-bt");
-//   profile.Id, .Name, .ProductString, .ProductId
-//   profile.AxisCount, .ButtonCount, .HasHat
-//   profile.HasFeedback, .HasMotion, .HasTouchpad
+//   profile.Id, .Name, .ProductString
+//   profile.Vid, .Pid
 
 // HMController: a live virtual device instance. Construct via the context.
 HMController controller = context.CreateController(profile);
-//   controller.IsConnected         // set when the kernel slot is allocated
-//   controller.XInputSlot          // 0..3 for Xbox category, -1 otherwise
-//   controller.SubmitGamepadState(...)  // ~1000 Hz hot path
-//   controller.SubmitRawReport(byte[])  // for DS4 extended / custom HID
-//   controller.FeedbackReceived  += handler  // FFB
-//   controller.Destroy()
+//   controller.Profile               // HMProfile this device was built from
+//   controller.SubmitState(in state) // ~1000 Hz hot path; HMGamepadState
+//   controller.SubmitRawReport(rs)   // ReadOnlySpan<byte>; DS4 extended / custom HID
+//   controller.OutputReceived  += handler   // FFB / rumble feedback packets
+//   controller.OutputDecoded   += handler   // decoded FFB events
+//   controller.Dispose()             // tears down the live device
 ```
 
 For Extended slots that build a custom HID descriptor, PadForge constructs the descriptor via `HMProfileBuilder` (axes, triggers, buttons, hats, FFB pages) and calls `context.RegisterCustomProfile(builder.Build())`.
