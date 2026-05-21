@@ -1164,7 +1164,7 @@ public class MidiSlotConfigData
 
 | Property | Default | Description |
 |---|---|---|
-| `SlotIndex` |. | Zero-based pad slot index |
+| `SlotIndex` | — | Zero-based pad slot index |
 | `Channel` | `1` | MIDI channel (1–16) |
 | `CcCount` | `6` | CC count (maps to axes) |
 | `StartCc` | `1` | First CC number |
@@ -1223,17 +1223,25 @@ public class MacroData
 | Property | Type | Description |
 |---|---|---|
 | `PadIndex` | `int` (attribute) | Which pad slot this macro belongs to |
-| `TriggerButtons` | `ushort` | Xbox button bitmask for trigger combo |
+| `Name` | `string` | Display name. Default `"New Macro"`. |
+| `IsEnabled` | `bool` | Whether the macro is armed. Default `true`. |
+| `TriggerButtons` | `ushort` | Xbox button bitmask for trigger combo (legacy single-device path) |
 | `TriggerDeviceGuid` | `string` | Device GUID for raw trigger (N format, no hyphens) |
 | `TriggerRawButtons` | `string` | Comma-separated raw button indices (e.g., "13,14") |
-| `TriggerSource` | `MacroTriggerSource` | `InputDevice` or `OutputController` |
-| `TriggerMode` | `MacroTriggerMode` | `OnPress`, `OnRelease`, `WhileHeld`, or `Always` |
-| `ConsumeTriggerButtons` | `bool` | Remove trigger buttons from output |
-| `RepeatMode` | `MacroRepeatMode` | `Once`, `FixedCount`, or `UntilRelease` |
 | `TriggerCustomButtons` | `string` | Hex-encoded Extended button words (e.g., "00000003,...") |
 | `TriggerAxisTargets` | `string` | Comma-separated axis names (e.g., "LeftStickX,LeftTrigger") |
 | `TriggerAxisThreshold` | `int` | Axis threshold (1–100%, default 50). Normalized value must exceed to match. |
 | `TriggerPovs` | `string[]` | POV directions as `"povIndex:centidegrees"` (e.g., "0:0" = POV 0 Up). |
+| `TriggerSource` | `MacroTriggerSource` | `InputDevice` or `OutputController` |
+| `TriggerMode` | `MacroTriggerMode` | `OnPress`, `OnRelease`, `WhileHeld`, `Always`, or `CustomExpression` (v3.2) |
+| `ConsumeTriggerButtons` | `bool` | Remove trigger buttons from output. Default `true`. |
+| `RepeatMode` | `MacroRepeatMode` | `Once`, `FixedCount`, or `UntilRelease` |
+| `RepeatCount` | `int` | Number of repeats for `FixedCount`. Default `1`. |
+| `RepeatDelayMs` | `int` | Delay between repeats. Default `100`. |
+| `TriggerInputs` | `string` | (v3.2) Pipe-separated `TriggerInputEntry.Spec` entries for the multi-device trigger combo. When non-empty, authoritative over the legacy fields above. |
+| `TriggerExpression` | `string` | (v3.2) Custom-expression formula. Used when `TriggerMode == CustomExpression`. |
+| `TriggerExpressionVariables` | `string` | (v3.2) Pipe-separated `MacroExpressionVariable.Spec` entries in `a`/`b`/`c`/... order. |
+| `Actions` | `ActionData[]` | Ordered action sequence run when the macro fires. |
 
 ### ActionData
 
@@ -1278,23 +1286,31 @@ public class ActionData
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `Type` | `MacroActionType` |. | `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll` |
+| `Type` | `MacroActionType` | — | Full set listed above |
 | `ButtonFlags` | `ushort` | `0` | Xbox button flags to press/release |
 | `CustomButtons` | `string` | `null` | Hex-encoded Extended button words |
 | `KeyCode` | `int` | `0` | Virtual key code (single key) |
 | `KeyString` | `string` | `null` | Multi-key combo as `{Key1}{Key2}...` (e.g., `{LShiftKey}{A}`). Overrides `KeyCode`. |
 | `DurationMs` | `int` | `50` | Hold duration in ms |
 | `AxisValue` | `short` | `0` | Axis value for axis actions |
-| `AxisTarget` | `MacroAxisTarget` |. | Which axis to target (e.g., `LeftThumbX`) |
-| `AxisSource` | `MacroAxisSource` |. | `OutputController` (combined) or `InputDevice` (physical) |
+| `AxisTarget` | `MacroAxisTarget` | — | Which axis to target (e.g., `LeftThumbX`) |
+| `AxisSource` | `MacroAxisSource` | — | `OutputController` (combined) or `InputDevice` (physical) |
 | `SourceDeviceGuid` | `string` | `null` | Physical device GUID when `AxisSource == InputDevice` (N format) |
 | `SourceDeviceAxisIndex` | `int` | `0` | Axis index on source device |
 | `ProcessName` | `string` | `null` | Process name for AppVolume (e.g., "firefox") |
 | `VolumeLimit` | `int` | `100` | Max volume % for SystemVolume/AppVolume (1–100) |
 | `MouseSensitivity` | `float` | `10` | Pixels/scroll units per frame at full deflection |
-| `MouseButton` | `MacroMouseButton` |. | `Left`, `Right`, `Middle`, `X1`, `X2` |
+| `MouseButton` | `MacroMouseButton` | — | `Left`, `Right`, `Middle`, `X1`, `X2` |
 | `InvertAxis` | `bool` | `false` | Invert axis value |
 | `ShowVolumeOsd` | `bool` | `true` | Show Windows volume flyout on changes |
+| `LightbarR` / `LightbarG` / `LightbarB` | `byte` | `0xFF` | (v3.1) RGB override for `LightbarColor` action with `ColorSource = Fixed` |
+| `LightbarHoldMode` | `MacroLightbarHoldMode` | `Reactive` | (v3.1) Reactive (decay-fade) or Sticky hold |
+| `LightbarColorSource` | `MacroLightbarColorSource` | `Fixed` | (v3.1) `Fixed`, `RandomHue`, or `PaletteStep` |
+| `LightbarHoldMs` | `int` | `0` | (v3.1) Hold window for Reactive holds |
+| `LightbarFadeMs` | `int` | `600` | (v3.1) Fade window for Reactive holds |
+| `LightbarPaletteCsv` | `string` | `""` | (v3.1) CSV of `RRGGBB` hex triplets for `PaletteStep` |
+| `LightbarTargetMode` | `LightbarMode` | `Static` | (v3.1) Target mode for `LightbarModeSet` |
+| `LightbarCycleModesCsv` | `string` | `"1,2,3,4,11,12,13"` | (v3.1) CSV of `LightbarMode` int values for `LightbarModeCycle` |
 
 ---
 
