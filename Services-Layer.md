@@ -373,7 +373,7 @@ Synchronizes `DevicesViewModel.Devices` with `SettingsManager.UserDevices`:
 
 #### `IsVirtualOrShadowDevice(UserDevice)` (private, static)
 
-Filters virtual controllers from the device list (defense-in-depth; Step 1 already filters HIDMaestro). Checks name for "HIDMaestro"/"Virtual Gamepad", path for "vigem"/"virtual", and the `IsHidden` flag.
+Filters legacy and shadow virtual controllers from the Devices-page list (defense-in-depth; Step 1 already filters HIDMaestro upstream). Returns true when any of these match on an online device: name contains "ViGEm" or "Virtual Gamepad" (case-insensitive), device path lowercase contains "vigem" or "virtual", or the device has `IsHidden = true`. Offline devices always return false because virtual controllers only exist while the engine is running.
 
 #### `PopulateDeviceRow(DeviceRowViewModel, UserDevice)` (private)
 
