@@ -126,6 +126,51 @@ public static class DS4Layout
 
 DS4 reuses `DS4_Face_Button.png` for all four face buttons at different positions, `DS4_OptionsShare_Button.png` for Back and Start, and `DS4_AnalogStick_Click.png` for both stick clicks.
 
+### DualSenseLayout
+
+```csharp
+public static class DualSenseLayout
+{
+    public const int BaseWidth = 1467;
+    public const int BaseHeight = 816;
+    public const string BasePath = "2DModels/DualSense/DualSense_base.png";
+    public const double StickMaxTravel = 25;
+    public static readonly OverlayElement[] Overlays;  // 23 elements
+}
+```
+
+DualSense uses dedicated glyphs for the four face buttons (`DualSense_Cross.png`, `Circle`, `Square`, `Triangle`). Adds `LeftTriggerBase` and `RightTriggerBase` elements (the un-pulled trigger artwork sits behind the active fill so the trigger animates as a clip-fill instead of a swap). Touchpad surface is mapped twice: once as a `Button` (TouchpadClick hit rect, 621x322) and once as a dedicated `Touchpad` element (499x220 finger-positioning region inset for the active touch area).
+
+### XboxOneSLayout
+
+```csharp
+public static class XboxOneSLayout
+{
+    public const int BaseWidth = 1543;
+    public const int BaseHeight = 956;
+    public const string BasePath = "2DModels/XBOXONE/XB1_S_base.png";
+    public const double StickMaxTravel = 30;
+    public static readonly OverlayElement[] Overlays;  // 19 elements
+}
+```
+
+Selected for Xbox One, Xbox Elite, and Xbox Adaptive profiles. Trigger elements come as active+base pairs so the trigger pull renders as a clipped fill. No Share button overlay — those profiles do not expose Share.
+
+### XboxSeriesXLayout
+
+```csharp
+public static class XboxSeriesXLayout
+{
+    public const int BaseWidth = 1534;
+    public const int BaseHeight = 954;
+    public const string BasePath = "2DModels/XBOXSERIES/XBSeries_base.png";
+    public const double StickMaxTravel = 30;
+    public static readonly OverlayElement[] Overlays;  // 22 elements
+}
+```
+
+Selected for Xbox Series profiles. Adds a `ButtonShare` overlay between View and the dpad — Series profiles are the only Xbox family that exposes Share through HM.
+
 ### Touchpad Click Highlight
 
 The DS4 touchpad has no PNG overlay in the asset pack, so the TouchpadClick visual is drawn as a WPF `Rectangle` over the touchpad surface. Color values are sampled from the DS4 face button PNG to keep the highlight consistent with the rest of the layout:
@@ -150,11 +195,48 @@ PadForge.App/2DModels/
     Xbox 360 Controller Overlay.png       (composite overlay for refinement tool)
     XB360_A_Button.png, XB360_B_Button.png, ...
     XB360_LeftBumper_Active.png, XB360_RightBumper_Active.png
-    XB360_LeftTrigger_Active.png, XB360_RightTrigger_Active.png
+    XB360_LeftTrigger.png, XB360_RightTrigger.png         (trigger base)
+    XB360_LeftTrigger_Active.png, XB360_RightTrigger_Active.png  (trigger fill)
     XB360_LeftStick.png, XB360_RightStick.png
     XB360_LeftStick_Click.png, XB360_RightStick_Click.png
     XB360_D-PAD_Up/Down/Left/Right.png
     XB360_BackButton.png, XB360_StartButton.png, XB360_GuideButton.png
+  XBOXONE/  (19 images)
+    XB1_S_base.png                        (1543x956, base controller image)
+    Xbox One S Controller Overlay.png     (composite overlay for refinement tool)
+    XB1_A_Button.png, XB1_B_Button.png, XB1_X_Button.png, XB1_Y_Button.png
+    XB1_LeftBumper_Active.png, XB1_RightBumper_Active.png
+    XB1_LeftTrigger.png, XB1_RightTrigger.png             (trigger base)
+    XB1_LeftTrigger_Active.png, XB1_RightTrigger_Active.png  (trigger fill)
+    XB1_LeftStick.png, XB1_RightStick.png
+    XB1_LeftStick_Click.png, XB1_RightStick_Click.png
+    XB1_D-PAD_Up/Down/Left/Right.png
+    XB1_ViewButton.png, XB1_MenuButton.png, XB1_HomeButton.png
+  XBOXSERIES/  (22 images)
+    XBSeries_base.png                     (1534x954, base controller image)
+    XBSeries_A_Button.png, XBSeries_B_Button.png, XBSeries_X_Button.png, XBSeries_Y_Button.png
+    XBSeries_LeftBumper_Active.png, XBSeries_RightBumper_Active.png
+    XBSeries_LeftTrigger.png, XBSeries_RightTrigger.png   (trigger base)
+    XBSeries_LeftTrigger_Active.png, XBSeries_RightTrigger_Active.png  (trigger fill)
+    XBSeries_LeftStick.png, XBSeries_RightStick.png
+    XBSeries_LeftStick_Click.png
+    XBSeries_D-PAD_Up/Down/Left/Right.png, XBSeries_D-PAD_Center.png
+    XBSeries_ViewButton.png, XBSeries_MenuButton.png, XBSeries_HomeButton.png
+    XBSeries_ShareButton.png
+  DualSense/  (24 images)
+    DualSense_base.png                    (1467x816, base controller image)
+    DualSense Controller Overlay.png      (composite overlay for refinement tool)
+    DualSense_Cross.png, DualSense_Circle.png,
+      DualSense_Square.png, DualSense_Triangle.png        (face glyphs)
+    DualSense_L1-Active.png, DualSense_R1-Active.png
+    DualSense_L2.png, DualSense_R2.png                    (trigger base)
+    DualSense_L2-Active.png, DualSense_R2-Active.png      (trigger fill)
+    DualSense_LeftAnalogStick.png, DualSense_RightAnalogStick.png
+    DualSense_AnalogStick_Click.png                       (shared for both stick clicks)
+    DualSense_D-PAD_Up/Down/Left/Right.png
+    DualSense_Create_Button.png, DualSense_Option_Button.png, DualSense_Home_Button.png
+    DualSense_Mute_Button.png, DualSense_Lightbar.png, DualSense_Gyro-Accel.png
+    DualSense_Touchpad_Touch.png, DualSense_Touchpad-Click.png
   DS4/  (16 images)
     DS4_V2_base.png                       (1466x783, base controller image)
     DualShock 4 Controller V2 Model Overlay.png  (composite overlay for refinement tool)
@@ -205,7 +287,7 @@ public event EventHandler<string> ControllerElementRecordRequested;
 | Field | Type | Description |
 |-------|------|-------------|
 | `_vm` | `PadViewModel` | Bound ViewModel |
-| `_loadedModel` | `string` | `"XBOX360"` or `"DS4"` |
+| `_loadedModel` | `string` | One of `"XBOX360"`, `"XBOXONE"`, `"XBOXSERIES"`, `"DS4"`, `"DualSense"` |
 | `_dirty` | `bool` | Render-frame update flag |
 | `_baseImage` | `Image` | Base controller image at Z=0 |
 | `_overlayImages` | `Dictionary<string, Image>` | Target name to overlay Image element |
@@ -237,13 +319,19 @@ public void Unbind()
 private void EnsureModel()
 ```
 
-Same logic as the 3D view:
-- `VirtualControllerType.PlayStation` -> `"DS4"`
-- All others -> `"XBOX360"`
+Resolves the asset folder via `HMaestroProfileCatalog.ResolveAssetFolders(ProfileId, OutputType)` and dispatches `BuildCanvas()` against one of five layout classes:
+
+| Resolved folder | Layout class | Profile family |
+|-----------------|--------------|----------------|
+| `DS4` | `DS4Layout` | DualShock 4 |
+| `DualSense` | `DualSenseLayout` | DualSense / DualSense Edge |
+| `XBOXONE` | `XboxOneSLayout` | Xbox One, Xbox Elite, Xbox Adaptive |
+| `XBOXSERIES` | `XboxSeriesXLayout` | Xbox Series |
+| anything else | `Xbox360Layout` | Xbox 360 fallback |
 
 Extended slots route to `ControllerSchematicView` instead of this view, so this control only ever sees Xbox or PlayStation slots in practice.
 
-Returns immediately if unchanged; otherwise calls `BuildCanvas()`.
+Returns immediately if `_loadedModel == needed`; otherwise calls `BuildCanvas()`.
 
 ### BuildCanvas()
 

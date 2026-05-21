@@ -51,7 +51,7 @@ public abstract class ControllerModelBase : IDisposable
 | Field | Type | Description |
 |-------|------|-------------|
 | `model3DGroup` | `Model3DGroup` | Root scene group containing all child meshes. Assigned to `ModelVisual3D.Content`. |
-| `ModelName` | `string` | `"XBOX360"` or `"DS4"`. Used for embedded resource path resolution. |
+| `ModelName` | `string` | One of `"XBOX360"`, `"XBOXONE"`, `"DS4"`, `"DualSense"`. Used for embedded resource path resolution. |
 
 ### Common Geometry Groups
 
@@ -113,7 +113,7 @@ protected ControllerModelBase(string modelName)
 
 Steps are order-dependent:
 
-1. **Set ModelName**. Determines the resource path prefix (`"XBOX360"` or `"DS4"`).
+1. **Set ModelName**. Determines the embedded-resource folder. One of `"XBOX360"`, `"XBOXONE"`, `"DS4"`, or `"DualSense"`. Picked by `HMaestroProfileCatalog.ResolveAssetFolders` against the slot's `ProfileId` and `OutputType`.
 2. **Load common geometry** via `LoadModel()`: MainBody, stick rings, motors, triggers.
 3. **Register trigger ClickMap entries**: `LeftShoulderTrigger` -> `"LeftTrigger"`, `RightShoulderTrigger` -> `"RightTrigger"`. Triggers use ClickMap (not ButtonMap) because they are continuous axes, not toggle buttons.
 4. **Iterate ButtonFileMap**: Calls `TryLoadModel()` per entry, then `RegisterButton()` to populate both `ButtonMap` and `ClickMap`. Special cases: `LeftStickClick.obj` and `RightStickClick.obj` also set `LeftThumb`/`RightThumb` references for tilt animation.
@@ -282,6 +282,153 @@ DS4 loads separate symbol meshes (`B1-Symbol.obj` through `B4-Symbol.obj`) via `
 
 ---
 
+## ControllerModelXboxOne
+
+**File:** `PadForge.App/Models3D/ControllerModelXboxOne.cs`
+
+```csharp
+public class ControllerModelXboxOne : ControllerModelBase
+public ControllerModelXboxOne(bool enableShare)
+```
+
+Calls `base("XBOXONE")`. Used by Xbox One, Xbox Elite, Xbox Series, and Xbox Adaptive profiles. Handheld Companion has no Xbox Series mesh, so Series profiles borrow this one.
+
+### Xbox One-Specific Mesh Groups
+
+| Field | Loaded From | Description |
+|-------|-------------|-------------|
+| `MainBodyBack` | `MainBodyBack.obj` | Back shell |
+| `MainBodyTop` | `MainBodyTop.obj` | Top shell |
+| `MainBodySide` | `MainBodySide.obj` | Side grips |
+| `BackSymbol` | `BackSymbol.obj` | View-button glyph |
+| `StartSymbol` | `StartSymbol.obj` | Menu-button glyph |
+| `BatteryDoor` | `BatteryDoor.obj` | AA-pack door |
+| `BatteryDoorInner` | `BatteryDoorInner.obj` | Door interior |
+| `SpecialOuter` | `SpecialOuter.obj` | Guide button outer ring |
+| `ShareButton` | `ShareButton.obj` | Share button (Series only) |
+| `ShareButtonSymbol` | `ShareButtonSymbol.obj` | Share-button glyph |
+| `USBPortInner` / `USBPortOuter` | `USBPortInner.obj`, `USBPortOuter.obj` | USB-C port |
+| `B1Button`–`B4Button` | `B1-Button.obj`–`B4-Button.obj` | Translucent face-button caps |
+| `B1Interior`–`B4Interior` | `B1-Interior.obj`–`B4-Interior.obj` | Colored face-button interiors |
+| `B1Interior2`–`B4Interior2` | `B1-Interior2.obj`–`B4-Interior2.obj` | Inner face-button cores |
+
+### Share Button Wiring
+
+The constructor takes a `bool enableShare` argument. `true` is passed only when `ProfileId` starts with `xbox-series-` — Xbox One, Elite, and Adaptive profiles get `false`. When false, the Share mesh stays inert: visible body geometry, no hover, no click, no accent highlight. HM silently drops the Share bit on non-Series profiles, so the mapping UI does not surface it either.
+
+### Color Palette
+
+| Name | Hex | Usage |
+|------|-----|-------|
+| `ColorPlasticBlack` | `#26272C` | Shoulders, triggers, stick clicks, dpad, guide, USB outer, button-interior shells, symbols |
+| `ColorPlasticWhite` | `#D8D7DC` | Main shell, share button face, view/menu faces, default fallback |
+| `ColorPlasticGreen` | `#76BA58` | A button interior |
+| `ColorPlasticRed` | `#FA3D45` | B button interior |
+| `ColorPlasticBlue` | `#119AE5` | X button interior |
+| `ColorPlasticYellow` | `#E4D70E` | Y button interior |
+| `ColorPlasticTransparent` | `#232323` α=50 | Translucent face-button caps over the colored interior |
+
+### Rotation Points
+
+| Parameter | Value |
+|-----------|-------|
+| `JoystickRotationPointCenterLeftMillimeter` | `(-39.0, -8.0, 22.2)` |
+| `JoystickRotationPointCenterRightMillimeter` | `(20.0, -8.0, -1.1)` |
+| `JoystickMaxAngleDeg` | `17.0` |
+| `ShoulderTriggerRotationPointCenterLeftMillimeter` | `(-44.668, 3.087, 39.705)` |
+| `ShoulderTriggerRotationPointCenterRightMillimeter` | `(44.668, 3.087, 39.705)` |
+| `TriggerMaxAngleDeg` | `16.0` |
+
+### Material Assignment Order
+
+1. Load Xbox One-specific meshes. Register `ButtonShare` if `enableShare`.
+2. Paint face-button interiors green / red / blue / yellow (A / B / X / Y).
+3. Paint View, Menu, and Share faces white.
+4. Paint shoulders, triggers, stick clicks, guide, and dpad black.
+5. Generic pass: USB outer, button-interior shells, stick rings, shoulder triggers, and glyph meshes go black.
+6. Face-button caps get the translucent material.
+7. Everything else defaults to white plastic.
+8. `DrawAccentHighlights()` called last.
+
+---
+
+## ControllerModelDualSense
+
+**File:** `PadForge.App/Models3D/ControllerModelDualSense.cs`
+
+```csharp
+public class ControllerModelDualSense : ControllerModelBase
+```
+
+Calls `base("DualSense")`. Used by DualSense and DualSense Edge profiles.
+
+### DualSense-Specific Mesh Groups
+
+| Field | Loaded From | Description |
+|-------|-------------|-------------|
+| `MainBodyBack` | `MainBodyBack.obj` | Back grip shell |
+| `MainBodyFront` | `MainBodyFront.obj` | Front face plate |
+| `Touchpad` | `Touchpad.obj` | Central touch surface (split out of upstream `MainBody.obj` so it is its own click-mappable and highlight-able mesh) |
+| `AudioJack` | `AudioJack.obj` | 3.5 mm jack |
+| `USBPort` | `USBPort.obj` | USB-C port |
+| `Charger` | `Charger.obj` | Charging contacts |
+| `LED1`, `LED2`, `LED3` | `LED1.obj`–`LED3.obj` | Player-indicator LEDs |
+| `ShareSymbol` | `ShareSymbol.obj` | Create-button glyph |
+| `MenuSymbol` | `MenuSymbol.obj` | Options-button glyph |
+| `B1Button`–`B4Button` | `B1Button.obj`–`B4Button.obj` | Translucent face-button caps |
+| `B1ButtonSymbol`–`B4ButtonSymbol` | `B1ButtonSymbol.obj`–`B4ButtonSymbol.obj` | Cross / Circle / Square / Triangle glyphs |
+| `DPadUpArrow`, `DPadDownArrow`, `DPadLeftArrow`, `DPadRightArrow` | `DPad*Arrow.obj` | Arrow glyphs on the dpad |
+| `DPadUpCover`, `DPadDownCover`, `DPadLeftCover`, `DPadRightCover` | `DPad*Cover.obj` | Translucent dpad covers |
+
+### Touchpad Split
+
+`MainBody.obj` from Handheld Companion is one file with multiple connected components — grip handles, the central front-face area, dpad pieces, and face-button pieces are joined together. `tools/overlay_positions.py` runs a one-time split that writes `MainBody.obj` minus the central front-face component and a separate `Touchpad.obj` with just the touch surface. The DualSense constructor loads both so `MainBody` renders the grip and button areas while `Touchpad` is independently clickable and highlight-able. `ClickMap[Touchpad] = "TouchpadClick"`.
+
+### PlayStation Color Palette
+
+| Name | Hex | Usage |
+|------|-----|-------|
+| `ColorPlasticBlack` | `#21242E` | Front face plate, audio jack, USB port, stick rings, shoulder triggers |
+| `ColorPlasticGrey` | `#7C7F8C` | Share / Menu glyphs, dpad arrows, face-button glyphs |
+| `ColorPlasticWhite` | `#DADFE8` | Back shell, default fallback |
+| `ColorPlasticTransparent` | `#DADFE8` α=100 | Dpad covers, face-button caps |
+| `ColorMetal` | `#5A4928` | Charging contacts |
+| `ColorLEDOff` | `#35383E` | Unlit player-indicator LED |
+| `AccentButtonBackground` (theme) | accent | Lit player-indicator LEDs (LED1, LED2) |
+
+### Rotation Points
+
+| Parameter | Value |
+|-----------|-------|
+| `JoystickRotationPointCenterLeftMillimeter` | `(-30.339, -10.7, -1.507)` |
+| `JoystickRotationPointCenterRightMillimeter` | `(30.339, -10.7, -1.507)` |
+| `JoystickMaxAngleDeg` | `14.0` |
+| `ShoulderTriggerRotationPointCenterLeftMillimeter` | `(-65.4, -0.64, 45.8)` |
+| `ShoulderTriggerRotationPointCenterRightMillimeter` | `(65.4, -0.64, 45.8)` |
+| `TriggerMaxAngleDeg` | `16.0` |
+
+### Uniform Model Scale
+
+Handheld Companion modeled the DualSense larger than the DS4 in raw mesh units (MainBody width 199.9 mm vs 165.7 mm, ~21 % bigger) even though the real-world controllers are nearly the same size. The shared viewport camera is sized for DS4-class meshes, so this class overrides `ModelScale = 165.7 / 199.9`. The view applies the scale at the `ModelVisual3D` level, which scales the controller mesh AND the sibling finger-sphere visuals together so stick highlights and touchpad finger dots stay glued to the correct surface.
+
+### Touchpad Inset Region
+
+The split-out `Touchpad` mesh extends beyond the actual touch-sensitive surface: bounds are roughly X ∈ [−42, 38] (80 mm) and Z ∈ [19, 63] (44 mm) versus the real touch area of ~52 × 32 mm. The class overrides `TouchpadXInsetFrac = 0.175`, `TouchpadZTopInsetFrac = 0.10`, `TouchpadZBottomInsetFrac = 0.02` so the rendered finger dot lands where a real finger would land instead of sliding past the visual edges.
+
+### Material Assignment Order
+
+1. Load DualSense-specific meshes. Insert `Touchpad` into `ClickMap` as `TouchpadClick`.
+2. Per `ButtonMap` target: black for shoulders, triggers, stick clicks, and guide. White for everything else.
+3. Generic pass: front shell, audio jack, USB, stick rings, and shoulder triggers go black.
+4. Share / Menu glyphs, dpad arrows, and face-button glyphs go grey.
+5. LED1 and LED2 take the accent material; LED3 takes the unlit-LED material.
+6. Charger gets the metal material.
+7. Dpad covers and face-button caps get the translucent material.
+8. Everything else defaults to white plastic.
+9. `DrawAccentHighlights()` called last.
+
+---
+
 ## OBJ Mesh Files
 
 ### Directory Structure
@@ -299,12 +446,38 @@ PadForge.App/3DModels/
     SpecialRing.obj, SpecialLED.obj          (guide button ring + LED)
     LeftShoulderBottom.obj                   (left bumper bottom)
     RightShoulderBottom.obj                  (right bumper bottom)
-    B1.obj, B2.obj, B3.obj, B4.obj          (base face buttons: A, B, X, Y)
-    B1Button.obj, B2Button.obj,             (colored face button overlays)
+    B1.obj, B2.obj, B3.obj, B4.obj           (base face buttons: A, B, X, Y)
+    B1Button.obj, B2Button.obj,              (colored face-button overlays)
       B3Button.obj, B4Button.obj
     L1.obj, R1.obj                           (shoulder bumpers)
     Back.obj, Start.obj, Special.obj         (center buttons)
-    DPadUp.obj, DPadDown.obj,               (D-pad directions)
+    DPadUp.obj, DPadDown.obj,                (D-pad directions)
+      DPadLeft.obj, DPadRight.obj
+    LeftStickClick.obj, RightStickClick.obj  (stick click caps)
+  XBOXONE/         (46 meshes)
+    MainBody.obj                             (body)
+    MainBodyBack.obj, MainBodyTop.obj,       (shell panels)
+      MainBodySide.obj
+    Joystick-Left-Ring.obj                   (left stick torus ring)
+    Joystick-Right-Ring.obj                  (right stick torus ring)
+    MotorLeft.obj, MotorRight.obj            (rumble motors)
+    Shoulder-Left-Trigger.obj                (left trigger)
+    Shoulder-Right-Trigger.obj               (right trigger)
+    BatteryDoor.obj, BatteryDoorInner.obj    (AA-pack door)
+    SpecialOuter.obj                         (guide button outer ring)
+    ShareButton.obj, ShareButtonSymbol.obj   (Series Share button + glyph)
+    StartSymbol.obj, BackSymbol.obj          (Menu + View glyphs)
+    USBPortInner.obj, USBPortOuter.obj       (USB-C port)
+    B1.obj, B2.obj, B3.obj, B4.obj           (base face buttons: A, B, X, Y)
+    B1-Button.obj, B2-Button.obj,            (translucent face-button caps)
+      B3-Button.obj, B4-Button.obj
+    B1-Interior.obj, B2-Interior.obj,        (colored face-button interiors)
+      B3-Interior.obj, B4-Interior.obj
+    B1-Interior2.obj, B2-Interior2.obj,      (inner cores)
+      B3-Interior2.obj, B4-Interior2.obj
+    L1.obj, R1.obj                           (shoulder bumpers)
+    Back.obj, Start.obj, Special.obj         (View, Menu, Guide buttons)
+    DPadUp.obj, DPadDown.obj,                (D-pad directions)
       DPadLeft.obj, DPadRight.obj
     LeftStickClick.obj, RightStickClick.obj  (stick click caps)
   DS4/             (36 meshes)
@@ -320,15 +493,43 @@ PadForge.App/3DModels/
     Screen.obj                               (touchpad area)
     Aux-Port.obj                             (auxiliary port)
     Triangle.obj                             (decorative triangle)
-    DPadDownArrow.obj, DPadUpArrow.obj,     (D-pad arrow indicators)
+    DPadDownArrow.obj, DPadUpArrow.obj,      (D-pad arrow indicators)
       DPadLeftArrow.obj, DPadRightArrow.obj
-    B1.obj, B2.obj, B3.obj, B4.obj          (base face buttons: Cross, Circle, Square, Triangle)
-    B1-Symbol.obj, B2-Symbol.obj,           (PlayStation symbol overlays)
+    B1.obj, B2.obj, B3.obj, B4.obj           (base face buttons: Cross, Circle, Square, Triangle)
+    B1-Symbol.obj, B2-Symbol.obj,            (PlayStation symbol overlays)
       B3-Symbol.obj, B4-Symbol.obj
     L1.obj, R1.obj                           (shoulder bumpers)
     Back.obj, Start.obj, Special.obj         (Share, Options, PS buttons)
-    DPadUp.obj, DPadDown.obj,               (D-pad directions)
+    DPadUp.obj, DPadDown.obj,                (D-pad directions)
       DPadLeft.obj, DPadRight.obj
+    LeftStickClick.obj, RightStickClick.obj  (stick click caps)
+  DualSense/       (48 meshes)
+    MainBody.obj                             (body, minus the touchpad area)
+    MainBodyBack.obj, MainBodyFront.obj      (back shell, front face plate)
+    Touchpad.obj                             (split-out central touch surface)
+    Joystick-Left-Ring.obj                   (left stick torus ring)
+    Joystick-Right-Ring.obj                  (right stick torus ring)
+    MotorLeft.obj, MotorRight.obj            (rumble motors)
+    Shoulder-Left-Trigger.obj                (L2 adaptive trigger)
+    Shoulder-Right-Trigger.obj               (R2 adaptive trigger)
+    AudioJack.obj                            (3.5 mm jack)
+    USBPort.obj                              (USB-C port)
+    Charger.obj                              (charging contacts)
+    LED1.obj, LED2.obj, LED3.obj             (player-indicator LEDs)
+    ShareSymbol.obj, MenuSymbol.obj          (Create + Options glyphs)
+    B1.obj, B2.obj, B3.obj, B4.obj           (base face buttons: Cross, Circle, Square, Triangle)
+    B1Button.obj, B2Button.obj,              (translucent face-button caps)
+      B3Button.obj, B4Button.obj
+    B1ButtonSymbol.obj, B2ButtonSymbol.obj,  (glyph overlays)
+      B3ButtonSymbol.obj, B4ButtonSymbol.obj
+    L1.obj, R1.obj                           (shoulder bumpers)
+    Back.obj, Start.obj, Special.obj         (Create, Options, PS buttons)
+    DPadUp.obj, DPadDown.obj,                (D-pad directions)
+      DPadLeft.obj, DPadRight.obj
+    DPadUpArrow.obj, DPadDownArrow.obj,      (D-pad arrow glyphs)
+      DPadLeftArrow.obj, DPadRightArrow.obj
+    DPadUpCover.obj, DPadDownCover.obj,      (translucent dpad covers)
+      DPadLeftCover.obj, DPadRightCover.obj
     LeftStickClick.obj, RightStickClick.obj  (stick click caps)
 ```
 
@@ -421,9 +622,18 @@ public void Unbind()
 private void EnsureModel()
 ```
 
-Selects model from `OutputType`:
-- `VirtualControllerType.PlayStation` -> `"DS4"`
-- All others -> `"XBOX360"`
+Resolves the asset folder via `HMaestroProfileCatalog.ResolveAssetFolders(ProfileId, OutputType)`, which returns one of four model names:
+
+| Profile family | Resolved folder | Model class |
+|----------------|-----------------|-------------|
+| DualSense / DualSense Edge | `DualSense` | `ControllerModelDualSense` |
+| Xbox One, Xbox Elite, Xbox Series, Xbox Adaptive | `XBOXONE` | `ControllerModelXboxOne` |
+| DualShock 4 | `DS4` | `ControllerModelDS4` |
+| Xbox 360 (fallback) | `XBOX360` | `ControllerModelXbox360` |
+
+When `XBOXONE` is selected, `EnsureModel()` also checks whether the `ProfileId` starts with `xbox-series-`. If it does, `ControllerModelXboxOne` is constructed with `enableShare: true` so the Share mesh becomes click-mappable. Xbox One, Elite, and Adaptive profiles get `enableShare: false` (mesh is rendered but inert).
+
+The model swap is skipped when `_currentModel.ModelName == needed` and the Share-enabled flag has not changed, so re-entrancy from PropertyChanged storms is cheap.
 
 Extended slots route to `ControllerSchematicView` instead of this view, so this control only ever sees Xbox or PlayStation slots in practice. The v2 `ExtendedConfig.Preset` enum that previously gated DS4-vs-Xbox360 model selection on Extended slots was dropped in v3 (commit `d57a725`).
 
