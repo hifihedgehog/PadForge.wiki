@@ -192,7 +192,7 @@ Anything you remember from the old `vJoy-Deep-Dive.md` that does not appear abov
 - **Single-node architecture rules / DICS_PROPCHANGE rebuild rules** — gone. HM doesn't use SetupAPI device-node creation. It's WDF.
 - **Generation-based re-acquire for `vJoyInterface.dll` handles** — gone. HM SDK handles are GC-managed and don't go stale across device restarts.
 - **HID descriptor written to registry, parsed only at EvtDeviceAdd** — gone. HM profiles bundle the descriptor. Changing button/axis counts is a profile swap.
-- **Auto-elevation for vJoy SetupAPI calls** — still required, but for HM it's so the user-mode driver can register its INF, not for SetupAPI device creation.
+- **Auto-elevation for vJoy SetupAPI calls** — gone. PadForge declares `requireAdministrator` in its app.manifest, so the whole process starts elevated. HM's `InstallDriver()` runs inside that already-elevated session to register the INF; no v2-style mid-session relaunch via `Verb = "runas"`.
 
 The legacy v2 driver cleanup dialog (offered on first v3 launch when ViGEmBus or vJoy is detected) handles uninstalling them. After that dialog runs, the user's machine has only HIDMaestro, HidHide, and (optionally) Windows MIDI Services. See [Driver Installation Internals](Driver-Installation-Internals).
 
