@@ -1109,12 +1109,18 @@ PadForge ships a custom SDL3 fork at [hifihedgehog/SDL](https://github.com/hifih
 
 ### Why a Fork
 
-The fork carries two patches that aren't (yet) upstream:
+The branch carries six commits that span four logical features:
 
-1. **HIDMaestro filter** (primary). `SDL_GetJoysticks` walks each device's PnP parent chain and drops any device whose hardware ID list contains the `HIDMAESTRO` substring, with a fast-path substring match on the interface symlink. Without this filter, SDL would re-enumerate PadForge's own HM virtual controllers as physical input devices and feed them back into the mapping pipeline. See the "Device Filtering (HIDMaestro)" section above.
-2. **Switch 2 Pro Controller support** (secondary). Upstream SDL3 doesn't include the Switch 2 Pro Controller driver. The controller uses a USB composite device architecture requiring both HID and WinUSB access, which no existing SDL driver handles.
+| # | Feature | SDL3 commits | Paired non-SDL work |
+|---|---------|--------------|---------------------|
+| 1 | **Switch 2 Pro Controller** — WinUSB bulk I/O on Windows. The controller is a USB composite device with two interfaces; SDL needs to drive HID Interface 0 for input and WinUSB Interface 1 for the bulk init sequence. | `7c4118c49` | — |
+| 2 | **HIDMaestro virtual-controller filter** (PadForge-specific) — `SDL_GetJoysticks` walks each device's PnP parent chain and drops any device whose hardware-ID list contains the `HIDMAESTRO` substring, with a fast-path substring match on the interface symlink. Stops SDL from re-enumerating the virtual controllers PadForge just created. | `60d06e2f4` (main filter) + `14f883872` (HMXINPUT dead-branch cleanup) | — |
+| 3 | **16 XInput controllers** — bumps `XUSER_MAX_COUNT` from 4 to 16 so SDL3's XInput driver tracks all of PadForge's Xbox-category slots, not just the first four. | `ba25d3671` | [`hifihedgehog/OpenXinput`](https://github.com/hifihedgehog/OpenXinput) branch `OpenXinput1_4` commit `45c91b1` (CMake default bump) |
+| 4 | **XInput Share button** — reads OpenXInput's `XInputGetSystemButtons` ordinal 109 and exposes Share at raw button 11 + the gamepad-db `misc1` mapping. | `1b266767c` (loader + dispatch) + `3fbf1429f` (gamepad-db `misc1:b11` mapping) | Uses an existing OpenXInput export — no OpenXInput change needed |
 
-The 2026 Steam Controller was originally a third patch but Valve's upstream PR has since merged into `libsdl-org/SDL` mainline, so the fork just rebases against that work for the v3.2 release.
+The 2026 Steam Controller was originally a candidate fifth patch but Valve's upstream PR has since merged into `libsdl-org/SDL` mainline, so the fork just rebases against that work for the v3.2 release.
+
+If you change HM's enumerator name, hardware ID, or `ContainerID`, the filter substring on `feat/hidmaestro-filter` (commit 2 above) plus the same substring in the OpenXInput fork and Step 1's PnP walk all have to be kept in sync. See `hidmaestro-fork-resync-recipe.md` in project memory.
 
 ### Architecture
 
