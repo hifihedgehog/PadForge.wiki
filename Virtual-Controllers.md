@@ -140,9 +140,9 @@ Tracks which slot this VC occupies for correct `VibrationStates[]` writes. Updat
 
 All implementations have `SubmitGamepadState(Gamepad gp)` for interface compliance, but the non-gamepad outputs use alternative submit methods and leave it as a no-op:
 
-- **Xbox / PlayStation / Extended (preset profile):** `SubmitGamepadState(Gamepad gp)` (`HMaestroVirtualController.cs:92`). Standard XInput-shaped path.
-- **Extended (Custom HID profile):** `SubmitExtendedRawState(ExtendedRawState raw, int sticks, int triggers)` (`HMaestroVirtualController.cs:145`). Up to 6 axes, 32-bit button mask, 1 hat. Covers Touchpad / Share / profile-specific bits the 11-button XInput bitmap can't represent.
-- **PlayStation (DS4 extended report):** `SubmitRawReport(ReadOnlySpan<byte> report)` (`HMaestroVirtualController.cs:86`). Sony Report 0x01 carrying touchpad / gyro / accel / battery. Called AFTER `SubmitGamepadState` in the same poll.
+- **Xbox / PlayStation / Extended (preset profile):** `SubmitGamepadState(Gamepad gp)` (`HMaestroVirtualController.cs:275`). Standard XInput-shaped path. A second overload (`SubmitGamepadState(gp, in TouchpadState, in MotionSnapshot, byte batteryPercent, bool batteryCharging)` at line 359) carries the PlayStation sensor / battery payload alongside the gamepad state.
+- **Extended (Custom HID profile):** `SubmitExtendedRawState(ExtendedRawState raw, int sticks, int triggers)` (`HMaestroVirtualController.cs:457`). Up to 6 axes, 32-bit button mask, 1 hat. Covers Touchpad / Share / profile-specific bits the 11-button XInput bitmap can't represent.
+- **PlayStation (DS4 extended report):** `SubmitRawReport(ReadOnlySpan<byte> report)` (`HMaestroVirtualController.cs:269`). Sony Report 0x01 carrying touchpad / gyro / accel / battery. Called AFTER `SubmitGamepadState` in the same poll.
 - **KeyboardMouse:** `SubmitKbmState(KbmRawState raw)`. Keys, mouse, scroll.
 - **MIDI:** `SubmitMidiRawState(MidiRawState state)`. CC values and note on/off.
 
@@ -164,7 +164,7 @@ For lifecycle invariants that wrap this class (off-polling-thread Connect/Discon
 
 | Field | Type | Description |
 |---|---|---|
-| `_ctx` | `HMContext` | Shared HM SDK context owned by `InputManager` (`InputManager.Step5.VirtualDevices.cs:1019`, `_hmaestroContext`); one instance per process. |
+| `_ctx` | `HMContext` | Shared HM SDK context owned by `InputManager` (`InputManager.Step5.VirtualDevices.cs:100`, `_hmaestroContext`); one instance per process. |
 | `_profile` | `HMProfile` | Profile handle resolved via `_hmaestroContext.GetProfile(profileId) ?? HMaestroProfileCatalog.GetProfileById(profileId)`, optionally rebuilt via `HMProfileBuilder.FromProfile` for descriptor overrides. |
 | `_type` | `VirtualControllerType` | Reported through `Type` so `SlotControllerTypes`-based counting keeps working. |
 | `_controller` | `HMController` | Live HM device returned by `_ctx.CreateController(_profile)`. Null until `Connect()`. |
@@ -190,11 +190,11 @@ public HMaestroVirtualController(HMContext ctx, HMProfile profile, VirtualContro
 
 Stores the three arguments. Throws `ArgumentNullException` on null `ctx` or `profile`. No driver work happens here. The actual virtual device is created in `Connect()`.
 
-`InputManager.CreateHMaestroController` is the only call site (`InputManager.Step5.VirtualDevices.cs:1358`). It resolves the profile, applies any per-slot overrides via `HMProfileBuilder.FromProfile` (`InputManager.Step5.VirtualDevices.cs:1301`), then constructs the wrapper.
+`InputManager.CreateHMaestroController` is the only call site (`InputManager.Step5.VirtualDevices.cs:1430`). It resolves the profile, applies any per-slot overrides via `HMProfileBuilder.FromProfile` (`InputManager.Step5.VirtualDevices.cs:1500`), then constructs the wrapper.
 
 ### Connect()
 
-`HMaestroVirtualController.cs:44`.
+`HMaestroVirtualController.cs:150`.
 
 1. Returns immediately if already connected.
 2. `_controller = _ctx.CreateController(_profile)`. The driver-side device appears here.
@@ -205,7 +205,7 @@ Stores the three arguments. Throws `ArgumentNullException` on null `ctx` or `pro
 
 ### Disconnect()
 
-`HMaestroVirtualController.cs:65`.
+`HMaestroVirtualController.cs:181`.
 
 1. Returns immediately if not connected.
 2. `_controller?.Dispose()`. Driver-side device goes away.
@@ -217,7 +217,7 @@ Guarded by `_disposed`. Calls `Disconnect()`. The FFB decoder, if present, is re
 
 ### SubmitGamepadState(Gamepad gp)
 
-`HMaestroVirtualController.cs:92`. Hot path for Xbox / PlayStation slots and for Extended slots whose profile is a catalog entry (not the Custom profile). Builds an `HMGamepadState` and calls `_controller.SubmitState(state)`.
+`HMaestroVirtualController.cs:275`. Hot path for Xbox / PlayStation slots and for Extended slots whose profile is a catalog entry (not the Custom profile). Builds an `HMGamepadState` and calls `_controller.SubmitState(state)`.
 
 **No deduping.** Step 5 already honors the user-configured polling interval (default 1 kHz). HIDMaestro is consumer-driven, so every call forwards a fresh frame. Deduping on unchanged state risks dropping rapid press+release bursts between the game's HID reads.
 
@@ -232,13 +232,13 @@ Guarded by `_disposed`. Calls `Disconnect()`. The FFB decoder, if present, is re
 | `LeftTrigger` | `LeftTrigger` | `gp.LeftTrigger / 65535f` |
 | `RightTrigger` | `RightTrigger` | `gp.RightTrigger / 65535f` |
 
-**Buttons.** `MapButtons` (`HMaestroVirtualController.cs:325-340`) translates the 11 named XInput button bits to `HMButton` flags: A, B, X, Y, LeftBumper, RightBumper, Back, Start, LeftStick, RightStick, Guide.
+**Buttons.** `MapButtons` (`HMaestroVirtualController.cs:748`) translates the 11 named XInput button bits to `HMButton` flags: A, B, X, Y, LeftBumper, RightBumper, Back, Start, LeftStick, RightStick, Guide.
 
-**Hat.** `MapHat` (`HMaestroVirtualController.cs:342-358`) collapses the four D-Pad bits into a single `HMHat` direction (`North`, `NorthEast`, `East`, `SouthEast`, `South`, `SouthWest`, `West`, `NorthWest`, `None`). Diagonals take priority over cardinals.
+**Hat.** `MapHat` (`HMaestroVirtualController.cs:803`) collapses the four D-Pad bits into a single `HMHat` direction (`North`, `NorthEast`, `East`, `SouthEast`, `South`, `SouthWest`, `West`, `NorthWest`, `None`). Diagonals take priority over cardinals.
 
 ### SubmitExtendedRawState(ExtendedRawState raw, int sticks, int triggers)
 
-`HMaestroVirtualController.cs:145`. Used by Step 5 only when an Extended slot's profile is the Custom profile (`SlotControllerTypes[i] == Extended && SlotExtendedCustomize[i]`). Submits up to 6 axes, up to 32 button bits (the named 13 plus profile-specific extras), and 1 hat from a single 8-way POV.
+`HMaestroVirtualController.cs:457`. Used by Step 5 only when an Extended slot's profile is the Custom profile (`SlotControllerTypes[i] == Extended && SlotExtendedCustomize[i]`). Submits up to 6 axes, up to 32 button bits (the named 13 plus profile-specific extras), and 1 hat from a single 8-way POV.
 
 **Why not just SubmitGamepadState:** the XInput-shaped `Gamepad` struct only models 11 named buttons, so Touchpad / Share and any profile-specific extras would be truncated by `MapButtons`.
 
@@ -256,11 +256,11 @@ float Trig(short v) => (v + 32768) / 65535f;
 
 ### SubmitRawReport(ReadOnlySpan<byte> report)
 
-`HMaestroVirtualController.cs:86`. Pass-through to `_controller.SubmitRawReport(report)`. Step 5 calls this for PlayStation slots whose profile carries DS4-extended fields (touchpad, gyro, accel, battery) that `HMGamepadState` doesn't model. The call lands AFTER `SubmitGamepadState` in the same poll, so the GIP buffer stays consistent and the raw Sony Report 0x01 layout overrides the HID surface with the full Sony report.
+`HMaestroVirtualController.cs:269`. Pass-through to `_controller.SubmitRawReport(report)`. Step 5 calls this for PlayStation slots whose profile carries DS4-extended fields (touchpad, gyro, accel, battery) that `HMGamepadState` doesn't model. The call lands AFTER `SubmitGamepadState` in the same poll, so the GIP buffer stays consistent and the raw Sony Report 0x01 layout overrides the HID surface with the full Sony report.
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-`HMaestroVirtualController.cs:233`. Stores `padIndex` in `FeedbackPadIndex`, then subscribes to `_controller.OutputReceived`. The handler dispatches by `pkt.Source` and `_profile.VendorId`:
+`HMaestroVirtualController.cs:567`. Stores `padIndex` in `FeedbackPadIndex`, then subscribes to `_controller.OutputReceived`. The handler dispatches by `pkt.Source` and `_profile.VendorId`:
 
 | Profile VID | `pkt.Source` | Length | Meaning | Motor write |
 |---|---|---|---|---|
