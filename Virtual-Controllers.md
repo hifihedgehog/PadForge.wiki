@@ -273,7 +273,7 @@ float Trig(short v) => (v + 32768) / 65535f;
 
 The Xbox Series BT 0..100 magnitude scaled by 655 was verified against HM's own test app log of `xbox-series-xs-bt` plus `gamepad-tester.com`. Browser Gamepad API square-wave dual-rumble alternates `hi=127` / `hi=0`; the "off" phase is part of the duty cycle, not noise, so packets where both motor bytes are zero must still be forwarded.
 
-**Threading:** the callback runs on the HM SDK's output-dispatch thread. `Vibration` motor fields are `ushort` and aligned writes are atomic on x64. The polling thread reads these for rumble forwarding via `SDL_RumbleJoystick`.
+**Threading:** the callback runs on the HM SDK's output-dispatch thread. `Vibration` motor fields are `ushort` and aligned writes are atomic on x64. The polling thread reads these for rumble forwarding, dispatching to one of three writers depending on the source pad family: `UserEffectsDispatcher` for Sony pads (DualShock 4 / DualSense), `XboxImpulseHidWriter` raw HID for Xbox One+ pads (Xbox One / Elite / Series), or `SDL_RumbleGamepad` / SDL haptic effects for everything else. Per the architecture-invariant rules, each pad family has a single writer and SDL rumble is skipped on Sony and Xbox One+ pads.
 
 ---
 

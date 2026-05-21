@@ -683,7 +683,7 @@ When `firstPadSetting.AudioRumbleEnabled == "1"` and `AudioBassDetector` is set:
 ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedVibration);
 ```
 
-`ForceFeedbackState` uses `SDL_RumbleJoystick` (with `uint.MaxValue` duration + change-detection) or falls back to SDL_Haptic (LeftRight > Sine > Constant effect strategy) for devices without native rumble.
+`ForceFeedbackState.SetDeviceForces` early-routes by source-pad VID/PID: Sony pads (DualShock 4 / DualSense) hand off to `UserEffectsDispatcher` (sole writer of Sony output packets), Xbox One+ pads (Xbox One / Elite / Series) hand off to `XboxImpulseHidWriter` (raw HID, sole writer on that family). Everything else uses `SDL_RumbleGamepad` (with `uint.MaxValue` duration + change-detection) or falls back to SDL haptic effects (LeftRight > Sine > Constant) for devices without native rumble.
 
 ---
 
