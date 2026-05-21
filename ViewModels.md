@@ -195,6 +195,30 @@ HIDMaestro is bundled with PadForge as a managed SDK and ships with the executab
 | `WebControllerStatus` | `string` | `"Stopped"` | Web controller server status. |
 | `WebControllerClientCount` | `int` | `0` | Connected web controller clients. |
 
+### Touchpad Overlay (3.2)
+
+On-screen transparent touchpad window that drives the DS4 / DualSense touchpad on the assigned PlayStation slot.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `EnableTouchpadOverlay` | `bool` | `false` | Overlay visible. |
+| `TouchpadOverlayOpacity` | `double` | `0.25` | Surface opacity 0.0–1.0. Notifies `TouchpadOverlayOpacityPercent`. |
+| `TouchpadOverlayOpacityPercent` | `int` | `25` | 0–100 integer view of opacity for NumberBox binding. |
+| `TouchpadOverlayMonitor` | `int` | `0` | Monitor index the overlay is pinned to (0 = primary). |
+| `TouchpadOverlayLeft` / `Top` | `double` | `-1` | Window position. `-1` = centered on the chosen monitor. |
+| `TouchpadOverlayWidth` / `Height` | `double` | `500` / `250` | Window size. Clamped to `>= 150` and `>= 80` respectively. |
+| `IsTouchpadOverlayRunning` | `bool` | `false` | Overlay window currently shown. Drives `TouchpadOverlayStatus`. |
+| `TouchpadOverlayStatus` | `string` | - | Localized status string (`"Running"` / `"Stopped"`). |
+
+| Command | Description |
+|---------|-------------|
+| `ResetOpacityCommand` | Resets opacity to default 0.25. |
+| `ResetTouchpadOverlayPositionCommand` | Raises `ResetTouchpadOverlayPositionRequested`. `InputService` recenters the live overlay (or seeds defaults if not open) and clears persisted `Left` / `Top`. |
+
+| Event | Description |
+|-------|-------------|
+| `ResetTouchpadOverlayPositionRequested` | Recenter request from the UI. |
+
 ### Key Methods
 
 | Method | Description |
