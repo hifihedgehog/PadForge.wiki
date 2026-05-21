@@ -28,7 +28,7 @@ Top row:
 |---------|-------------|
 | **Status dot** | Green for connected, gray for disconnected |
 | **Device name** | The name the hardware reports (e.g., "Xbox Wireless Controller"). Merged devices show "All Keyboards (Merged)" or "All Mice (Merged)". |
-| **Slot badges** | [[Slot|Controller Slots]] numbers the device is assigned to. A dim "Unassigned" label appears if none. |
+| **Slot badges** | [Slot](Controller-Slots) numbers the device is assigned to. A dim "Unassigned" label appears if none. |
 | **Remove button** | X. Deletes the device and its settings. |
 
 Bottom row:
