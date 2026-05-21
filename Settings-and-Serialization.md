@@ -1260,34 +1260,68 @@ public class ProfileData
     [XmlElement] public string Name { get; set; } = "New Profile";
     [XmlElement] public string ExecutableNames { get; set; } = string.Empty;
 
+    // Device-to-slot assignments captured with the profile
     [XmlArray("Entries")][XmlArrayItem("Entry")]
     public ProfileEntry[] Entries { get; set; }
 
     [XmlArray("ProfilePadSettings")][XmlArrayItem("PadSetting")]
     public PadSetting[] PadSettings { get; set; }
 
+    // v3.2: per-VC mapping tables (multi-source rows + shift layers)
+    [XmlArray("ProfileSlotMappingSets")][XmlArrayItem("MappingSet")]
+    public MappingSet[] SlotMappingSets { get; set; }
+
     [XmlArray("ProfileMacros")][XmlArrayItem("Macro")]
     public MacroData[] Macros { get; set; }
 
+    // Slot topology
     [XmlArray("ProfileSlotCreated")][XmlArrayItem("Created")]
     public bool[] SlotCreated { get; set; }
-
     [XmlArray("ProfileSlotEnabled")][XmlArrayItem("Enabled")]
     public bool[] SlotEnabled { get; set; }
-
     [XmlArray("ProfileSlotControllerTypes")][XmlArrayItem("Type")]
     public int[] SlotControllerTypes { get; set; }
 
+    // v3.0+: per-slot HM profile slug
+    [XmlArray("ProfileSlotProfileIds")][XmlArrayItem("Id")]
+    public string[] SlotProfileIds { get; set; }
+
+    // Per-slot type-specific config
     [XmlArray("ProfileExtendedConfigs")][XmlArrayItem("ExtendedConfig")]
     public ExtendedSlotConfigData[] ExtendedConfigs { get; set; }
-
     [XmlArray("ProfileMidiConfigs")][XmlArrayItem("MidiConfig")]
     public MidiSlotConfigData[] MidiConfigs { get; set; }
+    // v3.1+: Adaptive Triggers + Lighting captured per slot
+    [XmlArray("ProfilePlayStationConfigs")][XmlArrayItem("PlayStationConfig")]
+    public PlayStationSlotConfigData[] PlayStationConfigs { get; set; }
 
+    // Per-group visual slot order (XmlArray name kept as
+    // "ProfileMicrosoftSlotOrder" for v2 back-compat)
+    [XmlArray("ProfileMicrosoftSlotOrder")][XmlArrayItem("PadIndex")]
+    public int[] XboxSlotOrder { get; set; }
+    [XmlArray("ProfilePlayStationSlotOrder")][XmlArrayItem("PadIndex")]
+    public int[] PlayStationSlotOrder { get; set; }
+    [XmlArray("ProfileExtendedSlotOrder")][XmlArrayItem("PadIndex")]
+    public int[] ExtendedSlotOrder { get; set; }
+    [XmlArray("ProfileKeyboardMouseSlotOrder")][XmlArrayItem("PadIndex")]
+    public int[] KeyboardMouseSlotOrder { get; set; }
+    [XmlArray("ProfileMidiSlotOrder")][XmlArrayItem("PadIndex")]
+    public int[] MidiSlotOrder { get; set; }
+
+    // Server toggles
     [XmlElement] public bool EnableDsuMotionServer { get; set; }
     [XmlElement] public int DsuMotionServerPort { get; set; } = 26760;
     [XmlElement] public bool EnableWebController { get; set; }
     [XmlElement] public int WebControllerPort { get; set; } = 8080;
+
+    // v3.2: on-screen touchpad overlay per-profile state
+    [XmlElement] public bool EnableTouchpadOverlay { get; set; }
+    [XmlElement] public double TouchpadOverlayOpacity { get; set; } = 0.25;
+    [XmlElement] public int TouchpadOverlayMonitor { get; set; }
+    [XmlElement] public double TouchpadOverlayLeft { get; set; } = -1;
+    [XmlElement] public double TouchpadOverlayTop { get; set; } = -1;
+    [XmlElement] public double TouchpadOverlayWidth { get; set; } = 500;
+    [XmlElement] public double TouchpadOverlayHeight { get; set; } = 250;
 }
 ```
 
