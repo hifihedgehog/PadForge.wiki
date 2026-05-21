@@ -142,7 +142,7 @@ All implementations have `SubmitGamepadState(Gamepad gp)` for interface complian
 
 - **Xbox / PlayStation / Extended (preset profile):** `SubmitGamepadState(Gamepad gp)` (`HMaestroVirtualController.cs:92`). Standard XInput-shaped path.
 - **Extended (Custom HID profile):** `SubmitExtendedRawState(ExtendedRawState raw, int sticks, int triggers)` (`HMaestroVirtualController.cs:145`). Up to 6 axes, 32-bit button mask, 1 hat. Covers Touchpad / Share / profile-specific bits the 11-button XInput bitmap can't represent.
-- **PlayStation (DS4 extended report):** `SubmitRawReport(ReadOnlySpan<byte> report)` (`HMaestroVirtualController.cs:86`). Sony Report 0x01 carrying touchpad / gyro / accel / battery; called AFTER `SubmitGamepadState` in the same poll.
+- **PlayStation (DS4 extended report):** `SubmitRawReport(ReadOnlySpan<byte> report)` (`HMaestroVirtualController.cs:86`). Sony Report 0x01 carrying touchpad / gyro / accel / battery. Called AFTER `SubmitGamepadState` in the same poll.
 - **KeyboardMouse:** `SubmitKbmState(KbmRawState raw)`. Keys, mouse, scroll.
 - **MIDI:** `SubmitMidiRawState(MidiRawState state)`. CC values and note on/off.
 
@@ -188,7 +188,7 @@ For lifecycle invariants that wrap this class (off-polling-thread Connect/Discon
 public HMaestroVirtualController(HMContext ctx, HMProfile profile, VirtualControllerType type)
 ```
 
-Stores the three arguments. Throws `ArgumentNullException` on null `ctx` or `profile`. No driver work happens here; the actual virtual device is created in `Connect()`.
+Stores the three arguments. Throws `ArgumentNullException` on null `ctx` or `profile`. No driver work happens here. The actual virtual device is created in `Connect()`.
 
 `InputManager.CreateHMaestroController` is the only call site (`InputManager.Step5.VirtualDevices.cs:1358`). It resolves the profile, applies any per-slot overrides via `HMProfileBuilder.FromProfile` (`InputManager.Step5.VirtualDevices.cs:1301`), then constructs the wrapper.
 

@@ -490,7 +490,7 @@ Unsubscribes from `StatusChanged`, disposes server, clears status and client cou
 
 #### `SyncAudioBassDetector()` (internal)
 
-Called on engine start, slot changes, and during 30 Hz sync when `AudioRumbleEnabled` toggles. Starts the detector if any slot enables audio rumble; stops it if none do.
+Called on engine start, slot changes, and during 30 Hz sync when `AudioRumbleEnabled` toggles. Starts the detector if any slot enables audio rumble. Stops it if none do.
 
 #### `StartAudioBassDetector()` (private)
 
@@ -518,7 +518,7 @@ Only acts if `EnableInputHiding` is on. Two mechanisms:
 
 **Input hooks (keyboard/mouse):**
 1. For each device with `ConsumeInputEnabled` and a slot assignment: parses "Button {index}" descriptors to collect VKey codes or mouse button IDs.
-2. Creates/updates `InputHookManager` if inputs need suppressing; otherwise stops and disposes it.
+2. Creates/updates `InputHookManager` if inputs need suppressing. Otherwise stops and disposes it.
 
 #### `RemoveDeviceHiding()` (public)
 
@@ -574,7 +574,7 @@ The reorder model rests on five rules:
 
 - **Pad indices are data identity.** A pad's mappings, profile, devices, settings, and dirty flags live at its pad index and never move on reorder.
 - **Visual position is the kernel-slot anchor.** Within an HM-backed group (Xbox / PlayStation / Extended), the VC at visual position V holds kernel slot V. `SlotOrders[group][V] = padIndex` says which pad's data the VC at slot V is serving.
-- **Reorder repoints, not rebuilds.** `SwapSlots` / `MoveSlot` mutate `SlotOrders` (visual order). The kernel VC at each visual position stays put; the pad-index pointer in `_virtualControllers[]` moves so the data at the new pad-at-position-V feeds into V's kernel slot.
+- **Reorder repoints, not rebuilds.** `SwapSlots` / `MoveSlot` mutate `SlotOrders` (visual order). The kernel VC at each visual position stays put. The pad-index pointer in `_virtualControllers[]` moves so the data at the new pad-at-position-V feeds into V's kernel slot.
 - **Same-profile reorders are zero-flicker.** Pointer swap in `_virtualControllers[]` plus `FeedbackPadIndex` update on the moved VC. Per-VC state arrays move with the VC.
 - **Different-profile positions destroy + recreate.** Only the specific positions whose profile changed. Matching positions in the same reorder still pointer-swap.
 
@@ -748,7 +748,7 @@ Stores reference to MainViewModel.
 
 1. Ensures `UserDevices` and `UserSettings` collections exist.
 2. Finds settings file via `FindSettingsFile()`.
-3. Loads if found; otherwise initializes with defaults.
+3. Loads if found. Otherwise initializes with defaults.
 4. Sets `SettingsFilePath`, clears dirty flag.
 
 ### File Discovery
