@@ -1216,7 +1216,7 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `TriggerMode` | `MacroTriggerMode` | `OnPress` | `OnPress`, `OnRelease`, `WhileHeld`, or `Always`. |
+| `TriggerMode` | `MacroTriggerMode` | `OnPress` | `OnPress`, `OnRelease`, `WhileHeld`, `Always`, or `CustomExpression` (v3.2). |
 | `IsNotAlwaysMode` | `bool` | - | Computed: `TriggerMode != Always`. Controls trigger UI visibility. |
 | `ConsumeTriggerButtons` | `bool` | `true` | Remove trigger buttons from Gamepad state on fire. |
 
@@ -1363,13 +1363,19 @@ Single action in a macro's sequence.
 
 ### Supporting Enums (MacroItem.cs)
 
-**MacroTriggerMode:** `OnPress`, `OnRelease`, `WhileHeld`, `Always`
+**MacroTriggerMode:** `OnPress`, `OnRelease`, `WhileHeld`, `Always`, `CustomExpression` (v3.2)
 
 **MacroTriggerSource:** `InputDevice`, `OutputController`
 
 **MacroRepeatMode:** `Once`, `FixedCount`, `UntilRelease`
 
-**MacroActionType:** `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`
+**MacroActionType:** `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), `Rumble` / `RumbleStop` (v3.1+)
+
+**MacroLightbarHoldMode:** `Reactive`, `Sticky` (v3.1)
+
+**MacroLightbarColorSource:** `Fixed`, `RandomHue`, `PaletteStep` (v3.1)
+
+**MacroRumbleHoldMode:** `Reactive`, `Sticky` (v3.1)
 
 **MacroMouseButton:** `Left`, `Right`, `Middle`, `X1`, `X2`
 
