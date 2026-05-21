@@ -50,6 +50,8 @@ flowchart TD
 - `PadForge.Engine/Data/PadSetting.cs`. Mapping configuration model
 - `PadForge.Engine/Data/UserDevice.cs`. Physical device record
 - `PadForge.Engine/Data/UserSetting.cs`. Device-to-slot linkage
+- `PadForge.Engine/Data/MappingSet.cs` + `MappingRow.cs` / `MappingSource.cs` / `ShiftActivator.cs`. (v3.2) Per-VC multi-source mapping + shift-layer schema
+- `PadForge.Engine/Data/DeviceTuning.cs`. (v3.2) Per-device tuning placeholder for the future migration off `PadSetting`
 
 ---
 
