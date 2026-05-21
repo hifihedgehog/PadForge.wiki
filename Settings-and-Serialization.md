@@ -89,27 +89,31 @@ XML document with `SettingsFileData` as the root element (serialized as `<PadFor
 [XmlRoot("PadForgeSettings")]
 public class SettingsFileData
 {
-    [XmlArray("Devices")]
-    [XmlArrayItem("Device")]
+    [XmlArray("Devices")][XmlArrayItem("Device")]
     public UserDevice[] Devices { get; set; }
 
-    [XmlArray("UserSettings")]
-    [XmlArrayItem("Setting")]
+    [XmlArray("UserSettings")][XmlArrayItem("Setting")]
     public UserSetting[] Settings { get; set; }
 
-    [XmlArray("PadSettings")]
-    [XmlArrayItem("PadSetting")]
+    [XmlArray("PadSettings")][XmlArrayItem("PadSetting")]
     public PadSetting[] PadSettings { get; set; }
+
+    // v3.2: per-slot mapping tables (multi-source rows + shift layers)
+    [XmlArray("SlotMappingSets")][XmlArrayItem("MappingSet")]
+    public MappingSet[] SlotMappingSets { get; set; }
+
+    // v3.2: per-device tuning placeholder (deadzones, curves, FFB,
+    // audio-rumble), migrating off PadSetting in follow-up commits
+    [XmlArray("DeviceTunings")][XmlArrayItem("DeviceTuning")]
+    public DeviceTuning[] DeviceTunings { get; set; }
 
     [XmlElement("AppSettings")]
     public AppSettingsData AppSettings { get; set; }
 
-    [XmlArray("Macros")]
-    [XmlArrayItem("Macro")]
+    [XmlArray("Macros")][XmlArrayItem("Macro")]
     public MacroData[] Macros { get; set; }
 
-    [XmlArray("Profiles")]
-    [XmlArrayItem("Profile")]
+    [XmlArray("Profiles")][XmlArrayItem("Profile")]
     public ProfileData[] Profiles { get; set; }
 }
 ```
@@ -1068,23 +1072,41 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `StartAtLogin` | `bool` | `[XmlElement]` | `false` | Register as startup app |
 | `EnablePollingOnFocusLoss` | `bool` | `[XmlElement]` | `true` | Continue polling on focus loss |
 | `PollingRateMs` | `int` | `[XmlElement]` | `1` | Polling interval in ms (~1000 Hz at 1 ms) |
+| `HmInactivityDestroyTimeoutSeconds` | `int` | `[XmlElement]` | `60` | (v3.0) Seconds an HM VC waits for mapped devices to come back online before tearing itself down. `0` disables. |
 | `ThemeIndex` | `int` | `[XmlElement]` | `0` | UI theme index |
-| `Language` | `string` | `[XmlElement]` | `""` | Language code ("en", "fr", "ja"). Empty = system default. |
+| `Language` | `string` | `[XmlElement]` | `""` | Language code (`"en"`, `"fr"`, `"ja"`). Empty = system default. |
 | `EnableAutoProfileSwitching` | `bool` | `[XmlElement]` | `false` | Foreground-based auto profile switching |
 | `ActiveProfileId` | `string` | `[XmlElement]` | `null` | Active named profile ID (null = default) |
-| `SlotControllerTypes` | `int[]` | `[XmlArray][XmlArrayItem("Type")]` | `null` | Per-slot `VirtualControllerType` (0=Microsoft, 1=PlayStation, 2=Extended, 3=Midi, 4=KeyboardMouse). Numeric values preserved from v2 so existing files load. |
+| `SlotControllerTypes` | `int[]` | `[XmlArray][XmlArrayItem("Type")]` | `null` | Per-slot `VirtualControllerType` (0=Xbox, 1=PlayStation, 2=Extended, 3=Midi, 4=KeyboardMouse). Numeric values preserved from v2 so existing files load. |
+| `SlotProfileIds` | `string[]` | `[XmlArray][XmlArrayItem("Id")]` | `null` | (v3.0) Per-slot HIDMaestro profile slug. Empty string falls back to a category default. |
 | `SlotCreated` | `bool[]` | `[XmlArray][XmlArrayItem("Created")]` | `null` | Which slots are created |
 | `SlotEnabled` | `bool[]` | `[XmlArray][XmlArrayItem("Enabled")]` | `null` | Which slots are enabled |
+| `XboxSlotOrder` | `int[]` | `[XmlArray("MicrosoftSlotOrder")][XmlArrayItem("PadIndex")]` | `null` | (v3.1) Visual order for Xbox-family slots. XML name kept as `MicrosoftSlotOrder` for v2 back-compat. |
+| `PlayStationSlotOrder` / `ExtendedSlotOrder` / `KeyboardMouseSlotOrder` / `MidiSlotOrder` | `int[]` | `[XmlArray][XmlArrayItem("PadIndex")]` | `null` | (v3.1) Per-group visual order. |
 | `EnableDsuMotionServer` | `bool` | `[XmlElement]` | `false` | DSU/Cemuhook motion server |
 | `DsuMotionServerPort` | `int` | `[XmlElement]` | `26760` | DSU server port |
 | `EnableWebController` | `bool` | `[XmlElement]` | `false` | Embedded web controller server |
 | `WebControllerPort` | `int` | `[XmlElement]` | `8080` | Web controller port |
+| `EnableTouchpadOverlay` | `bool` | `[XmlElement]` | `false` | (v3.2) On-screen touchpad overlay window |
+| `TouchpadOverlayOpacity` | `double` | `[XmlElement]` | `0.25` | (v3.2) 0.0–1.0 |
+| `TouchpadOverlayMonitor` | `int` | `[XmlElement]` | `0` | (v3.2) Monitor index |
+| `TouchpadOverlayLeft` / `Top` | `double` | `[XmlElement]` | `-1` | (v3.2) Overlay window position; `-1` = centered on the chosen monitor |
+| `TouchpadOverlayWidth` / `Height` | `double` | `[XmlElement]` | `500` / `250` | (v3.2) Overlay window size |
+| `MainWindowLeft` / `Top` | `double` | `[XmlElement]` | `-1` | Main window position; `-1` = centered |
+| `MainWindowWidth` / `Height` | `double` | `[XmlElement]` | `1100` / `720` | Main window size |
+| `MainWindowState` | `int` | `[XmlElement]` | `0` | 0=Normal, 2=Maximized |
+| `MainWindowFullScreen` | `bool` | `[XmlElement]` | `false` | Borderless full-screen mode |
 | `Use2DControllerView` | `bool` | `[XmlElement]` | `false` | 2D controller view (instead of 3D) |
+| `LegacyDriverCleanupOffered` | `bool` | `[XmlElement]` | `false` | True after the v3 first-run cleanup wizard has shown, regardless of outcome. v2 → v3 upgraders start false; fresh v3 installs start true. |
 | `EnableInputHiding` | `bool` | `[XmlElement]` | `true` | Master switch for HidHide + hooks. When false, no hiding occurs. |
+| `KeepHidHideCloaksBetweenLaunches` | `bool` | `[XmlElement]` | `false` | Leave cloaks asserted across shutdowns so Steam / other launchers still see physicals as hidden when PadForge isn't running. |
 | `HidHideWhitelistPaths` | `string[]` | `[XmlArray][XmlArrayItem("Path")]` | `null` | HidHide whitelisted app paths. Null = empty. |
-| `ExtendedConfigs` | `ExtendedSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot Extended config (preset, axis/trigger/POV/button counts, HIDMaestro OEM/product overrides) |
+| `ExtendedConfigs` | `ExtendedSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot Extended config (Customize toggle, axis/trigger/POV/button counts, HIDMaestro OEM/product overrides) |
+| `PlayStationConfigs` | `PlayStationSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | (v3.1) Per-slot Adaptive Triggers + Lighting config |
+| `UserProfiles` | `UserProfileData[]` | `[XmlArray][XmlArrayItem("Profile")]` | `null` | User-imported HIDMaestro profile JSONs (captured via HMDeviceExtractor). Appear in the Extended dropdown alongside the catalog. |
 | `MidiConfigs` | `MidiSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot MIDI config (channel, CC/note ranges, velocity) |
 | `DefaultProfileSnapshot` | `ProfileData` | `[XmlElement]` | `null` | Default profile snapshot. Populated only when a named profile is active. See [Default Profile Snapshot](#default-profile-snapshot-mechanism). |
+| `GlobalMacros` | `GlobalMacroData[]` | `[XmlArray][XmlArrayItem("GlobalMacro")]` | `null` | Profile-shortcut macros and other app-wide actions (e.g. v3.2's bulk virtual-controller toggle). |
 
 ### Default Profile Snapshot Mechanism
 
