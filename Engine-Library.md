@@ -1916,7 +1916,18 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 | `SDL_GAMEPAD_BUTTON_DPAD_DOWN` | 12 | D-pad down |
 | `SDL_GAMEPAD_BUTTON_DPAD_LEFT` | 13 | D-pad left |
 | `SDL_GAMEPAD_BUTTON_DPAD_RIGHT` | 14 | D-pad right |
-| `SDL_GAMEPAD_BUTTON_COUNT` | 21 | Total button count |
+| `SDL_GAMEPAD_BUTTON_MISC1` | 15 | Share / Capture / extra button (Xbox Series Share, Switch Capture, PS5 Mic) |
+| `SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1` | 16 | Elite / DualSense Edge paddle (upper right) |
+| `SDL_GAMEPAD_BUTTON_LEFT_PADDLE1` | 17 | Elite / Edge paddle (upper left) |
+| `SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2` | 18 | Elite / Edge paddle (lower right) |
+| `SDL_GAMEPAD_BUTTON_LEFT_PADDLE2` | 19 | Elite / Edge paddle (lower left) |
+| `SDL_GAMEPAD_BUTTON_TOUCHPAD` | 20 | Touchpad click (DS4 / DualSense / Steam Controller) |
+| `SDL_GAMEPAD_BUTTON_MISC2` | 21 | Additional device-specific button |
+| `SDL_GAMEPAD_BUTTON_MISC3` | 22 | Additional device-specific button |
+| `SDL_GAMEPAD_BUTTON_MISC4` | 23 | Additional device-specific button |
+| `SDL_GAMEPAD_BUTTON_MISC5` | 24 | Additional device-specific button |
+| `SDL_GAMEPAD_BUTTON_MISC6` | 25 | Additional device-specific button |
+| `SDL_GAMEPAD_BUTTON_COUNT` | 26 | Total button count |
 
 ### Sensor Type Constants
 
