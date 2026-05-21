@@ -55,7 +55,7 @@ flowchart TD
 - [Keyboard and Mouse via Raw Input](#keyboard-and-mouse-via-raw-input)
 - [Custom Gamepad Mappings (gamecontrollerdb_padforge.txt)](#custom-gamepad-mappings-gamecontrollerdb_padforgetxt)
 - [Device Change Detection (IsAttached, MarkDeviceOffline)](#device-change-detection-isattached-markdeviceoffline)
-- [SDL3 Fork: Switch 2 Pro Controller Support](#sdl3-fork-switch-2-pro-controller-support)
+- [SDL3 Fork](#sdl3-fork)
 
 ---
 
@@ -64,7 +64,7 @@ flowchart TD
 **File:** `PadForge.Engine/Common/SDL3Minimal.cs`
 **Namespace:** `SDL3`
 
-All SDL3 functions are `[DllImport("SDL3")]` P/Invoke bindings in the static class `SDL3.SDL`. Only functions PadForge uses are declared. Not a complete binding. The shipped `SDL3.dll` at `PadForge.App/Resources/SDL3/x64/SDL3.dll` is a custom fork build (see [SDL3 Fork](#sdl3-fork-switch-2-pro-controller-support)).
+All SDL3 functions are `[DllImport("SDL3")]` P/Invoke bindings in the static class `SDL3.SDL`. Only functions PadForge uses are declared. Not a complete binding. The shipped `SDL3.dll` at `PadForge.App/Resources/SDL3/x64/SDL3.dll` is a custom fork build (see [SDL3 Fork](#sdl3-fork)).
 
 ### Key SDL3 vs SDL2 API Changes
 
@@ -1103,13 +1103,18 @@ The SDL instance ID is removed from `_openedSdlInstanceIds` by the caller, enabl
 
 ---
 
-## SDL3 Fork: Switch 2 Pro Controller Support
+## SDL3 Fork
 
-PadForge ships a custom SDL3 fork (source: `C:\Users\sonic\GitHub\SDL3-build\SDL\`) adding Switch 2 Pro Controller support on Windows. Binary: `PadForge.App/Resources/SDL3/x64/SDL3.dll`.
+PadForge ships a custom SDL3 fork at [hifihedgehog/SDL](https://github.com/hifihedgehog/SDL) on branch `feat/hidmaestro-filter`. The built binary lands at `PadForge.App/Resources/SDL3/x64/SDL3.dll`.
 
 ### Why a Fork
 
-Upstream SDL3 does not include Switch 2 Pro Controller support. The controller uses a USB composite device architecture requiring both HID and WinUSB access, which no existing SDL driver handles.
+The fork carries two patches that aren't (yet) upstream:
+
+1. **HIDMaestro filter** (primary). `SDL_GetJoysticks` walks each device's PnP parent chain and drops any device whose hardware ID list contains the `HIDMAESTRO` substring, with a fast-path substring match on the interface symlink. Without this filter, SDL would re-enumerate PadForge's own HM virtual controllers as physical input devices and feed them back into the mapping pipeline. See the "Device Filtering (HIDMaestro)" section above.
+2. **Switch 2 Pro Controller support** (secondary). Upstream SDL3 doesn't include the Switch 2 Pro Controller driver. The controller uses a USB composite device architecture requiring both HID and WinUSB access, which no existing SDL driver handles.
+
+The 2026 Steam Controller was originally a third patch but Valve's upstream PR has since merged into `libsdl-org/SDL` mainline, so the fork just rebases against that work for the v3.2 release.
 
 ### Architecture
 
@@ -1145,13 +1150,17 @@ Steam exclusively locks WinUSB Interface 1 on detection. Since the init sequence
 
 ### Build Instructions
 
+Clone the fork, check out `feat/hidmaestro-filter`, then build with CMake from a Developer Command Prompt (`vcvarsall.bat x64`):
+
 ```bash
-# From Developer Command Prompt (vcvarsall.bat x64)
-cd C:\Users\sonic\GitHub\SDL3-build\build
-cmake --build . --config Release
+git clone https://github.com/hifihedgehog/SDL.git
+cd SDL
+git checkout feat/hidmaestro-filter
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
 ```
 
-Output `SDL3.dll` is copied to `PadForge.App/Resources/SDL3/x64/`.
+Copy the output `SDL3.dll` into `PadForge.App/Resources/SDL3/x64/` before publishing PadForge.
 
 ---
 
