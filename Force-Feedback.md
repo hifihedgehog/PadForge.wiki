@@ -123,15 +123,15 @@ The Extended virtual controller advertises full PID FFB capability by default. T
 
 ---
 
-## Sony Report 0x01 passthrough
+## Sony pads: dispatcher as sole writer
 
-When a slot uses **PlayStation** output (DualShock 4 or DualSense) and the source physical device is itself a DS4 or DualSense, PadForge passes Sony Report 0x01 through HIDMaestro instead of remapping the rumble.
+When a slot uses **PlayStation** output (DualShock 4 or DualSense) and the source physical device is itself a DS4 or DualSense, the `UserEffectsDispatcher` is the sole writer of effect packets to that physical pad. Rumble, lightbar, adaptive triggers, and the mic LED all ride one HID write per dispatcher tick. SDL's `SDL_RumbleGamepad` is not called on Sony pads (Step 2's `ApplyForceFeedback` returns early for Sony VID/PID).
 
 - Game writes left/right rumble to the virtual DualShock 4 or DualSense.
-- HIDMaestro forwards the output report to the source device verbatim, including the rumble bytes.
-- Vibration fires on the physical Sony controller with the same character the game intended.
+- HM's `OutputReceived` callback hands the effect bytes to the dispatcher.
+- The dispatcher's per-tick worker writes a complete Sony effect packet to the physical pad through `SDL_SendGamepadEffect`.
 
-The same passthrough delivers gyroscope, accelerometer, touchpad, and battery state from the source device into the virtual PlayStation output, so games see the full sensor stream alongside the game-driven rumble.
+The companion **input** direction packs the physical Sony pad's sticks, buttons, gyro, accelerometer, touchpad, and battery into the canonical Sony USB Report 0x01 byte layout and submits it through HM's `SubmitRawReport`, so games see a complete Sony input report alongside the game-driven rumble.
 
 ---
 
