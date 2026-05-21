@@ -76,7 +76,9 @@ graph TB
 ## Table of Contents
 
 - [Gamepad](#gamepad) (GamepadTypes.cs)
+- [TouchpadState](#touchpadstate) (GamepadTypes.cs)
 - [ExtendedRawState](#extendedrawstate) (GamepadTypes.cs)
+- [CustomControllerLayout](#customcontrollerlayout) (CustomControllerLayout.cs)
 - [KbmRawState](#kbmrawstate) (GamepadTypes.cs)
 - [MidiRawState](#midirawstate) (GamepadTypes.cs)
 - [VirtualControllerType](#virtualcontrollertype) (VirtualControllerTypes.cs)
