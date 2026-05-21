@@ -175,7 +175,7 @@ There are no Install or Uninstall buttons. The card is informational only becaus
 | `ProcessExit` hook | Process teardown | Safety net for ungraceful exits where `HMController.Destroy()` did not run. Skipped when `_cleanShutdownPerformed` is set by the normal Stop path. |
 | `App.xaml.cs` final shutdown | App close | Mirrors the `ProcessExit` hook for graceful exits. |
 
-PadForge does not currently expose a "remove HIDMaestro driver" path. The driver lives until the user uninstalls the PadForge folder and removes it manually via Device Manager, or until a future PadForge version exposes a removal command.
+PadForge does not expose a "remove HIDMaestro driver" path, and HIDMaestro is not designed to be removed like an ordinary user-mode driver. Removing it through Device Manager or `pnputil /delete-driver` is not supported and may leave the system in an inconsistent state. Deleting the PadForge folder leaves HM registered but inert — it only services PadForge's virtual-device creation requests, so an unused driver is effectively dormant.
 
 ---
 
