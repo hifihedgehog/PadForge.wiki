@@ -67,7 +67,7 @@ Pick **Custom Expression** in the Trigger picker when the shape you want is bigg
 
 ### Variables
 
-Add as many variables as the formula needs. Each one becomes a letter — `a` for the first, `b` for the second, then `c`, `d`, `e`, and as many more as you add. The formula refers to those letters.
+Add as many variables as the formula needs. Each one becomes a letter: `a` for the first, `b` for the second, then `c`, `d`, `e`, and as many more as you add. The formula refers to those letters.
 
 Each variable binds to one of two things:
 
