@@ -58,7 +58,7 @@ graph TD
     style S6 fill:#e8f5e9
 ```
 
-The pipeline is a `partial class InputManager` split across eight files:
+The pipeline is a `partial class InputManager` split across nine files:
 
 | File | Step | Purpose |
 |---|---|---|
@@ -66,6 +66,7 @@ The pipeline is a `partial class InputManager` split across eight files:
 | `InputManager.Step1.UpdateDevices.cs` | Step 1 | Device enumeration and lifecycle |
 | `InputManager.Step2.UpdateInputStates.cs` | Step 2 | Input state reading and force feedback |
 | `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Mapping engine (input -> Gamepad) |
+| `InputManager.Step3.MappingSetEval.cs` | Step 3 | MappingSet evaluator (multi-source row resolve, combine modes, formula eval, shift-layer dispatch) |
 | `InputManager.Step4.CombineOutputStates.cs` | Step 4 | Multi-device merge per slot |
 | `InputManager.Step4b.EvaluateMacros.cs` | Step 4b | Macro trigger/action state machine |
 | `InputManager.Step5.VirtualDevices.cs` | Step 5 | Virtual controller output |
@@ -691,6 +692,8 @@ ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedV
 **File:** `InputManager.Step3.UpdateOutputStates.cs`
 
 Maps each device's `CustomInputState` to a `Gamepad` struct (and optionally `ExtendedRawState`, `MidiRawState`, or `KbmRawState`) via `PadSetting` mapping descriptors. Contains the mapping engine, deadzone processing, sensitivity curves, and center offset corrections.
+
+**Companion file (v3.2):** `InputManager.Step3.MappingSetEval.cs` runs ahead of the per-device pass on slots that carry a `MappingSet`. It resolves each row's multiple sources against the active shift layer, applies the selected combine mode (`Strongest`, `Combined`, `Average`, `Either`, `Both`, `Only one`, or a `Custom` formula), and writes a synthesized `PadSetting` snapshot that the per-device pass below then consumes through the same `MapInputToGamepad` path. Slots without a MappingSet skip the evaluator and fall straight into the per-device pass.
 
 ### Method Signature
 
