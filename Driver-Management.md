@@ -128,14 +128,14 @@ Other controller utilities (Steam Input, for example) need their own whitelist e
 ### Install steps
 
 1. Open **Settings**. Scroll to **HidHide Driver**.
-2. Click **Install**. Approve UAC.
+2. Click **Install**. The bundled installer runs through PadForge's already-elevated session (no extra UAC prompt).
 3. A restart may be needed for full effect. Restart if hiding does not work right away.
 
 ### Uninstall steps
 
 1. Turn off **Hide from games** on every device. **Uninstall** stays disabled while any device has hiding on.
 2. Open **Settings**. Scroll to **HidHide Driver**.
-3. Click **Uninstall**. Approve UAC.
+3. Click **Uninstall**. The uninstaller runs through the same already-elevated session.
 
 Every physical controller becomes visible again the moment the driver leaves.
 
