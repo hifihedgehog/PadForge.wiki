@@ -426,7 +426,7 @@ private readonly HashSet<uint> _openedSdlInstanceIds = new();
 
 `_openedSdlInstanceIds` records every device PadForge has called `SDL_OpenJoystick` on, so the engine does not re-open the same device twice per cycle. The set is pruned each cycle via `IntersectWith(currentInstanceIds)` to remove IDs for devices that no longer appear in the SDL enumeration.
 
-HIDMaestro virtual controllers are filtered upstream by PadForge's SDL3 fork: the patched `SDL_GetJoysticks` walks each device's container ID up to the HIDMaestro root enumerator and drops any match before returning the list. This avoids the rumble-killing close path that earlier in-engine filtering used to guard against (`SDL_CloseJoystick` calls `XInputSetState(slot, 0, 0)` as cleanup, which would trigger `FeedbackReceived(0, 0)` on the HIDMaestro bus). The fork's filter means HM devices never enter the engine's open/close cycle at all.
+HIDMaestro virtual controllers are filtered upstream by PadForge's SDL3 fork: the patched enumerator does a fast substring match for `HIDMAESTRO` against each device's interface symlink, then walks the PnP parent chain looking for `HIDMAESTRO` in the hardware-ID list. Any match is dropped before `SDL_GetJoysticks` returns. This avoids the rumble-killing close path that earlier in-engine filtering used to guard against (`SDL_CloseJoystick` calls `XInputSetState(slot, 0, 0)` as cleanup, which would trigger an `OutputReceived(0, 0)` packet on the HIDMaestro bus). The fork's filter means HM devices never enter the engine's open/close cycle at all.
 
 ### UserDevice Lookup and GUID Migration
 
