@@ -62,11 +62,11 @@ For Extended slots that build a custom HID descriptor, PadForge constructs the d
 
 ### Property availability gating
 
-Every HM SDK call is annotated `[SupportedOSPlatform("windows10.0.26100.0")]`. PadForge targets `net10.0-windows10.0.26100.0`, so the calls are reachable, but the .NET CA1416 analyzer warnings show up everywhere we call into HM. Those are intentional and not a real issue — see the dead-code audit notes.
+Every HM SDK call is annotated `[SupportedOSPlatform("windows10.0.26100.0")]`. PadForge targets `net10.0-windows10.0.26100.0`, so the calls are reachable, but the .NET CA1416 analyzer warnings fire at every HM call site. Suppressed via `<NoWarn>$(NoWarn);CA1416;WFO0003</NoWarn>` in the csproj.
 
 ---
 
-## OpenXInput: filtering our own slots out of our own view
+## OpenXInput: filtering PadForge's own slots out of its own view
 
 PadForge enumerates physical gamepads through SDL3, which in turn uses XInput. When PadForge owns an Xbox-category virtual slot, that slot also reports as XInput device 1–4. Without filtering, SDL would re-enumerate the virtual slot as an input device, PadForge would map it to itself, and you'd get a feedback loop.
 
@@ -178,7 +178,7 @@ class FfbConditionAxis // per-axis condition data for Spring/Damper/Friction/Ine
 
 ## What's gone from the v2 vJoy story
 
-Anything you remember from the old `vJoy-Deep-Dive.md` that does not appear above is **not a problem we have anymore**. Specifically:
+Anything you remember from the old `vJoy-Deep-Dive.md` that does not appear above is **gone**. Specifically:
 
 - **Phantom controller doubling (N nodes × N registry keys = N² controllers)** — gone. HM uses a single bus driver; there is no per-instance registry to manage.
 - **DLL namespace cache (`StatNS_global`)** — gone. HM SDK is managed; no per-process caching DLL.
