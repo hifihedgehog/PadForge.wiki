@@ -23,7 +23,7 @@ graph TB
         MRS[MidiRawState<br/>128 notes · 128 CCs]
     end
 
-    subgraph "Device Wrappers. PadForge.Engine.Common"
+    subgraph "Device Wrappers. PadForge.Engine"
         ISDI[ISdlInputDevice<br/>common interface]
         SDW[SdlDeviceWrapper<br/>joystick/gamepad · rumble · haptic · sensors]
         SKW[SdlKeyboardWrapper<br/>per-device keyboard]
