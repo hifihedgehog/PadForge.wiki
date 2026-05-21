@@ -131,7 +131,7 @@ Three driver cards. Each card has a status dot (green = installed, red = not ins
 - **HidHide** card: Install and Uninstall buttons.
 - **Windows MIDI Services** card: Install and Uninstall buttons (button is disabled on Windows 10 and pre-24H2 Windows 11).
 
-Each button click triggers one UAC prompt.
+PadForge is already elevated from its startup UAC prompt, so the Install / Uninstall buttons run their bundled installer in the same elevated session without a second prompt.
 
 ### Driver summary
 
