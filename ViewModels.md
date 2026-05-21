@@ -1442,9 +1442,9 @@ public ProfileShortcutViewModel(
 |----------|------|-------------|
 | `SwitchMode` | `SwitchProfileMode` | Two-way bound to mode ComboBox. Setter writes through to `Data.SwitchMode` and raises `IsSpecificMode`. |
 | `IsSpecificMode` | `bool` (computed) | `true` when `SwitchMode == Specific`. Controls visibility of the target profile dropdown. |
-| `SwitchModes` | `ObservableCollection<SwitchProfileModeItem>` (static) | Dropdown items: Next, Previous, Specific, ToggleWindow. |
+| `SwitchModes` | `ObservableCollection<SwitchProfileModeItem>` | Dropdown items: Next, Previous, Specific, ToggleWindow, ToggleVCsDisabled (v3.2). |
 
-`SwitchProfileModeItem` is a `record(SwitchProfileMode Mode, string DisplayName)` with `ToString()` returning `DisplayName`.
+`SwitchProfileModeItem` is a class extending `ObservableObject` with a read-only `Mode` and a mutable `DisplayName` that updates in place on culture change. `ToString()` returns `DisplayName` so ComboBox display refreshes on language switch without rebuilding the list.
 
 ### Target Profile
 
