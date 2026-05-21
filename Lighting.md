@@ -17,7 +17,7 @@ The Lighting tab appears when the active slot has a DualShock 4, DualSense, or D
 - The player-indicator LEDs below the DualSense touchpad
 - The mute LED above the DualSense microphone
 
-The tab is per (slot, device). Pick a different physical device in the assigned-devices dropdown and the tab re-binds to that device's config. Two Sony pads on the same slot can carry different modes, palettes, and overlay variants. Macro lightbar actions stay slot-level. They fan out across every Sony pad on the slot, each rendering with its own per-device settings.
+The tab is per pad per slot. Pick a different physical device in the assigned-devices dropdown and the tab re-binds to that device's config. Two Sony pads on the same slot can carry different modes, palettes, and overlay variants. Macro lightbar actions stay slot-level. They fan out across every Sony pad on the slot, each rendering with its own per-device settings.
 
 ### Priority chain
 

@@ -4,7 +4,7 @@
 
 ![Force feedback settings with motor strength sliders and test button](images/pad-forcefeedback.png)
 
-The Force Feedback tab is **per (slot, device)**. Every physical pad mapped to the slot keeps its own Overall, Left, Right, Swap, Audio Rumble, and Constant Force values. Pick a different device in the assigned-devices dropdown and the tab rebinds to that device.
+The Force Feedback tab is **per pad per slot**. Every physical pad mapped to the slot keeps its own Overall, Left, Right, Swap, Audio Rumble, and Constant Force values. Pick a different device in the assigned-devices dropdown and the tab rebinds to that device.
 
 See [[Impulse Triggers]] for trigger-motor effects.
 

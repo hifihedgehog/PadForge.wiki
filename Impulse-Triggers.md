@@ -10,7 +10,7 @@
 
 The Impulse Triggers tab appears only when the active slot has a pad with trigger motors assigned as a physical device. Xbox One, Xbox Elite (Series 1 and Series 2), Xbox Series X|S, and DualSense pads show the tab. Xbox 360 and most third-party pads have no trigger motors and the tab stays hidden.
 
-The tab is **per (slot, device)**. Every physical pad mapped to the slot keeps its own Impulse Triggers, Constant Trigger Force, and Audio Bass Trigger Rumble values. Pick a different device in the assigned-devices dropdown and the tab rebinds to that device.
+The tab is **per pad per slot**. Every physical pad mapped to the slot keeps its own Impulse Triggers, Constant Trigger Force, and Audio Bass Trigger Rumble values. Pick a different device in the assigned-devices dropdown and the tab rebinds to that device.
 
 For body-motor rumble, the FFB pipeline for wheels and sticks, and audio bass rumble on the body motors, see [[Force Feedback]].
 

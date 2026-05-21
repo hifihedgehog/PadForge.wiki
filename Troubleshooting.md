@@ -388,7 +388,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 **The Impulse Triggers tab is missing on a slot you expected to have it.**
 
 1. The tab only appears when the assigned physical pad has trigger motors. Xbox One, Xbox Elite (Series 1 / Series 2), Xbox Series X|S, and DualSense pads have them. Xbox 360 and most third-party pads do not.
-2. The tab is per (slot, device). Pick the right physical device in the assigned-devices dropdown.
+2. The tab is per pad per slot. Pick the right physical device in the assigned-devices dropdown.
 3. For DualSense, trigger pulses route through Adaptive Trigger Vibration. The vibration is gentler than Xbox impulse-trigger motors. Raise the magnitude if it feels weak.
 
 ---
