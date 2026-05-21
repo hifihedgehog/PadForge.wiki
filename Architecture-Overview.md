@@ -41,7 +41,7 @@ graph TB
     end
 
     subgraph "External Systems"
-        SDL3[SDL3.dll<br/>Custom fork: HM filter + Switch 2 Pro]
+        SDL3[SDL3.dll<br/>Custom fork: HM filter + Switch 2 Pro + 16-XInput + Share button]
         OXI[OpenXInput<br/>xinput1_4 shim]
         HM[HIDMaestro<br/>UMDF2 user-mode driver, 225+ profiles]
         HH[HidHide Driver]
@@ -241,7 +241,7 @@ PadForge.App/
       Strings.nl.resx                # Dutch
       Strings.pt-BR.resx             # Brazilian Portuguese
       Strings.zh-Hans.resx           # Simplified Chinese
-    SDL3/x64/SDL3.dll                 # SDL3 native library (custom fork: HM filter + Switch 2 Pro)
+    SDL3/x64/SDL3.dll                 # SDL3 native library (custom fork: HM filter + Switch 2 Pro + 16-XInput + Share button)
     SDL3/x64/libusb-1.0.dll           # libusb for HIDAPI backend (Switch 2 support)
     OpenXInput/x64/xinput1_4.dll      # OpenXInput fork. Single-file-embedded into PadForge.exe; SetDllDirectory at launch resolves it ahead of System32. Filters HM virtuals from PadForge's own XInput view
     HIDMaestro/HIDMaestro.Core.dll    # HIDMaestro SDK (HMContext, HMProfile, HMController, SubmitState, SubmitRawReport)
@@ -671,7 +671,7 @@ Native libraries adjacent to `PadForge.exe`:
 
 | Library | Caller | Notes |
 |---|---|---|
-| `SDL3.dll` | `SDL3Minimal.cs` | Custom fork: HM filter + Switch 2 Pro support. `Resources/SDL3/x64/` |
+| `SDL3.dll` | `SDL3Minimal.cs` | Custom fork: HM filter + Switch 2 Pro + 16-XInput + Share button support. `Resources/SDL3/x64/` |
 | `xinput1_4.dll` | XInput-consuming code paths | OpenXInput fork. Single-file-embedded; `SetDllDirectory` at launch resolves the extracted copy ahead of System32. Filters HM virtuals from PadForge's own XInput view |
 
 ---
