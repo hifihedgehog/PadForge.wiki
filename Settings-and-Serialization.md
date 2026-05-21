@@ -1282,7 +1282,7 @@ public class ActionData
 }
 ```
 
-`MacroActionType` covers the v3.x action set: `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), and `Rumble` / `RumbleStop` (v3.1+). The Rumble action's per-motor strength + hold/fade window fields live on `MacroAction` (the VM class) and the runtime applies them via `MacroRumbleOverride.Fire*`; the serialized form does not yet round-trip the rumble parameters.
+`MacroActionType` covers the v3.x action set: `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), and `Rumble` / `RumbleStop` (v3.1+). The Rumble action's per-motor strength + hold/fade window fields (`RumbleStrengthLeft`, `RumbleStrengthRight`, `RumbleHoldMode`, `RumbleHoldMs`, `RumbleFadeMs`) live on the `MacroAction` VM and the runtime applies them via `MacroRumbleOverride.Fire*`. The `ActionData` DTO does not currently round-trip those fields, so a Rumble action restored from disk falls back to the VM's default strength / hold / fade values.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
