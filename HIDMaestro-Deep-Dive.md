@@ -27,7 +27,7 @@ The five `VirtualControllerType` values map to HM as follows:
 | PlayStation (`PlayStation = 1`) | HM | DualShock 3/4, DualSense, DualSense Edge profiles. Reports as HID + DirectInput, plus the DualShock 4 extended report (touchpad, gyro/accel, battery) when supported. |
 | Extended (`Extended = 2`) | HM | Any of the 220+ remaining HM profiles plus user-defined custom HID descriptors. Up to 8 axes, 128 buttons, 4 POV hats. |
 | MIDI (`Midi = 3`) | Windows MIDI Services | NOT HM. Virtual MIDI endpoint via the Windows MIDI Services SDK. |
-| KeyboardMouse (`KeyboardMouse = 4`) | Win32 SendInput | NOT HM. No driver — pumps `INPUT` structures into the OS input queue. |
+| KeyboardMouse (`KeyboardMouse = 4`) | Win32 SendInput | NOT HM. No driver. Pumps `INPUT` structures into the OS input queue. |
 
 Numeric values are preserved across the rename so legacy PadForge.xml files keep loading. `Xbox` carries `[XmlEnum("Microsoft")]` and `PlayStation` carries `[XmlEnum("Sony")]` purely as a back-compat accept-list for older settings files. This is the exception path, not the canonical naming.
 
@@ -44,7 +44,7 @@ context.LoadDefaultProfiles();    // load the 225+ embedded profile JSONs
 context.InstallDriver();          // register HM with Windows (idempotent)
 
 // HMProfile: handle to a profile (Xbox 360 wired, DualSense Edge, etc.).
-// Returns HMProfile? — null when the id is not in the catalog.
+// Returns HMProfile? (null when the id is not in the catalog).
 HMProfile profile = context.GetProfile("xbox-series-xs-bt");
 //   profile.Id, .Name, .ProductString, .VendorId, .ProductId
 //   profile.AxisCount, .ButtonCount, .HasHat
@@ -77,12 +77,12 @@ The fix is a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) (b
 
 `devobj.dll` is deliberately **not** bundled. OpenXInput's source tree contains a stub `devobj.dll` that exists only to satisfy `xinput1_4.dll`'s static-link import at compile time. Shipping that stub would hijack `setupapi.dll`'s own `DevObj*` imports and crash HID class enumeration. See [PadForge #69](https://github.com/hifihedgehog/PadForge/issues/69). The system `devobj.dll` resolves from `System32` unaided.
 
-This filter is **PadForge-only**. Other applications (games, Steam, etc.) load the system XInput and see PadForge's virtuals normally — that's the entire point of having virtual controllers.
+This filter is **PadForge-only**. Other applications (games, Steam, etc.) load the system XInput and see PadForge's virtuals normally. That's the entire point of having virtual controllers.
 
 The same filter exists in two other places for redundancy:
 
-1. **SDL3 fork** — branch `feat/hidmaestro-filter` of `hifihedgehog/SDL`. Stops SDL from opening the HM virtuals as joysticks during `SDL_OpenJoystick`. The classifier (`hid_internal_is_hidmaestro_device` + a 256-entry path cache) lives in `src/hidapi/windows/hid.c`; the DirectInput and Raw Input enumeration paths each carry one `SDL_HidmaestroIsAnsiHidPathHm` call site in `src/joystick/windows/SDL_dinputjoystick.c` and `SDL_rawinputjoystick.c`. The XInput backend is pristine upstream — XInput-side filtering happens through the OpenXInput fork PadForge ships next to SDL3.
-2. **PnP enumeration walks** — Step 1's UpdateDevices walks `\\?\HID#...` device paths and skips paths whose ContainerID matches HM's bus enumerator GUID.
+1. **SDL3 fork**, branch `feat/hidmaestro-filter` of `hifihedgehog/SDL`. Stops SDL from opening the HM virtuals as joysticks during `SDL_OpenJoystick`. The classifier (`hid_internal_is_hidmaestro_device` + a 256-entry path cache) lives in `src/hidapi/windows/hid.c`. The DirectInput and Raw Input enumeration paths each carry one `SDL_HidmaestroIsAnsiHidPathHm` call site in `src/joystick/windows/SDL_dinputjoystick.c` and `SDL_rawinputjoystick.c`. The XInput backend is pristine upstream. XInput-side filtering happens through the OpenXInput fork PadForge ships next to SDL3.
+2. **PnP enumeration walks**. Step 1's UpdateDevices walks `\\?\HID#...` device paths and skips paths whose ContainerID matches HM's bus enumerator GUID.
 
 If you change HM's enumerator name, hardware ID, or ContainerID, all three places need to be kept in sync. See `hidmaestro-fork-resync-recipe.md` in project memory.
 
@@ -155,7 +155,7 @@ Once the slot's mapped devices return online, `IsSlotActive(padIndex)` flips bac
 
 XInput allocates the lowest free user-index when a controller connects. If slots 1, 2, 3 are all Xbox-category HM virtuals and the user destroys slot 2, XInput's user-index assignment for slots 1 and 3 stays at 0 and 2 respectively. Slot 3 does NOT shift down to slot 1. That contradicts the visual layout (slots renumber 1, 2 in the UI).
 
-The fix is a deliberate destroy-and-recreate cascade. After the slot data shifts down (so slot 3 becomes slot 2 in UI terms), `InputService.CompactSlotsForGaps()` runs an `ApplyProfile` pass that destroys the surviving Xbox HM controllers that shifted and re-creates them. The kernel allocates fresh user-indices in the new order. xinputhid sees this as a natural disconnect/reconnect — exactly what XInput does when you unplug a real controller.
+The fix is a deliberate destroy-and-recreate cascade. After the slot data shifts down (so slot 3 becomes slot 2 in UI terms), `InputService.CompactSlotsForGaps()` runs an `ApplyProfile` pass that destroys the surviving Xbox HM controllers that shifted and re-creates them. The kernel allocates fresh user-indices in the new order. xinputhid sees this as a natural disconnect/reconnect, exactly what XInput does when you unplug a real controller.
 
 The cascade applies only to Xbox-category slots. PlayStation and Extended HM virtuals don't go through XInput's user-index allocation, so their slot mapping is purely UI-side.
 
@@ -186,13 +186,13 @@ The decoder's resolve step collapses every active effect into a `Vibration` stru
 
 Anything you remember from the old `vJoy-Deep-Dive.md` that does not appear above is **gone**. Specifically:
 
-- **Phantom controller doubling (N nodes × N registry keys = N² controllers)** — gone. HM uses a single bus driver. There is no per-instance registry to manage.
-- **DLL namespace cache (`StatNS_global`)** — gone. HM SDK is managed. No per-process caching DLL.
-- **VJOYRAWPDO vs HID collection accounting** — gone. HM exposes one HID device per controller, no sideband IOCTL PDO.
-- **Single-node architecture rules / DICS_PROPCHANGE rebuild rules** — gone. HM doesn't use SetupAPI device-node creation. It's WDF.
-- **Generation-based re-acquire for `vJoyInterface.dll` handles** — gone. HM SDK handles are GC-managed and don't go stale across device restarts.
-- **HID descriptor written to registry, parsed only at EvtDeviceAdd** — gone. HM profiles bundle the descriptor. Changing button/axis counts is a profile swap.
-- **Auto-elevation for vJoy SetupAPI calls** — gone. PadForge declares `requireAdministrator` in its app.manifest, so the whole process starts elevated. HM's `InstallDriver()` runs inside that already-elevated session to register the INF; no v2-style mid-session relaunch via `Verb = "runas"`.
+- **Phantom controller doubling (N nodes × N registry keys = N² controllers).** Gone. HM uses a single bus driver. There is no per-instance registry to manage.
+- **DLL namespace cache (`StatNS_global`).** Gone. HM SDK is managed. No per-process caching DLL.
+- **VJOYRAWPDO vs HID collection accounting.** Gone. HM exposes one HID device per controller, no sideband IOCTL PDO.
+- **Single-node architecture rules / DICS_PROPCHANGE rebuild rules.** Gone. HM doesn't use SetupAPI device-node creation. It's WDF.
+- **Generation-based re-acquire for `vJoyInterface.dll` handles.** Gone. HM SDK handles are GC-managed and don't go stale across device restarts.
+- **HID descriptor written to registry, parsed only at EvtDeviceAdd.** Gone. HM profiles bundle the descriptor. Changing button/axis counts is a profile swap.
+- **Auto-elevation for vJoy SetupAPI calls.** Gone. PadForge declares `requireAdministrator` in its app.manifest, so the whole process starts elevated. HM's `InstallDriver()` runs inside that already-elevated session to register the INF. No v2-style mid-session relaunch via `Verb = "runas"`.
 
 The legacy v2 driver cleanup dialog (offered on first v3 launch when ViGEmBus or vJoy is detected) handles uninstalling them. After that dialog runs, the user's machine has only HIDMaestro, HidHide, and (optionally) Windows MIDI Services. See [Driver Installation Internals](Driver-Installation-Internals).
 
@@ -200,8 +200,8 @@ The legacy v2 driver cleanup dialog (offered on first v3 launch when ViGEmBus or
 
 ## See also
 
-- [Virtual Controllers](Virtual-Controllers) — IVirtualController surface, per-category implementations.
-- [Input Pipeline](Input-Pipeline) — Step 5 in the broader 6-step polling loop context.
-- [Driver Management](Driver-Management) — install / uninstall / status flow for HIDMaestro, HidHide, MIDI Services.
-- [Driver Installation Internals](Driver-Installation-Internals) — the embedded installer and INF / pnputil mechanics.
-- [Force Feedback](Force-Feedback) — user-facing rumble/FFB tuning controls.
+- [Virtual Controllers](Virtual-Controllers): IVirtualController surface, per-category implementations.
+- [Input Pipeline](Input-Pipeline): Step 5 in the broader 6-step polling loop context.
+- [Driver Management](Driver-Management): install / uninstall / status flow for HIDMaestro, HidHide, MIDI Services.
+- [Driver Installation Internals](Driver-Installation-Internals): the embedded installer and INF / pnputil mechanics.
+- [Force Feedback](Force-Feedback): user-facing rumble/FFB tuning controls.

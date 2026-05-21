@@ -217,7 +217,7 @@ ScrollViewer (Padding="24,0")
 | `DsuServerStatus` | `DashboardViewModel` | DSU status text |
 | `EnableWebController` | `DashboardViewModel` | Web controller enable checkbox |
 | `WebControllerPort` | `DashboardViewModel` | Web controller port |
-| `HidHideStatusText` / `MidiServicesStatusText` | `DashboardViewModel` | Driver status text shown on the Dashboard. HIDMaestro is embedded; its status appears on the Settings page only |
+| `HidHideStatusText` / `MidiServicesStatusText` | `DashboardViewModel` | Driver status text shown on the Dashboard. HIDMaestro is embedded, with status shown on the Settings page only |
 
 ### Slot Card DataTemplate Bindings (SlotSummary)
 
@@ -270,7 +270,7 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 | `KeyboardMouseType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, KeyboardMouse)` |
 | `MidiType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Midi)` |
 | `SlotCard_Loaded` | Border.Loaded | Wires `PreviewMouseLeftButtonDown` for drag start |
-| `OnCardMouseDown` | PreviewMouseLeftButtonDown | Records drag start position; skips if inside a Button |
+| `OnCardMouseDown` | PreviewMouseLeftButtonDown | Records drag start position. Skips if inside a Button |
 | `OnDragMove` | PreviewMouseMove | Begins/updates card drag with ghost adorner |
 | `OnDragEnd` | PreviewMouseLeftButtonUp | Completes swap/insert or fires `SlotCardClicked` for navigation |
 | `OnDragKeyDown` | PreviewKeyDown | Cancels drag on Escape |
@@ -680,7 +680,7 @@ The profile drives identity (VID/PID/product string) and layout (axes/buttons/PO
 | Row | Controls | Notes |
 |-----|----------|-------|
 | 1 | `ExtendedProfileCombo` + `ExtendedImportBtn` | Profile picker (same `AvailableProfiles` source) plus Import-From-Device |
-| 2 | `ExtendedCustomizeChk` + `ExtendedResetDefaultsBtn` | Master toggle for the rows below; reset reverts to catalog defaults |
+| 2 | `ExtendedCustomizeChk` + `ExtendedResetDefaultsBtn` | Master toggle for the rows below. Reset reverts to catalog defaults |
 | 3 | `ExtendedProductStringBox`, `ExtendedOemOverrideChk`, `ExtendedVidBox`, `ExtendedPidBox` | Identity overrides |
 | 4 | `ExtendedStickCountBox`, `ExtendedTriggerCountBox`, `ExtendedPovCountBox`, `ExtendedButtonCountBox`, `ExtendedTouchpadChk`, `ExtendedRumbleChk` | Layout overrides |
 
@@ -828,7 +828,7 @@ Custom `ListBoxItem` `ControlTemplate`:
 | `HidingToggle_Changed` | CheckBox.Checked/Unchecked | Shows warning flyout for mouse/keyboard enable, clears `LastRawStateDeviceGuid` for rebuild, calls `NotifyDeviceHidingChanged` |
 | `ShowHidingWarningFlyout` | (internal) | WPF UI `Flyout` with warning icon, message, Proceed/Cancel buttons. Reverts checkbox immediately, re-checks only on Proceed. |
 | `SubmitMapping_Click` | Button.Click | Opens browser to GitHub issue template with device info pre-filled |
-| `DeviceCard_MouseDown` | PreviewMouseLeftButtonDown | Records drag start position; skips if inside a Button |
+| `DeviceCard_MouseDown` | PreviewMouseLeftButtonDown | Records drag start position. Skips if inside a Button |
 | `DeviceCard_MouseMove` | PreviewMouseMove | Initiates `DragDrop.DoDragDrop` with `DeviceInstanceGuid` data when threshold exceeded |
 | `DeviceCard_MouseUp` | PreviewMouseLeftButtonUp | Resets drag state |
 
@@ -1011,7 +1011,7 @@ ScrollViewer (Padding="24,16")
 | `HidHideWhitelistPaths` | Collection | Whitelist ListBox items |
 | `SelectedWhitelistPath` | object | Selected whitelist item |
 | `AddWhitelistPathCommand` / `RemoveWhitelistPathCommand` | ICommand | Whitelist management |
-| `IsMidiServicesInstalled` / `IsMidiOsSupported` | bool | MIDI Services status; controls Install button visibility and disabled-tooltip |
+| `IsMidiServicesInstalled` / `IsMidiOsSupported` | bool | MIDI Services status. Controls Install button visibility and disabled-tooltip |
 | `SaveCommand` / `ReloadCommand` / `ResetCommand` / `OpenSettingsFolderCommand` | ICommand | Settings file operations |
 | `HasUnsavedChanges` | bool | Orange warning visibility |
 
@@ -1512,4 +1512,4 @@ private void CustomizeToggle_Changed(object sender, RoutedEventArgs e)
 - [[3D Model System]]: `ControllerModelView` (HelixToolkit 3D viewport)
 - [[Settings and Serialization]]: `PadSetting` descriptors driving mapping grid UI
 - [[Virtual Controllers]]: Output type selection UI for Xbox, PlayStation, Extended, MIDI, KB+M (all HM-backed types are produced by `HMaestroVirtualController`)
-- [[Driver Installation Internals]]: HidHide and Windows MIDI Services install/uninstall triggered from `SettingsPage` (HIDMaestro is embedded; OpenXInput shim is unpacked next to `PadForge.exe`)
+- [[Driver Installation Internals]]: HidHide and Windows MIDI Services install/uninstall triggered from `SettingsPage` (HIDMaestro is embedded. OpenXInput is unpacked next to `PadForge.exe` from the single-file bundle)

@@ -154,7 +154,7 @@ public static class XboxOneSLayout
 }
 ```
 
-Selected for Xbox One, Xbox Elite, and Xbox Adaptive profiles. Trigger elements come as active+base pairs so the trigger pull renders as a clipped fill. No Share button overlay — those profiles do not expose Share.
+Selected for Xbox One, Xbox Elite, and Xbox Adaptive profiles. Trigger elements come as active+base pairs so the trigger pull renders as a clipped fill. No Share button overlay. Those profiles do not expose Share.
 
 ### XboxSeriesXLayout
 
@@ -169,7 +169,7 @@ public static class XboxSeriesXLayout
 }
 ```
 
-Selected for Xbox Series profiles. Adds a `ButtonShare` overlay between View and the dpad — Series profiles are the only Xbox family that exposes Share through HM.
+Selected for Xbox Series profiles. Adds a `ButtonShare` overlay between View and the dpad. Xbox Series profiles include Share. Older Xbox One / Elite / Adaptive profiles do not.
 
 ### Touchpad Click Highlight
 

@@ -83,11 +83,11 @@ One user-mode UMDF2 (User-Mode Driver Framework 2) bus driver that publishes vir
 
 ### Install
 
-HIDMaestro auto-installs on first engine start. The Settings page's HIDMaestro card is status-only — there is no Install button. PadForge already runs elevated (`requireAdministrator` in the manifest), so no extra UAC prompt fires for the driver registration. The card flips to a green **Installed** dot once `HMContext.InstallDriver()` returns. After that, Xbox, PlayStation, and Extended slots are available on the Dashboard.
+HIDMaestro auto-installs on first engine start. The Settings page's HIDMaestro card is status-only. There is no Install button. PadForge already runs elevated (`requireAdministrator` in the manifest), so no extra UAC prompt fires for the driver registration. The card flips to a green **Installed** dot once `HMContext.InstallDriver()` returns. After that, Xbox, PlayStation, and Extended slots are available on the Dashboard.
 
 ### Uninstall
 
-There is no in-app Uninstall button for HIDMaestro. The driver does not behave like an ordinary user-mode component, and removing it through Device Manager or `pnputil` is not supported. If you stop using PadForge, deleting the EXE leaves HIDMaestro registered but inert — it only services PadForge's virtual-device creation requests.
+There is no in-app Uninstall button for HIDMaestro. The driver does not behave like an ordinary user-mode component, and removing it through Device Manager or `pnputil` is not supported. If you stop using PadForge, deleting the EXE leaves HIDMaestro registered but inert. It only services PadForge's virtual-device creation requests.
 
 For the contract between PadForge and HIDMaestro, see [[HIDMaestro Deep Dive]].
 

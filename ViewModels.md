@@ -795,7 +795,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | Property | Type | Description |
 |----------|------|-------------|
 | `Mappings` | `ObservableCollection<MappingItem>` | Rows linking physical inputs to output targets. Rebuilt by `RebuildMappings()`. |
-| `MappingSet` | `MappingSet` | Per-virtual-controller mapping store (multi-source rows, shift layers, activators). Drives `Mappings` on layer / activator change. New in 3.2 — see [[Button and Axis Mappings]] and [[Shift Layers]]. |
+| `MappingSet` | `MappingSet` | Per-virtual-controller mapping store (multi-source rows, shift layers, activators). Drives `Mappings` on layer / activator change. New in 3.2. See [[Button and Axis Mappings]] and [[Shift Layers]]. |
 | `CurrentLayerMask` | `string` | Active shift layer mask. `Base` when no layer is engaged. UI rebinds the mapping grid on change. |
 | `ActiveLayers` | `ObservableCollection<ShiftLayerViewModel>` | Tab strip entries above the mapping grid, one per layer (Base + each shift layer). |
 

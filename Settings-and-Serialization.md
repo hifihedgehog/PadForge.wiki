@@ -453,7 +453,7 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 |---|---|---|---|
 | `CapAxeCount` | `int` | `<CapAxeCount>` | Axis count. |
 | `CapButtonCount` | `int` | `<CapButtonCount>` | Button count (gamepad-mapped count for gamepads, always 11). |
-| `RawButtonCount` | `int` | `<RawButtonCount>` | Raw joystick button count before gamepad remapping. For gamepads may exceed `CapButtonCount` when the HID descriptor reports more buttons than SDL's 22 standardized slots; extras surface as raw passthrough indices ≥22 for macro triggers. Equals `CapButtonCount` on non-gamepads. |
+| `RawButtonCount` | `int` | `<RawButtonCount>` | Raw joystick button count before gamepad remapping. For gamepads may exceed `CapButtonCount` when the HID descriptor reports more buttons than SDL's 22 standardized slots. Extras surface as raw passthrough indices ≥22 for macro triggers. Equals `CapButtonCount` on non-gamepads. |
 | `CapPovCount` | `int` | `<CapPovCount>` | POV hat count. |
 | `CapType` | `int` | `<CapType>` | `InputDeviceType` static-class constant (17=Device, 18=Mouse, 19=Keyboard, 20=Joystick, 21=Gamepad, 22=Driving, 23=Flight, 24=FirstPerson, 25=Supplemental). Values match DirectInput. |
 | `HasGyro` | `bool` | `<HasGyro>` | Has gyroscope (DualSense, Switch Pro, DS4, Switch 2 Pro, Steam Controller, Steam Deck). |
@@ -965,7 +965,7 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 | `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, ...)` | Cross-layout copy with positional translation (see [Cross-Layout Mapping Translation](#cross-layout-mapping-translation)). |
 | `ToJson` | `string ToJson(VirtualControllerType, bool)` | JSON for clipboard. Includes layout metadata. |
 | `FromJson` | `static PadSetting FromJson(string json, out ...)` | Deserialize JSON. Returns null on invalid input. Extracts layout metadata. |
-| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors; preserves DZ, FFB, and other config. |
+| `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves DZ, FFB, and other config. |
 | `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty descriptors from standard, Extended, and MIDI. |
 | `HasAnyMapping` | `bool` (property) | True if any mapping property has a non-empty descriptor. |
 
@@ -1099,7 +1099,7 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `MainWindowState` | `int` | `[XmlElement]` | `0` | 0=Normal, 2=Maximized |
 | `MainWindowFullScreen` | `bool` | `[XmlElement]` | `false` | Borderless full-screen mode |
 | `Use2DControllerView` | `bool` | `[XmlElement]` | `false` | 2D controller view (instead of 3D) |
-| `LegacyDriverCleanupOffered` | `bool` | `[XmlElement]` | `false` | True after the v3 first-run cleanup wizard has shown, regardless of outcome. v2 → v3 upgraders start false; fresh v3 installs start true. |
+| `LegacyDriverCleanupOffered` | `bool` | `[XmlElement]` | `false` | True after the v3 first-run cleanup wizard has shown, regardless of outcome. v2 → v3 upgraders start false. Fresh v3 installs start true. |
 | `EnableInputHiding` | `bool` | `[XmlElement]` | `true` | Master switch for HidHide + hooks. When false, no hiding occurs. |
 | `KeepHidHideCloaksBetweenLaunches` | `bool` | `[XmlElement]` | `false` | Leave cloaks asserted across shutdowns so Steam / other launchers still see physicals as hidden when PadForge isn't running. |
 | `HidHideWhitelistPaths` | `string[]` | `[XmlArray][XmlArrayItem("Path")]` | `null` | HidHide whitelisted app paths. Null = empty. |
@@ -1135,14 +1135,13 @@ public class ExtendedSlotConfigData
     [XmlAttribute] public int ButtonCount { get; set; } = 11;
     [XmlAttribute] public bool OemNameOverride { get; set; }
     [XmlAttribute] public string ProductString { get; set; } = string.Empty;
-    // Default true so v3.0.0-3.0.2 PadForge.xml files (which never wrote
-    // this attribute) deserialize with FFB enabled. Customize-gated like
-    // the count overrides — only honored when Customize == true.
+    // Default true so v3.0.0/v3.0.1/v3.0.2 PadForge.xml files (which never
+    // wrote this attribute) deserialize with FFB enabled.
     [XmlAttribute] public bool ForceFeedbackEnabled { get; set; } = true;
 }
 ```
 
-The v2 `Preset` attribute (an `ExtendedPreset` enum: `Xbox360` / `DualShock4` / `Custom`) was dropped in commit `d57a725`. Older v2 `PadForge.xml` files still containing the attribute deserialize cleanly — the unknown attribute is ignored — and the slot picks up v3 defaults from the field initializers above.
+The v2 `Preset` attribute (an `ExtendedPreset` enum: `Xbox360` / `DualShock4` / `Custom`) was dropped in commit `d57a725`. Older v2 `PadForge.xml` files still containing the attribute deserialize cleanly (the unknown attribute is ignored) and the slot picks up v3 defaults from the field initializers above.
 
 ### MidiSlotConfigData
 
@@ -1468,7 +1467,7 @@ public enum SwitchProfileMode
 }
 ```
 
-`ToggleWindow` supports controller-based window toggle without a profile switch — the engine sets `InputManager.PendingToggleWindow` instead of `PendingProfileSwitchId`. `ToggleVCsDisabled` (new in 3.2) bulk-flips every created slot's `SlotEnabled` state with one combo press; if any slot is enabled the combo disables all of them, if every slot is already disabled it enables them all. A bottom-of-screen flyout confirms the new state.
+`ToggleWindow` supports controller-based window toggle without a profile switch. The engine sets `InputManager.PendingToggleWindow` instead of `PendingProfileSwitchId`. `ToggleVCsDisabled` (new in 3.2) bulk-flips every created slot's `SlotEnabled` state with one combo press. If any slot is enabled the combo disables all of them. If every slot is already disabled it enables them all. A bottom-of-screen flyout confirms the new state.
 
 ### TriggerButtonEntry
 

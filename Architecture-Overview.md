@@ -289,12 +289,12 @@ PadForge.Engine/
     DeadZoneShape.cs            # Deadzone shape enum
     DeviceTuning.cs             # Per-pad-per-slot tuning bag (gyro, etc.)
     MappingRow.cs               # One output row inside a MappingSet (Target, Sources, CombineMode, LayerMask)
-    MappingSet.cs               # Per-VC mapping table — rows + ShiftActivators (Issue #61)
+    MappingSet.cs               # Per-VC mapping table: rows + ShiftActivators (Issue #61)
     MappingSetMigrator.cs       # Loads v2 per-device PadSetting mapping fields into the v3 MappingSet shape
-    MappingSource.cs            # One physical input feeding a row — Kind, DeviceGuid, Descriptor, Invert, Half, …
+    MappingSource.cs            # One physical input feeding a row: Kind, DeviceGuid, Descriptor, Invert, Half, …
     MappingTranslation.cs       # Cross-layout mapping translation (Xbox/PlayStation/Extended/MIDI/KBM equivalence)
     PadSetting.cs               # Per-slot tuning (deadzones, force feedback, lighting, AT, MIDI, etc.)
-    ShiftActivator.cs           # One activator on a MappingSet — input descriptor, Mode, Kind, LayerMask, color
+    ShiftActivator.cs           # One activator on a MappingSet: input descriptor, Mode, Kind, LayerMask, color
     UserDevice.cs               # Physical device record: GUID, name, capabilities, runtime state
     UserSetting.cs              # Links a UserDevice (InstanceGuid) to a pad slot (MapTo) with a PadSetting
 ```

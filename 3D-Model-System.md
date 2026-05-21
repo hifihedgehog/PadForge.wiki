@@ -314,7 +314,7 @@ Calls `base("XBOXONE")`. Used by Xbox One, Xbox Elite, Xbox Series, and Xbox Ada
 
 ### Share Button Wiring
 
-The constructor takes a `bool enableShare` argument. `true` is passed only when `ProfileId` starts with `xbox-series-` — Xbox One, Elite, and Adaptive profiles get `false`. When false, the Share mesh stays inert: visible body geometry, no hover, no click, no accent highlight. HM silently drops the Share bit on non-Series profiles, so the mapping UI does not surface it either.
+The constructor takes a `bool enableShare` argument. `true` is passed only when `ProfileId` starts with `xbox-series-`. Xbox One, Elite, and Adaptive profiles get `false`. When false, the Share mesh stays inert: visible body geometry, no hover, no click, no accent highlight. HM silently drops the Share bit on non-Series profiles, so the mapping UI does not surface it either.
 
 ### Color Palette
 
@@ -382,7 +382,7 @@ Calls `base("DualSense")`. Used by DualSense and DualSense Edge profiles.
 
 ### Touchpad Split
 
-`MainBody.obj` from Handheld Companion is one file with multiple connected components — grip handles, the central front-face area, dpad pieces, and face-button pieces are joined together. `tools/overlay_positions.py` runs a one-time split that writes `MainBody.obj` minus the central front-face component and a separate `Touchpad.obj` with just the touch surface. The DualSense constructor loads both so `MainBody` renders the grip and button areas while `Touchpad` is independently clickable and highlight-able. `ClickMap[Touchpad] = "TouchpadClick"`.
+`MainBody.obj` from Handheld Companion is one file with multiple connected components: grip handles, the central front-face area, dpad pieces, and face-button pieces are joined together. `tools/overlay_positions.py` runs a one-time split that writes `MainBody.obj` minus the central front-face component and a separate `Touchpad.obj` with just the touch surface. The DualSense constructor loads both so `MainBody` renders the grip and button areas while `Touchpad` is independently clickable and highlight-able. `ClickMap[Touchpad] = "TouchpadClick"`.
 
 ### PlayStation Color Palette
 
