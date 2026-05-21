@@ -415,7 +415,7 @@ public class SettingsFileData
 
 3. **Profiles are self-contained snapshots.** Each `ProfileData` stores its own `PadSettings[]`, `Entries[]`, slot topology, Extended/MIDI configs, and server settings independently. Switching profiles replaces runtime state wholesale.
 
-4. **Default profile snapshot preservation.** When a named profile is active, `AppSettings.DefaultProfileSnapshot` stores the default profile's state for lossless restoration on restart. Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes` always represent the default profile; the active named profile's topology overwrites them at load time.
+4. **Default profile snapshot preservation.** When a named profile is active, `AppSettings.DefaultProfileSnapshot` stores the default profile's state for lossless restoration on restart. Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes` always represent the default profile. The active named profile's topology overwrites them at load time.
 
 ---
 
@@ -919,7 +919,7 @@ Where `{Type}` is `Extended`, `Midi`, or `Kbm`. Lazily initialized from the arra
 
 ### CopyablePropertyNames
 
-Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration; excludes identity and metadata.
+Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration. Excludes identity and metadata.
 
 **Complete list (79 properties):**
 
@@ -1347,7 +1347,7 @@ public class GlobalMacroData
 | `TriggerEntries` | `TriggerButtonEntry[]` | Per-button device-tracked combo entries |
 | `LegacyTriggerRawButtons` | `int[]` | Old flat button indices. Migrated to `TriggerEntries` on load via `MigrateLegacyTrigger()`. |
 
-**Legacy migration:** `MigrateLegacyTrigger()` converts `LegacyTriggerRawButtons` into `TriggerButtonEntry[]`, copying the top-level `TriggerDeviceGuid` into each entry's `DeviceInstanceGuid`. Runs once on deserialization; the legacy array is left in XML until the next save overwrites it.
+**Legacy migration:** `MigrateLegacyTrigger()` converts `LegacyTriggerRawButtons` into `TriggerButtonEntry[]`, copying the top-level `TriggerDeviceGuid` into each entry's `DeviceInstanceGuid`. Runs once on deserialization. The legacy array is left in XML until the next save overwrites it.
 
 ### SwitchProfileMode
 
