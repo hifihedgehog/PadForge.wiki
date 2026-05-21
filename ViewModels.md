@@ -631,6 +631,7 @@ Single device row on the Devices page. Shows identification, status, capabilitie
 | Property | Type | Description |
 |----------|------|-------------|
 | `InstanceGuid` | `Guid` | Unique instance GUID. |
+| `SdlGuid` | `string` | SDL device GUID string used by gamecontrollerdb mappings. |
 | `DeviceName` | `string` | Display name. |
 | `ProductName` | `string` | Product name. |
 | `ProductGuid` | `Guid` | Product GUID in PIDVID format. |
@@ -665,6 +666,7 @@ Single device row on the Devices page. Shows identification, status, capabilitie
 | `HasRumble` | `bool` | Supports rumble. |
 | `HasGyro` | `bool` | Has gyroscope. |
 | `HasAccel` | `bool` | Has accelerometer. |
+| `HasTouchpad` | `bool` | Exposes a touchpad surface. |
 | `CapabilitiesSummary` | `string` | Computed: e.g., `"6 axes, 11 buttons, 1 POV, Rumble, Gyro"`. |
 
 ### Slot Assignment
@@ -688,6 +690,10 @@ Single device row on the Devices page. Shows identification, status, capabilitie
 | `ForceRawJoystickMode` | `bool` | `false` | Bypass SDL gamepad remapping. Read raw joystick indices. |
 | `IsHidHideAvailable` | `bool` | `false` | HidHide installed (controls toggle IsEnabled). |
 | `ShowConsumeToggle` | `bool` | - | Computed: true for keyboards and mice only. |
+| `IsInternalVirtual` | `bool` | - | Computed: true for PadForge-internal virtual sources (web controllers, web touchpads, the on-screen touchpad overlay), identified by URI-scheme `DevicePath` (`web://`, `overlay://`). HidHide can't blacklist non-HID paths, so the "Hide from games" toggle hides itself for these. |
+| `ShowInputHidingSection` | `bool` | - | Computed: `!IsInternalVirtual`. Drives the Input Hiding section visibility. |
+| `ShowInputModeSection` | `bool` | - | Computed: `IsGamepad && !IsInternalVirtual`. Drives the Input Mode (Force Raw Joystick) section visibility. |
+| `ShowInputModeOrHidingSection` | `bool` | - | Computed: union of the two above. Gates the separator between Slot Assignment and the hiding/mode sections so a virtual device doesn't leave a dangling divider. |
 
 ### Device Path
 
