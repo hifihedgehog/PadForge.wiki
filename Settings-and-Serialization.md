@@ -1332,16 +1332,24 @@ public class ProfileData
 | `ExecutableNames` | `string` | Pipe-separated exe paths for auto-switching |
 | `Entries` | `ProfileEntry[]` | Device-to-slot assignments |
 | `PadSettings` | `PadSetting[]` | Deep-cloned, checksum-deduplicated PadSettings |
+| `SlotMappingSets` | `MappingSet[]` | (v3.2) Per-VC mapping tables. Null on profiles saved before multi-source landed; `ApplyProfile` falls back to legacy migrator in that case. |
 | `Macros` | `MacroData[]` | Per-slot macros (via PadIndex) |
 | `SlotCreated` | `bool[]` | Slot topology. Null on old profiles (topology skipped). |
 | `SlotEnabled` | `bool[]` | Slot enabled states. Null on old profiles. |
 | `SlotControllerTypes` | `int[]` | Per-slot controller types. Null on old profiles. |
+| `SlotProfileIds` | `string[]` | (v3.0) Per-slot HM profile slug. Null on profiles saved by v2.x. |
 | `ExtendedConfigs` | `ExtendedSlotConfigData[]` | Extended slot configs for this profile |
 | `MidiConfigs` | `MidiSlotConfigData[]` | MIDI configs for this profile |
+| `PlayStationConfigs` | `PlayStationSlotConfigData[]` | (v3.1) Per-slot Adaptive Triggers + Lighting state |
+| `XboxSlotOrder` / `PlayStationSlotOrder` / `ExtendedSlotOrder` / `KeyboardMouseSlotOrder` / `MidiSlotOrder` | `int[]` | Per-group visual slot order at profile-save time. Null on profiles predating per-group ordering. The Xbox array's XML name is `ProfileMicrosoftSlotOrder` for v2 back-compat. |
 | `EnableDsuMotionServer` | `bool` | DSU server state |
 | `DsuMotionServerPort` | `int` | DSU port (default: 26760) |
 | `EnableWebController` | `bool` | Web controller state |
 | `WebControllerPort` | `int` | Web controller port (default: 8080) |
+| `EnableTouchpadOverlay` | `bool` | (v3.2) Touchpad overlay window enable state |
+| `TouchpadOverlayOpacity` | `double` | (v3.2) 0.0–1.0; default 0.25 |
+| `TouchpadOverlayMonitor` | `int` | (v3.2) Monitor index the overlay is pinned to |
+| `TouchpadOverlayLeft` / `Top` / `Width` / `Height` | `double` | (v3.2) Overlay window position and size. `-1` defaults to centered. |
 
 ### ProfileEntry
 
