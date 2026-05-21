@@ -113,7 +113,7 @@ public partial class InputManager : IDisposable
 | Field | Type | Description |
 |---|---|---|
 | `_pollingThread` | `Thread` | Background thread running PollingLoop (AboveNormal priority, IsBackground=true) |
-| `_running` | `volatile bool` | Loop control flag; set false by `Stop()` to terminate |
+| `_running` | `volatile bool` | Loop control flag. Set false by `Stop()` to terminate |
 | `_idle` | `volatile bool` | When true, skips Steps 3–6 and sleeps at ~20 Hz. Step 2 still runs for Devices page preview. |
 | `_sdlInitialized` | `bool` | Whether `SDL_Init` succeeded |
 | `_disposed` | `bool` | Disposal guard |
@@ -332,7 +332,7 @@ Same-type swaps keep VCs alive. Only input routing changes via MapTo swap in Set
 
 Cross-type swaps destroy both VCs so Step 5 recreates them in ascending slot order. Also swaps `SlotControllerTypes`, `SlotExtendedConfigs`, `SlotExtendedIsCustom`, `TestRumbleTargetGuid`, `MacroSnapshots`.
 
-Intra-group reorders (drag within Xbox / PlayStation / Extended) take a different path. They mutate `SettingsManager.SlotOrders` for the visual order and call `InputManager.RerouteVirtualControllersForReorder(groupType, oldOrder, newOrder)`. The kernel VC at each visual position stays put; the pad-index pointer in `_virtualControllers[]` moves so the data at the new pad-at-position-V feeds into V's kernel slot. Same-profile positions reuse via pointer-only swap (zero teardown). Different-profile positions destroy the old VC and let Pass 2 recreate it with the new pad's profile. Cross-group / type-change reorders still go through Pass 1's destroy and Pass 2's recreate. See [[Services Layer#slot-reordering]].
+Intra-group reorders (drag within Xbox / PlayStation / Extended) take a different path. They mutate `SettingsManager.SlotOrders` for the visual order and call `InputManager.RerouteVirtualControllersForReorder(groupType, oldOrder, newOrder)`. The kernel VC at each visual position stays put. The pad-index pointer in `_virtualControllers[]` moves so the data at the new pad-at-position-V feeds into V's kernel slot. Same-profile positions reuse via pointer-only swap (zero teardown). Different-profile positions destroy the old VC and let Pass 2 recreate it with the new pad's profile. Cross-group / type-change reorders still go through Pass 1's destroy and Pass 2's recreate. See [[Services Layer#slot-reordering]].
 
 ```csharp
 public void SwapSlotData(int slotA, int slotB)
@@ -451,7 +451,7 @@ private void UpdateDevices()
 
 | Field | Type | Description |
 |---|---|---|
-| `_openedSdlInstanceIds` | `HashSet<uint>` | SDL instance IDs of currently opened joysticks; skipped during enumeration |
+| `_openedSdlInstanceIds` | `HashSet<uint>` | SDL instance IDs of currently opened joysticks. Skipped during enumeration |
 | `_openedKeyboardHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked keyboards |
 | `_openedMouseHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked mice |
 | `_rawInputEnumPending` | `volatile bool` | True when a background enumeration task has been dispatched |
@@ -486,7 +486,7 @@ Uses `RawInputListener.EnumerateKeyboards()` to get device info. For each new ha
 2. `FindOrCreateUserDevice(wrapper.InstanceGuid)`, load and mark online
 3. Prunes orphaned handles (device removed via UI while still connected)
 
-> **Async enumeration (v2.2.1+):** Raw Input enumeration (`CreateFile` + `HidD_GetAttributes` + registry reads per device) is expensive and caused polling dips as low as ~60 Hz on systems with many HID devices. The first cycle runs synchronously to ensure devices are ready for Step 2. Subsequent cycles dispatch enumeration to a background `Task.Run` thread via `_rawInputEnumPending`/`_rawInputEnumRunning` flags; the polling thread consumes cached results from `_cachedKeyboards` and `_cachedMice`, protected by `_rawInputCacheLock`. This keeps the effective polling rate at a stable 1000 Hz regardless of HID device count.
+> **Async enumeration (v2.2.1+):** Raw Input enumeration (`CreateFile` + `HidD_GetAttributes` + registry reads per device) is expensive and caused polling dips as low as ~60 Hz on systems with many HID devices. The first cycle runs synchronously to ensure devices are ready for Step 2. Subsequent cycles dispatch enumeration to a background `Task.Run` thread via `_rawInputEnumPending`/`_rawInputEnumRunning` flags. The polling thread consumes cached results from `_cachedKeyboards` and `_cachedMice`, protected by `_rawInputCacheLock`. This keeps the effective polling rate at a stable 1000 Hz regardless of HID device count.
 
 **Phase 1c: Enumerate mice** via `EnumerateMice()`
 

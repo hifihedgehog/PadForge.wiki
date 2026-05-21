@@ -258,7 +258,7 @@ public struct CustomControllerLayout
 }
 ```
 
-`IsTriggerSlot` resolves the interleaved-then-trailing axis layout that `ExtendedSlotConfig.ComputeAxisLayout` produces. Sticks and triggers need different rest-state and combine rules; centralizing the index → role formula here keeps Step 3 (mapping), Step 4 (multi-device merge), and the deadzone pipeline in agreement even when the layout edits.
+`IsTriggerSlot` resolves the interleaved-then-trailing axis layout that `ExtendedSlotConfig.ComputeAxisLayout` produces. Sticks and triggers need different rest-state and combine rules. Centralizing the index → role formula here keeps Step 3 (mapping), Step 4 (multi-device merge), and the deadzone pipeline in agreement even when the layout edits.
 
 ---
 
@@ -592,7 +592,7 @@ public interface ISdlInputDevice : IDisposable
 | `ProductId` | `ushort` | USB Product ID |
 | `NumAxes` | `int` | Axis count (6 for gamepads) |
 | `NumButtons` | `int` | Button count (11 for gamepads) |
-| `RawButtonCount` | `int` | Raw joystick button count before gamepad remapping; may exceed `NumButtons` |
+| `RawButtonCount` | `int` | Raw joystick button count before gamepad remapping. May exceed `NumButtons` |
 | `NumHats` | `int` | POV hat count (1 for gamepads) |
 | `HasRumble` | `bool` | Supports simple rumble |
 | `HasHaptic` | `bool` | Has an SDL haptic handle open |
@@ -852,7 +852,7 @@ Creates a web controller. `clientId` is a unique browser localStorage identifier
 | `HasRumble` / `HasGyro` / `HasAccel` | all `false` |
 | `DevicePath` | `"overlay://touchpad"` |
 
-Touch state is fed in by the overlay window through a callback; the device exposes the resulting `CustomInputState` (`TouchpadFingers` / `TouchpadDown` / `Buttons[16]`) through the standard `GetCurrentState` interface so Step 2 reads it the same way it reads SDL devices. There is only ever one overlay device per session (`SdlInstanceId = 0xFFFFFFFE`).
+Touch state is fed in by the overlay window through a callback. The device exposes the resulting `CustomInputState` (`TouchpadFingers` / `TouchpadDown` / `Buttons[16]`) through the standard `GetCurrentState` interface so Step 2 reads it the same way it reads SDL devices. There is only ever one overlay device per session (`SdlInstanceId = 0xFFFFFFFE`).
 
 ---
 

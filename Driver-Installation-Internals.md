@@ -401,7 +401,7 @@ Enumerates subkeys under `HKLM\SYSTEM\ControlSet001\Control\Class\{781ef630-72b2
 private static string[] FindExtendedOemInfs()
 ```
 
-Runs `pnputil.exe /enum-drivers` (30s timeout, output captured), then walks the output line-by-line tracking the most recent `Published Name : oemXX.inf` and watching each block for `"shaul"` or `"vjoy"` (case-insensitive). Returns matching `oem*.inf` names; returns an empty array on any error. Used by `UninstallVJoy()` to know which `pnputil /delete-driver` lines to emit.
+Runs `pnputil.exe /enum-drivers` (30s timeout, output captured), then walks the output line-by-line tracking the most recent `Published Name : oemXX.inf` and watching each block for `"shaul"` or `"vjoy"` (case-insensitive). Returns matching `oem*.inf` names. Returns an empty array on any error. Used by `UninstallVJoy()` to know which `pnputil /delete-driver` lines to emit.
 
 ---
 

@@ -362,7 +362,7 @@ The input pipeline is a **fixed-rate polling loop** (stable 1000 Hz):
 | Deterministic timing | Consistent latency regardless of controller type or OS scheduling |
 | Multi-device merging | Reads all devices synchronously each frame. Merged output reflects a single point in time |
 | Macro evaluation | Natural "frames" for the macro trigger/action state machine |
-| Steady output rate | Virtual controllers get constant updates; event-driven output would burst on activity and go silent on idle |
+| Steady output rate | Virtual controllers get constant updates. Event-driven output would burst on activity and go silent on idle |
 
 ---
 

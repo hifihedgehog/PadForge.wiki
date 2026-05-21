@@ -116,7 +116,7 @@ The App csproj defines these publish properties:
 | `RuntimeIdentifier` | `win-x64` | Targets 64-bit Windows only |
 | `PublishSingleFile` | `true` | Bundles all managed assemblies into one exe |
 | `SelfContained` | `true` | Embeds .NET 10 runtime (no install needed on target) |
-| `IncludeNativeLibrariesForSelfExtract` | `true` | Packs native DLLs into the exe; extracted to temp dir at runtime |
+| `IncludeNativeLibrariesForSelfExtract` | `true` | Packs native DLLs into the exe. Extracted to temp dir at runtime |
 | `EnableCompressionInSingleFile` | `true` | Compresses the bundle to reduce exe size |
 | `DebugType` | `embedded` | Embeds debug symbols in assemblies (no `.pdb` files); preserves stack traces for crash diagnostics |
 
@@ -376,13 +376,13 @@ Workflow: `.github/workflows/build.yml`
 ```yaml
 on:
   push:
-    branches: [v2-dev]
+    branches: [v3-dev]
   pull_request:
-    branches: [v2-dev]
+    branches: [v3-dev]
   workflow_dispatch:
 ```
 
-Runs on every push/PR to `v2-dev` and on manual trigger.
+Runs on every push/PR to `v3-dev` and on manual trigger.
 
 ### Build Steps
 
@@ -391,14 +391,14 @@ Runs on every push/PR to `v2-dev` and on manual trigger.
 3. **Publish**. `dotnet publish PadForge.App/PadForge.App.csproj -c Release`
 4. **Upload artifact**. Publish directory as `PadForge_r{COMMIT_COUNT}@{COMMIT_SHORT}`
 
-### Automatic Releases (push to v2-dev only)
+### Automatic Releases (push to v3-dev only)
 
-On push (not PR), the workflow creates two GitHub releases:
+On push (not PR), the workflow creates two GitHub releases keyed off the branch ref name:
 
 | Release | Behavior |
 |---------|----------|
-| **`archive-v2-dev`** | Accumulates every build as `PadForge_r{N}@{SHA}.zip`. Uses `--clobber` for latest upload; preserves tag across builds. |
-| **`latest-v2-dev`** | Recreated on every push (old release deleted first). Contains `PadForge.zip` with the most recent build. The "always current" download link. |
+| **`archive-v3-dev`** | Accumulates every build as `PadForge_r{N}@{SHA}.zip`. Uses `--clobber` for latest upload. Preserves tag across builds. |
+| **`latest-v3-dev`** | Recreated on every push (old release deleted first). Contains `PadForge.zip` with the most recent build. The "always current" download link. |
 
 Both are marked `--prerelease` and cross-link to each other in their notes.
 
@@ -416,7 +416,7 @@ env:
 
 ### Formal Releases
 
-Created manually via `gh release create` with a version tag (e.g., `v2.0.0`, `v2.1.0-beta1`). See [Release Workflow](#release-workflow) below.
+Created manually via `gh release create` with a version tag (e.g., `v3.2.0`, `v3.2.0-beta1`). See [Release Workflow](#release-workflow) below.
 
 ## Deployment
 

@@ -152,9 +152,9 @@ PadForge uses three primary threads. Knowing which thread owns what prevents rac
 | Data | Strategy |
 |------|----------|
 | **SettingsManager collections** (`UserDevices`, `UserSettings`) | `SyncRoot` lock on both UI and polling threads |
-| **PadSetting string properties** | Atomic reference assignment; UI writes at 30 Hz, polling reads at ~870 Hz |
+| **PadSetting string properties** | Atomic reference assignment. UI writes at 30 Hz, polling reads at ~870 Hz |
 | **InputManager arrays** (`CombinedOutputStates[]`, `VibrationStates[]`, etc.) | Simple value copies, no locking |
-| **Macro snapshots** | Atomic array reference swap by UI thread; polling thread reads the reference |
+| **Macro snapshots** | Atomic array reference swap by UI thread. Polling thread reads the reference |
 | **Engine events** (`DevicesUpdated`, `FrequencyUpdated`) | Fire on polling thread, marshalled to UI via `Dispatcher.BeginInvoke` |
 
 ---
@@ -453,7 +453,7 @@ Called each UI tick during recording. Reads state per `TriggerSource`:
 
 | Source | Behavior |
 |--------|----------|
-| InputDevice | Scans raw buttons/POVs from mapped devices; first press locks `_recordingDeviceGuid` |
+| InputDevice | Scans raw buttons/POVs from mapped devices. First press locks `_recordingDeviceGuid` |
 | Numbered (custom Extended) | Accumulates from `CombinedExtendedRawStates` |
 | OutputController | Accumulates from `CombinedOutputStates` Xbox button bitmask |
 

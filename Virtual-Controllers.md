@@ -69,7 +69,7 @@ graph TB
 | **Submit methods** | `SubmitGamepadState(Gamepad)` for the three Xbox-shaped categories; `SubmitRawReport(byte[])` for Extended custom HID descriptors | `SubmitKbmState(KbmRawState)` | `SubmitMidiRawState(MidiRawState)` |
 | **Axis format at the SDK boundary** | `HMGamepadState` floats in [-1, 1] (XInput-style; Y inverted at the boundary so up is +Y) | short delta (mouse) | byte CC (0..127) |
 | **Button format** | `HMGamepadState` per-button bools | Per-VK `SendInput` | MIDI Note On/Off |
-| **Rumble/FFB** | `HMController.FeedbackReceived` event (rumble for Xbox/PlayStation; full PID FFB for Extended) | No | No |
+| **Rumble/FFB** | `HMController.FeedbackReceived` event (rumble for Xbox/PlayStation, full PID FFB for Extended) | No | No |
 | **Change detection** | None — HM is consumer-driven, every poll forwards a fresh frame (deduping risked dropping rapid press+release bursts between the game's HID reads) | XOR per 64-bit word in the keymask | Per CC/note value |
 | **Max instances** | 16 (across all three HM-backed categories combined, sharing the 16-slot total with KBM and MIDI) | 16 | 16 (limited by Windows MIDI Services) |
 | **Lifecycle** | HM `Connect()`/`Disconnect()` are off-polling-thread (wrapped in `Task.Run` by `Step5.VirtualDevices`); see [Lifecycle: Step 5 invariants](HIDMaestro-Deep-Dive#lifecycle-step-5-invariants) | Synchronous | Synchronous |
@@ -307,7 +307,7 @@ Report IDs are defined in `HMaestroFfbDescriptor.OutputReportId` and dispatched 
 | `0x1C` | `DeviceControl` | `DecodeDeviceControl` |
 | `0x1D` | `DeviceGain` | `DecodeDeviceGain` |
 
-The descriptor bytes that carry these IDs to the host are produced by HIDMaestro v1.1.41+'s `HidDescriptorBuilder.AddPidFfbBlock()`. PadForge only needs the IDs; it does not emit the descriptor itself.
+The descriptor bytes that carry these IDs to the host are produced by HIDMaestro v1.1.41+'s `HidDescriptorBuilder.AddPidFfbBlock()`. PadForge only needs the IDs. It does not emit the descriptor itself.
 
 ### PublishInitialState()
 
@@ -339,7 +339,7 @@ Step 1 carries the magnitude / period; `_pending` captures it, then `OnHidFeatur
 
 1. For each running, non-zero effect: gain-scale magnitude (`absMag * (es.Gain / 255.0)`), pick dominant by gain-scaled magnitude, polar-split via `sin((direction / 32767 * 360 + 180) % 360)` into `leftScale` / `rightScale`, accumulate into `leftSum` / `rightSum`.
 2. Apply device-level gain: `* (_deviceGain / 255.0)`.
-3. Scale 0..10000 to 0..65535 and clamp; write to `vib.LeftMotorSpeed` and `vib.RightMotorSpeed`.
+3. Scale 0..10000 to 0..65535 and clamp. Write to `vib.LeftMotorSpeed` and `vib.RightMotorSpeed`.
 4. If any effect was running, set `vib.HasDirectionalData = true` and populate `EffectType`, `SignedMagnitude`, `Direction`, `Period`, `DeviceGain` from the dominant effect. `ForceFeedbackState` consumes these to drive `SDL_HapticEffect` on physical FFB devices.
 5. If a Spring / Damper / Inertia / Friction effect is running, populate `vib.ConditionAxes` from its `ConditionAxisCount` axes, then `vib.HasConditionData = true`. `ForceFeedbackState.SetConditionHapticForces` maps these to `SDL_HapticCondition`.
 
@@ -666,7 +666,7 @@ public struct KbmRawState
 }
 ```
 
-`Combine()` merges two states: keys and mouse buttons OR'd; deltas take the largest absolute magnitude. Used when multiple devices map to one KBM slot.
+`Combine()` merges two states: keys and mouse buttons OR'd, deltas take the largest absolute magnitude. Used when multiple devices map to one KBM slot.
 
 ### Win32 SendInput P/Invoke
 

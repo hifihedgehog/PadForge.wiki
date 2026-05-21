@@ -654,7 +654,7 @@ Single device row on the Devices page. Shows identification, status, capabilitie
 |----------|------|---------|-------------|
 | `HidHideEnabled` | `bool` | `false` | Hidden via HidHide (driver-level). |
 | `ConsumeInputEnabled` | `bool` | `false` | Mapped inputs consumed via low-level hooks. |
-| `ForceRawJoystickMode` | `bool` | `false` | Bypass SDL gamepad remapping; read raw joystick indices. |
+| `ForceRawJoystickMode` | `bool` | `false` | Bypass SDL gamepad remapping. Read raw joystick indices. |
 | `IsHidHideAvailable` | `bool` | `false` | HidHide installed (controls toggle IsEnabled). |
 | `ShowConsumeToggle` | `bool` | - | Computed: true for keyboards and mice only. |
 
@@ -802,7 +802,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | Event | Description |
 |-------|-------------|
 | `MappingsRebuilt` | Raised after `RebuildMappings()` completes so InputService can reload descriptors. |
-| `LayerEngaged` / `LayerReleased` | Fired by the engine's activator scan; updates `CurrentLayerMask` and triggers the engaged-layer flyout. |
+| `LayerEngaged` / `LayerReleased` | Fired by the engine's activator scan. Updates `CurrentLayerMask` and triggers the engaged-layer flyout. |
 
 ### Per-Device Test Routing (3.2)
 
@@ -1120,7 +1120,7 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `TriggerDeviceGuid` | `Guid` | `Guid.Empty` | Trigger source device. `Empty` = legacy Xbox bitmask. |
-| `TriggerRawButtons` | `int[]` | `[]` | Raw button indices; all must be pressed. |
+| `TriggerRawButtons` | `int[]` | `[]` | Raw button indices. All must be pressed. |
 | `UsesRawTrigger` | `bool` | - | Computed: `TriggerDeviceGuid != Empty && TriggerRawButtons.Length > 0`. |
 
 ### Trigger Condition (POV Hat)
