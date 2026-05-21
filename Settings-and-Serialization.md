@@ -606,7 +606,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 
 `ComputeChecksum()` builds a pipe-delimited string from **all** behavior-affecting properties in fixed order:
 
-1. **Button mappings** (11): ButtonA, ButtonB, ButtonX, ButtonY, LeftShoulder, RightShoulder, ButtonBack, ButtonStart, ButtonGuide, LeftThumbButton, RightThumbButton. `ButtonShare` exists on the class for Xbox Series mapping but is excluded from the checksum (its descriptor lives elsewhere in the slot config).
+1. **Button mappings** (11): ButtonA, ButtonB, ButtonX, ButtonY, LeftShoulder, RightShoulder, ButtonBack, ButtonStart, ButtonGuide, LeftThumbButton, RightThumbButton. `ButtonShare` exists on the class for Xbox Series mapping but is not appended to the checksum string.
 2. **D-Pad** (5): DPad, DPadUp, DPadDown, DPadLeft, DPadRight
 3. **Triggers** (8): LeftTrigger, RightTrigger, LeftTriggerDeadZone, RightTriggerDeadZone, LeftTriggerAntiDeadZone, RightTriggerAntiDeadZone, LeftTriggerMaxRange, RightTriggerMaxRange
 4. **Thumbstick axes** (8): LeftThumbAxisX, LeftThumbAxisY, RightThumbAxisX, RightThumbAxisY, LeftThumbAxisXNeg, LeftThumbAxisYNeg, RightThumbAxisXNeg, RightThumbAxisYNeg
