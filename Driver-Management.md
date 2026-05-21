@@ -181,7 +181,7 @@ This filter only affects PadForge. Other apps (games, Steam) load the system XIn
 
 No setting. No install. No uninstall. The shim ships with PadForge and goes away when you delete the PadForge folder.
 
-For the wider architecture see [[HIDMaestro Deep Dive]]. The OpenXInput shim is one of three filter surfaces (SDL3 fork, OpenXInput fork, `SetDllDirectory` preload).
+For the wider architecture see [[HIDMaestro Deep Dive]]. The OpenXInput shim is one of three filter surfaces (OpenXInput fork on the XInput API, SDL3 fork on the DirectInput + Raw Input + HIDAPI enumeration paths, and a PnP-walk in `InputManager.Step1.UpdateDevices` for the device-card view).
 
 ---
 
