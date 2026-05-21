@@ -115,7 +115,7 @@ Each trigger's effect block is 11 bytes inside the DualSense USB Report 0x02 / B
 | Slope Feedback | `0x21` | same shape as Multi-Position Feedback, with strengths interpolated linearly from 1 at the start zone to peak at the end zone |
 | Multi-Position Vibration | `0x26` | active-zone bitmap, packed strengths, frequency at byte 9 |
 
-PadForge writes these bytes only when no game is driving the trigger. When the game writes through the Sony API (`scePadSetTriggerEffect`), the dispatcher forwards those bytes to the physical pad unchanged.
+PadForge writes these bytes only when no game is driving the trigger. When the game writes its own DS5 effect block into USB Report 0x02 / BT Report 0x31, the dispatcher forwards those bytes to the physical pad unchanged.
 
 ---
 
