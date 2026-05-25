@@ -87,8 +87,6 @@ graph TB
 - [VirtualControllerType](#virtualcontrollertype) (VirtualControllerTypes.cs)
 - [IVirtualController](#ivirtualcontroller) (VirtualControllerTypes.cs)
 - [CustomInputState](#custominputstate) (CustomInputState.cs)
-- [CustomInputUpdate](#custominputupdate) (CustomInputUpdate.cs)
-- [CustomInputHelper](#custominputhelper) (CustomInputHelper.cs)
 - [ISdlInputDevice](#isdlinputdevice) (ISdlInputDevice.cs)
 - [SdlDeviceWrapper](#sdldevicewrapper) (SdlDeviceWrapper.cs)
 - [HapticEffectStrategy](#hapticeffectstrategy) (SdlDeviceWrapper.cs)
@@ -97,13 +95,11 @@ graph TB
 - [WebControllerDevice](#webcontrollerdevice) (WebControllerDevice.cs)
 - [TouchpadOverlayDevice](#touchpadoverlaydevice) (TouchpadOverlayDevice.cs)
 - [DeviceObjectItem](#deviceobjectitem) (DeviceObjectItem.cs)
-- [DeviceEffectItem](#deviceeffectitem) (DeviceEffectItem.cs)
 - [InputTypes](#inputtypes) (InputTypes.cs)
 - [ForceFeedbackState](#forcefeedbackstate) (ForceFeedbackState.cs)
 - [FfbEffectTypes](#ffbeffecttypes) (ForceFeedbackState.cs)
 - [Vibration](#vibration) (ForceFeedbackState.cs)
 - [ConditionAxisData](#conditionaxisdata) (ForceFeedbackState.cs)
-- [RumbleLogger](#rumblelogger) (RumbleLogger.cs)
 - [InputHookManager](#inputhookmanager) (InputHookManager.cs)
 - [RawInputListener](#rawinputlistener) (RawInputListener.cs)
 - [PadSetting](#padsetting) (Data/PadSetting.cs)
@@ -471,62 +467,6 @@ public class CustomInputState
 | `TouchpadDown` | bool[2] | false | Per-finger contact state. `true` when that finger is currently touching the pad |
 | `BatteryPercent` | int | -1 | SDL3-reported charge level. 0-100 = percentage; -1 = unknown. Not refreshed every frame. |
 | `BatteryCharging` | bool | false | `true` when the source pad reports charging or fully charged. Drives the lightbar Battery mode |
-
----
-
-## CustomInputUpdate
-
-**File:** `PadForge.Engine/Common/CustomInputUpdate.cs`
-**Namespace:** `PadForge.Engine`
-
-Single buffered input change between two `CustomInputState` snapshots. Used by the input recorder and update pipeline.
-
-```csharp
-public struct CustomInputUpdate
-{
-    public MapType Type;    // Axis, Button, Slider, or POV
-    public int Index;       // Zero-based index within the type's array
-    public int Value;       // New value after the change
-
-    public override string ToString();  // Returns "Type Index = Value"
-}
-```
-
-### Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `Type` | `MapType` | Input source type that changed |
-| `Index` | `int` | Zero-based index in the type's array (e.g., `Axis[0]`, `Buttons[5]`) |
-| `Value` | `int` | New value. Axes/sliders: 0–65535. POVs: centidegrees or &minus;1. Buttons: 1/0. |
-
----
-
-## CustomInputHelper
-
-**File:** `PadForge.Engine/Common/CustomInputHelper.cs`
-**Namespace:** `PadForge.Engine`
-
-Static constants and utility methods for `CustomInputState`.
-
-### Constants
-
-| Constant | Type | Value | Description |
-|----------|------|-------|-------------|
-| `MaxAxis` | `int` | 24 | Mirrors `CustomInputState.MaxAxis` |
-| `MaxSliders` | `int` | 8 | Mirrors `CustomInputState.MaxSliders` |
-| `MaxPovs` | `int` | 4 | Mirrors `CustomInputState.MaxPovs` |
-| `MaxButtons` | `int` | 256 | Mirrors `CustomInputState.MaxButtons` |
-| `AxisCenter` | `int` | 32767 | Unsigned axis center value |
-| `AxisMin` | `int` | 0 | Unsigned axis minimum |
-| `AxisMax` | `int` | 65535 | Unsigned axis maximum |
-| `PovCentered` | `int` | -1 | POV centered value (no direction pressed) |
-
-### Methods
-
-| Method | Signature | Description |
-|--------|-----------|-------------|
-| `GetUpdates` | `static CustomInputUpdate[] GetUpdates(CustomInputState oldState, CustomInputState newState)` | Returns all differences between two states (axes, sliders, POVs, buttons). Null states treated as all-zero. Empty array if unchanged. |
 
 ---
 
@@ -912,41 +852,6 @@ public class DeviceObjectItem
 
 ---
 
-## DeviceEffectItem
-
-**File:** `PadForge.Engine/Common/DeviceEffectItem.cs`
-**Namespace:** `PadForge.Engine`
-
-Describes a force feedback effect supported by a device. Under SDL3, rumble is the primary type. Kept for UI display and settings compatibility.
-
-### Well-Known Effect GUIDs
-
-| Field | GUID | Description |
-|-------|------|-------------|
-| `ConstantForce` | `{13541C20-8E33-11D0-9AD0-00A0C9A06E35}` | GUID_ConstantForce (DirectInput) |
-| `Square` | `{13541C22-...}` | GUID_Square |
-| `Sine` | `{13541C23-...}` | GUID_Sine |
-| `Triangle` | `{13541C24-...}` | GUID_Triangle |
-| `Spring` | `{13541C27-...}` | GUID_Spring |
-| `Damper` | `{13541C28-...}` | GUID_Damper |
-| `SdlRumble` | `{53444C52-554D-424C-...}` | Synthetic GUID for SDL rumble ("SDLRUMBL") |
-
-### Instance Properties
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `EffectGuid` | `Guid` | `Guid.Empty` | GUID identifying the effect type |
-| `Name` | `string` | `""` | Human-readable name (e.g., "Constant Force", "Rumble") |
-| `Parameters` | `EffectParameterFlags` | `None` | Which parameters the effect supports |
-
-### Factory Methods
-
-| Method | Signature | Description |
-|--------|-----------|-------------|
-| `CreateRumbleEffect` | `static DeviceEffectItem CreateRumbleEffect()` | Creates an SDL rumble item (SdlRumble GUID, name "Rumble"). |
-
----
-
 ## InputTypes
 
 **File:** `PadForge.Engine/Common/InputTypes.cs`
@@ -1192,32 +1097,6 @@ public struct ConditionAxisData
     public uint NegativeSaturation;      // 0–10000
 }
 ```
-
----
-
-## RumbleLogger
-
-**File:** `PadForge.Engine/Common/RumbleLogger.cs`
-**Namespace:** `PadForge.Engine`
-
-Diagnostic logger for FFB debugging. Disabled by default. Thread-safe.
-
-```csharp
-public static class RumbleLogger
-{
-    public static bool Enabled { get; set; }      // Default: false
-    public static void Log(string message);
-    public static void Close();
-}
-```
-
-### Details
-
-| Member | Description |
-|--------|-------------|
-| `Enabled` | Set `true` in `InputService.Start()` to activate. |
-| `Log(string)` | Writes timestamped message to `rumble_log.txt` beside the executable. `Stopwatch` timing, `lock` for thread safety. Creates file on first call. |
-| `Close()` | Closes the log `StreamWriter`. Call on shutdown. |
 
 ---
 
@@ -1672,10 +1551,8 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `Device` | `ISdlInputDevice` | `[XmlIgnore]` | Live device handle. Set in Step 1. |
 | `IsOnline` | `bool` | `[XmlIgnore]` | Connected and opened. |
 | `InputState` | `CustomInputState` | `[XmlIgnore]` | Current state snapshot (Step 2, atomic ref). |
-| `InputUpdates` | `CustomInputUpdate[]` | `[XmlIgnore]` | Buffered changes since last poll. |
 | `InputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `InputState`. |
 | `OldInputState` | `CustomInputState` | `[XmlIgnore]` | Previous state for change detection. |
-| `OldInputUpdates` | `CustomInputUpdate[]` | `[XmlIgnore]` | Previous buffered updates. |
 | `OldInputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `OldInputState`. |
 | `ActuatorCount` | `int` | `[XmlIgnore]` | FFB actuator axis count. |
 | `ForceFeedbackState` | `ForceFeedbackState` | `[XmlIgnore]` | Per-device FFB state. |

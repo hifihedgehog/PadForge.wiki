@@ -626,12 +626,8 @@ private void UpdateInputStates()
       `ForceRawJoystickMode` uses `SDL_GetJoystickAxis`/`SDL_GetJoystickButton` instead of `SDL_GetGamepadAxis`/`SDL_GetGamepadButton`, bypassing SDL's gamecontrollerdb remapping. Used for devices like DS3 via DsHidMini SDF where the gamepad API drops buttons.
    c. **Atomic reference swap**: `ud.InputState = newState` (thread-safe for UI readers)
    d. Set `ud.InputStateTime = DateTime.UtcNow`
-   e. **Compute buffered updates**:
-      ```csharp
-      ud.InputUpdates = CustomInputHelper.GetUpdates(ud.OldInputState, newState);
-      ```
-      Returns an array of `CustomInputUpdate` describing which axes/buttons changed. Used by the recording/preview UI.
-   f. Call `ApplyForceFeedback(ud)`. Apply rumble to the physical device
+   e. **Drive the touchpad gesture engine**: `UpdateGestureContexts(ud, newState)` ticks the per-(slot, device, padIdx) recognizer for every slot the device is assigned to. See [[Touchpad]] for the per-slot fan-out semantics.
+   f. Call `ApplyForceFeedback(ud)`. Apply rumble to the physical device.
 
 ### Device Object Enumeration
 

@@ -490,14 +490,12 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `Device` | `ISdlInputDevice` | Opened SDL device wrapper. Live handle for reads and rumble. Set in Step 1, cleared on disconnect. |
 | `IsOnline` | `bool` | Physically connected and opened. |
 | `InputState` | `CustomInputState` | Current state snapshot. Written by background thread (Step 2), read by UI. Atomic reference assignment. |
-| `InputUpdates` | `CustomInputUpdate[]` | Buffered updates since last poll cycle. |
 | `OldInputState` | `CustomInputState` | Previous state for change detection. |
 | `OrgInputState` | `CustomInputState` | State at recording start (for recorder delta detection). |
 | `AxeMask` | `int` | Bitmask of present axes (bit N = axis N exists). |
 | `ActuatorMask` | `int` | Bitmask of FFB actuator axes. |
 | `ActuatorCount` | `int` | FFB actuator axis count. |
 | `SliderMask` | `int` | Bitmask of present sliders. |
-| `DeviceEffects` | `DeviceEffectItem[]` | Rumble capability metadata. |
 | `ForceFeedbackState` | `ForceFeedbackState` | FFB/haptic state tracker. Created for devices with rumble or haptic. |
 
 ### Convenience Properties (`[XmlIgnore]`)

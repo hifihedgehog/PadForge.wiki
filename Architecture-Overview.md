@@ -280,17 +280,15 @@ PadForge.Engine/
     SdlKeyboardWrapper.cs       # Keyboard via Raw Input, ISdlInputDevice adapter
     SdlMouseWrapper.cs          # Mouse via Raw Input with delta accumulation, ISdlInputDevice adapter
     RawInputListener.cs         # Hidden HWND_MESSAGE window, RIDEV_INPUTSINK, per-device state
-    CustomInputState.cs         # API-agnostic input snapshot: axes[24], sliders[8], povs[4], buttons[256], gyro[3], accel[3]
-    CustomInputHelper.cs        # Diff computation between two CustomInputState snapshots
-    CustomInputUpdate.cs        # Single input change (axis delta, button press/release)
+    CustomInputState.cs         # API-agnostic input snapshot: axes[24], sliders[8], povs[4], buttons[256], gyro[3], accel[3], per-pad touchpads[]
     DeviceObjectItem.cs         # Metadata for one axis/button/hat on a device
-    DeviceEffectItem.cs         # Metadata for a force feedback effect on a device
     ForceFeedbackState.cs       # Per-device rumble: change detection, haptic effect lifecycle
     GamepadTypes.cs             # Gamepad struct (XInput layout), ExtendedRawState, MidiRawState, KbmRawState, Vibration, MotionSnapshot
     InputTypes.cs               # Enums: DeviceObjectTypeFlags, ObjectAspect, MapType, ObjectGuid, InputDeviceType
     VirtualControllerTypes.cs   # VirtualControllerType enum, IVirtualController interface
-    RumbleLogger.cs             # Diagnostic logger for rumble/FFB (disabled by default)
     InputHookManager.cs         # WH_KEYBOARD_LL / WH_MOUSE_LL hooks for mapped input suppression
+    PrecisionTouchpadReader.cs  # Windows Precision Touchpad reader (Raw Input, HID descriptors)
+    TouchpadOverlayDevice.cs    # On-screen overlay touchpad surface (implements ISdlInputDevice)
     WebControllerDevice.cs      # Virtual input device from browser clients (implements ISdlInputDevice)
 
   Data/
@@ -786,7 +784,6 @@ WPF updates all bound text when `ChangeCulture()` fires `PropertyChanged`.
 |---|---|---|---|
 | `SettingsManager` | `Common/SettingsManager.cs` + partial in Step1 | Static | Shared state: slot arrays, UserDevices/UserSettings, profiles |
 | `RawInputListener` | `Engine/Common/RawInputListener.cs` | Static | Per-device keyboard/mouse input via hidden window |
-| `RumbleLogger` | `Engine/Common/RumbleLogger.cs` | Static | Diagnostic logger (disabled by default) |
 | `InputManager` | `Common/Input/InputManager.cs` | Singleton | Polling loop, 6-step pipeline, virtual controller lifecycle |
 | `InputService` | `Services/InputService.cs` | Singleton | UI–engine bridge, 30Hz timer, macro recording, DSU/web lifecycle |
 | `SettingsService` | `Services/SettingsService.cs` | Singleton | XML persistence, auto-save, profile CRUD, ViewModel sync |

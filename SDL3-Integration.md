@@ -916,10 +916,10 @@ Runs once per polling cycle (~1000Hz). Uses a pre-allocated `_deviceSnapshotBuff
 
 For each online device:
 
-1. Save current state as `OldInputState`/`OldInputUpdates`/`OldInputStateTime`
+1. Save current state as `OldInputState` / `OldInputStateTime`
 2. Call `ud.Device.GetCurrentState()` (dispatches to `GetGamepadState()` or `GetJoystickState()`)
 3. Atomic reference swap: `ud.InputState = newState` (safe for cross-thread reading)
-4. Compute buffered updates via `CustomInputHelper.GetUpdates(old, new)`
+4. Tick the touchpad gesture engine via `UpdateGestureContexts(ud, newState)` for every slot the device is assigned to
 5. Apply force feedback via `ApplyForceFeedback(ud)`
 
 ### Multi-Slot Force Feedback Combining
