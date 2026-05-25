@@ -416,5 +416,5 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 - [[Profiles]]: device connections persist across profile switches.
 - [[Dashboard]]: connected device counts at a glance.
 - [[Settings]]: master device hiding toggle.
-- [[Driver Management]]: hIDMaestro and HidHide driver installation.
+- [[Driver Management]]: HIDMaestro and HidHide driver installation.
 - [[Troubleshooting]]: general troubleshooting guide.
