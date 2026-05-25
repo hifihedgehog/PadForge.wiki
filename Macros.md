@@ -219,6 +219,22 @@ Macro rumble layers over game rumble with `max()`, so user feedback always reach
 
 End any active macro rumble override on the slot, no matter which motor was running. Pair this with a Sticky Rumble action to give the macro a clean release.
 
+### Toggle Touchpad Overlay
+
+Toggles the on-screen [[Touchpad Overlay|Dashboard#touchpad-overlay]] visibility. Each fire flips it: open if closed, close if open. Useful for binding a controller chord to "show me a touchpad on screen for the next gesture" without leaving the game.
+
+### Set Gyro Engaged
+
+Drives the slot's macro gyro-engage bit, OR-combined with the [[Gyro]] tab's Aim Engage button at the evaluator. Three modes:
+
+| Mode | Effect |
+|---|---|
+| **Toggle** | Each fire flips the slot's macro-engaged bit. |
+| **On** | Forces the bit true. |
+| **Off** | Forces the bit false. |
+
+Per slot, volatile (resets on profile switch and app restart). Lets a macro hold gyro on for one trigger pull then release it without rebinding the engage button. Combines with the Aim Engage button via OR — either source can engage; both releasing disengages.
+
 ### Axis source for continuous actions
 
 System Volume, App Volume, Mouse Move, and Mouse Scroll all read from one of two sources:
