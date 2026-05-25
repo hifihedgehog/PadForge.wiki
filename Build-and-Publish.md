@@ -191,7 +191,7 @@ App and Engine share one version via `SharedVersion.cs` at the repo root. Both c
 
 `SharedVersion.cs` carries `AssemblyVersion` and `AssemblyFileVersion`. The two assemblies cannot drift apart because they compile against the same file. `Properties/AssemblyInfo.cs` in each project carries the other assembly metadata (title, copyright, COM GUID, theme info) and explicitly does **not** carry version attributes. Both projects set `<GenerateAssemblyInfo>false</GenerateAssemblyInfo>` so the build does not regenerate either file.
 
-**Important:** Edit `SharedVersion.cs` to bump the version. Never re-introduce `AssemblyVersion` to `Properties/AssemblyInfo.cs`. It would override the shared version on whichever assembly carries it and the drift guard breaks. GitHub Releases use git tag names (e.g., `v3.2.0`) as the user-facing version, but the binary's `AssemblyVersion` should match.
+**Important:** Edit `SharedVersion.cs` to bump the version. Never re-introduce `AssemblyVersion` to `Properties/AssemblyInfo.cs`. It would override the shared version on whichever assembly carries it and the drift guard breaks. GitHub Releases use git tag names (e.g., `v3.3.0`) as the user-facing version, but the binary's `AssemblyVersion` should match.
 
 ## NuGet Dependencies
 
@@ -416,7 +416,7 @@ env:
 
 ### Formal Releases
 
-Created manually via `gh release create` with a version tag (e.g., `v3.2.0`, `v3.2.0-beta1`). See [Release Workflow](#release-workflow) below.
+Created manually via `gh release create` with a version tag (e.g., `v3.3.0`, `v3.3.0-beta1`). See [Release Workflow](#release-workflow) below.
 
 ## Deployment
 
