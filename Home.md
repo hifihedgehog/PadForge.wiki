@@ -18,38 +18,50 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ---
 
-## New in PadForge 3.2
+## What's new
+
+### 3.3 — Touchpad outputs, per-slot gesture engine
+
+The Touchpad tab grew two output cards. **Mouse Output** maps a touchpad finger to mouse X/Y with per-axis sensitivity and invert. **Stick / D-Pad Output** turns a touchpad finger into a virtual analog stick (anchor-relative) and wedge-thresholded D-pad. Both persist per (slot, device, pad).
+
+Behind the scenes the gesture engine fanned out per slot. The same physical touchpad can sit in two slots with different toggles, thresholds, and stick / D-pad tuning. Slot 1's "4-way OFF" truly stops 4-way fires from reaching slot 1's mapping rows even when slot 0 has 4-way ON.
+
+Every touchpad feature toggle is off by default. Gestures and outputs are opt-in.
+
+The Keyboard / Mouse virtual controller adds Print Screen, Scroll Lock, Pause, and Num Lock to the mappable-output list, and the keyboard preview now includes the matching PrtSc / ScrLk / Pause cluster.
+
+### 3.2 — Mapping engine, gyro, impulse triggers
 
 3.2 is the release where the mapping engine grew up. One row can read from many physical inputs at once. Shift layers turn your face buttons into a Pit Stop menu when you hold a paddle. A drag-and-drop formula editor lets you bind "fire only when this axis is past halfway AND that other button is held." Behind it sits a gyro pass that closes the gap with Steam Input, and a dedicated Impulse Triggers tab so Forza shakes your real Xbox pad.
 
-### The mapping engine, rebuilt
+#### The mapping engine, rebuilt
 
 One mapping row can now read from any number of physical inputs across any number of devices. Six combine modes (Strongest, Combined, Average, Either, Both, Only one) plus a drag-and-drop custom formula editor. Cross-device chords. [[Shift Layers]] for an entire second mapping table on the side. Source kinds (Direct, Incremental, Invert On Hold) so one source ramps an accumulator while another flips a modifier. See [[Button and Axis Mappings]].
 
-### Gyro at Steam Input parity
+#### Gyro at Steam Input parity
 
 A new [[Gyro]] tab on every slot whose pad has a motion sensor. Reference frames: Local, Player, World. Real-world calibration. A cross-device Aim Engage button (hold a paddle on the wheel to wake the gyro on the handheld). Tuning saves per pad per slot. Gyro Pitch / Yaw / Roll bind in the Mappings table as first-class sources.
 
-### Impulse Triggers tab
+#### Impulse Triggers tab
 
 PadForge passes Xbox impulse trigger data straight to your physical Xbox One, Elite, or Series pad. The same data routes to a DualSense as Adaptive Trigger Vibration so a DualSense playing Forza buzzes the triggers in step with an Xbox One pad doing the same. Audio-bass-driven trigger rumble and a constant trigger force that resumes when the game stops live on the same tab. See [[Impulse Triggers]].
 
-### Custom Expression macros
+#### Custom Expression macros
 
 A new macro trigger mode that fires when a formula crosses 0.5. Bind any number of variables to physical inputs or to the slot's combined virtual controller output. Same drag-and-drop operator palette and starter recipes as the mapping formula editor. See [[Macros]].
 
-### Bulk virtual-controller toggle
+#### Bulk virtual-controller toggle
 
 A new Profile Shortcut mode toggles every created controller on or off with one combo press. A flyout pops at the bottom of the screen to confirm. Great for "stepping away" without unplugging everything.
 
-### Lightbar Strobe and Battery
+#### Lightbar Strobe and Battery
 
 [[Lighting]] picks up two new modes. Strobe is a hard square-wave flash at the period you set. Battery paints the lightbar with your charge level: red at low, yellow at mid, green at full.
 
-### Platform
+#### Platform
 
-- **2026 Steam Controller** works through the bundled SDL3 fork once Valve's mainline change merged. Shows up on the Devices page like any other pad.
-- **TouchpadClick** is now a first-class button (`SDL_GAMEPAD_BUTTON_TOUCHPAD`). Web Controller and overlays use the canonical channel.
+- **2026 Steam Controller** works through the bundled SDL3 fork. Shows up on the Devices page like any other pad.
+- **TouchpadClick** is a first-class button (`SDL_GAMEPAD_BUTTON_TOUCHPAD`). Web Controller and overlays use the canonical channel.
 - **Misc 1 → Share** on the Xbox virtual controller, with auto-map.
 - **SDL3 and OpenXInput forks** rebuilt for 16-slot XInput. SDL3 surfaces the Share button through OpenXInput's `XInputGetSystemButtons`.
 - **KBM mouse delta and scroll** use a sub-pixel accumulator. Slow stick motion finally moves the cursor at low sensitivity.
