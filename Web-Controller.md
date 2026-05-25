@@ -89,6 +89,8 @@ Both gamepad layouts send identical button and axis codes. Switch layouts at any
 
 A multi-touch surface that maps straight to the DualShock 4 / DualSense touchpad on the assigned PlayStation slot. Use it as a second input device when a phone or tablet is already in another player's hands and the DS4 / DS5 touchpad is the missing piece. No buttons or sticks, touchpad input only.
 
+The same surface also drives every [[Touchpad]]-tab feature on the slot it's assigned to: virtual mouse (Mouse Output), virtual analog stick or D-pad (Stick / D-Pad Output), and the gesture stack. Each slot the phone is assigned to carries its own toggles and tuning.
+
 ![Web controller in use](images/web-controller.png)
 
 ---
