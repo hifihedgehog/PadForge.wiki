@@ -2,7 +2,7 @@
 
 *Per-slot touchpad tuning: continuous output modes (mouse, virtual analog stick, D-pad) and the gesture stack (swipes, taps, longpress, pinch, rotate, shape templates). One physical touchpad in two slots carries two independent configurations.*
 
-The **Touchpad** tab appears on any slot whose assigned device exposes a touchpad surface — DualSense, DualSense Edge, DualShock 4, a [[Web Controller]] client in DS4 or touchpad-only mode, the on-screen [[Touchpad Overlay|Dashboard#touchpad-overlay]], or a Windows Precision Touchpad enumerated through the [[Devices]] page.
+The **Touchpad** tab appears on any slot whose assigned device exposes a touchpad surface: DualSense, DualSense Edge, DualShock 4, a [[Web Controller]] client in DS4 or touchpad-only mode, the on-screen [[Touchpad Overlay|Dashboard#touchpad-overlay]], or a Windows Precision Touchpad enumerated through the [[Devices]] page.
 
 ---
 
@@ -10,11 +10,11 @@ The **Touchpad** tab appears on any slot whose assigned device exposes a touchpa
 
 Five cards, top to bottom:
 
-1. **Stick / D-Pad Output** — turn a touchpad finger into a virtual analog stick (anchor-relative) and/or a wedge-thresholded D-pad.
-2. **Mouse Output** — per-axis sensitivity and invert for touchpad-finger → mouse X/Y on a Keyboard / Mouse virtual controller.
-3. **Gesture Detection** — master enable, recognize mode (in-box / custom / both), and cooldown between fires.
-4. **In-Box Gestures** — swipes (4-way / 8-way), radial zones, taps, longpress, two-finger swipes, pinch / spread, rotate, three / four / five finger gestures, in-box shape templates.
-5. **Custom Gestures** — the profile's saved custom shape templates plus a recorder dialog to capture new ones.
+1. **Stick / D-Pad Output.** Turn a touchpad finger into a virtual analog stick (anchor-relative) and/or a wedge-thresholded D-pad.
+2. **Mouse Output.** Per-axis sensitivity and invert for touchpad-finger → mouse X/Y on a Keyboard / Mouse virtual controller.
+3. **Gesture Detection.** Master enable, recognize mode (in-box / custom / both), and cooldown between fires.
+4. **In-Box Gestures.** Swipes (4-way / 8-way), radial zones, taps, longpress, two-finger swipes, pinch / spread, rotate, three / four / five finger gestures, in-box shape templates.
+5. **Custom Gestures.** The profile's saved custom shape templates plus a recorder dialog to capture new ones.
 
 The first two are continuous output modes you bind in the [[Button and Axis Mappings|Button-and-Axis-Mappings]] table. The last three drive a per-tick gesture engine whose fires you bind the same way.
 
@@ -49,7 +49,7 @@ Tunes cursor speed when a touchpad finger is mapped to mouse X/Y on a Keyboard +
 | Invert Mouse X | off | Finger right moves the cursor left. |
 | Invert Mouse Y | off | Finger down moves the cursor up. |
 
-Bind `Touchpad N Finger 0 X` to KBM Mouse X (and Y to Mouse Y) to use the surface as a trackpad. The KBM virtual controller produces real Windows mouse input — the cursor moves in any focused app, not just games that read controller mouse axes.
+Bind `Touchpad N Finger 0 X` to KBM Mouse X (and Y to Mouse Y) to use the surface as a trackpad. The KBM virtual controller produces real Windows mouse input. The cursor moves in any focused app, not just games that read controller mouse axes.
 
 ---
 
@@ -71,7 +71,7 @@ Every toggle here is off by default. Flip the ones you want.
 
 **Tier 1 — single-finger fires.** 4-way swipes (Up/Down/Left/Right) and 8-way diagonals (NE/NW/SE/SW). Radial zones (4 / 6 / 8 / 12 sectors with a configurable centre dead-zone). Tap, double-tap, triple-tap (with a configurable inter-tap gap). Long-press (configurable hold duration).
 
-**Tier 2 — multi-finger.** Two-finger swipes (with angular-tolerance gate to distinguish from pinch / spread). Pinch / spread (relative-distance threshold). Rotate (degrees-of-rotation threshold). Three / four / five-finger gestures (devices that support multi-touch deep enough — Windows PTP carries all five).
+**Tier 2 — multi-finger.** Two-finger swipes (with angular-tolerance gate to distinguish from pinch / spread). Pinch / spread (relative-distance threshold). Rotate (degrees-of-rotation threshold). Three / four / five-finger gestures (devices that support multi-touch deep enough; Windows PTP carries all five).
 
 **Tier 3 — shape templates.** Five built-in shapes (Circle, Square, Triangle, Z, Checkmark) detected by a $P-recognizer with an adjustable match threshold. Lower threshold = stricter matching (fewer false positives), higher = looser (more matches).
 
@@ -81,7 +81,7 @@ Each gesture surfaces a descriptor in the mapping picker. Bind `Touchpad N Swipe
 
 ## Custom Gestures
 
-Profile-scoped — captured custom gestures travel with whichever profile is active when they're recorded. Each gesture has a name, finger count, and the recorded finger path(s).
+Profile-scoped: captured custom gestures travel with whichever profile is active when they're recorded. Each gesture has a name, finger count, and the recorded finger path(s).
 
 Click **Record New Gesture** to open the recorder dialog. The dialog mirrors the live touchpad surface; trace your gesture, click **Save**, give it a name. The new gesture appears in the list and surfaces a `Touchpad N CustomGesture <name>` descriptor in the mapping picker.
 
@@ -93,7 +93,7 @@ A device whose CapType is Touchpad (PTP, web touchpad client, overlay) but isn't
 
 The same physical touchpad in two slots carries two independent gesture engines. PadForge keys the gesture context by `(slot, device, padIdx)`, ticks the recognizer separately per slot with that slot's own settings, and exposes a separate `FiredGesturesThisFrame` set to each slot's mapping evaluation.
 
-Practical consequence: if you assign a DualSense to slot 0 with "4-way swipes ON" and to slot 1 with "4-way swipes OFF," a horizontal swipe fires `Touchpad 0 SwipeRight` only on slot 0's mapping rows. Slot 1's toggle truly disables 4-way for slot 1 — it doesn't accidentally inherit slot 0's behavior. The same per-slot scoping applies to every Stick / D-pad / Mouse setting on this tab.
+Practical consequence: if you assign a DualSense to slot 0 with "4-way swipes ON" and to slot 1 with "4-way swipes OFF," a horizontal swipe fires `Touchpad 0 SwipeRight` only on slot 0's mapping rows. Slot 1's toggle truly disables 4-way for slot 1. It doesn't accidentally inherit slot 0's behavior. The same per-slot scoping applies to every Stick / D-pad / Mouse setting on this tab.
 
 PTP system touchpads (laptop trackpads enumerated via Raw Input) don't have a physical click button, so the `Touchpad N Click` descriptor is omitted from their picker entries and their auto-map. DualSense / DS4 / web touchpad / overlay devices all expose Click.
 
