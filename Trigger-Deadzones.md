@@ -209,7 +209,3 @@ Every trigger gets its own range slider, anti-deadzone, sensitivity curve, and l
 - [[Force Feedback]]: body-motor rumble settings.
 - [[Impulse Triggers]]: trigger-motor rumble, audio-bass-driven trigger rumble, and constant trigger force.
 - [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
-
----
-
-*Last updated for PadForge 3.2.0.*

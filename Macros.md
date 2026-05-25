@@ -385,5 +385,3 @@ Extended slots set to **Custom** support up to 128 buttons. The trigger recorder
 - [[Force Feedback]]: rumble and vibration settings the macro layers over.
 - [[Profiles]]: Macros save per profile, so each game can have its own set.
 - [[Troubleshooting]]: fixes for macros that do not fire.
-
-*Last updated for PadForge 3.2.0.*

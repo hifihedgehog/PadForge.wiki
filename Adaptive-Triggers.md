@@ -135,5 +135,3 @@ PadForge writes these bytes only when no game is driving the trigger. When the g
 - [[Impulse Triggers]]: Xbox impulse trigger motors, audio bass trigger rumble, and constant trigger force.
 - [[Lighting]]: lightbar modes, palettes, and Input Reactive overlay.
 - [[Button and Axis Mappings]]: the trigger axis source picker.
-
-*Last updated for PadForge 3.2.0.*

@@ -203,5 +203,3 @@ The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled o
 - [[Settings]]: turn auto-switch on or off globally.
 - [[Button and Axis Mappings]]: stored per profile.
 - [[Macros]]: stored per profile.
-
-*Last updated for PadForge 3.2.0.*

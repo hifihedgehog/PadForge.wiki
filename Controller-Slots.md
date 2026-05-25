@@ -243,5 +243,3 @@ Each slot-device pairing has its own mappings, deadzones, and settings. The same
 - [[Adaptive Triggers]] and [[Lighting]]: DualSense-specific effects.
 - [[Gyro]]: motion-sensor mapping.
 - [[Driver Management]]: driver requirements per controller type.
-
-*Last updated for PadForge 3.2.0.*

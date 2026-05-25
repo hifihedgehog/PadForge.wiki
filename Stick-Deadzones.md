@@ -375,7 +375,3 @@ Every stick gets its own deadzone, anti-deadzone, linear setting, and preview.
 - [[Trigger Deadzones]]: same shape of settings for triggers.
 - [[Force Feedback]]: rumble and haptic settings on the same tab row.
 - [[3D and 2D Visualization]]: watch the stick move on the controller model.
-
----
-
-*Last updated for PadForge 3.2.0.*

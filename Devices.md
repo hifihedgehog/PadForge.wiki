@@ -418,5 +418,3 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 - [[Settings]]: master device hiding toggle.
 - [[Driver Management]]: hIDMaestro and HidHide driver installation.
 - [[Troubleshooting]]: general troubleshooting guide.
-
-*Last updated for PadForge 3.2.0.*

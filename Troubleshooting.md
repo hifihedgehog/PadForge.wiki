@@ -475,7 +475,3 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 - [[Profiles]]: Per-application profiles
 - [[DSU Motion Server]]: Motion data for emulators
 - [[Web Controller]]: Browser-based virtual controller
-
----
-
-*Last updated for PadForge 3.2.0.*

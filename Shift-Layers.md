@@ -160,5 +160,3 @@ Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Custom
 - [[Macros]]: Macros and shift layers stack. A macro can fire on a shift layer's input and the layer change still happens.
 - [[Profiles]]: shift layers save per profile, so each game can run its own layer set.
 - [[Controller Slots]]: every slot has its own MappingSet, so layers are per-slot.
-
-*Last updated for PadForge 3.2.0.*

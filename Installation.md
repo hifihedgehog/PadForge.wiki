@@ -120,5 +120,3 @@ If you previously had ViGEmBus or vJoy installed from PadForge v2, the legacy dr
 - [[Controller Slots]]: create and configure virtual controllers.
 - [[Driver Management]]: detailed driver information.
 - [[HIDMaestro Deep Dive]]: how PadForge talks to HIDMaestro under the hood.
-
-*Last updated for PadForge 3.2.0.*

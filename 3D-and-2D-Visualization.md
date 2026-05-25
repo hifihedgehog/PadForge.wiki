@@ -171,5 +171,3 @@ The layout rebuilds when MIDI configuration changes (note count, start note, CC 
 - [[Controller Slots]]: how the 3D and 2D views render different controller types.
 - [[Stick Deadzones]] and [[Trigger Deadzones]]: tuning controls that don't appear on the controller model itself.
 - [[Macros]]: trigger and action authoring that uses the same recording flow.
-
-*Last updated for PadForge 3.2.0.*

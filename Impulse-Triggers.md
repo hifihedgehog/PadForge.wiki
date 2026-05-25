@@ -120,7 +120,3 @@ Every slider has its own reset button. Each card has a Reset All.
 - [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 - [[Devices]]: check trigger-motor capability per device.
 - [[Controller Slots]]: create and configure virtual controllers.
-
----
-
-*Last updated for PadForge 3.2.0.*

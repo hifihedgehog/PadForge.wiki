@@ -272,5 +272,3 @@ Delete the slots or turn the feature off. Then **Uninstall** becomes available.
 - [[Devices]]: per-device hiding with HidHide.
 - [[HIDMaestro Deep Dive]]: how PadForge talks to HIDMaestro.
 - [[Troubleshooting]]: more help.
-
-*Last updated for PadForge 3.2.0.*

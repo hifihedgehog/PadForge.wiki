@@ -371,5 +371,3 @@ Sticks and triggers share a pool of 8 axes. Example: 2 sticks (4 axes) + 2 trigg
 - [[Force Feedback]]: rumble and vibration settings.
 - [[Macros]]: trigger action sequences from button combos.
 - [[Devices]]: assign physical devices to slots before mapping.
-
-*Last updated for PadForge 3.2.0.*

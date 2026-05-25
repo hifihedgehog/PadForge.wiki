@@ -153,5 +153,3 @@ If a driver is missing, the matching controller-type icons on the slot cards are
 - [[Profiles]]: per-app profile switching.
 - [[DSU Motion Server]]: gyro streaming for emulators.
 - [[Web Controller]]: browser-based virtual controller.
-
-*Last updated for PadForge 3.2.0.*

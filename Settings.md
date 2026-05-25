@@ -238,5 +238,3 @@ Paste these into any issue you file.
 - [[Driver Management]]: driver install detail.
 - [[Profiles]]: per-app config and Profile Shortcuts.
 - [[Troubleshooting]]: more help.
-
-*Last updated for PadForge 3.2.0.*

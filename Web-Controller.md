@@ -158,5 +158,3 @@ Chrome, Firefox, Edge, and Chrome on Android are not affected.
 - [[Settings]]: configure the web controller port.
 - [[Troubleshooting]]: help with connection issues.
 - [[3D and 2D Visualization]]: the same PNG assets power both the web controller and the desktop 2D view.
-
-*Last updated for PadForge 3.2.0.*

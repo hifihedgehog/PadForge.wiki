@@ -144,5 +144,3 @@ PadForge converts SDL3 motion data to the DSU / DualShock 4 axis convention. Tes
 - [[Devices]]: which controllers report motion.
 - [[Settings]]: language, polling, drivers.
 - [[Troubleshooting]]: more help.
-
-*Last updated for PadForge 3.2.0.*

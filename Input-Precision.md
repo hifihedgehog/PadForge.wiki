@@ -220,7 +220,3 @@ PadForge uses **continuous POV** values (0 to 35900 in hundredths of degrees) in
 Every virtual controller submits its full state to HIDMaestro in one `HMController.SubmitState` call per frame. Each call passes a complete `HMGamepadState` (or a custom-HID payload for Extended profiles). HIDMaestro forwards each call to the kernel as a single HID report write. Per-frame throughput cost is constant. It does not scale with the number of axes, buttons, or hats in the profile.
 
 There is no per-axis or per-button kernel call. The 1000 Hz polling loop submits one frame per controller per cycle. That scales linearly with slot count, with no per-element IOCTL overhead like vJoy's old `SetAxis` / `SetBtn` / `SetDiscPov` API forced on callers.
-
----
-
-*Last updated for PadForge 3.2.0.*

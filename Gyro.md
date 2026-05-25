@@ -250,7 +250,3 @@ Starting values only. Tune against the live rate readout and in-game feel.
 - [[Button and Axis Mappings]]: bind Gyro Pitch / Yaw / Roll to virtual destinations and set per-row multipliers.
 - [[Stick Deadzones]]: the right stick's own deadzone shapes how Easy Aim Threshold engages.
 - [[DSU Motion Server]]: broadcast the calibrated gyro and accelerometer feed to Cemu, Dolphin, Yuzu, and Ryujinx over UDP.
-
----
-
-*Last updated for PadForge 3.2.0.*

@@ -240,7 +240,3 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 - [[Devices]]: check rumble and haptic capability per device.
 - [[Troubleshooting]]: wider help with rumble issues.
-
----
-
-*Last updated for PadForge 3.2.0.*
