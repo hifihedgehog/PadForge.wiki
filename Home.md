@@ -123,6 +123,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
 | ☀ | [Lighting](Lighting) | Thirteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
 | 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Tuning saves per pad per slot. |
+| 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), virtual analog stick (anchor-relative), or D-pad. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
 
 ---
 
