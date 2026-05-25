@@ -22,7 +22,7 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ### 3.3 — Touchpad outputs, per-slot gesture engine
 
-The Touchpad tab grew two output cards. **Mouse Output** maps a touchpad finger to mouse X/Y with per-axis sensitivity and invert. **Stick / D-Pad Output** turns a touchpad finger into a virtual analog stick (anchor-relative) and wedge-thresholded D-pad. Both persist per (slot, device, pad).
+The Touchpad tab grew two output cards. **Mouse Output** maps a touchpad finger to mouse X/Y with per-axis sensitivity and invert. **Stick / D-Pad Output** turns a touchpad finger into a virtual analog stick (anchor-relative) and wedge-thresholded D-pad. Both save per slot, per device, per pad.
 
 Behind the scenes the gesture engine fanned out per slot. The same physical touchpad can sit in two slots with different toggles, thresholds, and stick / D-pad tuning. Slot 1's "4-way OFF" truly stops 4-way fires from reaching slot 1's mapping rows even when slot 0 has 4-way ON.
 
