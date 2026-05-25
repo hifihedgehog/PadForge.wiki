@@ -19,6 +19,7 @@ Profiles can switch on their own when a game gains focus, or from a controller-b
 | Adaptive triggers | DualSense [[Adaptive Triggers]] modes and curves. |
 | Lighting | [[Lighting]] modes for DualSense and DualShock 4 lightbars. |
 | Macros | All [[Macros]]. Triggers, actions, repeat modes. |
+| Touchpad gesture stack | Per-slot [[Touchpad]] toggles + custom shape templates recorded with the recorder dialog. Different games can carry different gesture catalogs. |
 | Extended slot shape | Per-slot axis count, button count, and POV count for HIDMaestro Custom profiles. |
 
 A profile switch changes all of these at once. Physical controllers stay connected. Only the virtual side changes.
