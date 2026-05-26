@@ -78,7 +78,7 @@ PadForge ships an embedded fork of [OpenXInput](https://github.com/hifihedgehog/
 
 ## Administrator privileges
 
-PadForge declares `requireAdministrator` in its manifest and shows a UAC prompt at startup. HIDMaestro driver install/uninstall and HidHide whitelist edits both need administrator access, and the engine path that reads physical controllers needs it too. Declining the prompt means PadForge does not start.
+PadForge declares `requireAdministrator` in its manifest and shows a UAC prompt at startup. HIDMaestro driver registration (first-launch only — there is no in-app uninstall path), HidHide install / uninstall / whitelist edits, and Windows MIDI Services install / uninstall all need administrator access. The engine path that reads physical controllers needs it too. Declining the prompt means PadForge does not start.
 
 The UAC shield is on the EXE icon as a hint. PadForge prompts once per launch.
 

@@ -1,6 +1,6 @@
 # Driver Management
 
-*PadForge needs one driver (HIDMaestro) and offers two more (HidHide, Windows MIDI Services). Install and uninstall every one from **Settings**.*
+*PadForge needs one driver (HIDMaestro) and offers two more (HidHide, Windows MIDI Services). HIDMaestro auto-installs on first launch and has no uninstall path. Install or uninstall the optional two from **Settings**.*
 
 ![Driver management cards](images/settings-drivers.png)
 
@@ -55,7 +55,7 @@ PadForge runs whether or not the optional drivers are installed. Missing drivers
 
 ## Admin rights
 
-PadForge always runs elevated. Driver install, driver uninstall, and HidHide whitelist edits all need administrator. The UAC prompt fires once per launch when PadForge itself starts.
+PadForge always runs elevated. HIDMaestro registration (first-launch only), HidHide install / uninstall, Windows MIDI Services install / uninstall, and HidHide whitelist edits all need administrator. The UAC prompt fires once per launch when PadForge itself starts.
 
 HIDMaestro driver install runs inside PadForge's own elevated process (no extra prompt). HidHide and Windows MIDI Services install/uninstall spawn `msiexec` (or the bundled installer) with `Verb = "runas"`; because the parent process is already elevated, Windows passes the elevation through without a second UAC prompt.
 
