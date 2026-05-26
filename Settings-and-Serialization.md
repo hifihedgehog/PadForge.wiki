@@ -625,10 +625,12 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 13. **Gyro tuning** (25, v3.2 + v3.3): GyroSensitivityH/V, GyroDeadZoneDegPerSec, GyroSmoothingAlpha, GyroAcceleration, GyroOutputCurve, GyroSensitivityUnits, GyroEasyAimStickThreshold, GyroBiasPitch/Yaw/Roll, GyroCalibratedAtUtc, GyroSpace, GyroPlayerSpaceYawRelaxFactor, GyroWorldSpaceSideReductionThreshold, GyroTighteningThresholdDegPerSec, GyroSmoothingThresholdDegPerSec, GyroSmoothingWindowMs, GyroRealWorldCalibration, GyroAimEngageButton, GyroAimEngageDeviceGuid, GyroAimEngageMode, GyroInvertPitch, GyroInvertYawRoll (XML name kept as `GyroInvertYaw` for back-compat), GyroApplyTuningToPassthrough
 14. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
 15. **Threshold** (1): AxisToButtonThreshold
-16. **Extended custom mappings**. Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
-17. **MIDI custom mappings**. Same sorted key=value format
-18. **KBM custom mappings**. Same sorted key=value format
-19. **Mapping deadzones**. Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
+16. **Motion passthrough markers** (2): MotionGyro, MotionAccel
+17. **Extended custom mappings**. Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
+18. **MIDI custom mappings**. Same sorted key=value format
+19. **KBM custom mappings**. Same sorted key=value format
+20. **Mapping deadzones**. Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
+21. **Touchpad per-(device, pad) settings** (v3.3, ~35 fields per entry). Keyed by `DeviceGuid@TouchpadIndex`, prefixed with `TPS:`, sorted by (DeviceGuid, TouchpadIndex) so the checksum is content-defined not array-order-defined. Each entry serializes the master Enable / Mode / CooldownMs, the gesture toggles + thresholds (swipes / radial zones / taps / longpress / two-finger / pinch / rotate / three- to five-finger / shape templates / match threshold), the Stick / D-Pad output knobs (EnableJoystickOutput / max radius / inner deadzone / DPadMode / activation threshold), and the Mouse output knobs (sensitivity X/Y / invert X/Y). Skipping this category lets two devices with identical mappings but different touchpad-tab settings collide on `SaveToFile`'s dedup-by-checksum, silently dropping one device's per-pad toggles.
 
 The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
