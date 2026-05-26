@@ -9,10 +9,17 @@
 Each slot has its own:
 
 - Controller type (Xbox, PlayStation, Extended, Keyboard+Mouse, MIDI)
-- [[Button and Axis Mappings]]
+- [[Button and Axis Mappings]] (multi-source rows, shift layers, cross-device chords, custom formulas)
 - [[Stick Deadzones]] and [[Trigger Deadzones]]
-- [[Force Feedback]] / rumble settings
+- [[Force Feedback]] / rumble settings, including audio bass rumble
+- [[Impulse Triggers]] (Xbox One / Elite / Series sources; routed to DualSense as AT Vibration)
+- [[Adaptive Triggers]] and [[Lighting]] (DualSense / DualSense Edge / DS4 sources)
+- [[Gyro]] tuning, calibration, engage gates, and Motion Passthrough
+- [[Touchpad]] outputs (stick / D-pad / mouse) and gesture engine
 - [[Macros]]
+- [[Shift Layers]]
+
+The Pad page Copy / Paste / Copy From operations carry every per-device tuning on this list along with the mapping table. See [[Button and Axis Mappings]] for the matching rules.
 
 ---
 
