@@ -1,6 +1,6 @@
 # Impulse Triggers
 
-*A separate Pad-page tab that drives the trigger motors on physical Xbox One, Elite, Series, and DualSense pads. Game passthrough, audio-driven trigger rumble, and a steady-force override all live on this tab.*
+*A separate Pad-page tab that drives the trigger motors on physical Xbox One, Elite, and Series pads. Game passthrough, audio-driven trigger rumble, and a steady-force override all live on this tab.*
 
 ![Impulse Triggers tab with per-trigger gain, Constant Trigger Force, and Audio Bass Trigger Rumble cards](images/pad-impulse-triggers.png)
 
@@ -8,7 +8,11 @@
 
 ## When the tab shows
 
-The Impulse Triggers tab appears only when the active slot has a pad with trigger motors assigned as a physical device. Xbox One, Xbox Elite (Series 1 and Series 2), Xbox Series X|S, and DualSense pads show the tab. Xbox 360 and most third-party pads have no trigger motors and the tab stays hidden.
+The Impulse Triggers tab is visibility-gated on the active source device's `HasRumbleTriggers` flag. PadForge sets that flag for the Microsoft VID (0x045E) PIDs that ship with trigger motors: Xbox One (original wired, 2015 firmware, S Bluetooth, Wireless Adapter), Xbox Elite (original wired and Series 1), Xbox Elite Series 2 (wired and Bluetooth), and Xbox Series X|S (Wireless Adapter and Bluetooth). Pick any of those in the Pad page's source picker and the tab appears.
+
+DualSense and DualSense Edge do not surface this tab. Their trigger motors are written through DualSense's own effects channel — the **Vibration** mode on the [[Adaptive Triggers]] tab — not Microsoft's impulse-trigger protocol. The same Xbox impulse data that a game sends gets routed there automatically, so a DualSense playing Forza still buzzes both triggers.
+
+Xbox 360 and most third-party pads have no trigger motors and the tab stays hidden.
 
 The tab is **per pad per slot**. Every physical pad mapped to the slot keeps its own Impulse Triggers, Constant Trigger Force, and Audio Bass Trigger Rumble values. Pick a different device in the assigned-devices dropdown and the tab rebinds to that device.
 
