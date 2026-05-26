@@ -205,6 +205,6 @@ The legacy v2 driver cleanup dialog (offered on first v3 launch when ViGEmBus or
 
 - [Virtual Controllers](Virtual-Controllers): IVirtualController surface, per-category implementations.
 - [Input Pipeline](Input-Pipeline): Step 5 in the broader 6-step polling loop context.
-- [Driver Management](Driver-Management): install / uninstall / status flow for HIDMaestro, HidHide, MIDI Services.
+- [Driver Management](Driver-Management): install + status flow for HIDMaestro plus install / uninstall flow for HidHide and Windows MIDI Services.
 - [Driver Installation Internals](Driver-Installation-Internals): the embedded installer and INF / pnputil mechanics.
 - [Force Feedback](Force-Feedback): user-facing rumble/FFB tuning controls.
