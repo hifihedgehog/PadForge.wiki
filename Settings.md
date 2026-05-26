@@ -91,7 +91,7 @@ How often the engine reads input, in milliseconds. Default: **1 ms** (~1000 Hz).
 
 Lower means quicker reads and more CPU. Higher means slower reads and less CPU. Most users should leave the default. Raise it when CPU is tight or the machine runs on battery.
 
-Slider range: 1-16 ms.
+The input is a NumberBox with up / down spin buttons. Range: 1-16 ms.
 
 ### HM Inactivity Timeout
 
