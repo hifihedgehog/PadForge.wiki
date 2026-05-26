@@ -574,6 +574,12 @@ if ($slot) {
     Write-Host "[14/N] Gyro"
     if (Tab "Gyro") { Cap "pad-gyro" } else { Write-Host "  Gyro tab hidden, skipping" -ForegroundColor Yellow }
 
+    # 15. Touchpad (visible on slots whose source exposes a touchpad surface:
+    # DualSense / DualSense Edge / DS4, Web Controller in touchpad mode, the
+    # on-screen Touchpad Overlay, or a Windows Precision Touchpad).
+    Write-Host "[15/N] Touchpad"
+    if (Tab "Touchpad") { Cap "pad-touchpad" } else { Write-Host "  Touchpad tab hidden, skipping" -ForegroundColor Yellow }
+
 } else {
     Write-Host "  !! No controller slot found -- create one in PadForge first" -ForegroundColor Red
 }

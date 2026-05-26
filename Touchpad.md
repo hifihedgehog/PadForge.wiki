@@ -2,6 +2,8 @@
 
 *Per-slot touchpad tuning: continuous output modes (mouse, virtual analog stick, D-pad) and the gesture stack (swipes, taps, longpress, pinch, rotate, shape templates). One physical touchpad in two slots carries two independent configurations.*
 
+![Touchpad tab](images/pad-touchpad.png)
+
 The **Touchpad** tab appears on any slot whose assigned device exposes a touchpad surface: DualSense, DualSense Edge, DualShock 4, a [[Web Controller]] client in DS4 or touchpad-only mode, the on-screen [[Touchpad Overlay|Dashboard#touchpad-overlay]], or a Windows Precision Touchpad enumerated through the [[Devices]] page.
 
 ---

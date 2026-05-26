@@ -56,6 +56,7 @@ $nameMap = @{
     "pad-gyro.png"                   = "gyro"
     "pad-impulse-triggers.png"       = "impulse-triggers"
     "pad-shift-layers.png"           = "shift-layers"
+    "pad-touchpad.png"               = "touchpad"
 }
 
 # Encoder + quality params
