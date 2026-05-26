@@ -189,7 +189,7 @@ PadForge.App/
     KBMPreviewView.xaml(.cs)          # Keyboard+Mouse interactive preview
     MidiPreviewView.xaml(.cs)         # MIDI piano keyboard + CC slider preview
     MousePreviewControl.xaml(.cs)     # Read-only mouse graphic for Devices page detail pane
-    CopyFromDialog.xaml(.cs)          # Copy mappings from another slot
+    CopyFromDialog.xaml(.cs)          # Copy mappings + every assigned device's tuning from another slot
     ProfileDialog.xaml(.cs)           # Save new profile (name + exe list)
 
   Models3D/

@@ -708,7 +708,7 @@ All fields have tooltips. `_syncingMidiConfig` guard prevents recursive updates.
 
 ### Copy From Dialog
 
-Opens `CopyFromDialog` to copy mappings from another slot's device.
+Opens `CopyFromDialog`. Picking a source slot copies the whole mapping table plus every assigned device's tuning (deadzones, sensitivity, FFB, impulse triggers, adaptive triggers, lighting, gyro, TouchpadSettings) into the target slot. Each source device matches a target device by `InstanceGuid` first, then `ProductGuid` as a fallback for the same controller model on a different physical unit. Target devices without a source-side match are left alone.
 
 ---
 
@@ -1238,7 +1238,7 @@ Constructor only. All text from localized string bindings.
 
 **Files:** `CopyFromDialog.xaml`, `CopyFromDialog.xaml.cs`
 
-Modal dialog to copy mappings from another slot's device. Lists all slots with mapped devices.
+Modal dialog to copy from another slot. Lists every slot that has at least one assigned device. The chosen slot's mapping table is applied wholesale to the target, and every assigned device's per-device tuning carries along through `InputService.BuildPerDeviceSettingsSnapshot` + `ApplyPerDeviceSettingsToSlot`, matched by `InstanceGuid` (perfect round-trip) or `ProductGuid` (same model, different unit).
 
 ### ProfileDialog
 
