@@ -85,7 +85,7 @@ Each gesture surfaces a descriptor in the mapping picker. Bind `Touchpad N Swipe
 
 Profile-scoped: captured custom gestures travel with whichever profile is active when they're recorded. Each gesture has a name, finger count, and the recorded finger path(s).
 
-Click **Record New Gesture** to open the recorder dialog. The dialog mirrors the live touchpad surface; trace your gesture, click **Save**, give it a name. The new gesture appears in the list and surfaces a `Touchpad N CustomGesture <name>` descriptor in the mapping picker.
+Click **Record New Gesture** to open the recorder dialog. The dialog mirrors the live touchpad surface; trace your gesture, click **Save**, give it a name. The new gesture appears in the list and surfaces a `Touchpad N Custom_<name>` descriptor in the mapping picker.
 
 A device whose CapType is Touchpad (PTP, web touchpad client, overlay) but isn't currently selected as the active mapping device still drives the recorder, so you can capture a gesture on the touchpad device while the slot's primary device is something else.
 
