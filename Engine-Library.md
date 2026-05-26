@@ -104,6 +104,14 @@ graph TB
 - [InputHookManager](#inputhookmanager) (InputHookManager.cs)
 - [RawInputListener](#rawinputlistener) (RawInputListener.cs)
 - [PrecisionTouchpadReader](#precisiontouchpadreader) (PrecisionTouchpadReader.cs)
+- [GestureRecognizer](#gesturerecognizer) (Touchpad/GestureRecognizer.cs)
+- [ShapeRecognizer](#shaperecognizer) (Touchpad/ShapeRecognizer.cs)
+- [AngularMarginRecognizer](#angularmarginrecognizer) (Touchpad/AngularMarginRecognizer.cs)
+- [ShapeTemplate](#shapetemplate) (Touchpad/ShapeTemplate.cs)
+- [InBoxShapeTemplates](#inboxshapetemplates) (Touchpad/InBoxShapeTemplates.cs)
+- [TouchpadCustomGesture](#touchpadcustomgesture) (Touchpad/TouchpadCustomGesture.cs)
+- [TouchpadGestureContext](#touchpadgesturecontext) (Touchpad/TouchpadGestureContext.cs)
+- [TouchpadGestureSettings](#touchpadgesturesettings) (Touchpad/TouchpadGestureSettings.cs)
 - [PadSetting](#padsetting) (Data/PadSetting.cs)
 - [ExtendedMappingEntry](#extendedmappingentry) (Data/PadSetting.cs)
 - [UserSetting](#usersetting) (Data/UserSetting.cs)
@@ -1955,6 +1963,263 @@ Minimal SDL3 P/Invoke declarations for joystick, gamepad, keyboard, mouse, and h
 **Mouse**: `SDL_GetMice`, `SDL_GetMouseNameForID`, `SDL_GetMouseState`, `SDL_GetRelativeMouseState`
 
 **Version**: `SDL_GetVersion`, `SDL_Linked_Version` (returns `(major, minor, patch)` tuple)
+
+---
+
+## GestureRecognizer
+
+**File:** `PadForge.Engine/Touchpad/GestureRecognizer.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+The per-tick touchpad recognizer. Reads one device's current `TouchpadInputState` against that pad's `TouchpadGestureSettings` and a persistent `TouchpadGestureContext`, then populates the context's `FiredGesturesThisFrame` set with gesture-descriptor names. Static class with one entry point.
+
+### Entry point
+
+```csharp
+public static void Update(
+    int padIdx,
+    TouchpadGestureContext ctx,
+    TouchpadInputState pad,
+    TouchpadGestureSettings settings,
+    long nowMs,
+    IReadOnlyList<ShapeTemplate> shapeTemplates = null)
+```
+
+Walks the state machine `Idle → Accumulating → Recognizing → Cooldown → Idle`. Path tracking runs whenever either gesture recognition or joystick output is enabled; both off skips the tick. Suspended state freezes detection (used by the global gesture-suspend hotkey).
+
+### Three tiers
+
+| Tier | When it runs | What it fires |
+|---|---|---|
+| 1: direction-based | Every tick while a finger is down | 4-way / 8-way swipes (end-of-gesture), radial-zone fires (mid-gesture, one-finger), tap / double-tap / triple-tap (end-of-gesture), long-press (mid-gesture, one-finger, recent-stillness gate) |
+| 2: multi-finger continuous | Every tick while ≥2 fingers are down | Pinch / spread (one-shot threshold), rotate (one-shot threshold), continuous `PinchAxis` and `RotateAxis`, two-finger end-of-gesture swipe + tap |
+| 3: shape templates | End-of-gesture only | `ShapeRecognizer` (point-cloud) + `AngularMarginRecognizer` (per-segment angle) run in parallel on single-finger templates and keep the higher-confidence match. Multi-finger templates use `ShapeRecognizer` alone. |
+
+### Long-press metric
+
+`DetectLongPress` uses a recent-stillness window rather than max-from-touchdown. The bounding-box span of the last 25% of the path must stay below `LongPressMaxMotion`. Without this, users settling a finger into position (a common DualSense pattern where the contact patch shifts the reported position by a few percent during the first hundred ms) failed the max-distance check even when the finger was now perfectly stable.
+
+### LongPress / RadialZones coexistence
+
+`DetectLongPress` does NOT clear the path after firing. `DetectRadialZones` reads `path[0]` each tick to compute the angle from touchdown, and a cleared path collapses start ≈ end so the next radial tick sees `dist < RadialCenterDeadzone` and releases the held zone. End-of-gesture detection checks for the `LongPress` entry in `FiredGesturesThisFrame` and skips swipe / tap / shape recognition instead.
+
+### Per-slot fan-out
+
+The same physical pad in multiple slots ticks through `Update` once per slot with that slot's own `TouchpadGestureContext` and `TouchpadGestureSettings`. The InputManager wiring is keyed by `(slot, deviceGuid, padIdx)`. Fires from slot 0 don't bleed into slot 1's mapping rows.
+
+---
+
+## ShapeRecognizer
+
+**File:** `PadForge.Engine/Touchpad/ShapeRecognizer.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+C# re-derivation of the canonical $Q point-cloud recognizer (Vatavu / Anthony / Wobbrock, MobileHCI 2018), BSD 3-Clause. Faithful port of [the reference JavaScript implementation](https://depts.washington.edu/acelab/proj/dollar/qdollar.js). Used by `GestureRecognizer` Tier 3 at the `Accumulating → Recognizing` transition.
+
+### Constants
+
+| Constant | Value | Purpose |
+|---|---|---|
+| `DefaultResampleCount` | 32 | Resampled points per template / candidate. |
+| `DefaultLookupTableSize` | 64 | LUT grid resolution. |
+| `MaxIntCoord` | 1024 | Lookup-table integer-coordinate ceiling. |
+
+### Public API
+
+```csharp
+public static string Match(
+    Vector2[] candidate,
+    IReadOnlyList<ShapeTemplate> templates,
+    int fingerCount,
+    float threshold,
+    out float bestScore)
+```
+
+Returns the matched template name, or null when no template scores below the threshold. Templates whose `FingerCount` doesn't match `fingerCount` are skipped. The `bestScore` out-param is the actual best distance (regardless of threshold).
+
+```csharp
+public static ShapeTemplate Build(string name, Vector2[] points, int fingerCount)
+```
+
+Preprocesses a candidate path or template into a ready-to-match `ShapeTemplate`: resample → scale-to-unit → translate-to-origin → build LUT.
+
+### Algorithm
+
+`Match` builds the candidate's preprocessed cloud + LUT once per call, then iterates templates. For each template:
+
+1. **`ComputeLowerBound(template, candidate)`** — closed-form SAT-based lower bound on `CloudDistance`. If the lower bound exceeds the current best score, skip this template entirely.
+2. **`CloudMatch(template, candidate)`** — runs `CloudDistance` in both directions (template→candidate and candidate→template), `floor(sqrt(n))` starting indices each way, takes the minimum. Matches the canonical implementation.
+3. **`CloudDistance(c1, c2, startIdx)`** — greedy nearest-unmatched matching with a `matched[]` exclusion array. Weight starts at `n` and decrements per step, biasing the score toward the earliest correspondences. Early-abandons when the running sum exceeds the current best.
+
+The `matched[]` tracking is mandatory; an earlier PadForge revision dropped it on the assumption that the LUT replaced it, and an M-shape custom gesture matched a horizontal swipe.
+
+### Threshold semantics
+
+Lower threshold = stricter match (fewer false positives). Default `GestureMatchThreshold` is 3.0, preserved across the $P → $Q migration so user-tuned values transfer.
+
+---
+
+## AngularMarginRecognizer
+
+**File:** `PadForge.Engine/Touchpad/AngularMarginRecognizer.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+Per-segment angle-direction matcher adapted from [GestureSign](https://github.com/TransposonY/GestureSign)'s `PointPatternAnalyzer`, BSD 3-Clause. Runs alongside `ShapeRecognizer` on single-finger templates; the higher-confidence match wins.
+
+### Circular-variance gate
+
+Templates whose path has circular variance `(1 - R)` below `LineLikeVarianceGate = 0.1` (line-like) are matched only against other line-like candidates. Templates with variance above 0.2 (corner-rich) are matched only against other corner-rich candidates. The gate stops a horizontal swipe (line-like) from scoring well against a corner-rich M-template.
+
+`R` is the mean resultant length of the per-segment unit direction vectors.
+
+### Closed-path detection
+
+Templates flagged `AngularIsClosed` get a special endpoint-match scoring path so a re-traced closed shape doesn't get penalized for ending near where it started.
+
+### Direction agnosticism
+
+Templates flagged `AngularIsDirectionAgnostic` score the candidate against both forward and reversed traversals and keep the better. Used for shapes where the user's drawing direction shouldn't matter (e.g. a horizontal Z that traces left-to-right or right-to-left).
+
+---
+
+## ShapeTemplate
+
+**File:** `PadForge.Engine/Touchpad/ShapeTemplate.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+Preprocessed template ready for matching by `ShapeRecognizer` and `AngularMarginRecognizer`. Constructed once from a path of `Vector2` points; the heavy work (resample / scale / translate / LUT-build / angular-signature precompute) runs at construction time so the per-tick `Match` path stays cheap.
+
+| Field | Type | Purpose |
+|---|---|---|
+| `Name` | `string` | Descriptor suffix (e.g. `Circle`, `CircleCCW`, custom name) |
+| `FingerCount` | `int` | Number of simultaneous fingers expected (1 for in-box, 1..5 for custom) |
+| `PointCloud` | `Vector2[]` | Resampled to `DefaultResampleCount`, normalized to unit box, centered |
+| `LookupTable` | `ushort[]` | Closest-point integer-grid LUT for $Q lower-bound short-circuit |
+| `LookupTableSize` | `int` | LUT grid resolution (typically `DefaultLookupTableSize`) |
+| `ThresholdOverride` | `float?` | Per-template threshold override, null = use slot's `GestureMatchThreshold` |
+| `Enabled` | `bool` | Per-gesture enable toggle (only meaningful for custom templates) |
+| `IsCustom` | `bool` | True for user-recorded gestures, false for in-box shapes |
+| `AngularSignature` | `float[]` | Per-segment direction angles for `AngularMarginRecognizer` |
+| `AngularIsClosed` | `bool` | Path starts ≈ ends; angular scoring uses closed-path rules |
+| `AngularIsDirectionAgnostic` | `bool` | Match both forward and reversed candidate traversals |
+
+---
+
+## InBoxShapeTemplates
+
+**File:** `PadForge.Engine/Touchpad/InBoxShapeTemplates.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+Procedural builders for the in-box shapes shipped with every profile. Six templates total: `Circle` (clockwise), `CircleCCW`, `Square`, `Triangle`, `Z`, `Checkmark`. The picker exposes Circle as two separate descriptors so the two directions can drive different mappings.
+
+`Add(...)` builds each template inline: generates the canonical Vector2 path, preprocesses it through `ShapeRecognizer.Build`, attaches the LUT, sets the angular flags appropriate to the shape, and appends to the catalog. Static once-per-app initialization; no XML.
+
+`Names` is a static `string[]` the picker walks to surface in-box shape descriptors.
+
+---
+
+## TouchpadCustomGesture
+
+**File:** `PadForge.Engine/Touchpad/TouchpadCustomGesture.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+XML-serializable representation of a user-recorded custom gesture. Stored in the profile's gesture library; compiled to a `ShapeTemplate` at profile load.
+
+| Field | Type | Serialization | Purpose |
+|---|---|---|---|
+| `Name` | `string` | `[XmlAttribute]` | Suffix on the `Touchpad N Custom_<name>` descriptor |
+| `FingerCount` | `int` | `[XmlAttribute]` | 1..5 |
+| `DeviceClass` | `string` | `[XmlAttribute]` | Optional filter ("DualSense", "PTP", "Overlay", "WebController", or empty = any) |
+| `TouchpadIndex` | `int` | `[XmlAttribute]` | Filter to a specific pad index on multi-pad devices |
+| `Enabled` | `bool` | `[XmlAttribute]` | Per-gesture disable toggle |
+| `Paths` | `List<List<Vector2>>` | `[XmlElement]` | Per-finger recorded paths |
+| `ThresholdOverride` | `float?` | `[XmlElement]` | Per-gesture override of the slot-wide threshold |
+
+`ToTemplate()` constructs the `ShapeTemplate` by concatenating per-finger paths in a deterministic order, running it through `ShapeRecognizer.Build`, and copying threshold-override + finger-count + name.
+
+---
+
+## TouchpadGestureContext
+
+**File:** `PadForge.Engine/Touchpad/TouchpadGestureContext.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+Per-`(slot, deviceGuid, padIdx)` runtime context for the gesture recognizer. Held by `InputManager.GestureContexts` and lazily allocated on first tick.
+
+### Lifecycle state
+
+| State | Meaning |
+|---|---|
+| `Idle` | No fingers in contact. Waiting for a finger-down. |
+| `Accumulating` | ≥1 finger in contact. Path is growing. Tier 1 / Tier 2 mid-gesture detectors may fire. |
+| `Recognizing` | All fingers just lifted. Ran end-of-gesture recognition. Transitions immediately to Cooldown. |
+| `Cooldown` | Post-gesture quiet period (`CooldownMs`). Prevents bounce-fire. |
+| `Suspended` | Global suspend hotkey active. No detection runs on any pad. |
+
+### Per-finger path storage
+
+`FingerPaths` is `List<List<Vector2>>`, indexed by the order fingers touched down (not by hardware slot index). A finger lifting and a new one landing in the same slot opens a fresh path so the gesture engine doesn't stitch unrelated contacts together. Cleared at the end of every gesture when the cooldown expires.
+
+`FingerStartTimestampsMs` / `FingerContactIds` / `FingerSlotIndices` parallel `FingerPaths` so each entry's touchdown time, originating HID contact ID, and hardware slot index are recoverable.
+
+### Per-frame fire set
+
+`FiredGesturesThisFrame` is a `HashSet<string>` of gesture-descriptor names fired this tick. The name is historical — fires actually latch across the cooldown window so downstream readers (mapping evaluator → button output → macro trigger) see a stable fire long enough to pick up the rising edge at any reasonable polling rate. Cleared on cooldown expiry, not on every tick.
+
+### Continuous-axis state
+
+`CurrentPinchAxis` and `CurrentRotateAxis` hold the live bipolar -1..+1 values for the `PinchAxis` / `RotateAxis` mapping sources. Captured baselines (`TwoFingerInitialDistance`, `TwoFingerInitialAngle`) anchor pinch and rotate to the session's opening geometry. `FiredPinchThisSession` / `FiredSpreadThisSession` / `FiredRotateCWThisSession` / `FiredRotateCCWThisSession` are one-shot-per-session latches.
+
+### Radial-zone state
+
+`CurrentRadialZone` is the most-recently-fired zone index (-1 = none held). Re-entering the same zone doesn't re-fire; crossing to a different zone releases the old fire and presses the new one.
+
+---
+
+## TouchpadGestureSettings
+
+**File:** `PadForge.Engine/Touchpad/TouchpadGestureSettings.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+Per-`(slot, deviceGuid, padIdx)` toggles and thresholds. Stored as a nested XML element on the slot's `PadSetting` keyed by `(deviceGuid, padIdx)` so the same pad on two slots can carry two independent configurations.
+
+### Master toggles
+
+| Property | Default | Purpose |
+|---|---|---|
+| `Enabled` | `false` | Master gesture-engine switch. Off skips the recognizer entirely. |
+| `Mode` | `"Both"` | `"InBoxOnly"`, `"CustomOnly"`, or `"Both"`. Filters which template catalog runs. |
+| `CooldownMs` | `100` | Minimum time between consecutive fires from this pad. |
+
+### Per-feature toggles (all default `false`)
+
+`EnableFourWaySwipes`, `EnableEightWaySwipes`, `EnableRadialZones`, `EnableTaps`, `EnableLongPress`, `EnableTwoFingerSwipes`, `EnablePinchSpread`, `EnableRotate`, `EnableThreeFingerGestures`, `EnableFourFingerGestures`, `EnableFiveFingerGestures`, `EnableShapeGestures`, `EnableJoystickOutput`.
+
+### Numeric thresholds
+
+| Property | Default | Unit |
+|---|---|---|
+| `SwipeDistanceThreshold` | `0.15` | 0..1 of pad span |
+| `SwipeTimeWindowMs` | `500` | ms from touchdown |
+| `RadialZoneCount` | `8` | 4 / 6 / 8 / 12 (UI restricts) |
+| `RadialCenterDeadzone` | `0.30` | 0..1 |
+| `TapTimeWindowMs` | `350` | ms total gesture duration |
+| `TapMaxMotion` | `0.04` | 0..1 per-finger max delta |
+| `MultiTapGapMs` | `300` | ms between taps for double / triple counting |
+| `LongPressTimeWindowMs` | `500` | ms hold |
+| `LongPressMaxMotion` | `0.05` | 0..1, applied to the bounding-box span of the last 25% of the path |
+| `TwoFingerSwipeAngularTolerance` | `25` | degrees |
+| `PinchThreshold` | `0.25` | relative distance change |
+| `RotateThresholdDegrees` | `20` | absolute rotation |
+| `GestureMatchThreshold` | `3.0` | $Q distance, lower = stricter |
+
+### Joystick / D-pad output
+
+`EnableJoystickOutput`, `JoystickMaxRadius`, `JoystickInnerDeadzone`, `JoystickDPadMode` (`"Off"` / `"FourWay"` / `"EightWay"`), `JoystickDPadActivationThreshold`. Independent of the gesture-engine master toggle so users who want only stick / D-pad output can leave gestures disabled.
+
+### Mouse output
+
+`MouseSensitivityX`, `MouseSensitivityY`, `MouseInvertX`, `MouseInvertY`. Per-axis sensitivity (0.05..10) and per-axis invert. Applied when a touchpad-finger source is bound to a KBM virtual controller mouse axis.
 
 ---
 

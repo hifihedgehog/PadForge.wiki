@@ -538,11 +538,25 @@ Per-device state tracked via `RAWINPUT.header.hDevice` in concurrent dictionarie
 
 **Async enumeration**: Keyboard and mouse device discovery runs on a `Task.Run` background thread during startup, preventing slow HID enumeration from blocking the UI thread. Results merge into the device list when the task completes.
 
-### 5. DSU Receive Thread
+**Mouse path notes:** `lLastX`/`lLastY` are accumulated as relative deltas. Reports whose `usFlags` has `MOUSE_MOVE_ABSOLUTE` (bit 0) set are skipped — RDP virtual mice, Wacom tablets in absolute mode, and some KVMs deliver 0..65535 absolute coordinates that would inject huge spurious motion into the gamepad-mapping aim and scroll paths. PadForge's mouse-as-source path is delta-only by design. `RI_MOUSE_HWHEEL` (horizontal scroll) is currently dropped; only `RI_MOUSE_WHEEL` is consumed.
+
+### 5. Precision Touchpad Reader Thread
+
+```csharp
+public sealed class PrecisionTouchpadReader
+```
+
+A separate hidden message-only window background thread receives WM_INPUT for the digitizer touchpad top-level collection (`0x0D / 0x05`) with `RIDEV_INPUTSINK`. Each enumerated PTP device shows up as a `UserDevice` with `CapType = Touchpad` and `ud.Device == null` — the reader's per-device state replaces an `ISdlInputDevice` wrapper.
+
+The reader implements four spec-mandatory behaviors on top of the basic HidP_GetUsageValue parse: tip-switch (usage 0x42) for "is this contact touching," multi-report frame assembly across the 2-contacts-per-report fragmentation typical of certified PTP hardware, HID-contact-id-stable slot assignment so engine-side paths don't extend with the wrong physical finger when a low-slot finger lifts, and a 100 ms staleness clear. Field-level reference: [[Engine Library|Engine-Library#precisiontouchpadreader]].
+
+Per-device state is held in `PtpDeviceState` keyed by `RAWINPUTHEADER.hDevice`; the engine reads it in Step 2 via `_ptpReader.ReadInto(hDevice, state)`.
+
+### 6. DSU Receive Thread
 
 `DsuMotionServer` uses `UdpClient.ReceiveAsync()` on a background task for DSU client subscriptions (Cemu, Dolphin). Motion data is broadcast by the engine thread after Step 2 (no separate send thread). DSU protocol is limited to 4 slots. Slots 4–15 skip broadcast.
 
-### 6. Input Hook Thread (InputHookManager, on demand)
+### 7. Input Hook Thread (InputHookManager, on demand)
 
 ```csharp
 _hookThread = new Thread(() => HookThreadProc(ready))
@@ -554,7 +568,7 @@ _hookThread = new Thread(() => HookThreadProc(ready))
 
 Created only when "Consume mapped inputs" is enabled. Installs `WH_KEYBOARD_LL` / `WH_MOUSE_LL` hooks and runs a `GetMessageW` pump. Suppression sets update via volatile reference swap from the UI thread. Stopped when the engine stops or hiding is disabled.
 
-### 7. Web Controller Server Thread
+### 8. Web Controller Server Thread
 
 ```csharp
 _acceptThread = new Thread(AcceptLoop)
