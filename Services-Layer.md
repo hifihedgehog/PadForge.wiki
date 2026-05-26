@@ -782,6 +782,15 @@ For each slot (first device only), loads all tuning parameters into PadViewModel
 
 Rebuilds each PadViewModel's macro list from `MacroData[]`, grouped by pad index.
 
+### Touchpad custom-gesture plumbing (v3.3)
+
+`SettingsService` doesn't own the live custom-gesture list. That lives on `InputService._activeTouchpadGestures`. Two callback hooks bridge the two services without a reverse reference:
+
+- `TouchpadGesturesProvider` (`Func<TouchpadCustomGesture[]>`): SettingsService calls this at save time to get the current gestures. Returns null when there are none.
+- `TouchpadGesturesApplier` (`Action<TouchpadCustomGesture[]>`): SettingsService calls this after a load to seed InputService's working list.
+
+Startup order matters: `LoadFromFile` runs before `StartEngine` wires the applier, so the load path stashes loaded gestures in `_pendingTouchpadGesturesToApply`. The applier-setter property auto-flushes the pending slot on first assignment.
+
 ### Save
 
 #### `Save()` (public)
