@@ -1429,10 +1429,10 @@ Same pattern as Extended/MIDI/KBM mappings. Keys = target mapping names (e.g. `"
 | `UpdateChecksum` | `void UpdateChecksum()` | Computes and stores checksum in `PadSettingChecksum`. |
 | `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves deadzone and FFB settings. |
 | `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty mapping descriptor strings. |
-| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isExtended)` | JSON for clipboard. Embeds `__OutputType`, `__IsExtended` metadata and mapping arrays. |
-| `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON. Returns null on invalid. |
-| `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also extracts source layout metadata. |
-| `CopyFrom` | `void CopyFrom(PadSetting source)` | Copies all properties. Deep-copies mapping arrays. |
+| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isExtended)` | JSON for clipboard. Embeds `__OutputType` / `__IsExtended` layout metadata, the mapping dicts (`__ExtendedMappings`, `__MidiMappings`, `__KbmMappings`, `__MappingDeadZones`), the typed touchpad sub-tree (`__TouchpadSettings`), and the clipboard-only per-slot payloads when set on the source (`__SlotPerDeviceSettings`, `__SlotPlayStationConfigs`, `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotMultiSourceRows`, `__DeviceScopedMultiSourceRows`). |
+| `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON. Returns null on invalid input. |
+| `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also returns the source layout metadata so cross-layout paste can translate. Reattaches the typed `TouchpadSettings` and the clipboard-only payloads listed above when present. |
+| `CopyFrom` | `void CopyFrom(PadSetting source)` | Reflection copy of every `CopyablePropertyNames` entry. Deep-copies mapping arrays and the `TouchpadSettings` typed sub-tree. Invalidates cached dicts. |
 | `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, VirtualControllerType srcType, bool srcIsExtended, VirtualControllerType tgtType, bool tgtIsExtended)` | Cross-layout copy via `MappingTranslation`. Translates mapping properties by canonical position. |
 | `CloneDeep` | `PadSetting CloneDeep()` | Deep copy including checksum. |
 
