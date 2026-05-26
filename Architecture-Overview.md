@@ -150,9 +150,7 @@ PadForge.App/
       AudioMuteService.cs             # Tracks system default-output mute state for audio-rumble gating
       MidiVirtualController.cs        # IVirtualController for Windows MIDI Services
       KeyboardMouseVirtualController.cs # IVirtualController for Win32 SendInput (KB+Mouse)
-      InputEventArgs.cs               # Event args for input state change notifications
-      InputException.cs               # Custom exception for input pipeline errors
-      InputExceptionEventArgs.cs      # Event args wrapping InputException
+      InputExceptionEventArgs.cs      # Event args wrapping an Exception raised on the polling thread
 
   Services/
     InputService.cs                   # Bridge: InputManager (engine thread) ↔ UI (30Hz timer)
