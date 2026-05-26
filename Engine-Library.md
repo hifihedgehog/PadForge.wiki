@@ -1271,7 +1271,7 @@ The reader accumulates contacts into `FrameBuf*` across reports and only commits
 Each contact in the assembled frame buffer carries the HID contact ID parsed from the report. Commit-time slot assignment runs in two passes:
 
 1. **Pass 1 — existing IDs keep their slots.** For each buffered contact, scan `SlotToHidId` for a matching ID; if found, that contact stays in its existing slot.
-2. **Pass 2 — new IDs claim free slots.** For each unassigned contact, scan `SlotToHidId` for `-1`; the first free slot is claimed for this contact's HID ID.
+2. **Pass 2 — new IDs claim free slots.** For each unassigned contact, scan `SlotToHidId` for `-1`. The first free slot is claimed for this contact's HID ID.
 
 Unclaimed slots get released (`SlotToHidId[s] = -1`) and the `ReadDeviceState` synth-cid pass turns the cleared `Down[s]` into a `wasDown→!isDown` transition that terminates the path cleanly.
 
@@ -2065,7 +2065,7 @@ Lower threshold = stricter match (fewer false positives). Default `GestureMatchT
 **File:** `PadForge.Engine/Touchpad/AngularMarginRecognizer.cs`
 **Namespace:** `PadForge.Engine.Touchpad`
 
-Per-segment angle-direction matcher adapted from [GestureSign](https://github.com/TransposonY/GestureSign)'s `PointPatternAnalyzer`, BSD 3-Clause. Runs alongside `ShapeRecognizer` on single-finger templates; the higher-confidence match wins.
+Per-segment angle-direction matcher adapted from [GestureSign](https://github.com/TransposonY/GestureSign)'s `PointPatternAnalyzer`, BSD 3-Clause. Runs alongside `ShapeRecognizer` on single-finger templates. The higher-confidence match wins.
 
 ### Circular-variance gate
 
@@ -2088,7 +2088,7 @@ Templates flagged `AngularIsDirectionAgnostic` score the candidate against both 
 **File:** `PadForge.Engine/Touchpad/ShapeTemplate.cs`
 **Namespace:** `PadForge.Engine.Touchpad`
 
-Preprocessed template ready for matching by `ShapeRecognizer` and `AngularMarginRecognizer`. Constructed once from a path of `Vector2` points; the heavy work (resample / scale / translate / LUT-build / angular-signature precompute) runs at construction time so the per-tick `Match` path stays cheap.
+Preprocessed template ready for matching by `ShapeRecognizer` and `AngularMarginRecognizer`. Constructed once from a path of `Vector2` points. The heavy work (resample / scale / translate / LUT-build / angular-signature precompute) runs at construction time so the per-tick `Match` path stays cheap.
 
 | Field | Type | Purpose |
 |---|---|---|

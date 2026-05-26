@@ -105,7 +105,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **Extended (HIDMaestro) controllers do not appear in games or `joy.cpl`.**
 
-1. Accept the UAC prompt at PadForge startup. PadForge's manifest declares `requireAdministrator`; cancelling the prompt blocks startup entirely, so the engine never initializes HIDMaestro.
+1. Accept the UAC prompt at PadForge startup. PadForge's manifest declares `requireAdministrator`. Cancelling the prompt blocks startup entirely, so the engine never initializes HIDMaestro.
 2. Verify the HIDMaestro driver shows "Installed" on the [[Settings]] page.
 3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create an Extended slot on the Dashboard first.
 4. Restart PadForge after installing HIDMaestro.

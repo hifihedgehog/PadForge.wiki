@@ -610,7 +610,7 @@ Walks `oldOrder` against `newOrder` position by position and decides per visual 
 
 Same-profile cycles (Example: insert a Profile-A slot at the top of an all-Profile-A group) collapse to a pure pointer rotation across `_virtualControllers[]` with no kernel teardown. Zero-flicker for the game side. Different-profile positions go through the regular destroy + recreate path; Pass 2's visual-order gate plus `ApplyAscendingIndexPreemption` recreate them with the new pad's profile, taking the lowest free kernel slot (which is V, because surviving VCs at positions < V keep theirs). The swap-only path does not engage Pass 2's preemption.
 
-Non-HM group types are rejected at the entry. Cross-group moves do not route through here at all. `MoveSlotToGroupTail` changes `SlotControllerTypes[padIndex]`, which Pass 1 detects as a type change and destroys the old-group VC; the new group's ordinary creation logic spins up the new VC at the tail.
+Non-HM group types are rejected at the entry. Cross-group moves do not route through here at all. `MoveSlotToGroupTail` changes `SlotControllerTypes[padIndex]`, which Pass 1 detects as a type change and destroys the old-group VC. The new group's ordinary creation logic spins up the new VC at the tail.
 
 This replaced the v2-era `ShouldRebuildKernelOrder` predicate and the live-subsequence walk that destroyed every live VC at and below the lowest changed position. Reorders now make per-position reuse decisions, so a same-profile rotation involves zero VC destroys.
 

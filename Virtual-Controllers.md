@@ -120,7 +120,7 @@ namespace PadForge.Engine
 
 ### Gamepad Struct (Input Contract)
 
-XInput-layout struct used as the universal input format for the Xbox / PlayStation / Extended categories. `HMaestroVirtualController.SubmitGamepadState` translates it to `HMGamepadState`; the KBM and MIDI implementations leave `SubmitGamepadState` as a no-op and read `KbmRawState` / `MidiRawState` directly through their own submit methods.
+XInput-layout struct used as the universal input format for the Xbox / PlayStation / Extended categories. `HMaestroVirtualController.SubmitGamepadState` translates it to `HMGamepadState`. The KBM and MIDI implementations leave `SubmitGamepadState` as a no-op and read `KbmRawState` / `MidiRawState` directly through their own submit methods.
 
 | Field | Type | Range | Description |
 |---|---|---|---|

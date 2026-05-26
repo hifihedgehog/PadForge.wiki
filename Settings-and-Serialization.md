@@ -1934,7 +1934,7 @@ Array.Copy(appSettings.SlotCreated, SettingsManager.SlotCreated, count);
 |---|---|
 | `SlotEnabled` | All `true` |
 | `SlotControllerTypes` | Xbox (`Xbox = 0`). Uncreated slots skipped to prevent stale values. |
-| `ExtendedConfigs` | One `ExtendedSlotConfigData` per slot with default counts (`ThumbstickCount=2`, `TriggerCount=2`, `PovCount=1`, `ButtonCount=11`) and `Customize=false`. The v2 `Preset` enum that previously seeded these defaults was dropped in commit `d57a725`; the same numeric defaults now come from the field initializers. |
+| `ExtendedConfigs` | One `ExtendedSlotConfigData` per slot with default counts (`ThumbstickCount=2`, `TriggerCount=2`, `PovCount=1`, `ButtonCount=11`) and `Customize=false`. The v2 `Preset` enum that previously seeded these defaults was dropped in commit `d57a725`. The same numeric defaults now come from the field initializers. |
 | `MidiConfigs` | Channel 1, 6 CCs at CC 1, 11 notes at note 60, velocity 127 |
 
 ### Anti-Deadzone Migration

@@ -12,7 +12,7 @@ Each slot has its own:
 - [[Button and Axis Mappings]] (multi-source rows, shift layers, cross-device chords, custom formulas)
 - [[Stick Deadzones]] and [[Trigger Deadzones]]
 - [[Force Feedback]] / rumble settings, including audio bass rumble
-- [[Impulse Triggers]] (Xbox One / Elite / Series sources; routed to DualSense as AT Vibration)
+- [[Impulse Triggers]] (Xbox One / Elite / Series sources, routed to DualSense as AT Vibration)
 - [[Adaptive Triggers]] and [[Lighting]] (DualSense / DualSense Edge / DS4 sources)
 - [[Gyro]] tuning, calibration, engage gates, and Motion Passthrough
 - [[Touchpad]] outputs (stick / D-pad / mouse) and gesture engine

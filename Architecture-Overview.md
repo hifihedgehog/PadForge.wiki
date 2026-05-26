@@ -550,7 +550,7 @@ A separate hidden message-only window background thread receives WM_INPUT for th
 
 The reader implements four spec-mandatory behaviors on top of the basic HidP_GetUsageValue parse: tip-switch (usage 0x42) for "is this contact touching," multi-report frame assembly across the 2-contacts-per-report fragmentation typical of certified PTP hardware, HID-contact-id-stable slot assignment so engine-side paths don't extend with the wrong physical finger when a low-slot finger lifts, and a 100 ms staleness clear. Field-level reference: [[Engine Library|Engine-Library#precisiontouchpadreader]].
 
-Per-device state is held in `PtpDeviceState` keyed by `RAWINPUTHEADER.hDevice`; the engine reads it in Step 2 via `_ptpReader.ReadInto(hDevice, state)`.
+Per-device state is held in `PtpDeviceState` keyed by `RAWINPUTHEADER.hDevice`. The engine reads it in Step 2 via `_ptpReader.ReadInto(hDevice, state)`.
 
 ### 6. DSU Receive Thread
 
