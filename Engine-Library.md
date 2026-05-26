@@ -70,8 +70,9 @@ graph TB
 |-----------|----------|
 | `PadForge.Engine` | Output state types, device wrappers, force-feedback types, common interfaces |
 | `PadForge.Engine.Data` | XML-persisted data models (PadSetting, UserSetting, UserDevice, MappingSet, etc.) |
-| `PadForge.Engine.Common` | `InputHookManager` (LL hook host) |
+| `PadForge.Engine.Common` | `InputHookManager` (LL hook host), `PrecisionTouchpadReader` |
 | `PadForge.Engine.Common.Mapping` | (v3.2) Multi-source mapping helpers: `CombineHelper`, `SourceEvaluator`, `SourceCoercion`, `SourceKindRuntime`, `TargetKind`, `MappingExpression` |
+| `PadForge.Engine.Touchpad` | (v3.3) Touchpad gesture pipeline: `GestureRecognizer` (Tier 1/2/3 detector), `ShapeRecognizer` (canonical $Q point-cloud matcher), `ShapeTemplate`, `AngularMarginRecognizer`, `InBoxShapeTemplates`, `TouchpadCustomGesture`, `TouchpadGestureContext`, `TouchpadGestureSettings` |
 | `SDL3` | P/Invoke |
 
 ---
