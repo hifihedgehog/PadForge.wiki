@@ -55,7 +55,7 @@ When one physical controller is assigned to several virtual slots, PadForge take
 
 ## Test Rumble
 
-Click **Test Rumble** to send a short vibration pulse. Confirms the device supports rumble, PadForge is forwarding correctly, and your current settings produce the effect you wanted. The label uses BaseHighBrush so it stays readable in both light and dark themes.
+Click **Test Rumble** to send a short vibration pulse. Confirms the device supports rumble, PadForge is forwarding correctly, and your current settings produce the effect you wanted.
 
 If several physical devices share a slot, the test pulse only fires on the device you are configuring.
 
