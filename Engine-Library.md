@@ -1986,7 +1986,7 @@ public static void Update(
     IReadOnlyList<ShapeTemplate> shapeTemplates = null)
 ```
 
-Walks the state machine `Idle → Accumulating → Recognizing → Cooldown → Idle`. Path tracking runs whenever either gesture recognition or joystick output is enabled; both off skips the tick. Suspended state freezes detection (used by the global gesture-suspend hotkey).
+Walks the state machine `Idle → Accumulating → Recognizing → Cooldown → Idle`. Path tracking runs whenever either gesture recognition or joystick output is enabled. Both off skips the tick.
 
 ### Three tiers
 
@@ -2155,7 +2155,6 @@ Per-`(slot, deviceGuid, padIdx)` runtime context for the gesture recognizer. Hel
 | `Accumulating` | ≥1 finger in contact. Path is growing. Tier 1 / Tier 2 mid-gesture detectors may fire. |
 | `Recognizing` | All fingers just lifted. Ran end-of-gesture recognition. Transitions immediately to Cooldown. |
 | `Cooldown` | Post-gesture quiet period (`CooldownMs`). Prevents bounce-fire. |
-| `Suspended` | Global suspend hotkey active. No detection runs on any pad. |
 
 ### Per-finger path storage
 
