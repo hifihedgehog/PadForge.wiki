@@ -103,6 +103,7 @@ graph TB
 - [ConditionAxisData](#conditionaxisdata) (ForceFeedbackState.cs)
 - [InputHookManager](#inputhookmanager) (InputHookManager.cs)
 - [RawInputListener](#rawinputlistener) (RawInputListener.cs)
+- [PrecisionTouchpadReader](#precisiontouchpadreader) (PrecisionTouchpadReader.cs)
 - [PadSetting](#padsetting) (Data/PadSetting.cs)
 - [ExtendedMappingEntry](#extendedmappingentry) (Data/PadSetting.cs)
 - [UserSetting](#usersetting) (Data/UserSetting.cs)
@@ -1209,6 +1210,99 @@ public struct DeviceInfo
 - **Keyboard** (`RIM_TYPEKEYBOARD`): Reads `RAWKEYBOARD.VKey`, handles `RI_KEY_E0` extended keys (right Ctrl/Alt/Shift, NumLock, Insert, Home, etc.). Per-device state in `ConcurrentDictionary<IntPtr, bool[]>`.
 - **Mouse** (`RIM_TYPEMOUSE`): Accumulates `lLastX`/`lLastY` deltas. Tracks buttons via `usButtonFlags`. Scroll via `RI_MOUSE_WHEEL`.
 - **Scroll:** `usButtonData` is a signed `short`. Accumulated per-device, consumed by `ConsumeMouseScroll`.
+- **Absolute-mode skip:** when `RAWMOUSE.usFlags` has `MOUSE_MOVE_ABSOLUTE` (bit 0) set, `lLastX`/`lLastY` are absolute coordinates in 0..65535 over the active region, not deltas. RDP virtual mice, Wacom tablets in absolute mode, and some KVMs send these. Treating them as deltas would inject 0..65535-magnitude jumps into the gamepad-mapping aim and scroll paths, so the reader returns early at the top of the mouse-event branch for absolute events. Matches the policy SDL3 and XInput use for the same situation.
+
+---
+
+## PrecisionTouchpadReader
+
+**File:** `PadForge.Engine/Common/PrecisionTouchpadReader.cs`
+**Namespace:** `PadForge.Engine`
+
+Reads Windows Precision Touchpad (PTP) devices via Raw Input. Each enumerated PTP device shows up as a `UserDevice` with `CapType = Touchpad` and `Device == null` (data flows through this reader rather than an `ISdlInputDevice` wrapper). The reader runs its own hidden message-only window on a background thread, registers for digitizer top-level collection `0x0D / 0x05` with `RIDEV_INPUTSINK`, and uses the HidP_* API family to parse contacts from each report.
+
+### Constants
+
+| Constant | Value | Purpose |
+|---|---|---|
+| `PtpMaxFingers` | `5` | Per-device contact ceiling. Matches the PTP-spec maximum and the canonical Windows-certified hardware bound. |
+| `StaleThresholdTicks` | 100 ms | If no WM_INPUT arrives within this window, all contacts and the in-progress frame are cleared on the next `ReadInto`. |
+
+### PtpDeviceState
+
+Per-device state, keyed by Raw Input `hDevice`:
+
+| Field | Type | Purpose |
+|---|---|---|
+| `X`, `Y`, `Down` | `float[5]` / `bool[5]` | Per-slot contact position and touching flag. The gesture engine reads these via `TouchpadInputState`. |
+| `LastFrameDown`, `CurrentContactId` | `bool[5]` / `int[5]` | Persistent per-slot rising-edge tracking so the engine sees one continuous contact ID across the lifetime of a finger touching the slot. |
+| `SlotToHidId` | `int[5]` | HID contact ID currently occupying each engine slot, or -1 for free. Carries across frames — see "Stable slot assignment" below. |
+| `FrameExpected`, `FrameSeen` | `int` | Multi-report frame-assembly bookkeeping. |
+| `FrameBufX`, `FrameBufY`, `FrameBufId` | parallel arrays | Per-fragment scratch buffer for the contacts seen so far in the in-progress frame. |
+| `Name`, `DevicePath`, `VendorId`, `ProductId`, `LastReportTicks` | various | Device identity + staleness timestamp. |
+
+### Spec-mandatory behaviors
+
+These four behaviors are required by the Microsoft Precision Touchpad spec and are the difference between a reader that works at 2 fingers and one that works through 5.
+
+#### Tip-switch (digitizer usage 0x42)
+
+The PTP spec sends one final report for each contact with `tip-switch = 0` at lift, then drops the contact slot from subsequent reports. Without checking the bit, a lifted contact reads as still touching, inflates the apparent contact count, and corrupts the engine-side path the gesture recognizer builds.
+
+`ReadTipSwitch` calls `HidP_GetUsages` on each per-finger link collection and scans the returned usage list for `HID_USAGE_DIGITIZER_TIP_SWITCH`. Touching iff the usage is present. HID-call failure falls back to "treat as touching" so non-conformant devices that don't expose the usage retain the legacy behavior.
+
+#### Multi-report frame assembly
+
+Most certified PTP hardware caps each HID report at 2 contacts; a 5-finger frame arrives as three reports (2 + 2 + 1). The PTP spec carries the total contact count on the first report's contact-count usage; continuation reports carry zero.
+
+The reader accumulates contacts into `FrameBuf*` across reports and only commits `ds.Down` when the buffer reaches `FrameExpected`. Out-of-spec devices that never set contact-count (FrameExpected stays 0) fall back to per-report commit. Each fragment's contact append is bounded by `FrameExpected - FrameSeen` so that a descriptor with more contact link-collections than the frame actually carries (empty slots parse as zero-X/Y "contacts" with stale IDs) doesn't inflate the buffer past the spec-declared total.
+
+#### Stable slot assignment by HID contact ID
+
+Each contact in the assembled frame buffer carries the HID contact ID parsed from the report. Commit-time slot assignment runs in two passes:
+
+1. **Pass 1 — existing IDs keep their slots.** For each buffered contact, scan `SlotToHidId` for a matching ID; if found, that contact stays in its existing slot.
+2. **Pass 2 — new IDs claim free slots.** For each unassigned contact, scan `SlotToHidId` for `-1`; the first free slot is claimed for this contact's HID ID.
+
+Unclaimed slots get released (`SlotToHidId[s] = -1`) and the `ReadDeviceState` synth-cid pass turns the cleared `Down[s]` into a `wasDown→!isDown` transition that terminates the path cleanly.
+
+Without slot stability, when a low-slot finger lifts, the remaining contacts shift down in buffer-arrival order on the next frame. Engine slot 0's continuous-touch path gets extended with a different physical finger's coordinates, the resulting position jump looks like a swipe, and the tap fails to fire.
+
+#### Staleness clear
+
+If no WM_INPUT report arrives for the device within `StaleThresholdTicks`, the next `ReadInto` clears `ds.Down`, resets `SlotToHidId` to -1, and zeros the in-progress frame state. Prevents an orphaned partial frame from bleeding into the next touch session.
+
+### Public API
+
+| Method | Signature | Description |
+|---|---|---|
+| `Start` | `void Start()` | Spawns the message-pump thread and registers for digitizer Raw Input. |
+| `Stop` | `void Stop()` | Posts `WM_QUIT`, joins thread. |
+| `IsAvailable` | `bool { get; }` | True once at least one PTP device has produced a report. |
+| `GetDevices` | `(IntPtr, string, string, ushort, ushort)[] GetDevices()` | Snapshots known devices. Called from Step 1 enumeration. |
+| `ReadInto` | `void ReadInto(IntPtr hDevice, CustomInputState state)` | Per-device read. Allocates `state.Touchpads[0]` if absent. |
+| `ReadInto` | `void ReadInto(CustomInputState state)` | Aggregate read for the "All Touchpads (Merged)" pseudo-device — first device's state. |
+
+### Interaction with InputManager
+
+Step 2 (`UpdateInputStates`) reads PTP devices via the path:
+
+```csharp
+if (ud.IsTouchpad && ud.Device == null && _ptpReader != null && _ptpReader.IsAvailable)
+{
+    newState = new CustomInputState();
+    if (ud.InstanceGuid == PtpMergedGuid)
+        _ptpReader.ReadInto(newState);
+    else
+    {
+        IntPtr ptpHandle = FindPtpHandle(ud.InstanceGuid);
+        if (ptpHandle != IntPtr.Zero)
+            _ptpReader.ReadInto(ptpHandle, newState);
+    }
+}
+```
+
+The picker fallback in `MappingDisplayResolver.AddTouchpadGestureChoices` defaults `MaxFingers` to `PtpMaxFingers` when `ud.IsTouchpad && ud.Device == null` so 3/4/5-finger gestures surface in the dropdown even when no live state is available at picker-build time.
 
 ---
 

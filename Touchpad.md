@@ -85,7 +85,7 @@ Each gesture surfaces a descriptor in the mapping picker. Bind `Touchpad N Swipe
 
 Profile-scoped: captured custom gestures travel with whichever profile is active when they're recorded. Each gesture has a name, finger count, and the recorded finger path(s).
 
-Click **Record New Gesture** to open the recorder dialog. The dialog mirrors the live touchpad surface; trace your gesture, click **Save**, give it a name. The new gesture appears in the list and surfaces a `Touchpad N Custom_<name>` descriptor in the mapping picker.
+Click **Record New Gesture** to open the recorder dialog. The dialog mirrors the live touchpad surface. Trace your gesture, click **Save**, give it a name. The new gesture appears in the list and surfaces a `Touchpad N Custom_<name>` descriptor in the mapping picker.
 
 A device whose CapType is Touchpad (PTP, web touchpad client, overlay) but isn't currently selected as the active mapping device still drives the recorder, so you can capture a gesture on the touchpad device while the slot's primary device is something else.
 
@@ -114,7 +114,20 @@ PadForge's shape recognition uses two algorithms ported from public reference im
 - **$Q point-cloud recognizer.** Vatavu, Anthony, Wobbrock, *"$Q: A Super-Quick, Articulation-Invariant Stroke-Gesture Recognizer for Low-Resource Devices"* (MobileHCI 2018). PadForge's `ShapeRecognizer` is a C# re-derivation of [the canonical JavaScript reference](https://depts.washington.edu/acelab/proj/dollar/qdollar.html) (Copyright (c) 2018-2019 Nathan Magrofuoco, Jacob O. Wobbrock, Radu-Daniel Vatavu, Lisa Anthony).
 - **Angular-margin matcher.** PadForge's `AngularMarginRecognizer` adapts the per-segment angle-direction scoring from [GestureSign](https://github.com/TransposonY/GestureSign)'s `PointPatternAnalyzer` (Copyright (c) 2016 TransposonY).
 
-Both run on every single-finger shape gesture; PadForge keeps the higher-confidence match.
+Both run on every single-finger shape gesture. PadForge keeps the higher-confidence match.
+
+---
+
+## PTP reader (development)
+
+Windows Precision Touchpad devices flow through `PrecisionTouchpadReader` rather than an SDL wrapper. The reader implements four spec-mandatory behaviors that together make 3-, 4-, and 5-finger taps reliable:
+
+- **Tip-switch.** Digitizer usage 0x42 is the authoritative "is this contact touching" signal. Lifted contacts arrive in one final report with tip-switch = 0; reading the bit and skipping those entries stops the lift-report from inflating the contact count.
+- **Multi-report frame assembly.** Certified PTP hardware caps each HID report at 2 contacts. A 5-finger frame arrives as three reports (2 + 2 + 1) with the total carried on the first report's contact-count usage. The reader accumulates contacts across fragments and only commits when the buffer reaches the expected total.
+- **Stable slot assignment.** Each frame buffer entry carries its HID contact ID. Commit-time slot assignment keeps existing IDs in their slots and assigns new IDs to free slots, so a low-slot finger lifting doesn't shift the rest of the contacts down and corrupt the engine-side per-slot paths.
+- **Staleness clear.** Missing WM_INPUT for the device for over 100 ms clears all contacts and the in-progress frame so an orphaned partial doesn't bleed into the next touch session.
+
+Field-level reference: [[Engine Library|Engine-Library#precisiontouchpadreader]].
 
 ---
 
@@ -124,3 +137,4 @@ Both run on every single-finger shape gesture; PadForge keeps the higher-confide
 - [[Virtual Controllers]] for which output types accept touchpad-finger-as-mouse / stick / D-pad.
 - [[Web Controller]] for using a phone screen as a touchpad source.
 - [[Dashboard]] for the [[Touchpad Overlay|Dashboard#touchpad-overlay]] (transparent on-screen touchpad surface).
+- [[Engine Library|Engine-Library#precisiontouchpadreader]] for the PTP reader implementation.

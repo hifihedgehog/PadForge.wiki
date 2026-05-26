@@ -285,7 +285,7 @@ PadForge.Engine/
     InputTypes.cs               # Enums: DeviceObjectTypeFlags, ObjectAspect, MapType, ObjectGuid, InputDeviceType
     VirtualControllerTypes.cs   # VirtualControllerType enum, IVirtualController interface
     InputHookManager.cs         # WH_KEYBOARD_LL / WH_MOUSE_LL hooks for mapped input suppression
-    PrecisionTouchpadReader.cs  # Windows Precision Touchpad reader (Raw Input, HID descriptors)
+    PrecisionTouchpadReader.cs  # Windows Precision Touchpad reader (Raw Input, HID descriptors, tip-switch, multi-report frame assembly, HID-contact-id-stable slot assignment)
     TouchpadOverlayDevice.cs    # On-screen overlay touchpad surface (implements ISdlInputDevice)
     WebControllerDevice.cs      # Virtual input device from browser clients (implements ISdlInputDevice)
 

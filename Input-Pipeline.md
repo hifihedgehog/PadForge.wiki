@@ -619,11 +619,29 @@ private void UpdateInputStates()
       ud.OldInputUpdates = ud.InputUpdates;
       ud.OldInputStateTime = ud.InputStateTime;
       ```
-   b. Read new state:
+   b. Read new state. Two code paths:
       ```csharp
-      newState = ud.Device.GetCurrentState(ud.ForceRawJoystickMode);
+      if (ud.IsTouchpad && ud.Device == null && _ptpReader != null && _ptpReader.IsAvailable)
+      {
+          // Windows Precision Touchpad — no SDL wrapper.
+          newState = new CustomInputState();
+          if (ud.InstanceGuid == PtpMergedGuid)
+              _ptpReader.ReadInto(newState);
+          else
+          {
+              IntPtr ptpHandle = FindPtpHandle(ud.InstanceGuid);
+              if (ptpHandle != IntPtr.Zero)
+                  _ptpReader.ReadInto(ptpHandle, newState);
+          }
+      }
+      else if (ud.Device != null)
+      {
+          // SDL gamepad / joystick / keyboard / mouse / overlay / web client.
+          newState = ud.Device.GetCurrentState(ud.ForceRawJoystickMode);
+      }
       ```
-      `ForceRawJoystickMode` uses `SDL_GetJoystickAxis`/`SDL_GetJoystickButton` instead of `SDL_GetGamepadAxis`/`SDL_GetGamepadButton`, bypassing SDL's gamecontrollerdb remapping. Used for devices like DS3 via DsHidMini SDF where the gamepad API drops buttons.
+      For SDL devices, `ForceRawJoystickMode` uses `SDL_GetJoystickAxis`/`SDL_GetJoystickButton` instead of `SDL_GetGamepadAxis`/`SDL_GetGamepadButton`, bypassing SDL's gamecontrollerdb remapping. Used for devices like DS3 via DsHidMini SDF where the gamepad API drops buttons.
+      For PTP devices, `_ptpReader.ReadInto` allocates `state.Touchpads[0]` if absent and copies the in-progress committed frame state. See [[Engine Library|Engine-Library#precisiontouchpadreader]] for the reader's tip-switch, multi-report frame assembly, and HID-contact-id-stable slot assignment.
    c. **Atomic reference swap**: `ud.InputState = newState` (thread-safe for UI readers)
    d. Set `ud.InputStateTime = DateTime.UtcNow`
    e. **Drive the touchpad gesture engine**: `UpdateGestureContexts(ud, newState)` ticks the per-(slot, device, padIdx) recognizer for every slot the device is assigned to. See [[Touchpad]] for the per-slot fan-out semantics.
