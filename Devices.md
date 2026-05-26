@@ -214,7 +214,7 @@ Shows on devices with an accelerometer. Linear acceleration:
 PadForge reads two kinds of touch surfaces on the Devices page.
 
 - **Gamepad touchpads.** The touch surfaces on DualShock 4, DualSense, Steam Controller, and Steam Deck. SDL3 reports them as part of the gamepad. They show up in the raw input view with contact position and finger count.
-- **Windows Precision Touchpad.** Laptop trackpads and external precision touchpads. PadForge reads them through the precision-touchpad reader and treats each one as its own device card with live touch preview. PTP devices have no physical click button, so the `TouchpadClick` descriptor is omitted from their picker entries and auto-map.
+- **Windows Precision Touchpad.** Laptop trackpads and external precision touchpads. PadForge reads them through the [precision-touchpad reader](Engine-Library#precisiontouchpadreader) and treats each one as its own device card with live touch preview. PTP devices have no physical click button, so the `TouchpadClick` descriptor is omitted from their picker entries and auto-map.
 
 A third and fourth source live elsewhere: [[Web Controller]] clients in touchpad-only or DS4-with-touchpad mode, and the on-screen [[Touchpad Overlay|Dashboard#touchpad-overlay]]. All four feed the same per-slot configuration on the [[Touchpad]] tab.
 
