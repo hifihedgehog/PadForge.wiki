@@ -133,7 +133,7 @@ Output Curve composes with Acceleration. Both feed the same output stage.
 
 The Engage card limits when the gyro is active. Gates are optional. Gyro fires only while every configured gate is active.
 
-Two gates ship in PadForge 3.2: right-stick deflection (**Easy Aim**) and a held button (**Aim Engage**). Leave both at their disabled values for always-on gyro.
+Two gates ship: right-stick deflection (**Easy Aim**) and a held button (**Aim Engage**). Leave both at their disabled values for always-on gyro.
 
 ### Easy Aim Threshold
 
