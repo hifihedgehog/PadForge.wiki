@@ -20,7 +20,7 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
-### 3.3 — Touchpad outputs, gesture engine, gyro passthrough toggle, per-device Copy / Paste
+### 3.3: Touchpad outputs, gesture engine, gyro passthrough toggle, per-device Copy / Paste
 
 The Touchpad tab grew two output cards. **Mouse Output** maps a touchpad finger to mouse X/Y with per-axis sensitivity and invert. **Stick / D-Pad Output** turns a touchpad finger into a virtual analog stick (anchor-relative) and wedge-thresholded D-pad. Both save per slot, per device, per pad.
 
@@ -34,7 +34,7 @@ Copy, Paste, and Copy From snapshot every assigned device's per-device tuning (g
 
 The Keyboard / Mouse virtual controller adds Print Screen, Scroll Lock, Pause, and Num Lock to the mappable-output list, and the keyboard preview now includes the matching PrtSc / ScrLk / Pause cluster.
 
-### 3.2 — Mapping engine, gyro, impulse triggers
+### 3.2: Mapping engine, gyro, impulse triggers
 
 3.2 is the release where the mapping engine grew up. One row can read from many physical inputs at once. Shift layers turn your face buttons into a Pit Stop menu when you hold a paddle. A drag-and-drop formula editor lets you bind "fire only when this axis is past halfway AND that other button is held." Behind it sits a gyro pass that closes the gap with Steam Input, and a dedicated Impulse Triggers tab so Forza shakes your real Xbox pad.
 

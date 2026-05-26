@@ -70,7 +70,7 @@ graph TB
 | **Axis format at the SDK boundary** | `HMGamepadState` floats in [-1, 1] (XInput-style; Y inverted at the boundary so up is +Y) | short delta (mouse) | byte CC (0..127) |
 | **Button format** | `HMGamepadState` per-button bools | Per-VK `SendInput` | MIDI Note On/Off |
 | **Rumble/FFB** | `HMController.OutputReceived` event (rumble for Xbox/PlayStation, full PID FFB for Extended) | No | No |
-| **Change detection** | None — HM is consumer-driven, every poll forwards a fresh frame (deduping risked dropping rapid press+release bursts between the game's HID reads) | XOR per 64-bit word in the keymask | Per CC/note value |
+| **Change detection** | None. HM is consumer-driven and every poll forwards a fresh frame. Deduping risked dropping rapid press+release bursts between the game's HID reads. | XOR per 64-bit word in the keymask | Per CC/note value |
 | **Max instances** | 16 (across all three HM-backed categories combined, sharing the 16-slot total with KBM and MIDI) | 16 | 16 (limited by Windows MIDI Services) |
 | **Lifecycle** | HM `Connect()`/`Disconnect()` are off-polling-thread (wrapped in `Task.Run` by `Step5.VirtualDevices`); see [Lifecycle: Step 5 invariants](HIDMaestro-Deep-Dive#lifecycle-step-5-invariants) | Synchronous | Synchronous |
 

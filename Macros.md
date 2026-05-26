@@ -233,7 +233,7 @@ Drives the slot's macro gyro-engage bit, OR-combined with the [[Gyro]] tab's Aim
 | **On** | Forces the bit true. |
 | **Off** | Forces the bit false. |
 
-Per slot, volatile (resets on profile switch and app restart). Lets a macro hold gyro on for one trigger pull then release it without rebinding the engage button. Combines with the Aim Engage button via OR — either source can engage; both releasing disengages.
+Per slot, volatile (resets on profile switch and app restart). Lets a macro hold gyro on for one trigger pull then release it without rebinding the engage button. Combines with the Aim Engage button via OR. Either source can engage. Both must release to disengage.
 
 ### Axis source for continuous actions
 
