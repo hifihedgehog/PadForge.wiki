@@ -107,6 +107,17 @@ Every row carries a per-field **Reset** button (the small ✕ on the right). Eac
 
 ---
 
+## Algorithms and credits
+
+PadForge's shape recognition uses two algorithms ported from public reference implementations under BSD 3-Clause:
+
+- **$Q point-cloud recognizer.** Vatavu, Anthony, Wobbrock, *"$Q: A Super-Quick, Articulation-Invariant Stroke-Gesture Recognizer for Low-Resource Devices"* (MobileHCI 2018). PadForge's `ShapeRecognizer` is a C# re-derivation of [the canonical JavaScript reference](https://depts.washington.edu/acelab/proj/dollar/qdollar.html) (Copyright (c) 2018-2019 Nathan Magrofuoco, Jacob O. Wobbrock, Radu-Daniel Vatavu, Lisa Anthony).
+- **Angular-margin matcher.** PadForge's `AngularMarginRecognizer` adapts the per-segment angle-direction scoring from [GestureSign](https://github.com/TransposonY/GestureSign)'s `PointPatternAnalyzer` (Copyright (c) 2016 TransposonY).
+
+Both run on every single-finger shape gesture; PadForge keeps the higher-confidence match.
+
+---
+
 ## See also
 
 - [[Button and Axis Mappings|Button-and-Axis-Mappings]] for binding touchpad descriptors to virtual outputs.
