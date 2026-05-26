@@ -18,7 +18,7 @@ The tab is visible only when the selected mapped device reports a gyro sensor. D
 
 The first card carries one checkbox: **Apply Gyro Tuning to Motion Passthrough**.
 
-Off by default. The virtual controller hands the game a clean, calibrated sensor reading: bias is subtracted, no other filtering. Same goes for the DSU motion server, so a Cemu / Citra / PCSX2 client sees the raw sensor too. Off is the right default when the game has its own gyro tuning.
+Off by default. The virtual controller hands the game a clean, calibrated sensor reading: bias is subtracted, no other filtering. Same goes for the DSU motion server, so a Cemu / Dolphin / Yuzu / Ryujinx client sees the raw sensor too. Off is the right default when the game has its own gyro tuning.
 
 Check the box to route the rest of the Gyro tab's tuning (deadzone, horizontal and vertical sensitivity, smoothing, response curve, invert) through the motion the virtual controller reports. Useful when you want PadForge's curve and smoothing to land in a game that exposes only raw motion.
 
