@@ -16,10 +16,12 @@ Profiles can switch on their own when a game gains focus, or from a controller-b
 | Button and axis mappings | Every per-device mapping for every slot. See [[Button and Axis Mappings]]. |
 | Deadzones | Per-axis [[Stick Deadzones]] and per-trigger [[Trigger Deadzones]]. |
 | Force feedback | Per-slot [[Force Feedback]] settings. |
+| Impulse triggers | Per-slot [[Impulse Triggers]] gain, swap, Constant Trigger Force, and Audio Bass Trigger Rumble. |
 | Adaptive triggers | DualSense [[Adaptive Triggers]] modes and curves. |
 | Lighting | [[Lighting]] modes for DualSense and DualShock 4 lightbars. |
+| Gyro | Per-pad-per-slot [[Gyro]] tuning. Reference frame, sensitivity, smoothing, real-world calibration, Aim Engage button. |
 | Macros | All [[Macros]]. Triggers, actions, repeat modes. |
-| Touchpad gesture stack | Per-slot [[Touchpad]] toggles + custom shape templates recorded with the recorder dialog. Different games can carry different gesture catalogs. |
+| Touchpad outputs and gestures | Per-slot [[Touchpad]] toggles (Stick / D-Pad, Mouse, gesture detection) plus custom shape templates recorded with the recorder dialog. Different games can carry different gesture catalogs. |
 | Extended slot shape | Per-slot axis count, button count, and POV count for HIDMaestro Custom profiles. |
 
 A profile switch changes all of these at once. Physical controllers stay connected. Only the virtual side changes.
