@@ -728,10 +728,10 @@ Slot assignment badge (icon + number).
 
 ## PadViewModel
 
-**File:** `PadViewModel.cs`
+**Files:** `PadViewModel.cs`, `PadViewModel.Touchpad.cs` (partial class, v3.3 — Touchpad-tab properties)
 **DataContext for:** Pad page (one per virtual controller slot)
 
-The largest ViewModel. One per virtual controller slot (16 total). Handles output type, multi-device selection, mapping grid, deadzone/sensitivity, macros, force feedback, and live state display.
+The largest ViewModel. One per virtual controller slot (16 total). Handles output type, multi-device selection, mapping grid, deadzone/sensitivity, macros, force feedback, Touchpad-tab settings, and live state display.
 
 ### Identity and Type
 
