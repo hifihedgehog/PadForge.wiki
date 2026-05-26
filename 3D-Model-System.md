@@ -267,7 +267,7 @@ Calls `base("DS4")`.
 
 ### Face Button Symbols
 
-DS4 loads separate symbol meshes (`B1-Symbol.obj` through `B4-Symbol.obj`) via `TryLoadModel()`. Each symbol shares its `ButtonMap` entry with the base button mesh for joint highlighting. Symbol meshes get PlayStation-specific colors; base meshes default to black.
+DS4 loads separate symbol meshes (`B1-Symbol.obj` through `B4-Symbol.obj`) via `TryLoadModel()`. Each symbol shares its `ButtonMap` entry with the base button mesh for joint highlighting. Symbol meshes get PlayStation-specific colors. Base meshes default to black.
 
 ### Rotation Points
 

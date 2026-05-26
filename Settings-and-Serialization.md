@@ -415,7 +415,7 @@ public class SettingsFileData
 
 ### Key Design Decisions
 
-1. **PadSettings deduplicated by checksum.** Multiple UserSettings may reference the same `PadSettingChecksum`; only one copy is serialized. Keeps the file small when devices share identical mappings.
+1. **PadSettings deduplicated by checksum.** Multiple UserSettings may reference the same `PadSettingChecksum`. Only one copy is serialized. Keeps the file small when devices share identical mappings.
 
 2. **All PadSetting mapping/numeric properties are string-typed.** Matches the original x360ce XML format. Empty strings represent "unmapped."
 
