@@ -846,7 +846,7 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `TestRumbleTargetGuid` | `Guid` | InstanceGuid of the device currently visible in per-device tabs (Impulse Triggers, Force Feedback, Adaptive Triggers, Lighting). Test/Probe actions on those tabs gate on `target == Empty \|\| ud.InstanceGuid == target` so only the selected physical pad fires. See `feedback_per_device_test_isolation.md` in project memory for the architectural rule. |
+| `TestRumbleTargetGuid` | `Guid` | InstanceGuid of the device currently visible in per-device tabs (Impulse Triggers, Force Feedback, Adaptive Triggers, Lighting). Test/Probe actions on those tabs gate on `target == Empty \|\| ud.InstanceGuid == target` so only the selected physical pad fires. The same gate covers the dispatcher / routing branches that emit physical effects from those tabs (e.g. auto-routed impulse-to-AT vibration). |
 
 ### Touchpad State (3.2 canonical slot)
 

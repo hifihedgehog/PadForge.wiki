@@ -47,8 +47,8 @@ graph TB
         HH[HidHide Driver]
         WMS[Windows MIDI Services]
         WASAPI[Windows Audio<br/>WASAPI Loopback]
-        DSU_CLIENT[DSU Clients<br/>Cemu . Dolphin]
-        BROWSER[Web Browsers<br/>Phone . tablet]
+        DSU_CLIENT[DSU Clients<br/>Cemu / Dolphin / Yuzu / Ryujinx]
+        BROWSER[Web Browsers<br/>Phone / tablet]
     end
 
     UI --> VM
