@@ -2014,7 +2014,7 @@ The same physical pad in multiple slots ticks through `Update` once per slot wit
 **File:** `PadForge.Engine/Touchpad/ShapeRecognizer.cs`
 **Namespace:** `PadForge.Engine.Touchpad`
 
-C# re-derivation of the canonical $Q point-cloud recognizer (Vatavu / Anthony / Wobbrock, MobileHCI 2018), BSD 3-Clause. Faithful port of [the reference JavaScript implementation](https://depts.washington.edu/acelab/proj/dollar/qdollar.js). Used by `GestureRecognizer` Tier 3 at the `Accumulating → Recognizing` transition.
+C# re-derivation of the canonical $Q point-cloud recognizer (Magrofuoco / Vatavu / Anthony / Wobbrock, MobileHCI 2018), BSD 3-Clause. Faithful port of [the reference JavaScript implementation](https://depts.washington.edu/acelab/proj/dollar/qdollar.js). Used by `GestureRecognizer` Tier 3 at the `Accumulating → Recognizing` transition.
 
 ### Constants
 
