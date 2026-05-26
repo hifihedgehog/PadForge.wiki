@@ -692,6 +692,6 @@ private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
 - [[Input Pipeline]]: Step 5 (`UpdateVirtualDevices`) creates / destroys VCs and submits state
 - [[Engine Library]]: `IVirtualController` interface, `Gamepad`, `ExtendedRawState`, `KbmRawState`, `MidiRawState`, `Vibration`
 - [[HIDMaestro Deep Dive]]: HM SDK surface, OpenXInput filter, Step 5 lifecycle invariants, FFB through HM PID descriptors
-- [[Driver Installation Internals]]: HIDMaestro, HidHide, MIDI Services driver install / uninstall
+- [[Driver Installation Internals]]: HIDMaestro registration (no in-app uninstall) plus HidHide and Windows MIDI Services install / uninstall
 - [[Settings and Serialization]]: `VirtualControllerType` (`[XmlEnum("Microsoft")]` / `[XmlEnum("Sony")]` aliases) and per-slot HM profile persistence
 - [[Build and Publish]]: HIDMaestro and HidHide embedded resources
