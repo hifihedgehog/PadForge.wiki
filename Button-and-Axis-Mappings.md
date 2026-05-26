@@ -308,12 +308,14 @@ The toolbar above the mapping grid has bulk operations.
 | Button | Action |
 |--------|--------|
 | **Clear All** | Removes every source and resets every Axis-to-Button Deadzone to 50% for this slot. |
-| **Copy** | Copies the current mapping table to the clipboard. |
-| **Paste** | Applies a copied table. Translates automatically if source and target controller types differ. |
-| **Copy From** | Copies the table from another slot. Translates automatically if types differ. |
+| **Copy** | Copies the current mapping table and every assigned device's tuning (gyro, touchpad, FFB, impulse triggers, adaptive triggers, lighting) to the clipboard. |
+| **Paste** | Applies a copied table. Translates automatically if source and target controller types differ. Each device on the target slot picks up its source-side tuning when InstanceGuid matches (same physical pad), or ProductGuid matches (same controller model on a different physical unit). |
+| **Copy From** | Same as Paste, sourced from another slot instead of the clipboard. |
 | **Map All** | Starts the [Map All wizard](#3-map-all). |
 
 Multi-source rows round-trip whole. Every source on a row, its kind, every per-source option, the combine mode, and the custom formula all copy together.
+
+The per-device payload covers every assigned device on the source slot, not just the one selected at the time of Copy. Target-side devices that don't match any source entry are left alone.
 
 Per-row Copy and Paste are available from the row's context menu. Same round-trip rules apply.
 

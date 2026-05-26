@@ -2,7 +2,7 @@
 
 *Per-pad motion-sensor mapping with calibration, sensitivity, smoothing, and engage gates.*
 
-![Gyro tab with Calibration, Sensitivity, Response Shaping, and Engage cards](images/pad-gyro.png)
+![Gyro tab with Motion Passthrough, Calibration, Sensitivity, Response Shaping, and Engage cards](images/pad-gyro.png)
 
 The Gyro tab appears when the slot's assigned physical device exposes a gyroscope. Tuning saves per pad per slot, so the same pad on two different slots can carry two different feels.
 
@@ -11,6 +11,18 @@ The Gyro tab appears when the slot's assigned physical device exposes a gyroscop
 ## When the tab shows
 
 The tab is visible only when the selected mapped device reports a gyro sensor. DualSense, DualShock 4, Joy-Con, Switch Pro, Steam Controller, Steam Deck, and any Extended profile that wires gyro axes all qualify. Pads with no gyro never see the tab.
+
+---
+
+## Motion Passthrough
+
+The first card carries one checkbox: **Apply Gyro Tuning to Motion Passthrough**.
+
+Off by default. The virtual controller hands the game a clean, calibrated sensor reading: bias is subtracted, no other filtering. Same goes for the DSU motion server, so a Cemu / Citra / PCSX2 client sees the raw sensor too. Off is the right default when the game has its own gyro tuning.
+
+Check the box to route the rest of the Gyro tab's tuning (deadzone, horizontal and vertical sensitivity, smoothing, response curve, invert) through the motion the virtual controller reports. Useful when you want PadForge's curve and smoothing to land in a game that exposes only raw motion.
+
+Calibration drift correction always applies, regardless of the toggle. The toggle only gates the discretionary tuning.
 
 ---
 
