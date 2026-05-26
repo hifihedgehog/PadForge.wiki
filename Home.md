@@ -20,7 +20,7 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
-### 3.3 — Touchpad outputs, per-slot gesture engine
+### 3.3 — Touchpad outputs, gesture engine, gyro passthrough toggle, per-device Copy / Paste
 
 The Touchpad tab grew two output cards. **Mouse Output** maps a touchpad finger to mouse X/Y with per-axis sensitivity and invert. **Stick / D-Pad Output** turns a touchpad finger into a virtual analog stick (anchor-relative) and wedge-thresholded D-pad. Both save per slot, per device, per pad.
 
