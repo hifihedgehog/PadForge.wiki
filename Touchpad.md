@@ -30,13 +30,13 @@ Anchors where your finger first lands. Current position relative to that anchor 
 
 | Knob | Default | Effect |
 |---|---|---|
-| Enable Stick / D-Pad Output | off | Surfaces `Touchpad N Stick X`, `Touchpad N Stick Y`, and the four `Touchpad N DPad{Up/Down/Left/Right}` descriptors in the mapping picker. |
+| Enable Stick / D-Pad Output | off | Surfaces `Touchpad N StickX`, `Touchpad N StickY`, and the four `Touchpad N DPad{Up/Down/Left/Right}` descriptors in the mapping picker. |
 | Max Radius (0..1) | 0.30 | Distance from anchor at which stick output saturates to ±1. Smaller = twitchier; larger = more travel. 0.30 means half the pad sweep in either direction gives full deflection. |
 | Inner Deadzone (0..1) | 0.02 | Magnitude below this maps stick output to (0, 0). Prevents sub-millimeter finger drift from registering as slow stick input. |
 | D-Pad Mode | 4-Way | `Off` skips D-pad output. `4-Way` emits one cardinal at a time (90° wedges). `8-Way` emits two cardinals on diagonals (matches physical D-pads reporting NE / NW / SE / SW). |
 | D-Pad Activation (0..1) | 0.15 | Minimum distance from anchor for any D-pad direction to fire. Independent of the stick inner deadzone so the tactile D-pad snap dials separately from analog feel. |
 
-Bind `Touchpad N Stick X` to a virtual stick X axis to use the surface as a thumbstick. Bind `Touchpad N DPadUp` to a face button to use it as a tap-pad.
+Bind `Touchpad N StickX` to a virtual stick X axis to use the surface as a thumbstick. Bind `Touchpad N DPadUp` to a face button to use it as a tap-pad.
 
 ---
 
