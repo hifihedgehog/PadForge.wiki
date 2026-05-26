@@ -926,6 +926,42 @@ public class ExtendedMappingEntry
 
 Where `{Type}` is `Extended`, `Midi`, or `Kbm`. Lazily initialized from the array via `Ensure{Type}Dict()` (double-checked locking).
 
+### TouchpadSettings (v3.3)
+
+Per-`(device, touchpadIndex)` gesture engine settings, persisted as a typed sub-tree on `PadSetting`. Unlike the dictionary-based mapping systems above this collection carries a structured payload (every toggle and threshold from `TouchpadGestureSettings`), not a flat key/value list.
+
+```csharp
+[XmlArray("TouchpadSettings")]
+[XmlArrayItem("Settings")]
+public PadForge.Engine.Touchpad.TouchpadSettingsEntry[] TouchpadSettings { get; set; }
+```
+
+On-disk XML (one outer wrapper per device-touchpad pair, with the actual settings as a nested element):
+
+```xml
+<TouchpadSettings>
+  <Settings DeviceGuid="00000000-0000-0000-0000-000000000001" TouchpadIndex="0">
+    <Settings Enabled="true" Mode="Both" CooldownMs="100"
+              SwipeDistanceThreshold="0.15" SwipeTimeWindowMs="500"
+              EnableFourWaySwipes="true" EnableEightWaySwipes="false"
+              EnableTaps="true" TapMaxMotion="0.04" TapTimeWindowMs="350"
+              EnableLongPress="true" LongPressTimeWindowMs="500" LongPressMaxMotion="0.05"
+              EnableShapeGestures="true" GestureMatchThreshold="3.0"
+              EnableJoystickOutput="false" JoystickMaxRadius="0.30"
+              MouseSensitivityX="1.0" MouseSensitivityY="1.0" />
+  </Settings>
+  <Settings DeviceGuid="..." TouchpadIndex="0">
+    ...
+  </Settings>
+</TouchpadSettings>
+```
+
+The outer `<Settings>` is the `TouchpadSettingsEntry` wrapper that carries the `(DeviceGuid, TouchpadIndex)` key. The inner `<Settings>` is the actual `TouchpadGestureSettings` bundle, which serializes every toggle and threshold as `[XmlAttribute]`s on a single element.
+
+**Lookup at runtime:** the engine reads through `InputManager.TouchpadGestureSettingsProvider`, a static `Func<int, string, int, TouchpadGestureSettings>` the App layer binds at engine start. The Func walks `UserSettings` to find the slot's `PadSetting`, then scans its `TouchpadSettings` array for the matching `(deviceGuid, touchpadIndex)`. Unbound or missing entries return `TouchpadGestureSettings.Default()` (every feature off).
+
+**Excluded from `CopyablePropertyNames`:** `TouchpadSettings` is deep-copied separately in `CopyFrom()` (a fresh array of `TouchpadSettingsEntry` clones) so reflection's reference copy doesn't share entries between profiles. JSON key for clipboard round-trip: `__TouchpadSettings`.
+
 ### CopyablePropertyNames
 
 Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration. Excludes identity and metadata.
