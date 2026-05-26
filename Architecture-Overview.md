@@ -707,7 +707,7 @@ Key publish properties (`PadForge.App.csproj`):
 
 Output: `PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/PadForge.exe`
 
-`SDL3.dll` and `libusb-1.0.dll` are copied to output via `<Content>` items with `CopyToOutputDirectory=PreserveNewest` and `Link="filename"` (flattened to root). They are **not** embedded in the single-file exe. They must sit adjacent to `PadForge.exe`.
+`SDL3.dll` and `libusb-1.0.dll` are declared as `<Content>` items with `CopyToOutputDirectory=PreserveNewest` and `Link="filename"` (flattened to root). With `PublishSingleFile=true` plus `IncludeNativeLibrariesForSelfExtract=true` they get folded into the single-file EXE and extracted to a `%TEMP%\.net\PadForge\<hash>\` directory at first launch, so `PadForge.exe` ships standalone — no adjacent DLLs required at deploy time. (The `<Content>` declaration is what makes the build pick them up at all; without it the publish output would lack them entirely.)
 
 `UseWindowsForms=true` is set in the csproj. Required for `System.Windows.Forms.NotifyIcon` (system tray). WinForms implicit usings are removed to avoid WPF type ambiguities.
 
