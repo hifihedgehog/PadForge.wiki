@@ -1007,7 +1007,7 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `SelectedConfigTab` | `int` | `0` | 0=Controller, 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. |
+| `SelectedConfigTab` | `int` | `0` | Always-visible: 0=Controller, 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. Visibility-gated on the active source device's capability flags: 6=Adaptive Triggers (HasAdaptiveTriggers), 7=Lighting (HasLightbar), 8=Gyro (HasGyro), 9=Impulse Triggers (HasRumbleTriggers), 10=Touchpad (HasTouchpad). Tag values match the `RadioButton.Tag` strings on the PadPage tab strip. |
 
 ### Commands
 

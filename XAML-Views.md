@@ -291,7 +291,7 @@ Drag to reorder (same adorner system as sidebar):
 
 **Files:** `PadPage.xaml`, `PadPage.xaml.cs`
 
-Per-slot configuration: custom tab strip, optional config bars, and 6 tab panels.
+Per-slot configuration: custom tab strip, optional config bars, and 11 tab panels (6 always-visible, 5 visibility-gated on source-device capability).
 
 ### Layout Structure
 
@@ -306,7 +306,12 @@ Grid (3 rows)
 │   ├─ RadioButton "Mappings" (Tag=2, AutomationId="MappingsTab")
 │   ├─ RadioButton "Sticks" (Tag=3, x:Name="TabSticks")
 │   ├─ RadioButton "Triggers" (Tag=4, x:Name="TabTriggers")
-│   └─ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback")
+│   ├─ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback")
+│   ├─ RadioButton "Adaptive Triggers" (Tag=6, x:Name="TabAdaptiveTriggers", gated on HasAdaptiveTriggers)
+│   ├─ RadioButton "Lighting" (Tag=7, x:Name="TabLighting", gated on HasLightbar)
+│   ├─ RadioButton "Gyro" (Tag=8, x:Name="TabGyro", gated on HasGyro)
+│   ├─ RadioButton "Impulse Triggers" (Tag=9, x:Name="TabImpulseTriggers", gated on HasRumbleTriggers)
+│   └─ RadioButton "Touchpad" (Tag=10, x:Name="TabTouchpad", gated on HasTouchpad)
 ├─ Row 1 (Auto): Extended config bar OR MIDI config bar (conditionally visible)
 │   ├─ ExtendedConfigBar (Visibility=Collapsed unless OutputType==Extended)
 │   └─ MidiConfigBar (Visibility=Collapsed unless OutputType==Midi)
