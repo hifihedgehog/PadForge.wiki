@@ -930,11 +930,11 @@ Where `{Type}` is `Extended`, `Midi`, or `Kbm`. Lazily initialized from the arra
 
 Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration. Excludes identity and metadata.
 
-**Complete list (79 properties):**
+**Complete list (129 properties):**
 
 | Category | Properties |
 |---|---|
-| **Buttons** (11) | `ButtonA`, `ButtonB`, `ButtonX`, `ButtonY`, `LeftShoulder`, `RightShoulder`, `ButtonBack`, `ButtonStart`, `ButtonGuide`, `LeftThumbButton`, `RightThumbButton` |
+| **Buttons** (12) | `ButtonA`, `ButtonB`, `ButtonX`, `ButtonY`, `LeftShoulder`, `RightShoulder`, `ButtonBack`, `ButtonStart`, `ButtonGuide`, `ButtonShare`, `LeftThumbButton`, `RightThumbButton` |
 | **D-Pad** (5) | `DPad`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` |
 | **Triggers** (8) | `LeftTrigger`, `RightTrigger`, `LeftTriggerDeadZone`, `RightTriggerDeadZone`, `LeftTriggerAntiDeadZone`, `RightTriggerAntiDeadZone`, `LeftTriggerMaxRange`, `RightTriggerMaxRange` |
 | **Stick axes** (8) | `LeftThumbAxisX`, `LeftThumbAxisY`, `RightThumbAxisX`, `RightThumbAxisY`, `LeftThumbAxisXNeg`, `LeftThumbAxisYNeg`, `RightThumbAxisXNeg`, `RightThumbAxisYNeg` |
@@ -943,18 +943,29 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 | **Max range** (8) | `LeftThumbMaxRangeX`, `LeftThumbMaxRangeY`, `RightThumbMaxRangeX`, `RightThumbMaxRangeY`, `LeftThumbMaxRangeXNeg`, `LeftThumbMaxRangeYNeg`, `RightThumbMaxRangeXNeg`, `RightThumbMaxRangeYNeg` |
 | **Center offset** (4) | `LeftThumbCenterOffsetX`, `LeftThumbCenterOffsetY`, `RightThumbCenterOffsetX`, `RightThumbCenterOffsetY` |
 | **Force feedback** (5) | `ForceType`, `ForceOverall`, `ForceSwapMotor`, `LeftMotorStrength`, `RightMotorStrength` |
+| **Impulse triggers** (4, v3.2) | `ImpulseOverallGain`, `ImpulseLeftStrength`, `ImpulseRightStrength`, `ImpulseSwapTriggers` |
+| **Constant trigger force** (3, v3.2) | `ConstantTriggerForceEnabled`, `ConstantTriggerForceLeft`, `ConstantTriggerForceRight` |
+| **Audio bass trigger rumble** (5, v3.2) | `AudioRumbleTriggersEnabled`, `AudioRumbleTriggersSensitivity`, `AudioRumbleTriggersCutoffHz`, `AudioRumbleLeftTrigger`, `AudioRumbleRightTrigger` |
 | **Audio bass rumble** (5) | `AudioRumbleEnabled`, `AudioRumbleSensitivity`, `AudioRumbleCutoffHz`, `AudioRumbleLeftMotor`, `AudioRumbleRightMotor` |
+| **Constant force** (3) | `ConstantForceEnabled`, `ConstantForceX`, `ConstantForceY` |
+| **Gyro tuning** (25, v3.2 + v3.3) | `GyroSensitivityH`, `GyroSensitivityV`, `GyroDeadZoneDegPerSec`, `GyroSmoothingAlpha`, `GyroAcceleration`, `GyroOutputCurve`, `GyroSensitivityUnits`, `GyroEasyAimStickThreshold`, `GyroBiasPitch`, `GyroBiasYaw`, `GyroBiasRoll`, `GyroCalibratedAtUtc`, `GyroSpace`, `GyroPlayerSpaceYawRelaxFactor`, `GyroWorldSpaceSideReductionThreshold`, `GyroTighteningThresholdDegPerSec`, `GyroSmoothingThresholdDegPerSec`, `GyroSmoothingWindowMs`, `GyroRealWorldCalibration`, `GyroAimEngageButton`, `GyroAimEngageDeviceGuid`, `GyroAimEngageMode`, `GyroInvertPitch`, `GyroInvertYawRoll`, `GyroApplyTuningToPassthrough` |
 | **Axis inversion** (4) | `LeftThumbAxisXInvert`, `LeftThumbAxisYInvert`, `RightThumbAxisXInvert`, `RightThumbAxisYInvert` |
 | **Threshold** (1) | `AxisToButtonThreshold` |
+| **Touchpad descriptors** (7) | `TouchpadX1`, `TouchpadY1`, `TouchpadX2`, `TouchpadY2`, `TouchpadContact1`, `TouchpadContact2`, `TouchpadClick` |
+| **Motion passthrough markers** (2) | `MotionGyro`, `MotionAccel` |
+
+The `Gyro tuning` block carries a code comment flagging it as the historical clone-list omission whose absence made every Gyro slider revert to defaults on restart. The cure was adding the names here so `CloneDeep()` → `CopyFrom()` actually carries them.
 
 **Excluded:**
-- `PadSettingChecksum`. Recomputed after copy
-- `ExtendedMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries`. Deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()`/`FromJson()`
+- `PadSettingChecksum`. Recomputed after copy.
+- `ExtendedMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries`. Deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()` / `FromJson()`.
+- `TouchpadSettings`. The v3.3 per-(device, padIdx) typed sub-tree. Deep-copied separately in `CopyFrom()`; serialized as `__TouchpadSettings` in `ToJson()` / `FromJson()`.
+- `SlotMultiSourceRows`, `DeviceScopedMultiSourceRows`, `SlotPerDeviceSettingsJson`, `SlotPlayStationConfigsJson`, `SlotExtendedConfigJson`, `SlotMidiConfigJson`. Clipboard-only payloads populated by the Copy path on the source side; `[XmlIgnore]` so they never reach the on-disk XML.
 
 **Usage:**
-- `CopyFrom()`. Copies all properties via reflection, then deep-copies mapping arrays
-- `ToJson()`. Serializes properties + `__ExtendedMappings`/`__MidiMappings`/`__KbmMappings`/`__MappingDeadZones` + layout metadata (`__OutputType`, `__IsCustomExtended`) for clipboard
-- `FromJson()`. Deserializes JSON, extracts layout metadata for cross-layout paste
+- `CopyFrom()`. Copies all properties via reflection, deep-copies mapping arrays, deep-copies `TouchpadSettings`.
+- `ToJson()`. Serializes properties + `__ExtendedMappings` / `__MidiMappings` / `__KbmMappings` / `__MappingDeadZones` / `__TouchpadSettings` + layout metadata (`__OutputType`, `__IsCustomExtended`) + the clipboard-only payloads (`__SlotPerDeviceSettings`, `__SlotPlayStationConfigs`, `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotMultiSourceRows`, `__DeviceScopedMultiSourceRows`).
+- `FromJson()`. Deserializes JSON; extracts layout metadata for cross-layout paste; reattaches `TouchpadSettings` and the clipboard-only payloads if present.
 
 ### Utility Methods
 
