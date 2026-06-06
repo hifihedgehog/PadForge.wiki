@@ -121,7 +121,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | | Page | What it covers |
 |:---:|---|---|
 | ○ | [Stick Deadzones](Stick-Deadzones) | Six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped Scaled Axial, Sloped Axial). Per-axis anti-deadzone. Draggable sensitivity curves. Per-direction max range. Center calibration. |
-| ◑ | [Steering](Steering) | Turn a stick or controller tilt into a steering wheel. Winding stick, 2D angle-to-axis, and gravity-based motion lean. At-lock rumble, lightbar, and adaptive-trigger feedback. |
+| ◑ | [Steering](Steering) | Steer with a stick or controller tilt like a wheel. Winding stick, 2D angle-to-axis, and gravity-based motion lean. At-lock rumble, lightbar, and adaptive-trigger feedback. |
 | ▮ | [Trigger Deadzones](Trigger-Deadzones) | Trigger floor and ceiling. Anti-deadzone. Sensitivity curves. Up to 8 triggers shared with sticks for Extended profiles. |
 | 〰 | [Force Feedback](Force-Feedback) | Body rumble passthrough. HID PID 1.0 force feedback for wheels and joysticks. Audio bass rumble synthesized from system audio. Constant force vector. |
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |

@@ -1,6 +1,6 @@
 # Steering
 
-Three steering modes turn a thumbstick or controller tilt into a steering wheel. They live on the **Sticks** tab, one steering mode per stick, and write to the stick's virtual axis. The math follows JoyShockMapper's steering stick modes (read for the geometry, written as original C#); the at-lock haptic feedback is PadForge's addition.
+Three steering modes let a thumbstick or controller tilt steer like a wheel. They live on the **Sticks** tab, one steering mode per stick, and write to the stick's virtual axis. The math follows JoyShockMapper's steering stick modes (read for the geometry, written as original C#); the at-lock haptic feedback is PadForge's addition.
 
 Every mode is off by default. A stick stays Linear until you pick a mode.
 
