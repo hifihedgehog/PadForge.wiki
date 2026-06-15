@@ -24,9 +24,9 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 Four headline additions.
 
-#### Remote Link: share a controller between two PCs
+#### Remote Link: share controllers across your PCs
 
-[[Remote Link]] connects two PadForge PCs on your network. A wheel, pad, or HOTAS plugged into one drives a game on the other, both ways at once, and the feedback comes home: rumble, force feedback, adaptive triggers, lightbar, player LEDs, and the controller speaker all play on the physical device wherever it lives. Pair once by matching a six-digit code on both screens. Trusted PCs reconnect on their own. A gamepad-only switch keeps a paired PC away from your keyboard, mouse, and macros.
+[[Remote Link]] connects the PadForge PCs on your network. A wheel, pad, or HOTAS plugged into one drives a game on another, both ways at once, and the feedback comes home: rumble, force feedback, adaptive triggers, lightbar, player LEDs, and the controller speaker all play on the physical device wherever it lives. Connect as many PCs as you like. Pair each pair of PCs once by matching a six-digit code on both screens. Trusted PCs reconnect on their own. A gamepad-only switch keeps a paired PC away from your keyboard, mouse, and macros.
 
 #### Native wheel force feedback
 

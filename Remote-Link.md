@@ -1,12 +1,12 @@
 # Remote Link
 
-*Share a controller, wheel, or HOTAS between two PCs on your network. A device plugged into one PC drives a game on the other, and the feedback comes back to the real hardware.*
+*Share a controller, wheel, or HOTAS across the PCs on your network. A device plugged into one drives a game on another, and the feedback comes back to the real hardware.*
 
 ![Remote Link section on the Dashboard with paired and nearby PCs](images/remote-link.png)
 
-Remote Link connects two PadForge instances over your local network. A device plugged into one PC (the owner) shows up in the other PC's PadForge (the consumer) as an ordinary input device, ready to assign to a [[slot|Controller Slots]] and map like anything else. The game on the consumer sees a virtual controller and never knows the hardware is in another room.
+Remote Link connects the PadForge PCs on your local network. A device plugged into one PC (the owner) shows up in another PC's PadForge (the consumer) as an ordinary input device, ready to assign to a [[slot|Controller Slots]] and map like anything else. The game on the consumer sees a virtual controller and never knows the hardware is in another room.
 
-It works both ways at once. Each PC can share its own devices and use the other's at the same time.
+It works both ways at once, and across more than two PCs. Each PC can share its own devices and use the others' at the same time, and one shared controller can drive games on several PCs at once. Pairing is done a pair at a time, but a PC can be linked to many others.
 
 ---
 
@@ -27,7 +27,7 @@ So a wheel shared from the den shakes in the den while the race runs on the PC i
 
 ## Set it up
 
-### 1. Turn on Remote Link on both PCs
+### 1. Turn on Remote Link on each PC
 
 On the [[Dashboard]], open the **Remote Link** section and enable it. Each PC starts listening and begins announcing itself to the local network.
 
@@ -39,7 +39,7 @@ A PC running Remote Link on the same network shows up under **Nearby PCs**. If i
 
 Start pairing from one side. Both screens show a six-digit code. Check that the two codes match, then confirm on both. The match proves the two PCs reached each other directly with no one in the middle.
 
-Pairing only happens once per pair of PCs.
+Pairing only happens once per pair of PCs. To add another PC, pair it the same way. A PC can hold many trusted peers at once.
 
 ### 4. Share and assign
 
@@ -79,16 +79,16 @@ A portable identity lets a group of PCs that share one install image pair once a
 
 ## Network
 
-Remote Link finds other PCs on your **local network** automatically. Discovery is a same-subnet broadcast, so both PCs being on the same Wi-Fi or switch is the usual setup.
+Remote Link finds other PCs on your **local network** automatically. Discovery is a same-subnet broadcast, so the PCs being on the same Wi-Fi or switch is the usual setup.
 
 | Requirement | Details |
 |---|---|
-| Network | Both PCs on the same local network |
+| Network | All the PCs on the same local network |
 | Discovery | UDP broadcast on port 27501 (same subnet) |
 | Connection | Direct PC-to-PC, encrypted end to end |
-| Firewall | Allow PadForge through the firewall on both PCs |
+| Firewall | Allow PadForge through the firewall on each PC |
 
-The **Connect by address** box accepts a host and port directly. Two PCs joined by a VPN like ZeroTier, which puts them on one virtual network, can connect across the internet that way, even when broadcast discovery does not reach across it.
+The **Connect by address** box accepts a host and port directly. PCs joined by a VPN like ZeroTier, which puts them on one virtual network, can connect across the internet that way, even when broadcast discovery does not reach across it.
 
 ---
 
@@ -100,9 +100,9 @@ Pairing runs a fresh key exchange (X25519) and signs the whole exchange with eac
 
 ## Limits
 
-- **Discovery is automatic on your local network.** For internet play, put both PCs on one virtual network with a VPN like ZeroTier and use Connect by address.
+- **Discovery is automatic on your local network.** For internet play, put the PCs on one virtual network with a VPN like ZeroTier and use Connect by address.
 - **Gamepad-style devices.** Remote Link shares controllers, wheels, and HOTAS hardware, not arbitrary USB devices.
-- **Both PCs run PadForge.** Remote Link is PadForge-to-PadForge.
+- **Every PC runs PadForge.** Remote Link is PadForge-to-PadForge.
 
 ---
 
