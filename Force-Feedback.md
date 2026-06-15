@@ -121,6 +121,8 @@ When a slot uses **Extended** output, force feedback flows through the HID PID 1
 
 The Extended virtual controller advertises full PID FFB capability by default. Toggling **Force Feedback** off on the Extended config bar (with **Customize** on) rebuilds the HID descriptor without the PID block, so DirectInput games see a non-FFB joystick instead.
 
+> **Recognized wheels get native force feedback.** When the assigned wheel is a supported Logitech, Fanatec, or Thrustmaster model, PadForge re-encodes these decoded effects into the wheel's own native protocol instead of a generic haptic, and a dedicated **Wheel** tab adds rotation range, auto-center, and RPM shift LEDs. See [[Wheel]].
+
 ---
 
 ## Sony pads: dispatcher as sole writer
@@ -233,6 +235,7 @@ Every slider has its own reset button. Reset All restores everything in its sect
 ## Related pages
 
 - [[Controller Slots]]: create and configure virtual controllers.
+- [[Wheel]]: native force feedback for Logitech, Fanatec, and Thrustmaster wheels, plus rotation range, auto-center, and RPM LEDs.
 - [[Button and Axis Mappings]]: map physical inputs.
 - [[Stick Deadzones]]: thumbstick deadzone and response curves.
 - [[Trigger Deadzones]]: pair trigger adjustments with rumble tuning.

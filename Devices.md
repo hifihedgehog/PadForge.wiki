@@ -220,6 +220,14 @@ A third and fourth source live elsewhere: [[Web Controller]] clients in touchpad
 
 ---
 
+## MIDI devices
+
+A connected MIDI keyboard, pad controller, or control surface shows up here as its own device card. Select it and the detail pane shows a live preview: a piano that lights the notes you play and vertical sliders that follow the knobs and faders. Its notes, Control Change knobs, pitch bend, and encoder dials map like any button or axis.
+
+MIDI input needs Windows 11 24H2 (build 26100) or later, the same Windows MIDI Services the MIDI virtual controller uses. See [[MIDI Input]] for the full list of what maps.
+
+---
+
 ## Input hiding
 
 When a physical device feeds a [[slot|Controller Slots]], games can see both devices and double up the input. PadForge offers two ways to stop that, set per device.
@@ -412,6 +420,7 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 - [[Stick Deadzones]]: calibrate center offset and deadzones.
 - [[Macros]]: automated actions triggered by device inputs.
 - [[Force Feedback]]: device rumble and haptic capabilities.
+- [[MIDI Input]]: map a MIDI keyboard or control surface that appears here.
 - [[DSU Motion Server]]: Gyro and accel data for motion-enabled emulators.
 - [[Profiles]]: device connections persist across profile switches.
 - [[Dashboard]]: connected device counts at a glance.

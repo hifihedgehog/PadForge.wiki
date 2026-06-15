@@ -14,7 +14,7 @@
 | **OpenXInput** | Bundled inside `PadForge.exe`. No install, no setting. | Filters PadForge's own virtual controllers out of its own XInput view so SDL3 does not loop them back as physical inputs. |
 | **Keyboard+Mouse** | Built in. No driver. | Maps controller inputs to keyboard and mouse via Win32 `SendInput`. |
 | **HidHide** | Optional. Install when games show double input. | Hides physical controllers from games so they only see the virtual ones. |
-| **Windows MIDI Services** | Optional. Install only for the MIDI controller type. | Virtual MIDI endpoints for sending notes and CC to DAWs and music software. Needs Windows 11 24H2 (build 26100) or later. |
+| **Windows MIDI Services** | Optional. Install for MIDI input or the MIDI controller type. | Virtual MIDI endpoints for sending notes and CC to DAWs and music software, and the input path that reads a MIDI keyboard as a mapping source. Needs Windows 11 24H2 (build 26100) or later. |
 
 > **Coming from PadForge v2?** ViGEmBus and vJoy are gone. HIDMaestro replaces both. On first v3 launch, PadForge detects them and offers to remove them through the legacy driver cleanup dialog. There is no v2 to v3 path that keeps either.
 
@@ -151,6 +151,7 @@ System-wide virtual MIDI endpoint ("PadForge MIDI") that any music app can subsc
 - Playing MIDI notes from controller buttons during a live set
 - Sending MIDI CC from sticks and triggers to synth parameters
 - Feeding VJ or stage-lighting software that takes MIDI
+- Mapping a MIDI keyboard or control surface as an input (see [[MIDI Input]])
 
 ### Windows version
 

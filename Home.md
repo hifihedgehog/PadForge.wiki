@@ -20,6 +20,26 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
+### 3.4: Remote Link, native wheel force feedback, MIDI input, controller speaker audio
+
+Four headline additions.
+
+#### Remote Link: share a controller between two PCs
+
+[[Remote Link]] connects two PadForge PCs on your network. A wheel, pad, or HOTAS plugged into one drives a game on the other, both ways at once, and the feedback comes home: rumble, force feedback, adaptive triggers, lightbar, player LEDs, and the controller speaker all play on the physical device wherever it lives. Pair once by matching a six-digit code on both screens. Trusted PCs reconnect on their own. A gamepad-only switch keeps a paired PC away from your keyboard, mouse, and macros.
+
+#### Native wheel force feedback
+
+[[Wheel]] force feedback now reaches Logitech, Fanatec, and Thrustmaster wheels in their own native protocols: constant force plus spring, damper, and friction from the game. A dedicated Wheel tab sets rotation range in degrees, auto-center strength, and the RPM shift LEDs. Other force-feedback wheels still work through the generic [[Force Feedback]] path.
+
+#### MIDI input
+
+A MIDI keyboard or pad controller is now a mapping source. [[MIDI Input]] reads notes, Control Change knobs, pitch bend, and encoder dials and binds them like buttons and axes, so a piano key can press A and a mod wheel can pull a trigger. It rides the same Windows MIDI Services stack the MIDI virtual controller uses.
+
+#### Controller speaker audio
+
+The DualSense and DualShock 4 have a speaker in the pad, and PadForge can drive it. [[Controller Audio]] mirrors a Windows output to the pad or plays a slot's macro sounds through it. The DualSense plays over USB or Bluetooth, the DualShock 4 over Bluetooth.
+
 ### 3.3: Touchpad outputs, gesture engine, gyro passthrough toggle, per-device Copy / Paste
 
 The Touchpad tab grew two output cards. **Mouse Output** maps a touchpad finger to mouse X/Y with per-axis sensitivity and invert. **Stick / D-Pad Output** turns a touchpad finger into a virtual analog stick (anchor-relative) and wedge-thresholded D-pad. Both save per slot, per device, per pad.
@@ -124,9 +144,11 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | ◑ | [Steering](Steering) | Make a stick or controller tilt act like a steering wheel. Winding stick, 2D angle-to-axis, and gravity-based motion lean. At-lock rumble, lightbar, and adaptive-trigger feedback. |
 | ▮ | [Trigger Deadzones](Trigger-Deadzones) | Trigger floor and ceiling. Anti-deadzone. Sensitivity curves. Up to 8 triggers shared with sticks for Extended profiles. |
 | 〰 | [Force Feedback](Force-Feedback) | Body rumble passthrough. HID PID 1.0 force feedback for wheels and joysticks. Audio bass rumble synthesized from system audio. Constant force vector. |
+| 🏎 | [Wheel](Wheel) | Native force feedback for Logitech, Fanatec, and Thrustmaster wheels. Rotation range, auto-center, and RPM shift LEDs on a tab of their own. |
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
 | ☀ | [Lighting](Lighting) | Thirteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
+| 🔊 | [Controller Audio](Controller-Audio) | Play sound through the DualSense or DualShock 4 speaker. Mirror a Windows output or route macro sounds to the pad. USB and Bluetooth. |
 | 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Tuning saves per pad per slot. |
 | 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), virtual analog stick (anchor-relative), or D-pad. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
 
@@ -139,8 +161,10 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Four fire modes. |
 | 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
 | 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, and touchpad as a card. Per-device hiding. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
+| 🎹 | [MIDI Input](MIDI-Input) | Use a MIDI keyboard or pad controller as a mapping source. Notes, CC, pitch bend, and encoders bind like buttons and axes. |
 | ➡️ | [DSU Motion Server](DSU-Motion-Server) | Broadcast gyro and accelerometer to Cemu, Dolphin, Yuzu, and Ryujinx over UDP port 26760. |
 | 🌐 | [Web Controller](Web-Controller) | Built-in server. Open a browser tab on any phone over Wi-Fi. Touch buttons, sticks, triggers, rumble feedback. Up to 16 phones at once. Multi-touch touchpad layout for the DS4 / DualSense touchpad. |
+| 🔗 | [Remote Link](Remote-Link) | Share a controller, wheel, or HOTAS with another PC on your network. Both directions, with rumble and force feedback returning to the real hardware. Pair once with a six-digit code. |
 | ✏️ | [Touchpad Overlay](Dashboard#touchpad-overlay) | On-screen transparent touch surface pinned to any monitor. Drives the DS4 / DualSense touchpad without a phone or physical pad. |
 
 ---
