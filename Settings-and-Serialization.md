@@ -4,6 +4,8 @@
 
 > **v3 (2026-04-26):** Rewritten for v3. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
+> **v3.4 additions.** `AppSettingsData` gains the Remote Link settings: the identity (protected private key, public key, protection mode), the paired-peer trust list (`RemoteLinkPeers`), `EnableRemoteLink`, `RemoteLinkAutoReconnect`, and `RemoteLinkPort`. `PadSetting` gains `RotationRange`, `AutoCenterStrength`, and `WheelRpmLeds` for the wheel tab (all in the checksum). The controller-audio mirror toggle and source persist on the per-device PlayStation slot config. A MIDI input device persists as an ordinary `UserDevice` record. See [[Remote Link Internals]], [[Wheel Force Feedback]], and [[Controller Audio Internals]] for how each field is consumed.
+
 ---
 
 This page is a developer reference for PadForge's settings persistence.

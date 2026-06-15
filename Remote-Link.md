@@ -12,7 +12,7 @@ It works both ways at once. Each PC can share its own devices and use the other'
 
 ## What comes back
 
-Sharing is not input-only. When the game on the consumer drives the shared device, the feedback returns across the link and plays on the physical hardware where it lives:
+Feedback travels the other way too. When the game on the consumer drives the shared device, that feedback returns across the link and plays on the physical hardware where it lives:
 
 - Rumble (both motors)
 - Wheel force feedback (native on Logitech, Fanatec, and Thrustmaster, with other wheels falling back to rumble)

@@ -198,6 +198,10 @@ PadForge is open source. These pages document every layer of the codebase for co
 | 🎮 | [3D Model System](3D-Model-System) | HelixToolkit rendering. ControllerModelBase. Per-controller meshes. Click-to-record via ray-cast hit testing. |
 | 🗺 | [2D Overlay System](2D-Overlay-System) | Resolution-independent PNG overlays. ControllerOverlayLayout generation. Schematic view for Extended profiles. |
 | 📨 | [DSU Protocol Implementation](DSU-Protocol-Implementation) | MotionSnapshot. DsuMotionServer UDP socket. Packet format. CRC32. Subscription management. |
+| 🛰 | [Remote Link Internals](Remote-Link-Internals) | LinkDiscovery, LinkServer, the X25519 / Ed25519 pairing handshake and six-digit SAS, PeerTrustStore, the reverse output relay (OutputEffectCodec), gamepad-only enforcement. |
+| 🔊 | [Controller Audio Internals](Controller-Audio-Internals) | AudioPassthroughService. The per-device sink model, WASAPI loopback mirror, USB and Bluetooth transports, Opus and clean-room SBC encoders. |
+| 🏎 | [Wheel Force Feedback](Wheel-Force-Feedback) | HID PID decode (HMaestroFfbDecoder), the three clean-room vendor writers, host-sampled vs firmware effects, and the RPM-LED telemetry sources. |
+| 🎹 | [MIDI Input Internals](MIDI-Input-Internals) | MidiInputDevice as an ISdlInputDevice, the Windows MIDI Services runtime, the UMP parser, descriptor resolution and source coercion. |
 | 🔧 | [Driver Installation Internals](Driver-Installation-Internals) | DriverInstaller class. HidHide WiX bootstrapper. Windows MIDI Services release query. HIDMaestro registers itself in-engine via `HMContext.InstallDriver()` and is not a DriverInstaller responsibility. |
 | 📦 | [Engine Library](Engine-Library) | PadForge.Engine assembly. Gamepad struct. ExtendedRawState. KbmRawState. ForceFeedbackState. IInputDevice surface. |
 | 🛠 | [Build and Publish](Build-and-Publish) | Building from source. Single-file publish. Native DLL packaging. Release workflow. |

@@ -2,6 +2,8 @@
 
 Five service classes bridge **PadForge.Engine** with the **WPF UI layer**. All live in `PadForge.App/Services/` and run on the WPF dispatcher thread unless noted otherwise.
 
+> **Engine-side subsystems (3.4).** Two more runtime subsystems sit alongside these services. `AudioPassthroughService` drives controller speaker output on its own worker and Bluetooth threads, and the Remote Link server runs the device-sharing transport. Both are wired through `InputService` and documented on their own pages: [[Controller Audio Internals]] and [[Remote Link Internals]].
+
 ```mermaid
 graph TB
     MW[MainWindow]

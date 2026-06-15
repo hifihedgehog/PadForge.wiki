@@ -14,7 +14,7 @@ For a generic force-feedback wheel that PadForge does not recognize by model, th
 
 Most mappers route a wheel's force feedback through the generic DirectInput or SDL haptic path. PadForge does that too for unrecognized wheels. For the models listed below it does something more direct: it speaks each vendor's own HID protocol, the same one the vendor's driver speaks.
 
-The forces still come from the game. PadForge does not invent them. The game writes standard HID PID force-feedback to the [[Virtual Controllers|Controller Slots]] (use an **Extended** output slot for a wheel), PadForge decodes those effects, and the Wheel pipeline re-encodes them into the wheel's native commands. The result is constant force and the condition effects (spring, damper, friction) delivered in the form the wheel firmware understands, rather than collapsed into plain rumble.
+The forces still come from the game. PadForge does not invent them. The game writes standard HID PID force-feedback to an [[Controller Slots|Extended virtual controller]] (the output slot a wheel needs), PadForge decodes those effects, and the Wheel pipeline re-encodes them into the wheel's native commands. The result is constant force and the condition effects (spring, damper, friction) delivered in the form the wheel firmware understands, rather than collapsed into plain rumble.
 
 The native encoders are clean-room C# written from the open Linux drivers `new-lg4ff` (Logitech), `hid-fanatecff` (Fanatec), and `hid-tmff2` (Thrustmaster). No vendor SDK is bundled.
 
