@@ -34,7 +34,7 @@ Both write the single aggregation buffer `_combinedVibration` in `InputManager.S
 
 ## Decode chain
 
-`HMaestroVirtualController` holds an `HMaestroFfbDecoder`, constructed when the controller's HID descriptor carries the PID force-feedback block (the gate is descriptor presence, not VID, so catalog profiles keep their identity). The HM output callback routes by packet source: a HID-output report goes to `_ffbDecoder.OnHidOutput` then immediately `Apply`, a HID feature report (the Create-New-Effect path) goes to `OnHidFeature`, and an XInput packet writes the scalar motor and impulse-trigger bytes directly. A per-tick `ReEvaluate` calls `Apply` again so duration-bounded effects expire even without new packets.
+`HMaestroVirtualController` holds an `HMaestroFfbDecoder`, constructed when the controller's HID descriptor carries the PID force-feedback block (the gate is descriptor presence, not VID, so catalog profiles keep their identity). The HM output callback routes by packet source: a HID-output report goes to `_ffbDecoder.OnHidOutput` then immediately `Apply`, a HID feature report (the Create-New-Effect path) goes to `OnHidFeature`, and an XInput packet writes the scalar motor and impulse-trigger bytes directly. A per-tick `TickFfb` calls `Apply` again so duration-bounded effects expire even without new packets.
 
 `HMaestroFfbDecoder.OnHidOutput` dispatches per report ID: Set Effect (0x11), Set Condition (0x13, the bit-packed per-axis spring and damper coefficients), Set Periodic (0x14), Set Constant (0x15), Set Ramp (0x16), Effect Operation (0x1A, start and stop), Block Free (0x1B), Device Control (0x1C), and Device Gain (0x1D). It also handles the pre-allocation flow where the OS writes parameters before the SetFeature allocates the real effect block. `ParseFfbScales` walks the report descriptor once at construction to normalize hand-authored descriptors (the SideWinder ranges) into canonical units.
 
@@ -59,7 +59,7 @@ Per-frame force is throttled by a change-detection struct cached in `_appliedWhe
 
 ## The three vendor writers
 
-All three are `internal static class`, frame to an 8-byte logical report padded to the device's output-report length, and are clean-room C# from the open Linux drivers.
+All three are `internal static class`, frame a vendor-shaped command padded to the device's output-report length, and are clean-room C# from the open Linux drivers.
 
 ### Logitech (`LogitechRawHidWriter`, VID 0x046D)
 

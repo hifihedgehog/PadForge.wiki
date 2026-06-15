@@ -138,7 +138,7 @@ Each dropdown on this tab has a one-click reset button to its default (Off / Off
 
 The DS4 lightbar sits above the touchpad as a single LED strip. The same RGB the dispatcher writes is the color of the touchpad-area light.
 
-DS4 supports the full set of thirteen base modes (Off, Static, Breathing, Rainbow, Color Cycle, the three Audio Pulse variants, the three Audio Bands variants, Battery, Strobe) and the Input Reactive overlay. PadForge synthesizes the full DS4 USB Report 0x05 / BT Report 0x11 plus CRC32 packet through the same dispatcher path as DualSense.
+DS4 supports the full set of thirteen base entries (Off, Static, Breathing, Rainbow, Color Cycle, the three Audio Pulse variants, the three Audio Bands variants, Battery, Strobe) and the Input Reactive overlay. PadForge synthesizes the full DS4 USB Report 0x05 / BT Report 0x11 plus CRC32 packet through the same dispatcher path as DualSense.
 
 The DualSense-only fields (player-indicator row, mute LED, adaptive triggers) are dropped when the assigned device is a DS4. Those controls stay hidden on the tab.
 

@@ -40,7 +40,7 @@ Auto-center is a steady centering spring that pulls the wheel back to straight. 
 
 When RPM shift LEDs are on and a supported racing game is running, PadForge reads the game's telemetry and lights the wheel's rev LEDs in step with engine RPM. The LED count follows the wheel: 5 on Logitech, 9 on Fanatec, 15 on Thrustmaster.
 
-Telemetry comes from the game, so the LEDs only light for titles PadForge can read: Assetto Corsa, the Codemasters F1 and DiRT games, Forza, iRacing, Project CARS, rFactor 1 and 2, RaceRoom, and SCS trucks (Euro Truck Simulator 2, American Truck Simulator) over OutGauge. Other games leave the LEDs dark.
+Telemetry comes from the game, so the LEDs only light for titles PadForge can read: Assetto Corsa, the Codemasters F1 and DiRT games, Forza, iRacing, Project CARS, rFactor 1 and 2, RaceRoom, the SCS trucks (Euro Truck Simulator 2, American Truck Simulator), BeamNG.drive, and Live for Speed. Other games leave the LEDs dark.
 
 ---
 
@@ -53,12 +53,12 @@ The game decides which effects to send. What reaches the wheel depends on what t
 | Constant force | ✅ | ✅ | ✅ |
 | Spring | ✅ | ✅ | ✅ |
 | Damper | ✅ | ✅ | ✅ |
-| Friction | ✅ on G27 / G25 / DFGT / DFP, else damper | ✅ | ✅ |
+| Friction | ✅ on G27 / G25 / DFGT / DFP, else damper | ✅ | as damper |
 | Inertia | as damper | ✅ | as damper |
 | Periodic (sine, square, triangle, sawtooth) | host-sampled into constant force | host-sampled into constant force | ✅ firmware-rendered |
 | Auto-center | firmware spring | software spring | firmware spring |
 
-Thrustmaster wheels are the only ones with an onboard periodic generator. On Logitech and Fanatec, a periodic effect is sampled each frame and sent as a moving constant force, which feels the same at PadForge's polling rate.
+Thrustmaster wheels have an onboard periodic generator. Logitech and Fanatec do not, so a periodic effect is sampled each frame and sent as a moving constant force, which feels the same at PadForge's polling rate.
 
 Overall force strength is set by the gain controls on the [[Force Feedback]] tab. The Wheel tab does not duplicate them.
 

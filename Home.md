@@ -147,7 +147,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | 🏎 | [Wheel](Wheel) | Native force feedback for Logitech, Fanatec, and Thrustmaster wheels. Rotation range, auto-center, and RPM shift LEDs on a tab of their own. |
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
-| ☀ | [Lighting](Lighting) | Thirteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
+| ☀ | [Lighting](Lighting) | Fifteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
 | 🔊 | [Controller Audio](Controller-Audio) | Play sound through the DualSense or DualShock 4 speaker. Mirror a Windows output or route macro sounds to the pad. USB and Bluetooth. |
 | 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Tuning saves per pad per slot. |
 | 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), virtual analog stick (anchor-relative), or D-pad. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
@@ -158,13 +158,13 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 
 | | Page | What it covers |
 |:---:|---|---|
-| ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Four fire modes. |
+| ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Five fire modes. |
 | 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
 | 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, and touchpad as a card. Per-device hiding. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
 | 🎹 | [MIDI Input](MIDI-Input) | Use a MIDI keyboard or pad controller as a mapping source. Notes, CC, pitch bend, and encoders bind like buttons and axes. |
 | ➡️ | [DSU Motion Server](DSU-Motion-Server) | Broadcast gyro and accelerometer to Cemu, Dolphin, Yuzu, and Ryujinx over UDP port 26760. |
 | 🌐 | [Web Controller](Web-Controller) | Built-in server. Open a browser tab on any phone over Wi-Fi. Touch buttons, sticks, triggers, rumble feedback. Up to 16 phones at once. Multi-touch touchpad layout for the DS4 / DualSense touchpad. |
-| 🔗 | [Remote Link](Remote-Link) | Share a controller, wheel, or HOTAS with another PC on your network. Both directions, with rumble and force feedback returning to the real hardware. Pair once with a six-digit code. |
+| 🔗 | [Remote Link](Remote-Link) | Share a controller, wheel, or HOTAS with your other PCs on the network. Both directions, with rumble and force feedback returning to the real hardware. Pair each pair of PCs once with a six-digit code. |
 | ✏️ | [Touchpad Overlay](Dashboard#touchpad-overlay) | On-screen transparent touch surface pinned to any monitor. Drives the DS4 / DualSense touchpad without a phone or physical pad. |
 
 ---

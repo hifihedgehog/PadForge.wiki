@@ -57,7 +57,7 @@ Trust is tied to each PC's cryptographic identity, not its name. Renaming a PC d
 
 ## Staying safe: gamepad-only
 
-A paired PC can drive this one's gamepad output. Whether it can also reach your keyboard, mouse, and macros is your choice, set per paired PC. For a PC you do not fully control, leave the gamepad-only limit on. Unknown peers start limited by default.
+A paired PC can drive this one's gamepad output. Whether it can also reach your keyboard, mouse, and macros is your choice. The pairing dialog has a gamepad-only checkbox, and you can change it later per paired PC. The checkbox starts off, so tick it when you pair a PC you do not fully control.
 
 With gamepad-only on, a shared device can act as a virtual gamepad and nothing else. Its keyboard and mouse output is suppressed, and it cannot run macros on the owner PC.
 
@@ -69,7 +69,7 @@ Each PadForge install has a Remote Link identity, the key that pairings trust. Y
 
 | Mode | Stored as | Use when |
 |---|---|---|
-| Secure | Encrypted to this Windows account and PC | The normal choice. The identity never leaves this machine. |
+| Secure | Encrypted to this PC | The normal choice. The identity never leaves this machine, and any Windows user on it can use it. |
 | Portable, password protected | Encrypted with a password you set | You want to carry one identity across installs. Pair once, then clone. |
 | Portable, open | Plain, no password | A throwaway or test identity. |
 

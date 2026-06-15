@@ -4,7 +4,7 @@
 
 ![Audio tab with mirror source picker and master volume](images/pad-audio.png)
 
-The DualSense and DualShock 4 have a small speaker in the pad. PadForge can drive it with two things: a mirror of a Windows audio output, and the sound effects your [[Macros]] play. The Audio tab is **per slot**, and it appears when the slot has a speaker-capable Sony pad assigned.
+The DualSense and DualShock 4 have a small speaker in the pad. PadForge can drive it with two things: a mirror of a Windows audio output, and the sound effects your [[Macros]] play. The Audio tab is **per pad per slot**, and it appears when the slot has a speaker-capable Sony pad assigned.
 
 ---
 
