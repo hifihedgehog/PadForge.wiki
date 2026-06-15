@@ -79,7 +79,7 @@ A portable identity lets a group of PCs that share one install image pair once a
 
 ## Network
 
-Remote Link runs on your **local network**. Discovery is a same-subnet broadcast, so both PCs being on the same Wi-Fi or switch is the usual setup.
+Remote Link finds other PCs on your **local network** automatically. Discovery is a same-subnet broadcast, so both PCs being on the same Wi-Fi or switch is the usual setup.
 
 | Requirement | Details |
 |---|---|
@@ -88,7 +88,7 @@ Remote Link runs on your **local network**. Discovery is a same-subnet broadcast
 | Connection | Direct PC-to-PC, encrypted end to end |
 | Firewall | Allow PadForge through the firewall on both PCs |
 
-The **Connect by address** box accepts a host and port directly, so two PCs joined by a VPN that puts them on one virtual network can connect even when broadcast discovery does not cross it. PadForge does not provide internet matchmaking or hole-punching of its own.
+The **Connect by address** box accepts a host and port directly. Two PCs joined by a VPN like ZeroTier, which puts them on one virtual network, can connect across the internet that way, even when broadcast discovery does not reach across it.
 
 ---
 
@@ -100,7 +100,7 @@ Pairing runs a fresh key exchange (X25519) and signs the whole exchange with eac
 
 ## Limits
 
-- **Local network only.** No built-in internet play. A VPN that bridges the two networks is the way to play across the internet.
+- **Discovery is automatic on your local network.** For internet play, put both PCs on one virtual network with a VPN like ZeroTier and use Connect by address.
 - **Gamepad-style devices.** Remote Link shares controllers, wheels, and HOTAS hardware, not arbitrary USB devices.
 - **Both PCs run PadForge.** Remote Link is PadForge-to-PadForge.
 
