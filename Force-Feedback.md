@@ -196,6 +196,8 @@ The Motor Activity meter reflects the constant force when it is the active sourc
 
 ## Trigger Routing
 
+![Trigger Routing card with per-trigger Source, Mode, Scale, and Activator controls](images/pad-trigger-routing.png)
+
 The **Trigger Routing** card pushes the main rumble-motor strength into the trigger motors, one trigger at a time. It moved here from the Impulse Triggers tab. Each trigger carries its own Source, Mode, Scale, and Activator.
 
 | Control | Options | What it does |

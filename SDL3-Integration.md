@@ -1,6 +1,6 @@
 ﻿# SDL3 Integration
 
-PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, and the custom SDL3 fork (6 commits across four features: HIDMaestro filter, Switch 2 Pro Controller, 16-XInput, XInput Share).
+PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, and the custom SDL3 fork (HIDMaestro filter, Switch 2 Pro Controller, 16-XInput, XInput Share, and Wii Bluetooth fixes).
 
 ```mermaid
 flowchart TD
@@ -807,6 +807,54 @@ Returns `DeviceObjectItem[]` describing each axis, hat, and button. The button c
 | 5 | `ObjectGuid.RzAxis` | "Z Rotation" |
 | 6+ | `ObjectGuid.Slider` | "Slider N" |
 
+For SDL-recognized gamepads the standard axis and button positions are capability-gated before they are emitted, so the table above is the maximum layout, not a guaranteed one. The next subsection covers the axis gate.
+
+### Axis Capability Gating
+
+How `GetDeviceObjects()` drops standard gamepad axis positions a controller does not physically have, so the auto-mapper never pins a virtual stick to a phantom axis.
+
+`GetDeviceObjects()` is the device's capability list. For an SDL-recognized gamepad (`GameController != IntPtr.Zero`), each of the six standard axis positions (0-5) is gated on `SDL_GamepadHasAxis` before it is written, the same way the button loop gates positions 11-21 on `SDL_GamepadHasButton`. Raw joystick devices (`isGamepad == false`) keep the flat enumeration unchanged, emitting every axis `0..NumAxes-1`.
+
+The position-to-enum lookup is `GamepadAxisForPosition(int position)` (`SdlDeviceWrapper.cs`), the axis counterpart of `GamepadButtonForPosition`. It returns the SDL axis enum for a standard position in PadForge's LX/LY/LT/RX/RY/RT order, or -1 for a non-standard position:
+
+| Position | `GamepadAxisForPosition` | SDL enum value |
+|----------|--------------------------|----------------|
+| 0 | `SDL_GAMEPAD_AXIS_LEFTX` | 0 |
+| 1 | `SDL_GAMEPAD_AXIS_LEFTY` | 1 |
+| 2 | `SDL_GAMEPAD_AXIS_LEFT_TRIGGER` | 4 |
+| 3 | `SDL_GAMEPAD_AXIS_RIGHTX` | 2 |
+| 4 | `SDL_GAMEPAD_AXIS_RIGHTY` | 3 |
+| 5 | `SDL_GAMEPAD_AXIS_RIGHT_TRIGGER` | 5 |
+| 6+ | (returns -1) | Slider position, never gated |
+
+The gate, in the axis loop:
+
+```csharp
+if (isGamepad && i < standardAxisGuids.Length)
+{
+    int sdlAxis = GamepadAxisForPosition(i);
+    if (sdlAxis < 0 || !SDL_GamepadHasAxis(GameController, sdlAxis))
+        continue;
+}
+```
+
+Skipped positions are never written. After the axis, hat, and button loops, `GetDeviceObjects()` trims the array to `index` (the count actually written) so the caller can iterate `Length` without hitting nulls.
+
+**Why the gate exists.** `DeviceObjects` is the capability list `SettingsManager.CreateDefaultPadSetting()` trusts. Its `HasAxis(idx)` closure binds the matching virtual stick or trigger only when `ud.DeviceObjects` contains an `AbsoluteAxis` whose `InputIndex == idx`:
+
+```csharp
+bool HasAxis(int idx) => !haveCaps || objs.Any(o => o != null
+    && (o.ObjectType & DeviceObjectTypeFlags.AbsoluteAxis) != 0 && o.InputIndex == idx);
+...
+if (HasAxis(0)) ps.LeftThumbAxisX = "Axis 0";
+if (HasAxis(1)) ps.LeftThumbAxisY = "Axis 1";
+if (HasAxis(2)) ps.LeftTrigger    = "Axis 2";
+```
+
+Before the gate, a stickless gamepad still enumerated all six axes. A missing gamepad axis reads 0, and the stick mapper turns that 0 into a hard upper-left deflection instead of the resting 32768 center. The Wii Remote is the case that exposed this: it is an SDL-recognized gamepad with no analog sticks, so the unconditional six-axis layout made `CreateDefaultPadSetting` bind both virtual sticks to phantom axes 0/1 and 3/4 and pin them to the corner. Gating the enumeration on `SDL_GamepadHasAxis` makes `HasAxis(0)` through `HasAxis(5)` return false for axes the device does not report, so the auto-mapper leaves those stick and trigger bindings empty.
+
+This is the same capability-assuming-defaults bug class as the Misc1/Share auto-bind gate in the same `CreateDefaultPadSetting` method, where the Xbox Share output binds only when the device exposes button 11: a generator that emits a device's default layout has to gate each binding on the target actually having that input, never assume the full standard set. The Wii Remote was the first recognized gamepad with a real hole in the standard axis range, so the assumption stayed latent until that device class arrived. See [[Wii Controllers]] for the controller that exposed it and the [[Engine Library]] `SdlDeviceWrapper` entry for the wrapper's place in the engine.
+
 ### Device Type Mapping
 
 ```csharp
@@ -1153,6 +1201,26 @@ Gates the Switch 2 driver. Set to `"1"` before `SDL_Init()`. Without it, the com
 ### Steam Conflict
 
 Steam exclusively locks WinUSB Interface 1 on detection. Since the init sequence requires exclusive access, Steam must be closed before PadForge can initialize the controller. HID input (Interface 0) works with Steam running, but the controller operates in limited mode without initialization.
+
+### Wii Controllers (`hidapi_wii`)
+
+What this section covers: the three SDL3 fork fixes and the gating hint that let SDL drive Bluetooth-paired Wii controllers. The Bluetooth pairing ceremony itself is PadForge's code, not SDL's. See [[Wii Controllers Internals]] for the pairing flow.
+
+Reading a Wii Remote, Wii Remote Plus, Nunchuk, Classic Controller / Classic Controller Pro, or Wii U Pro Controller is SDL's job, handled by SDL's built-in `hidapi_wii` driver (`SDL_hidapi_wii.c`). PadForge only runs the Bluetooth pairing (`WiiPairingService`), then SDL enumerates and parses the device through PadForge's normal pipeline. Driving a Wii Remote over Bluetooth on Windows 8+ needs three fixes carried in the bundled `SDL3.dll`:
+
+| Fix | File | Change |
+|-----|------|--------|
+| **BT `hid_write` fallback** (`hifihedgehog/SDL#2`) | `src/hidapi/windows/hid.c` | A Wii Remote's output reports (report length 22) fall under the 512-byte threshold where hidapi uses `WriteFile`, and the Microsoft Bluetooth stack rejects `WriteFile` for them with error 87 (`ERROR_INVALID_PARAMETER`). On that error `hid_write` sets `dev->use_hid_write_output_report` and retries through `HidD_SetOutputReport`, which first zero-pads the short report to `dev->output_report_length`. The fallback is success-gated, so devices that accept `WriteFile` stay on it. |
+| **Connect-timeout seed** (`hifihedgehog/SDL#3`) | `SDL_hidapi_wii.c` | `HIDAPI_DriverWii_UpdateDevice` disconnects a device once `SDL_GetTicks() >= m_ulLastInput + INPUT_WAIT_TIMEOUT_MS` (3000 ms). `HIDAPI_DriverWii_InitDevice` `calloc`'d the context, leaving `m_ulLastInput = 0`, so a remote paired after the app's first three seconds was dropped before its first report (a Wii Remote does not stream until `OpenJoystick`). The fix seeds `ctx->m_ulLastInput = SDL_GetTicks()` in `InitDevice`. |
+| **Extension hot-plug** (`hifihedgehog/SDL#4`) | `SDL_hidapi_wii.c` | Attaching or detaching a Nunchuk or Classic Controller on a connected remote was detected (`HandleStatus` set `m_bDisconnected`) but only disconnected the joystick. The extension type was read once at connect time. The fix re-identifies inside `UpdateDevice`: re-read `ReadExtensionControllerType`, re-run `UpdateDeviceIdentity`, re-seed `m_ulLastInput` (otherwise fix #3's timeout flaps), and re-add via `HIDAPI_JoystickConnected`. |
+
+PadForge needs no code change for the extension swap. `SdlDeviceWrapper.BuildInstanceGuid` keys the device on `serial:VID:PID:<BT-MAC>`, which stays stable across the extension change, and the device's capabilities and `DeviceObjects` refresh when SDL re-adds it.
+
+#### SDL Hint: `SDL_HINT_JOYSTICK_HIDAPI_WII`
+
+Gates the `hidapi_wii` driver. `InputManager.InitializeSdl` sets it to `"1"` before `SDL_Init()` (`InputManager.cs:539`), next to the Switch 2 hint. The constant resolves to `"SDL_JOYSTICK_HIDAPI_WII"` (`SDL3Minimal.cs:49`). Enabling the driver also lights the player LED, which stops the remote's idle flashing.
+
+`InputManager.RescanWiiControllers()` (`InputManager.cs:697`) re-uses the hint as a per-driver restart after a pair. The `BluetoothSetServiceState` change during pairing invalidates the handle SDL grabbed mid-pairing, leaving a stale device that normally only a full app restart clears. The method toggles the hint `"0"` then `"1"` eight times (200 ms off, 1200 ms on, about 11 s total) so `SDL_HIDAPIDriverHintChanged` tears down the dead handle and re-enumerates the now-stable device. `MainWindow` calls it after the `PairDeviceDialog` closes (`MainWindow.xaml.cs:653`).
 
 ### Build Instructions
 

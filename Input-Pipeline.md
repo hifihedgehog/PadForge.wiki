@@ -79,7 +79,10 @@ All files are in `PadForge.App/Common/Input/`.
 - [InputManager.cs. Main Class](#inputmanagercs-main-class)
 - [Step 1: UpdateDevices](#step-1-updatedevices)
 - [Step 2: UpdateInputStates](#step-2-updateinputstates)
+- [Trigger Rumble Routing](#trigger-rumble-routing)
 - [Step 3: UpdateOutputStates](#step-3-updateoutputstates)
+- [Mouse Cursor as a Mapping Source](#mouse-cursor-as-a-mapping-source)
+- [Shift Layer Activators and the Cycle Cursor](#shift-layer-activators-and-the-cycle-cursor)
 - [Step 4: CombineOutputStates](#step-4-combineoutputstates)
 - [Step 4b: EvaluateMacros](#step-4b-evaluatemacros)
 - [Step 5: VirtualDevices](#step-5-virtualdevices)
@@ -707,6 +710,201 @@ ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedV
 
 ---
 
+## Trigger Rumble Routing
+
+*What this section covers: how a slot's main-motor rumble (the left/right vibration a game sends through XInput) gets copied or moved onto the two trigger feedback channels, Xbox impulse triggers and the DualSense adaptive-trigger (AT) Vibration, per issue #102.*
+
+Routing sits on the force-feedback write path, not the input-mapping path. It reads the same per-slot main-motor amplitudes Step 2's [Force Feedback](#force-feedback) already resolved and injects a derived value into the trigger output. The math lives in `InputManager.cs` (`UpdateTriggerRouteEngageStates`, `ParseRouteSource`, `RouteSideActive`, `ParseRouteScale`, `ApplyTriggerRouting`, `RouteMain`, `MarkRedirect`, `SettleRouteActivator`, `ApplyTriggerRoutingForSony`, `GetTriggerRouteMainRedirect`). The Xbox physical write applies it in `InputManager.Step2.UpdateInputStates.cs`. The Sony (DS4 / DualSense) write applies it through `InputService.SlotImpulseTriggerForDeviceProvider`, which feeds `UserEffectsDispatcher`.
+
+State settles once per poll. `PollingLoop()` calls `UpdateTriggerRouteEngageStates()` at line 940, right after `UpdateInputStates()` and `UpdateGyroEngageStates()`. Step 2's FFB write therefore consumes the engaged bits the previous poll settled. At 1000 Hz that is sub-millisecond staleness.
+
+### Route Source
+
+```csharp
+internal static byte ParseRouteSource(string s) => s switch
+{
+    "MainLeft" => 1, "MainRight" => 2, "MaxOfBoth" => 3, "SumOfBoth" => 4, _ => 0,
+};
+```
+
+The per-trigger source string parses to a byte that `RouteMain` switches on:
+
+| Byte | Source | Amplitude fed to the trigger |
+|---|---|---|
+| 0 | `None` | Nothing routed (impulse-only behavior preserved) |
+| 1 | `MainLeft` | Left main motor |
+| 2 | `MainRight` | Right main motor |
+| 3 | `MaxOfBoth` | `Math.Max(mainL, mainR)` |
+| 4 | `SumOfBoth` | `Math.Min(mainL + mainR, 65535)` |
+
+### Side-Active Gate
+
+```csharp
+internal static bool RouteSideActive(string source, string mode)
+    => ParseRouteSource(source) != 0 && mode != "Off";
+```
+
+A trigger's routing is live only when its source is not `None` and its mode is not `Off`. Source `None` and mode `Off` are two separate off switches (the UI exposes both), and either one disables the side. Modes:
+
+| Mode | Effect |
+|---|---|
+| `Off` | Routing disabled for the side |
+| `Duplicate` (default) | Main motor keeps spinning on the physical device and the trigger gets a copy |
+| `Redirect` | Main motor is silenced on the physical device, its energy moves to the trigger |
+
+`_routeRedirectLeft[slot]` / `_routeRedirectRight[slot]` cache `mode == "Redirect"` for the write path.
+
+### Scale
+
+```csharp
+private static double ParseRouteScale(string s)
+    => System.Math.Clamp(int.TryParse(s, out int v) ? v : 100, 0, 200) / 100.0;
+```
+
+The per-trigger Scale slider is an integer percent string in `0..200`, parsed to a `0.0..2.0` multiplier. Unparseable or out-of-range values clamp into the band. Default `"100"` maps to `1.0`.
+
+### Per-Tick Settle: UpdateTriggerRouteEngageStates
+
+```csharp
+private void UpdateTriggerRouteEngageStates()
+```
+
+Runs once per poll across all 16 slots (`InputManager.cs` ~1167–1234). For each created slot:
+
+1. Under `UserSettings.SyncRoot`, pick the **first** UserSetting mapped to the slot whose left or right side passes `RouteSideActive`. A slot with no active route source clears `TriggerRouteEngagedLeft/Right[slot]`, the edge-detection scratch (`_prevTriggerRouteLeftDown/RightDown`), and `_routeSourceLeft/Right[slot]`, then continues.
+2. Resolve and cache the per-side source byte (`ParseRouteSource`, zeroed when that side fails `RouteSideActive`), scale (`ParseRouteScale` into `_routeScaleLeft/Right`), and Redirect flag.
+3. Settle each side's activator with `SettleRouteActivator`, then AND it with the source-active flag: `TriggerRouteEngagedLeft[slot] = srcL && leftSettled`. The activator is settled **unconditionally** (its edge state must advance even when the source is `None`) and gated afterward.
+
+`TriggerRouteEngagedLeft` / `TriggerRouteEngagedRight` are `volatile bool[MaxPads]`.
+
+### Activator: SettleRouteActivator
+
+```csharp
+private static bool SettleRouteActivator(int slot, string descriptor, string deviceGuid,
+    string mode, bool[] prevDown, bool curEngaged, out bool buttonDown)
+```
+
+Reads the activator's held state cross-device through `SourceCoercion.ButtonHeldProvider(deviceGuid, descriptor, slot)`, the same picker Gyro Aim Engage uses. Mode behavior:
+
+| Activator mode | Engaged when |
+|---|---|
+| `Hold` (default) | Descriptor empty (always on) or the button is held |
+| `Toggle` | Sticky bit flips on each rising edge (`buttonDown && !prevDown[slot]`) |
+| `AlwaysOn` | Always engaged, descriptor ignored |
+
+`ResetTriggerRouteEngageStates()` clears the engaged bits and edge scratch on profile switch / settings reload so a new profile's `Toggle` activator does not inherit the prior profile's sticky state. It mirrors `ResetGyroEngageStates()`.
+
+### Injection: ApplyTriggerRouting / RouteMain / MarkRedirect
+
+```csharp
+private void ApplyTriggerRouting(int slot, ushort mainL, ushort mainR,
+    out ushort routedLeft, out ushort routedRight, out bool zeroMainL, out bool zeroMainR)
+```
+
+Given a slot's post-gain main-motor amplitudes, it emits the routed trigger amplitudes plus flags for which main motors to silence (`InputManager.cs` ~1264–1301). For each engaged side it calls `RouteMain(source, scale, mainL, mainR)` and, when Redirect is set, `MarkRedirect`:
+
+```csharp
+private static ushort RouteMain(byte source, double scale, ushort mainL, ushort mainR)
+{
+    int v = source switch
+    {
+        1 => mainL, 2 => mainR,
+        3 => System.Math.Max(mainL, mainR),
+        4 => System.Math.Min(mainL + mainR, 65535),
+        _ => 0,
+    };
+    if (v <= 0 || scale <= 0) return 0;
+    return (ushort)System.Math.Clamp((long)System.Math.Round(v * scale), 0, 65535);
+}
+
+private static void MarkRedirect(byte source, ref bool zeroL, ref bool zeroR)
+{
+    if (source == 1 || source >= 3) zeroL = true;   // MainLeft, Max, Sum
+    if (source == 2 || source >= 3) zeroR = true;   // MainRight, Max, Sum
+}
+```
+
+The routed value is computed from the **pre-redirect** main motor. Redirect moves the energy to the trigger rather than dropping it: the caller zeroes the physical main motor only after `RouteMain` has already read its amplitude.
+
+After the routed value, the macro trigger override is max-combined in:
+
+```csharp
+MacroTriggerRumbleOverrides[slot].ComputeMotors(out ushort macroLT, out ushort macroRT);
+if (macroLT > routedLeft) routedLeft = macroLT;
+if (macroRT > routedRight) routedRight = macroRT;
+```
+
+`MacroTriggerRumbleOverrides[slot]` (a `MacroRumbleOverride`, populated by the Rumble Trigger Override macro action in Step 4b) is independent of the route activator, so it contributes even when both routing sides are disengaged. It max-combines the same way `MacroRumbleOverride` layers onto the main motors.
+
+### Xbox Physical Write
+
+In Step 2's physical-write path (`InputManager.Step2.UpdateInputStates.cs` ~429–449), after the main and impulse amplitudes are scaled per device:
+
+```csharp
+ApplyTriggerRouting(padIndex, scaledL, scaledR,
+    out ushort routedLT, out ushort routedRT,
+    out bool zeroMainL, out bool zeroMainR);
+if (zeroMainL) scaledL = 0;
+if (zeroMainR) scaledR = 0;
+// ... main + impulse max-combine ...
+if (routedLT > combinedLT) combinedLT = routedLT;   // routed layers onto the
+if (routedRT > combinedRT) combinedRT = routedRT;    // impulse-trigger output
+```
+
+The routed amplitude layers onto the impulse-trigger output via `max()`, and the Redirect flags silence the physical main motors. A second call at ~984–988 mirrors the same math for the Force Feedback tab's motor meter, so the meter reflects what the Scale slider is being tuned against.
+
+### Sony Write
+
+DS4 / DualSense output is the sole domain of `UserEffectsDispatcher`, which runs on its own per-device dispatcher thread. Two `InputManager` entry points serve it:
+
+```csharp
+internal void ApplyTriggerRoutingForSony(int slot, PadSetting devicePs, Vibration raw,
+    Vibration macroScratch, Vibration cfScratch, ref ushort triggerL, ref ushort triggerR)
+
+internal void GetTriggerRouteMainRedirect(int slot, out bool zeroMainL, out bool zeroMainR)
+```
+
+`ApplyTriggerRoutingForSony` (`InputManager.cs` ~1319–1331) takes caller-owned scratch `Vibration` instances to stay off the input thread's buffers. It rebuilds the main-motor amplitude the same way the Sony main-rumble provider does (`MacroRumbleOverride.Merge` -> `ConstantForceEvaluator.Resolve` -> `ScaleRumbleForDevice`), runs `ApplyTriggerRouting`, and max-combines the routed amplitudes into the caller's `triggerL` / `triggerR`. `GetTriggerRouteMainRedirect` reports whether engaged Redirect routing should silence each physical DualSense main motor. The game-facing virtual-controller state is left untouched.
+
+The dispatcher reaches these through `InputService.SlotImpulseTriggerForDeviceProvider` (`InputService.cs` ~566–617). That provider deliberately carries **no output-VC gate**:
+
+```csharp
+UserEffectsDispatcher.SlotImpulseTriggerForDeviceProvider = (padIndex, deviceGuid) =>
+{
+    // ... resolve devicePs for (padIndex, deviceGuid) ...
+    var effective = ConstantTriggerForceEvaluator.Resolve(raw, devicePs, _constantTriggerForceScratchSony);
+    _inputManager.ScaleTriggerRumbleForDevice(
+        effective.LeftTriggerMotorSpeed, effective.RightTriggerMotorSpeed,
+        devicePs, out ushort scaledL, out ushort scaledR);
+    _inputManager.ApplyTriggerRoutingForSony(padIndex, devicePs, raw,
+        _routeMainScratchSony, _routeCfScratchSony, ref scaledL, ref scaledR);
+    return ((byte)(scaledR >> 8), (byte)(scaledL >> 8));   // high byte, right then left
+};
+```
+
+Game-written impulse triggers only ever arrive on Xbox-class VCs, so `raw.*TriggerMotorSpeed` is zero for a slot running a DualShock 4 / DualSense / generic VC. The main-motor -> trigger routing and the macro override, on the other hand, source from the main motor that every VC type drives. Omitting the gate is what lets them reach a physical DualSense's AT Vibration regardless of the slot's output VC type. The provider returns the high byte of each scaled `ushort`, right channel first.
+
+> One asymmetry: a DualSense's AT Vibration only carries a game's own impulse-trigger feedback when the slot runs an Xbox-class VC. Main-motor routing and the macro override reach it on any VC type.
+
+### PadSetting Fields
+
+Twelve string fields on `PadSetting` back the feature (`PadSetting.cs` ~384–425), all serialized as `[XmlElement]`, included in `ComputeChecksum`, and listed in the dirty-tracking allowlist:
+
+| Field (Left / Right) | Default | Meaning |
+|---|---|---|
+| `*TriggerRouteSource` | `None` | Route source enum string |
+| `*TriggerRouteMode` | `Duplicate` | `Off` / `Duplicate` / `Redirect` |
+| `*TriggerRouteScale` | `100` | Scale percent (0..200) |
+| `*TriggerRouteActivator` | `""` | Activator descriptor (empty = always on) |
+| `*TriggerRouteActivatorDeviceGuid` | `""` | Device the activator reads from |
+| `*TriggerRouteActivatorMode` | `Hold` | `Hold` / `Toggle` / `AlwaysOn` |
+
+Both sides being persisted means a per-pad route survives only if it sits in both `ComputeChecksum` and the `MarkDirty` allowlist. See [[Settings and Serialization]] for the dirty-gate mechanism.
+
+**Hardware test status:** the routed-rumble path (Xbox impulse triggers and DualSense AT Vibration) is hypothesis-under-test. It has not been verified on physical hardware. See [[Force Feedback]] for the trigger-feedback channels it writes into.
+
+---
+
 ## Step 3: UpdateOutputStates
 
 **File:** `InputManager.Step3.UpdateOutputStates.cs`
@@ -897,6 +1095,77 @@ private static short NegateAxis(short value)
 ```
 Clamps `short.MinValue` to `short.MaxValue` to avoid overflow (since -(-32768) overflows short).
 
+### Source Kinds and the Ramped Envelope
+
+*How `SourceEvaluator` dispatches each source by its `Kind` before the combine layer merges them, and the time-based Ramped axis envelope added in #111.*
+
+Every source on a `MappingRow` carries a `Kind` discriminator (`MappingSource.Kind`, default `"Direct"`). The Step 3 combine layer in `InputManager.Step3.MappingSetEval.cs` does not read a source's raw value itself. It calls `SourceEvaluator` (`PadForge.Engine/Common/Mapping/SourceEvaluator.cs`) once per source, per row, per frame, and `SourceEvaluator` switches on `Kind` to produce the per-source contribution that the row's combine mode then folds together.
+
+**Three target-shaped entry points.** The target's output class picks the method, so each kind returns a value already shaped for the destination:
+
+| Method | Return | Used by row targets |
+|---|---|---|
+| `EvaluateForButtonTarget` | `bool` | Buttons, D-pad directions, POV directions |
+| `EvaluateForBipolarAxisTarget` | `float` in [-1, +1] | Thumbstick axes, extended bipolar axes, KBM mouse/scroll |
+| `EvaluateForTriggerTarget` | `float` in [0, 1] | Triggers, unipolar extended axes |
+
+**Kind dispatch.** `src.Kind ?? "Direct"` selects the branch. Unknown values fall through to Direct (forward-compatible).
+
+| Kind | Evaluation |
+|---|---|
+| `Direct` | Delegates straight to `SourceCoercion.EvaluateFor*Target`. No per-frame state. |
+| `Incremental` | `SourceKindRuntime.TickIncremental` accumulator. `ParamUp`/`ParamDown` ramp a value at `ParamRate` units/s between `ParamMin` and `ParamMax`. `ParamSticky` holds vs. snaps to `ParamMin` on release. |
+| `InvertOnHold` | `CloneAsDirect` rebuilds the source as Direct with `Invert` XOR'd against the live state of the `ParamModifier` button (`ReadButtonLikeBool`), then runs it through `SourceCoercion`. Stateless. |
+| `WindingStick`, `AngleToAxisX`, `AngleToAxisY`, `MotionLeanX` | Steering kinds: read a whole 2D stick (or gravity) and project to one channel. See [Steering Source Kinds](#steering-source-kinds) below and [[Steering]]. |
+| `Ramped` | `SourceKindRuntime.TickRamped` time-based bipolar envelope (#111). Detailed below. |
+
+A `Direct` source whose descriptor is the `"Motion Lean"` input (matched by `SourceCoercion.IsMotionLeanDescriptor`) is promoted to `MotionLeanX` inside `EvaluateForBipolarAxisTarget`, so the lean descriptor routes through the steering math regardless of the row's stamped Kind.
+
+#### TickRamped: the ramped axis envelope (#111)
+
+`SourceKindRuntime.TickRamped` (`PadForge.Engine/Common/Mapping/SourceKindRuntime.cs`, ~lines 165-228) maintains a signed `[-1, +1]` envelope per source. It models a keyboard-to-axis throttle: two keys drive a value that ramps over time instead of snapping.
+
+State lives in `_rampedAccum`, a `Dictionary<(int slot, string target, int srcIdx), double>` keyed the same way as the Incremental accumulator (`_incrementalAccum`). Two Ramped sources on one row keep independent envelopes because `srcIdx` differs. Each frame:
+
+1. Read intent buttons: `up = ReadButtonLikeBool(state, src.ParamUp)` (positive direction), `down = ReadButtonLikeBool(state, src.ParamDown)` (negative direction). Only `Button N` and `POV N Dir` descriptors read as true. Analog inputs are not a sensible up/down trigger.
+2. Compute per-tick fractions of full travel: `attackStep = dt / ParamAttackTime` and `releaseStep = dt / ParamReleaseTime`. A time of 0 means instant (step = 1.0).
+3. Drive the envelope:
+   - **`up` only.** If the value is still on the negative side (`v < 0`), return toward zero at the release rate first, then attack `+1` once it crosses zero. Otherwise attack `+1` at `attackStep`.
+   - **`down` only.** Mirror image: cross back through zero from the positive side, then attack `-1`.
+   - **neither (or both) held, `ParamAutocenter == true`.** Ramp back toward zero at `releaseStep`.
+   - **neither held, `ParamAutocenter == false`.** Cruise: hold the last value.
+4. Clamp to `[-1, +1]`, store, return.
+
+**Reverse speed-up.** When the opposite key is pressed while the value is still on the original side, the toward-zero step is multiplied by `ParamReverseMultiplier` (clamped to >= 1), but only when `ParamAutocenter` is on. With autocenter off the reverse uses the plain release rate. This is the `src.ParamAutocenter ? rev : 1.0` factor on the cross-zero branches.
+
+Ramps are linear. The FreePIE `center_reduction` curvature shaping referenced in the issue is out of scope.
+
+**Per-target folding.** The same envelope is read three ways depending on the target:
+
+| Target method | Ramped handling |
+|---|---|
+| `EvaluateForButtonTarget` | Returns `false` unconditionally. A bipolar envelope has no defensible boolean reading, and picking a threshold would surprise the author. |
+| `EvaluateForTriggerTarget` | Folds to `[0, 1]`: negative values clamp to 0, so the negative-direction key reads as a released trigger and only the positive key drives it. No `Invert` applied. |
+| `EvaluateForBipolarAxisTarget` | Returns the full signed value, negated when `src.Invert` is set. |
+
+#### Ramped fields on MappingSource
+
+| Field | Default | Meaning |
+|---|---|---|
+| `Kind` | `"Direct"` | Set to `"Ramped"` to select the envelope |
+| `ParamUp` | `""` | Positive-direction key descriptor (attacks toward +1) |
+| `ParamDown` | `""` | Negative-direction key descriptor (attacks toward -1) |
+| `ParamAttackTime` | `0.30` | Seconds to travel 0 to ±1 while the matching key is held (0 = instant) |
+| `ParamReleaseTime` | `0.30` | Seconds to travel ±1 back to 0 after release (and the base reverse rate) |
+| `ParamReverseMultiplier` | `4.0` | Toward-zero step multiplier on a direction switch (gated on autocenter, min 1) |
+| `ParamAutocenter` | `true` | `true` releases back to zero. `false` cruises (holds the last value) |
+
+`_rampedAccum` is dropped by `SourceKindRuntime.Clear()` on profile switch and engine stop, so a ramped axis snaps to neutral on the next read after either event. It is not reset on row reorder. Like Incremental, the accumulator survives by `Target + srcIdx` and lingers harmlessly until the next `Clear`.
+
+#### UI surface
+
+`MappingSourceItem.cs` (the `MappingSourceItem` ViewModel) exposes `Ramped` in the Kind dropdown via `KindOptions` (label `Pad_Mapping_Kind_Ramped`). `IsRampedKind` and `UsesUpDownKeys` (true for both Incremental and Ramped) gate the Up/Down key pickers. The envelope controls bind to `ParamAttackTime` (UI slider 0-2 s, clamped 0-5), `ParamReleaseTime`, `ParamReverseMultiplier` (1-10), and `ParamAutocenter`. Because a stateful kind is keyed by `(slot, target, srcIdx)` and needs a concrete `DeviceGuid` to avoid being ticked once per assigned device on a multi-device slot, `StampDeviceFromParamChoice` stamps the source's device from the picked Up/Down input when it has none (#111 audit fix A).
+
 ### Steering Source Kinds
 
 A bipolar-axis row whose source carries a steering `Kind` (`WindingStick`, `AngleToAxisX`, `AngleToAxisY`, `MotionLeanX`) is evaluated by `SourceKindRuntime` instead of read directly. The source reads the whole 2D stick (X from `Descriptor`, Y from `ParamYDescriptor`) or, for `MotionLeanX`, gravity from `GravityProvider`, and projects to the row's virtual-stick channel:
@@ -907,7 +1176,7 @@ A bipolar-axis row whose source carries a steering `Kind` (`WindingStick`, `Angl
 
 Each tick also updates a per-row at-lock state machine (Enter/Exit edges + saturation magnitude). After the bipolar writes, `InputManager.Step3.SteeringLockFeedback` reads those edges and fires the opt-in feedback channels (rumble, impulse, lightbar, adaptive-trigger resistance). See [[Steering]].
 
-The steering math is original C# written from the geometry described in JoyShockMapper (`src/JoyShock.cpp`, `src/main.cpp`); no GPL code is incorporated.
+The steering math is original C# written from the geometry described in JoyShockMapper (`src/JoyShock.cpp`, `src/main.cpp`). No GPL code is incorporated.
 
 ### TryParseIntStatic
 
@@ -992,6 +1261,206 @@ Uses dictionary-based mappings (`ps.GetExtendedMapping("ExtendedAxis0")`, etc.) 
 - **Buttons**: Uses `MapToButtonPressed` for each button, sets via `raw.SetButton(i, true)`
 - **POVs**: Direction buttons (`ExtendedPov0Up`, etc.) mapped to continuous POV values (0–35900 centidegrees, 0xFFFFFFFF = centered) via `DirectionToContinuousPov()`
 - **Deadzones**: Applied per-stick and per-trigger using the same `ApplySingleDeadZone` / `ApplyTriggerDeadZone` methods
+
+---
+
+## Mouse Cursor as a Mapping Source
+
+*How the desktop cursor position becomes a `[-1..+1]` mapping source (#107): a 200 Hz App-side sampler publishes the normalized position, and the engine reads it per row through `SourceCoercion`.*
+
+"Mouse Position X" / "Mouse Position Y" are absolute-position sources, not the relative `Mouse Speed X/Y` motion deltas a mouse already exposes. They read the desktop cursor's distance from the primary-monitor center, normalized so a stick target tracks the cursor. The feature splits across two layers: `CursorControlService` (App) samples and publishes, `SourceCoercion` (Engine) reads and tunes. They communicate through one static delegate hook, `SourceCoercion.MouseCursorProvider`, with no engine dependency on the App's Win32 code.
+
+### CursorControlService (the sampler)
+
+**File:** `PadForge.App/Services/CursorControlService.cs`
+
+A single `System.Threading.Timer` ticks every `SampleIntervalMs = 5` (200 Hz). Each `Tick()`:
+
+1. Resolves the primary monitor via `TryGetPrimaryRect`: `MonitorFromPoint((0,0), MONITOR_DEFAULTTOPRIMARY)` then `GetMonitorInfo`, returning `rcMonitor`. Re-queried every tick, so a resolution change is picked up on the next sample with no `WM_DISPLAYCHANGE` hook. Returns early if the monitor or a width `<= 0` can't be resolved (the previously published sample stays).
+2. Enforces the cursor-write contracts (`EnforcePin`, `EnforceClamp`) **before** sampling, so the published value reflects the post-write position.
+3. Samples the cursor with `GetCursorPos`.
+4. Normalizes to `[-1..+1]` and publishes.
+
+**Normalization.** Center is the monitor-rect midpoint. The divisor is `div = w / 10f` where `w` is the monitor **width**, used on both axes:
+
+```csharp
+_normX = (p.X - centerX) / div;
+_normY = (p.Y - centerY) / div;   // same width/10 divisor, not height
+```
+
+So sensitivity 1.0 reaches full deflection at 10% of screen width from center, and the vertical full-deflection distance equals that same pixel span (10% of width, not 10% of height). The published value is **unclamped**. A cursor near the edge or on a secondary monitor reads past `±1` and pins at the boundary only after the engine-side clamp.
+
+**DPI.** The app declares PerMonitorV2 awareness in `app.manifest`, so `GetCursorPos` and `GetMonitorInfo` both return physical pixels. The normalization is straight pixel arithmetic with no DPI conversion, and it stays correct on a scaled primary monitor.
+
+**Lock-free publish.** The sample is two independent `volatile float` fields, `_normX` and `_normY`, not a struct or tuple. A reader that catches a torn pair (X from tick N, Y from tick N−1) sees at worst one stale axis for one 5 ms tick. The axes are independent, so this is acceptable and avoids a lock on the read path.
+
+**Lifecycle and the provider hook.** `InputService` owns the instance: it constructs `CursorControlService` when the engine starts and disposes it on stop.
+
+| Step | Action |
+|---|---|
+| Constructor | Sets the static `Active = this`, wires `SourceCoercion.MouseCursorProvider = () => (_normX, _normY)`, starts the timer (due time 0, period 5 ms) |
+| `Dispose` | Sets `_disposed`, clears `Active` (only if it is this instance), sets `MouseCursorProvider = null`, disposes the timer |
+
+While no service is alive the provider is null, and every engine-side reader returns 0 (center).
+
+### Cursor-write ownership (pin / clamp / recenter)
+
+The same service owns the cursor-**write** macro actions (#108 recenter, #109 pin, #110 region clamp), so reads and writes run on the one 200 Hz thread and cannot race. Each write entry point is invoked from a Step 4b macro action through the static `Active` instance:
+
+| Macro action (`MacroActionType`) | Service method | Behavior |
+|---|---|---|
+| `MouseRecenter` | `RecenterCursor(centerX, centerY)` | Fires once per press. `SetCursorPos` snaps the selected axes to primary-monitor center. An unselected axis keeps its current coordinate |
+| `MouseFixPosition` | `TogglePin(mode, x, y)` | Sticky toggle. While engaged, `EnforcePin` writes the cursor to the pin target on the pinned axes each tick before sampling |
+| `MouseLimitRegion` | `ToggleClamp(mode, insetX, insetY)` | Sticky toggle. While engaged, `EnforceClamp` keeps the cursor inside the per-edge inset rectangle on the clamped axes, writing only when an axis is outside |
+
+`EnforcePin` and `EnforceClamp` run at the top of `Tick()`, so the next published sample already reflects the write. A pinned axis reports its pin coordinate, a clamped axis reports a boundary value. The `_isPinned` / `_isClamped` enable flags are `volatile bool`. The mode and coordinate fields are published before the flag is set true, so a tick that observes the flag also observes a consistent config (release-on-write, acquire-on-read on the bool). See [Step 4b: EvaluateMacros](#step-4b-evaluatemacros) for the macro state machine that calls these.
+
+### Engine read side (SourceCoercion)
+
+**File:** `PadForge.Engine/Common/Mapping/SourceCoercion.cs`
+
+A "Mouse Position" descriptor is a first-class `MappingSource` like any other, resolved through the same multi-source row machinery as Step 3's `MappingSet` evaluator (combine modes, custom formulas, shift layers). Three pieces wire it in:
+
+- **Classification.** `ClassifyDescriptor` returns `SourceType.MouseCursor` for any descriptor starting with `"Mouse Position "`. The check sits after the `Gyro ` check and before `Midi ` so the prefix ordering is unambiguous.
+- **Predicate.** `IsMouseCursorDescriptor(descriptor)` is true for `"Mouse Position X"` / `"Mouse Position Y"`. It drives both the per-source Mouse Cursor Sensitivity slider's UI visibility and the reader-branch dispatch.
+- **Reader.** `ReadTunedMouseCursor(MappingSource src)`:
+
+```csharp
+var (normX, normY) = MouseCursorProvider();          // (0,0) when unwired
+float baseVal = descriptorEndsWith(" X") ? normX
+              : descriptorEndsWith(" Y") ? normY : 0f;
+float v = baseVal * (float)src.MouseCursorSensitivity; // per-source multiplier
+return Clamp(v, -1f, +1f);
+```
+
+`MappingSource.MouseCursorSensitivity` is a per-source `double` (default `1.0`, stored as an XML attribute). Invert is **not** applied here. The public `Evaluate*` wrappers apply it, matching the gyro and generic-axis paths.
+
+The three internal readers dispatch to `ReadTunedMouseCursor` per target class:
+
+| Reader (target class) | Mouse Position handling |
+|---|---|
+| `ReadAsBipolar` (stick / bipolar axis) | Returns `ReadTunedMouseCursor(src)` directly. `EvaluateForBipolarAxisTarget` then negates for Invert |
+| `ReadAsUnipolar` (trigger) | Returns `Math.Abs(ReadTunedMouseCursor(src))`. `EvaluateForTriggerTarget` applies `1 - raw` for Invert |
+| `ReadAsBool` (button / D-pad) | Fires when `Math.Abs(ReadTunedMouseCursor(src))` clears the per-source `DeadZone`, or the global activation threshold when no per-source deadzone is set (`> Max(deadZone, 1) / 100`) |
+
+This matches the gyro source, which is read by its own tuned reader (`ReadTunedGyroRate`) rather than the generic axis path. The Sticks-tab live preview mirrors the same math in `InputService.MouseCursorStickValue` (component select, per-source sensitivity, clamp, Invert, Y-negate) so the preview tracks the cursor without re-running the per-slot multi-source dedup.
+
+> **Status:** the cursor → stick runtime is hypothesis-under-test. The sampler, normalization, and reader paths are verified against the code, but the end-to-end cursor-to-virtual-stick behavior has not been validated in a live game.
+
+---
+
+## Shift Layer Activators and the Cycle Cursor
+
+*How a slot's `MappingSet` decides which shift layer is active each frame, and how the #119 Cycle cursor walks a queue of layers.*
+
+This is the Step 3 companion path. At the start of each per-device pass, `ApplyMappingSetToGamepad` (in `InputManager.Step3.MappingSetEval.cs`) calls `ResolveActiveLayerMask` to pick the layer mask in force for this slot and device, then rows whose `LayerMask` does not match are skipped. The activator configuration is static data in `MappingSet.ShiftActivators`. The engaged/latched/cursor state is per-slot runtime that resets on launch, profile switch, and slot-index compaction. See [[Shift Layers]] for the user-facing configuration.
+
+### The ShiftActivator DTO
+
+**File:** `PadForge.Engine/Data/ShiftActivator.cs`
+
+A `MappingSet` carries a list of `ShiftActivator` objects, one per layer. Each activator names the layer it engages via `LayerMask` (default `"Shift"`) and the input that engages it (`DeviceGuid` + `Descriptor`). `DeviceGuid` may differ from the device the gated sources live on, so cross-device activation is allowed. `LayerName` is the display label, defaulting to `LayerMask` on creation but editable independently (e.g. `LayerMask="Shift1"`, `LayerName="Pit Stop"`).
+
+| Field | Default | Purpose |
+|---|---|---|
+| `DeviceGuid` / `Descriptor` | `""` | Device + input that owns the activator. Empty `Descriptor` = input-less Passive layer |
+| `Mode` | `"Hold"` | `Hold` / `Toggle` / `Custom` (Latch) / `Cycle` / `Sticky` / `Passive` (No-Button) |
+| `LayerMask` | `"Shift"` | Layer this activator engages, matched against each `MappingRow.LayerMask` |
+| `LayerName` | `""` | Display name on the layer tab |
+| `InheritUnmapped` | `false` | `false` = layer REPLACES Base. `true` = overlay-with-fallthrough (see below) |
+| `Kind` | `"Button"` | `Button` / `Chord` / `Axis` read mode (v2) |
+| `ChordSecondDeviceGuid` / `ChordSecondDescriptor` | `""` | Second half of a `Chord` activator (cross-device allowed) |
+| `AxisThreshold` | `0.5` | `Axis` kind engages when `|axis| >= AxisThreshold` (normalized [-1, 1]) |
+| `DelayMs` | `0` | Hold-to-engage debounce. The input must stay down this long before the layer changes |
+| `PostponeMapping` | `false` | `true` lets the activator's own source row fire alongside the layer change |
+| `JumpToLayer` / `Color` | `""` | Legacy v2 jump target (now unused) and per-layer tab color |
+| `CycleLayers` | `""` | Pipe-separated queue of layer masks for `Cycle` mode (`"Shift1\|Shift2\|Shift3"`) |
+| `CyclePrevDeviceGuid` / `CyclePrevDescriptor` | `""` | The Previous button for `Cycle` mode (cross-device allowed) |
+| `CycleWrap` | `true` | Cursor loops the ends together vs clamps |
+| `CycleIncludeBase` | `false` | Whether Base is a stop in the rotation (see `ShiftCycleStepper`) |
+| `Icon` | `""` | Single-grapheme glyph on the engaged-layer overlay. Empty falls back to `⇧` |
+
+**Overlay vs replace (`InheritUnmapped`).** When a non-Base layer is active, the default (`false`) is REPLACE: only rows on that layer fire and every target the layer does not map outputs zero/false. Setting `InheritUnmapped = true` switches to overlay-with-fallthrough, so Base rows fall through for any target the active layer does not cover. In `ApplyMappingSetToGamepad`, "cover" means a matching-mask row that has at least one source or carries an explicit `MappingRow.NoInherit` flag. These covered targets are collected into a `shiftCoveredTargets` set each frame, and a Base row whose target is in that set is skipped. A matching-mask row with zero sources and `NoInherit = false` is transparent, so an author can write an "intentionally inherit" row without source data.
+
+### Per-slot runtime state (`ShiftRuntime`)
+
+The activator latch state does not live on the DTO. `InputManager.Step3.MappingSetEval.cs` holds a `private static readonly ShiftRuntime[] _shiftRuntime = new ShiftRuntime[MaxPads]`, one `ShiftRuntime` per VC slot, allocated lazily and sized to the activator count via `EnsureSize`.
+
+| `ShiftRuntime` field | Meaning |
+|---|---|
+| `WasDown[i]` | Previous-frame down latch for activator `i` (also the Next-button latch in Cycle) |
+| `ToggleOn[i]` | Toggle-mode engaged flag |
+| `EngageStartTicks[i]` | Tick when the input went down, for the `DelayMs` debounce |
+| `Stack` (`List<int>`) | Engaged-activator stack. Tail = most-recently-engaged (last-engaged-wins) |
+| `CustomLayer` | Single-valued override set by Latch and Cycle. Non-empty wins over `Stack` |
+| `CycleIndex[i]` | The shared Cycle cursor: `0` = Base, `1..N` index `CycleLayers` |
+| `CyclePrevWasDown[i]` | Previous-button down latch (Next reuses `WasDown`) |
+| `CycleLayersSplit[i]` / `CycleLayersSource[i]` | Cached split of `CycleLayers`, recomputed only when the source string changes (zero-alloc tick) |
+| `StickyEngaged[i]` / `StickyConsumerActive[i]` / `StickyBaselines[i]` | Sticky engagement flag, consumer-held latch, and the cross-device engage-time snapshot |
+| `SyncRoot` | Per-instance lock guarding `Stack`, `CustomLayer`, and `CycleIndex` against UI-thread reads |
+
+`SyncRoot` exists because the UI thread reads the live layer through `GetEngagedLayerMask` (used by the v3 visual overlay) while the polling thread mutates `Stack` / `CustomLayer`. `ClearAllShiftRuntime` (called from `InputService.ApplyProfile` and `CompactSlotsForGaps`) zeroes every slot's runtime so a profile or topology change starts un-engaged. `ClearShiftRuntime(slot)` does one slot when a single activator topology changes.
+
+### ResolveActiveLayerMask and the dispatch loop
+
+`ResolveActiveLayerMask(slotIndex, mappingSet, thisDeviceState, thisDeviceGuid)` runs once per device pass. It walks `mappingSet.ShiftActivators` and:
+
+1. Updates latch state via `UpdateActivatorState` **only on the activator's owning-device pass** (`act.DeviceGuid` matches `thisDeviceGuid`, or `act.DeviceGuid` is empty). Other device passes skip the update but still read the resolved mask below, which is how a cross-device activator gates this slot's sources on every device's pass.
+2. Rebuilds `_suppressedSourcesBySlot[slot]`, the "Postpone the mapping" suppression set. An activator that exerted this frame (its `WasDown[i]` is true) and has `PostponeMapping = false` adds its `deviceGuid|descriptor` key so its own press does not also fire that source's normal row. A `Cycle` activator suppresses each of its two buttons by its own latch (Next via `WasDown`, Previous via `CyclePrevWasDown`).
+3. Returns `CustomLayer` if non-empty (Latch / Cycle override), otherwise the `LayerMask` of the activator at the tail of `Stack`, otherwise `"Base"`.
+
+### UpdateActivatorState mode machine
+
+`UpdateActivatorState` reads the activator input through `ReadActivatorInput` (which dispatches on `Kind`), applies the `DelayMs` gate, then switches on `Mode`. The shared engagement helper is `UpdateStack(rt, actIdx, engaged)`, which keeps `Stack`'s tail at the most-recently-engaged activator. Re-engaging an already-held activator does not churn the stack, but a release-then-press moves it to the tail, giving last-engaged-wins.
+
+| `Kind` | Engaged when |
+|---|---|
+| `Button` | `Descriptor` reads down (button-class read via `SourceEvaluator.EvaluateForButtonTarget`) |
+| `Chord` | both `Descriptor` and `ChordSecondDescriptor` are down (second half read against `ChordSecondDeviceGuid` via `LookupDeviceState` when set) |
+| `Axis` | `\|axis\|` at `Descriptor` `>= AxisThreshold` |
+
+| `Mode` (XML) | UI label | Behavior |
+|---|---|---|
+| `Hold` | Hold | `engaged = inputDown && delayMet`, then `UpdateStack` follows the input |
+| `Toggle` | Toggle | rising edge flips `ToggleOn[i]`, then `UpdateStack` follows the flag |
+| `Custom` | Latch | rising edge toggles `rt.CustomLayer` between this activator's own `LayerMask` and `""` |
+| `Cycle` | Cycle | Next / Previous step the shared `CycleIndex` cursor (below) |
+| `Sticky` | Sticky | press engages, next consumer input fires the layer, release of that input disengages |
+| `Passive` | (No-Button) | never self-engages. Reachable only via a Cycle queue |
+
+**Latch (`Custom`).** Displayed as "Latch" since #119. A rising edge sets `rt.CustomLayer` to this activator's own `LayerMask`, or back to `""` if it is already that layer. Because `CustomLayer` is single-valued, pressing this Latch again releases to Base and pressing a *different* Latch switches the active layer outright. The legacy `Custom` jump-to-a-separate-target behavior is gone. The stored value `"Custom"` is kept only for config round-trip.
+
+**Sticky.** Typewriter-shift. A rising edge engages the layer (`UpdateStack(true)`, `StickyEngaged = true`) and captures a cross-device snapshot via `CaptureStickyEngagementSnapshot(slotIndex)`. That snapshot walks every `UserSetting` whose `MapTo == slotIndex`, gathering device GUIDs under `UserSettings.SyncRoot`, then snapshotting each device's state via `LookupDeviceState` outside that lock (the GUIDs are gathered and the lock released before `LookupDeviceState` takes `UserDevices.SyncRoot`, to avoid inverting the codebase's `UserDevices -> UserSettings` lock order). Each frame, `ComputeStickyConsumerHeldAcrossSlot` OR's `ComputeStickyConsumerHeld` over every snapshotted device. A consumer is "held" when any channel deviates from its baseline: a newly-pressed button, an axis or slider that moved more than `StickyAxisDeltaThreshold` (`8192`, about 12.5% of full range), a POV that left center or changed direction, a touchpad-finger rising edge, or a touchpad-click rising edge (Buttons[16]). Gyro and accel are excluded so idle hand movement never releases the layer. The layer disengages on the consumer's falling edge, the frame where `StickyConsumerActive` was true last frame and is false now, so the shifted mapping fires for the full duration the consumer input is held.
+
+### The Cycle cursor (#119)
+
+One `Cycle` activator holds the entire queue and both buttons. The Next button is the activator's own `Descriptor` / `DeviceGuid` (reuses `WasDown`). The Previous button is `CyclePrevDescriptor` / `CyclePrevDeviceGuid`, read cross-device through `LookupDeviceState` exactly like a chord's second half. Both buttons step a single shared cursor `rt.CycleIndex[actIdx]` on the press edge:
+
+```csharp
+bool nextRising = inputDown  && !rt.WasDown[actIdx];
+bool prevRising = prevDown   && !rt.CyclePrevWasDown[actIdx];
+```
+
+`DelayMs` does not apply. Cycle is a press-to-step control, not a hold-to-engage one. On a rising edge of either button the code locks `rt.SyncRoot`, calls `ShiftCycleStepper.Step` (Next first, then Previous if both rose the same frame), writes back `CycleIndex`, and maps the cursor to the override: `rt.CustomLayer = pos == 0 ? "" : layers[pos - 1]`. The pipe-split of `CycleLayers` is cached in `CycleLayersSplit[actIdx]` and recomputed only when `CycleLayers` changes, so the tick allocates nothing.
+
+### ShiftCycleStepper.Step
+
+**File:** `PadForge.Engine/Common/ShiftCycleStepper.cs`
+
+Pure cursor math, extracted so it unit-tests without a controller. Position `0` = Base, `1..N` index the queued layers (`N = layers.Length`). `Step(pos, n, previous, wrap, includeBase)` returns the new position.
+
+| `includeBase` | `wrap` | `previous` (Previous) | `!previous` (Next) |
+|---|---|---|---|
+| `true` (Base is a ring stop over `[0..N]`) | `true` | `(pos + n) % (n + 1)` | `(pos + 1) % (n + 1)` |
+| `true` | `false` | `max(pos - 1, 0)` | `min(pos + 1, n)` |
+| `false` (layers-only `[1..N]`) | `true` | `pos - 1`, wrapping `1 -> n` | `pos + 1`, wrapping `n -> 1` |
+| `false` | `false` | `pos - 1`, clamped at `1` | `pos + 1`, clamped at `n` |
+
+When `includeBase = false` and `pos <= 0` (the resting Base state), the first press jumps to layer `1` for Next, or to `n` (wrap) / `1` (clamp) for Previous.
+
+With `includeBase = false` (the default, `CycleIncludeBase = false`), Base is only the pre-first-press resting state. The first press jumps to a layer and the cursor never re-enters Base via cycling. These are weapon-cursor semantics, where a weapon switch stays on a weapon. A separate Latch or activator can always return to Base regardless of this flag. With `includeBase = true`, Base is a real stop in the ring and cycling can land back on it.
+
+> **Implementation notes.** The two cycle directions share one cursor (`CycleIndex`). Next and Previous are not separate positions. The default behavior is not a Base-inclusive wrap. `CycleIncludeBase` defaults to `false`, so Base drops out of the rotation after the first press. The runtime is hypothesis-under-test: the stepper math is unit-tested but the live press-edge wiring has not been hardware-verified.
 
 ---
 
@@ -1178,6 +1647,77 @@ private void ExecuteMacroActions(ref Gamepad gp, MacroItem macro)
 - **MouseScroll**: Same accumulator pattern. Non-zero integer part sent via `SendMouseScrollInput(delta * 120)` (120 = WHEEL_DELTA).
 
 - **Axis source**: When `action.AxisSource == MacroAxisSource.InputDevice`, reads from the physical device via `ReadAxisFromDevice(action)` instead of the combined Gamepad. `InvertAxis` flips the value.
+
+### Macro Clipboard Codec and Cursor Macro Actions
+
+*Covers the JSON clipboard format and deep-copy roundtrip behind macro Copy/Paste/Duplicate (#112), the three cursor-write macro actions (#108/#109/#110), and the slot fire-guard that keeps a copied macro from firing off a foreign device.*
+
+The macro QOL work (#112) moved copy, paste, and duplicate onto a shared serialize/rebuild pair, and #108/#109/#110 added three macro actions that drive the desktop cursor through the same `CursorControlService` that feeds the Mouse Position sources.
+
+#### Macro clipboard codec (#112)
+
+Copy and paste cross the Windows clipboard as JSON. The envelope is defined in `SettingsService.cs` (~3210):
+
+```csharp
+public sealed class MacroClipboardEnvelope
+{
+    public string Type { get; set; }      // "PadForgeMacro"
+    public int Version { get; set; }       // 1
+    public MacroData[] Macros { get; set; }
+}
+```
+
+| Field | Value | Purpose |
+|---|---|---|
+| `Type` | `"PadForgeMacro"` (const `MacroClipboardType`) | Discriminator. Paste rejects clipboard text whose `Type` is anything else. |
+| `Version` | `1` | Schema version stamp for forward compatibility. |
+| `Macros` | `MacroData[]` | One or more serialized macro snapshots. Copy writes a single-element array. |
+
+`SerializeMacrosToClipboard(MacroData[])` wraps the snapshots in the envelope and calls `System.Text.Json.JsonSerializer.Serialize`. `TryParseMacroClipboard(string)` is the matching reader and **never throws**: it returns `null` on null/whitespace input, on any deserialization exception, when `Type` is not `"PadForgeMacro"` (ordinal compare), or when `Macros` is null. Arbitrary clipboard contents (a copied PadSetting JSON, plain text, anything) are silently ignored rather than faulting the paste handler in `MainWindow.xaml.cs`.
+
+**Deep-copy roundtrip.** Copy/Paste, Duplicate, and cross-pad transfer all reuse one serialize-then-rebuild pair so a pasted macro is an independent object rebound to the destination pad:
+
+- `BuildMacroDataForMacro(MacroItem macro, int padIndex)` -> `MacroData`. Produces a fully serializable DTO snapshot of the macro and every action, including the cursor fields `CursorRecenterMode`, `CursorPinMode` / `CursorPinX` / `CursorPinY`, and `CursorClampMode` / `CursorClampInsetX` / `CursorClampInsetY`. Extracted from the save path's `BuildMacroData`, so the in-memory copy and the on-disk save use the same mapping.
+- `LoadMacroFromData(MacroData md, VirtualControllerType outputType, int? extendedButtonCount)` -> `MacroItem`. Builds a fresh `MacroItem` plus fresh `MacroAction` objects (no shared references with the source). It then rebinds the copy to the target slot's output: `MacroButtonNames.DeriveStyle(outputType)` sets `ButtonStyle`, and `CustomButtonCount` is set to `extendedButtonCount` for an Extended slot, otherwise `11`, propagated onto the macro and every action.
+
+Copy uses only the serialize half. Paste and Duplicate run the full roundtrip and stamp the destination `PadIndex`:
+
+| Path | Site | Flow |
+|---|---|---|
+| Copy | `OnCopyMacro` (`MainWindow.xaml.cs` ~4893) | `BuildMacroDataForMacro` -> `SerializeMacrosToClipboard` -> `Clipboard.SetText` |
+| Paste | `OnPasteMacro` (`MainWindow.xaml.cs` ~4909) | `TryParseMacroClipboard` -> per-`MacroData` `LoadMacroFromData(.., padVm.OutputType, padVm.ExtendedConfig?.ButtonCount)` -> set `PadIndex` -> add |
+| Duplicate | `_duplicateMacroCommand` (`PadViewModel.cs` ~3252) | `BuildMacroDataForMacro` -> `LoadMacroFromData` -> set `PadIndex` + copy name |
+
+Because `LoadMacroFromData` rebinds button naming and count to the destination, copying an Xbox-slot macro into an Extended slot relabels its button targets for that slot rather than carrying the source slot's layout.
+
+#### Cursor-write macro actions (#108 / #109 / #110)
+
+Three `MacroActionType` members drive the desktop cursor. They are handled in `ExecuteSequentialAction` (the standard-slot path, ~1074) and mirrored in `ExecuteSequentialActionRaw` (the custom-Extended path, ~1784), so they work on Xbox/PlayStation/KBM slots and on custom Extended HID slots alike. Each is a one-shot sequential action: it calls into `CursorControlService.Active` (the running service, null while the engine is stopped) and then `AdvanceAction(macro)`, so with an `OnPress` trigger it fires once per press.
+
+| `MacroActionType` | Service call | Behavior |
+|---|---|---|
+| `MouseRecenter` (#108) | `RecenterCursor(centerX, centerY)` | One-shot snap of the cursor to the primary-monitor center. `centerX = mode != CursorRecenterMode.YOnly`, `centerY = mode != CursorRecenterMode.XOnly`, so `XAndY` recenters both axes and a single-axis mode leaves the other coordinate where it is. |
+| `MouseFixPosition` (#109) | `TogglePin(CursorPinMode, CursorPinX, CursorPinY)` | Toggles a sticky pin. First press engages the pin at the stored coordinate on the selected axes, the second press releases it. |
+| `MouseLimitRegion` (#110) | `ToggleClamp(CursorClampMode, CursorClampInsetX, CursorClampInsetY)` | Toggles a region clamp that keeps the cursor inside an inset rectangle on the selected axes. First press engages, second releases. |
+
+All three `*Mode` enums (`CursorRecenterMode`, `CursorPinMode`, `CursorClampMode`, defined in `MacroItem.cs`) use the same `XOnly = 0` / `YOnly = 1` / `XAndY = 2` shape, which is why the recenter call maps X+Y as "not Y-only" and "not X-only".
+
+**Shared 200 Hz timeline.** `CursorControlService` (`PadForge.App/Services/CursorControlService.cs`) owns one `Timer` ticking every `SampleIntervalMs = 5` (200 Hz). The same `Tick` that samples the cursor for the Mouse Position sources also enforces the cursor writes, in this order:
+
+1. `EnforcePin(r)`. If pinned, write the cursor back to the pin target on the pinned axes (`SetCursorPos` only when a coordinate differs).
+2. `EnforceClamp(r)`. If clamped, push the cursor inside the inset rectangle on the clamped axes (write-only-when-different).
+3. `GetCursorPos` + normalize by `width/10`, publish `_normX` / `_normY` through `SourceCoercion.MouseCursorProvider`.
+
+Because the pin/clamp writes and the source sample run on this one thread in that fixed order, the value `ReadTunedMouseCursor` later reads for a Mouse Position source is always the post-write position. The pin/clamp toggles from the macro evaluator only flip a `volatile` enable flag and publish config (released before the flag is set), so the timer never reads a half-set target. `RecenterCursor` is the exception: it is a one-shot `SetCursorPos` issued from the engine thread with no ongoing enforcement, and the next tick (<=5 ms later) re-samples so the recentered axes report 0. See [[Button and Axis Mappings]] for the Mouse Position X/Y sources these actions pair with.
+
+#### Slot device fire-guard (`FindSlotDeviceByInstanceGuid`)
+
+A macro must fire only from a device assigned to its own slot. `FindSlotDeviceByInstanceGuid(Guid instanceGuid, int slotIndex)` (`InputManager.Step4b.EvaluateMacros.cs:648`) enforces this with two checks before returning a device:
+
+1. `SettingsManager.FindSettingByInstanceGuidAndSlot(instanceGuid, slotIndex)` must be non-null, confirming the device is assigned to this macro's slot.
+2. `FindOnlineDeviceByInstanceGuid(instanceGuid)` must resolve an online device, after which the trigger checks additionally require a live `InputState` with a `Buttons` / `Povs` array.
+
+`Guid.Empty` short-circuits to `null`. Both raw-trigger checks route every device lookup through this guard: `CheckRawButtonTrigger` uses it on each `MacroItem.GetTriggerInputEntries()` entry (the multi-device path) and on the legacy `TriggerDeviceGuid` single-device fallback, and `CheckRawPovTrigger` does the same for POV entries. Without it, a macro copied (via the codec above) into a slot that does not hold its trigger device would still fire from that foreign device on another slot's controller (#112).
 
 ### ConsumeTriggerButtons
 

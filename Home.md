@@ -227,6 +227,7 @@ PadForge is open source. These pages document every layer of the codebase for co
 | 🔊 | [Controller Audio Internals](Controller-Audio-Internals) | AudioPassthroughService. The per-device sink model, WASAPI loopback mirror, USB and Bluetooth transports, Opus and clean-room SBC encoders. |
 | 🏎 | [Wheel Force Feedback](Wheel-Force-Feedback) | HID PID decode (HMaestroFfbDecoder), the three clean-room vendor writers, host-sampled vs firmware effects, and the RPM-LED telemetry sources. |
 | 🎹 | [MIDI Input Internals](MIDI-Input-Internals) | MidiInputDevice as an ISdlInputDevice, the Windows MIDI Services runtime, the UMP parser, descriptor resolution and source coercion. |
+| 🎯 | [Wii Controllers Internals](Wii-Controllers-Internals) | WiiPairingService Bluetooth pairing ceremony (a port of Dolphin's IOWin), the SDL `hidapi_wii` read path, the RescanWiiControllers hint-toggle recovery, and the stickless-axis capability gate. |
 | 🔧 | [Driver Installation Internals](Driver-Installation-Internals) | DriverInstaller class. HidHide WiX bootstrapper. Windows MIDI Services release query. HIDMaestro registers itself in-engine via `HMContext.InstallDriver()` and is not a DriverInstaller responsibility. |
 | 📦 | [Engine Library](Engine-Library) | PadForge.Engine assembly. Gamepad struct. ExtendedRawState. KbmRawState. ForceFeedbackState. IInputDevice surface. |
 | 🛠 | [Build and Publish](Build-and-Publish) | Building from source. Single-file publish. Native DLL packaging. Release workflow. |
