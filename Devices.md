@@ -12,7 +12,7 @@
 |------|----------|
 | **Left panel** | One card for each detected device |
 | **Right panel** | Detail pane for the selected device. Identity, slot assignment, hiding, live raw input. |
-| **Header** | **Refresh** button, **Online** count, **Total** count (includes disconnected) |
+| **Header** | **Refresh** button, **Pair** button (Wii controllers), **Online** count, **Total** count (includes disconnected) |
 
 ---
 
@@ -228,6 +228,14 @@ MIDI input needs Windows 11 24H2 (build 26100) or later, the same Windows MIDI S
 
 ---
 
+## Pairing a Wii controller
+
+The header has a **Pair** button next to **Refresh**. It opens the **Pair a Controller** dialog, which walks a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller through Bluetooth pairing. Windows cannot pair these on its own, so PadForge runs the handshake itself.
+
+Once paired, a Wii controller appears as a normal device card here, with the same slot assignment, hiding, and live raw input as any other pad. See [[Wii Controllers]] for the pairing steps and the per-controller button layouts.
+
+---
+
 ## Input hiding
 
 When a physical device feeds a [[slot|Controller Slots]], games can see both devices and double up the input. PadForge offers two ways to stop that, set per device.
@@ -375,7 +383,8 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 - Click **Refresh** to re-scan
 - Confirm the device shows up in Device Manager or joy.cpl
 - For Bluetooth controllers, check pairing in Windows Bluetooth settings
-- PadForge filters out its own [[Controller Slots|virtual controllers]] (HIDMaestro outputs) on purpose
+- For a Wii controller, pair it with the header **Pair** button, not Windows Bluetooth settings. See [[Wii Controllers]].
+- PadForge filters out its own [[virtual controllers|Controller Slots]] (HIDMaestro outputs) on purpose
 - Some devices need a manufacturer driver
 
 ### Device appears but shows no input
@@ -416,6 +425,7 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 ## Related pages
 
 - [[Controller Slots]]: create slots before assigning devices.
+- [[Wii Controllers]]: pair a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller from the header Pair button.
 - [[Button and Axis Mappings]]: map inputs after assigning a device.
 - [[Stick Deadzones]]: calibrate center offset and deadzones.
 - [[Macros]]: automated actions triggered by device inputs.

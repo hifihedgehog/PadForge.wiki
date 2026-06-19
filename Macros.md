@@ -20,6 +20,20 @@ Each row has an enable checkbox. Unchecked macros stay in your settings but do n
 
 ---
 
+## Manage macros
+
+A toolbar on the **Macros** tab moves macros around.
+
+| Button | What it does |
+|---|---|
+| **Duplicate** | Clones the selected macro inside the same virtual controller. The copy is named `<name> (Copy)`. |
+| **Copy** / **Paste** | Copy puts a macro on the system clipboard. Paste drops it into another virtual controller. This works across controllers and survives a restart. |
+| **Copy From...** | Pull every macro from another virtual controller in one step. |
+
+A macro fires only from the physical devices assigned to its own virtual controller. A macro copied from another controller no longer fires off a device that controller does not own.
+
+---
+
 ## Triggers
 
 A trigger can mix buttons, axes, and D-pad directions. Up to 8 inputs in one combo. All of them must be active at the same time. Combo entries can come from more than one physical controller. A left-hand pad and a right-hand pad can fire one shared macro.
@@ -183,6 +197,28 @@ Map an axis to scroll wheel movement. Updates every frame.
 - **Sensitivity.** Scroll units per frame at full deflection. 3 to 5 is a good start.
 - Stick Y scrolls in both directions. Triggers scroll one way.
 
+### Recenter Mouse
+
+Snap the cursor to the center of the primary monitor in one press.
+
+- **Mode.** Which axes snap: X+Y, X only, or Y only.
+
+### Fix Mouse Position
+
+A toggle that pins the cursor at a fixed coordinate. Fire once to pin, fire again to release.
+
+- **Mode.** Which axes the pin holds.
+- **Pin X / Pin Y.** The coordinate to hold.
+
+### Limit Mouse Region
+
+A toggle that fences the cursor inside an inset rectangle. Fire once to clamp, fire again to release.
+
+- **Mode.** Which axes the clamp applies to.
+- **Inset X / Inset Y.** How far in from each screen edge the fence sits.
+
+These three pair with the **Mouse Position X / Y** mapping sources (see [[Button and Axis Mappings]]). While a pin or clamp is active, PadForge writes the cursor every frame, so a game that also moves the cursor can fight it. The action editor notes this.
+
 ### Lightbar Color
 
 Push an RGB color to every Sony pad on the slot as a temporary override. The override beats the base lightbar mode and the Input Reactive overlay. Game-driven writes still win at the packet level.
@@ -218,6 +254,14 @@ Macro rumble layers over game rumble with `max()`, so user feedback always reach
 ### Stop Rumble
 
 End any active macro rumble override on the slot, no matter which motor was running. Pair this with a Sticky Rumble action to give the macro a clean release.
+
+### Rumble Trigger Override
+
+Drive the trigger motors directly from a macro. This is the macro counterpart to the [[Trigger Routing|Force Feedback#trigger-routing]] card, sending strength straight to the trigger channel: Xbox impulse triggers or DualSense Adaptive Trigger Vibration.
+
+### Stop Trigger Vibration
+
+End any active Rumble Trigger Override on the slot. Pair it with a Rumble Trigger Override the way Stop Rumble pairs with a Sticky Rumble action.
 
 ### Toggle Touchpad Overlay
 

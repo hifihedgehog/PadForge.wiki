@@ -40,7 +40,7 @@ Select a MIDI device on the [[Devices]] page and PadForge shows a live preview: 
 1. Connect the MIDI device. USB class-compliant controllers need no driver.
 2. Open the [[Devices]] page. The device appears as an input device with its own name.
 3. Watch the preview while you press a key or turn a knob to confirm which source it is.
-4. Assign the device to a [[slot|Controller Slots]] and map its notes and controls on the [[Button and Axis Mappings|Mappings]] tab.
+4. Assign the device to a [[slot|Controller Slots]] and map its notes and controls on the [[Mappings|Button and Axis Mappings]] tab.
 
 ---
 

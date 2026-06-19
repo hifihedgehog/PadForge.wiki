@@ -194,6 +194,27 @@ The Motor Activity meter reflects the constant force when it is the active sourc
 
 ---
 
+## Trigger Routing
+
+The **Trigger Routing** card pushes the main rumble-motor strength into the trigger motors, one trigger at a time. It moved here from the Impulse Triggers tab. Each trigger carries its own Source, Mode, Scale, and Activator.
+
+| Control | Options | What it does |
+|---|---|---|
+| **Source** | None (Off), Left Motor, Right Motor, Max of Both Motors, Sum of Both Motors | Which body-motor value feeds this trigger. **None** is a no-op, so existing rumble is unchanged. |
+| **Mode** | Off, Duplicate (Keep Main Motor), Redirect (Silence Main Motor) | **Duplicate** sends the value to the trigger and keeps the body motor running. **Redirect** sends it to the trigger and silences the body motor. |
+| **Scale** | 0–200%, default 100% | Scales the routed strength for this trigger. |
+| **Activator** | A button picker plus an Activator Mode (Hold / Toggle / Always On) | Gates when the routing is live. An empty activator stays engaged all the time. |
+
+Routing reaches both Xbox impulse triggers and DualSense Adaptive Trigger Vibration. The DualSense path fires no matter what output type the slot uses, so a PlayStation-output slot still gets it. (The earlier Xbox-output-only restriction is gone.)
+
+The **Rumble Trigger Override** macro action drives the trigger channel directly, with a paired **Stop Trigger Vibration** action to release it. See [[Macros]].
+
+Each trigger row has its own reset button, and the card has a whole-card Reset.
+
+See [[Impulse Triggers]] for game-driven impulse passthrough, audio bass on the triggers, and the steady-force trigger override.
+
+---
+
 ## Reset controls
 
 Every slider has its own reset button. Reset All restores everything in its section.
@@ -201,6 +222,7 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - **Rumble Reset All**: Gain 100%, both motors 100%, Swap Motors off.
 - **Audio Rumble Reset All**: Disabled, sensitivity 4.0, cutoff 80 Hz, both motors 100%.
 - **Constant Force Reset All**: Toggle off, X = 0, Y = 0.
+- **Trigger Routing Reset All**: every trigger back to Source None (off), Scale 100%, activator cleared.
 
 ---
 

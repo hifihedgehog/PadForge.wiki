@@ -84,6 +84,8 @@ On PlayStation virtual controllers, **TouchpadClick** is appended to the recordi
 
 When you assign a recognized gamepad (Xbox, DualSense, DualShock 4, Switch Pro, etc.) to a slot, PadForge fills in default rows matching the standard layout. All sticks, triggers, buttons, and D-pad directions pre-assigned.
 
+Auto-mapping only binds inputs the device actually exposes. A pad with no analog sticks, like a Wii Remote, gets no stick rows at all, so its virtual sticks rest at center instead of pinning to a corner.
+
 Assigning a second physical device to the same slot extends existing rows with new sources rather than overwriting them. The combine mode picks per output type:
 
 - **Buttons and D-pad directions:** Either (any source fires the output).
@@ -109,12 +111,12 @@ Each source carries its own settings:
 
 | Option | What it does |
 |--------|--------------|
-| **Kind** | How the source is read. Direct, Incremental, or Invert On Hold. See [Source kinds](#source-kinds). |
+| **Kind** | How the source is read. Direct, Incremental, Invert On Hold, or Ramp. See [Source kinds](#source-kinds). |
 | **Inv** | Flips the source's value sign before the combine step. |
 | **Half** | Treats a bipolar axis source as half-range (one side of center only). |
 | **Bidirectional** | Half-axis only. Fires the axis-to-button gate when the input moves past the deadzone in either direction from center. Renamed from "Either" in 3.2. |
 | **Deadzone** | Per-source axis-to-button activation threshold. See [Axis-to-Button Deadzone](#axis-to-button-deadzone). |
-| **Sensitivity** | Gyro sources only. Per-source multiplier on the calibrated rate. 1.0 is the engine default (500°/s reaches full deflection). Above 1.0 = more sensitive, below 1.0 = less. |
+| **Sensitivity** | Gyro and Mouse Position sources only. A per-source multiplier with a reset button. On a gyro source, 1.0 is the engine default (500°/s reaches full deflection). On a Mouse Position source, the slider runs 0.1–5.0 (default 1.0), where 1.0 reaches full stick deflection at 10% of screen width from center. Above 1.0 = more sensitive, below 1.0 = less. |
 
 ### Direction badges
 
@@ -205,8 +207,9 @@ The **Kind** dropdown on a source picks how PadForge evaluates that source per f
 | **Direct** | The source descriptor's raw value. The default. |
 | **Incremental** | Ramps an accumulator via Up / Down buttons you pick. Configurable rate (units per second), sticky-vs-snap behavior (hold value when both released, or snap back to floor), and clamp range (Min / Max). |
 | **Invert On Hold** | The inner source's value, flipped while a modifier button you pick is held. |
+| **Ramp** | A time-based axis envelope. An Up key attacks the output toward +1 and a Down key toward -1, each over the **Attack** time. Releasing eases back to center over the **Release** time when **Autocenter** is on, or holds the last position when it is off. **Reverse** scales how fast it returns when you press the opposite key. Stick-axis targets only. |
 
-Direct sources read the descriptor you assigned. Incremental sources ignore the descriptor and read the Up / Down buttons you configure. Invert On Hold sources read the descriptor, then flip while the modifier is held.
+Direct sources read the descriptor you assigned. Incremental sources ignore the descriptor and read the Up / Down buttons you configure. Invert On Hold sources read the descriptor, then flip while the modifier is held. Ramp sources ignore the descriptor too: they read the Up and Down keys you record to drive the envelope. The per-row **Record** button captures a kind's own inputs in sequence (Up, then Down).
 
 ---
 
@@ -249,7 +252,7 @@ A shift layer is a second mapping table on the same slot, active only while a bu
 
 Each slot can carry any number of shift layers, each with its own activator and its own row set. Unmapped targets on a layer fall through to the Base layer by default (toggleable per layer).
 
-See [[Shift Layers]] for the full activator reference, mode list (Hold, Toggle, Custom, Cycle, Sticky), and per-layer options.
+See [[Shift Layers]] for the full activator reference, mode list (Hold, Toggle, Latch, Cycle, Sticky, No Button), and per-layer options.
 
 ---
 
@@ -294,7 +297,8 @@ For unrecognized devices or Force Raw Joystick Mode, the source picker shows num
 | **Axis 0**, **Axis 1**, ... | Physical axis by zero-based index. Typical order: LX(0), LY(1), LT(2), RX(3), RY(4), RT(5), but varies by device |
 | **POV 0 Up**, **POV 0 Right**, ... | Direction on POV hat 0 (most controllers have one) |
 | **Slider 0**, **Slider 1** | Slider axes (flight sticks, throttles) |
-| **Mouse X**, **Mouse Y** | Mouse movement axes |
+| **Mouse Speed X**, **Mouse Speed Y** | Mouse movement speed (velocity) axes |
+| **Mouse Position X**, **Mouse Position Y** | Absolute desktop cursor position. Screen center reads 0, and offset from center normalizes to the stick range. Primary monitor only. |
 | **Gyro Pitch**, **Gyro Yaw**, **Gyro Roll** | Calibrated gyro rate axes on devices with motion |
 
 The **I** and **H** [modifier prefixes](#descriptor-prefixes) can appear before any of these.

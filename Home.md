@@ -20,6 +20,30 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
+### 3.5: Wii controllers, mouse cursor mapping, queue layers, trigger rumble routing
+
+The headline is Wii controller support. PadForge pairs a Wii Remote over Bluetooth itself, because Windows can't, and reads it through SDL. Several mapping additions land alongside it.
+
+#### Wii controllers
+
+[[Wii Controllers]] pair over Bluetooth from a new **Pair** button on the Devices page. PadForge runs the handshake itself, because the Wii PIN is six raw bytes Windows will not generate. A bare Wii Remote maps its 11 buttons on the MISC slots. Add a Nunchuk for a stick plus the C and Z buttons. The Classic Controller and Wii U Pro Controller map as standard gamepads. The accelerometer and Motion Plus gyro flow through the [[Gyro]] pipeline. Attach or detach a Nunchuk mid-session and it re-identifies without a restart.
+
+#### Mouse cursor as a mapping source
+
+Two new sources, **Mouse Position X** and **Mouse Position Y**, read the absolute desktop cursor position and drive a stick, trigger, or button, each with a per-source Sensitivity control. New macro actions move the cursor too: **Recenter Mouse**, **Fix Mouse Position**, and **Limit Mouse Region**. See [[Button and Axis Mappings]] and [[Macros]].
+
+#### Shift and queue layers
+
+[[Shift Layers]] gain a queue. A **Cycle** activator now carries a Next button and a Previous button that walk one shared cursor through a checklist of layers, with Wrap Around and Include Base options. The old **Custom** mode is now **Latch**: press to hold a layer, press again for Base. A new **No Button** passive mode owns a tab you reach only through a Cycle queue. A **Configure Base** flyout names and colors the Base tab.
+
+#### Trigger rumble routing
+
+The [[Force Feedback]] tab gains a **Trigger Routing** card. It pushes the main rumble-motor strength into the trigger motors, one trigger at a time, with a per-trigger Source, a Duplicate-or-Redirect Mode, a Scale, and an optional Activator. It reaches Xbox impulse triggers and DualSense Adaptive Trigger Vibration on any output type.
+
+#### Keyboard ramp and macro tools
+
+A mapping's primary source picks its Kind from a **Primary Mode** dropdown: Direct, Incremental, Invert On Hold, or the new **Ramp**. Ramp turns two held keyboard keys into a smooth analog stick axis with Attack, Release, Reverse, and Autocenter. Macros pick up **Duplicate**, **Copy**, **Paste**, and **Copy From** for moving a macro between virtual controllers. See [[Button and Axis Mappings]] and [[Macros]].
+
 ### 3.4: Remote Link, native wheel force feedback, MIDI input, controller speaker audio
 
 Four headline additions.
@@ -132,7 +156,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | | Page | What it covers |
 |:---:|---|---|
 | 🎯 | [Button and Axis Mappings](Button-and-Axis-Mappings) | The Mappings tab end-to-end. Multi-source rows. Cross-device chords. Six combine modes plus a drag-and-drop custom formula editor. |
-| ⇧ | [Shift Layers](Shift-Layers) | A second mapping table that turns on while a button, chord, or axis is held. Hold, Toggle, Sticky, Cycle, and Custom modes. Per-layer color and emoji icon. |
+| ⇧ | [Shift Layers](Shift-Layers) | A second mapping table that turns on while a button, chord, or axis is held. Hold, Toggle, Latch, Cycle, Sticky, and No Button modes. Per-layer color and emoji icon. |
 
 ---
 
@@ -161,6 +185,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Five fire modes. |
 | 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
 | 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, and touchpad as a card. Per-device hiding. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
+| 🎮 | [Wii Controllers](Wii-Controllers) | Pair a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller over Bluetooth from the Devices page. Eleven Wii Remote buttons, the Nunchuk stick, and Motion Plus gyro. |
 | 🎹 | [MIDI Input](MIDI-Input) | Use a MIDI keyboard or pad controller as a mapping source. Notes, CC, pitch bend, and encoders bind like buttons and axes. |
 | ➡️ | [DSU Motion Server](DSU-Motion-Server) | Broadcast gyro and accelerometer to Cemu, Dolphin, Yuzu, and Ryujinx over UDP port 26760. |
 | 🌐 | [Web Controller](Web-Controller) | Built-in server. Open a browser tab on any phone over Wi-Fi. Touch buttons, sticks, triggers, rumble feedback. Up to 16 phones at once. Multi-touch touchpad layout for the DS4 / DualSense touchpad. |

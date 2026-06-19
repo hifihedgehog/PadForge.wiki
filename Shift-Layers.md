@@ -12,7 +12,7 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 
 ## Concepts
 
-**Base layer.** Always active. Every slot starts with one Base layer holding the rows you bind on the **Mappings** tab.
+**Base layer.** Always active. Every slot starts with one Base layer holding the rows you bind on the **Mappings** tab. A **Configure Base** flyout sets the Base tab's name, color, and icon.
 
 **Shift layer.** A second (third, fourth) mapping table on the same slot. Active only while its activator is engaged.
 
@@ -39,9 +39,9 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 | Field | What it does |
 |---|---|
 | **Layer Name** | The label on the tab and the engaged-layer flyout (e.g. `Pit Stop`). |
-| **Activator Input** | Cross-device picker with **Record** and **Clear**. The input that engages the layer. Can live on a different physical controller than the slot it shifts. |
+| **Activator Input** | Cross-device picker with **Record** and **Clear**. The input that engages the layer. Can live on a different physical controller than the slot it shifts. Optional for **Cycle** and **No Button**, so you can wire a queue up incrementally. |
 | **Activator Kind** | Button, Chord, or Axis. See the table below. |
-| **Mode** | Hold, Toggle, Sticky, Cycle, or Custom. See the table below. |
+| **Mode** | Hold, Toggle, Latch, Cycle, Sticky (one-shot), or No Button. See the table below. |
 | **Layer Color** | Full color picker. Tints the tab and the flyout. Reset to clear. |
 | **Emoji Icon** | Single grapheme shown on the flyout. Defaults to ⇧. |
 | **Delay (ms)** | Debounce. Milliseconds the activator must hold before the layer change fires. `0` is instant. |
@@ -66,11 +66,24 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 |---|---|
 | **Hold** | Layer is active while the input is engaged. Release the input to drop back to Base. The keyboard-Shift model. |
 | **Toggle** | Each press flips engagement. Press once to engage. Press again to release. The Caps-Lock model. |
+| **Latch** | Press to latch this layer's own mappings on. Press again to return to Base. Pressing a different Latch button switches straight to that layer. Renamed from **Custom**. |
+| **Cycle** | One control steps through a queue of layers. See [Cycle queue](#cycle-queue) for the Next and Previous buttons and the queue options. |
 | **Sticky (one-shot)** | One press engages. The next input that fires on the engaged layer auto-releases the layer. Tap-then-tap muscle memory without holding. |
-| **Cycle** | Pipe-separated layer list (e.g. `Menu|Combat|Vehicle`). Each press advances one step. The press past the last layer wraps back to Base. |
-| **Custom (jump to layer)** | The press transitions to a named layer. The layer stays until a different activator transitions away. Build state machines with several Custom activators pointing at each other. |
+| **No Button** | A passive layer with no activator of its own. It owns a tab and its mappings but never self-engages. You reach it only by adding it to a Cycle queue. |
 
-Toggle, Sticky, Cycle, and Custom engagement state does **not** persist across an app restart. Hold is stateless, so it survives by definition.
+Toggle, Latch, Cycle, and Sticky engagement state does **not** persist across an app restart. Hold is stateless, so it survives by definition. A No Button layer has no engagement state of its own.
+
+### Cycle queue
+
+A Cycle activator holds a queue of layers and two buttons that walk it.
+
+- **Next Button.** The activator's own input. Each press steps the shared cursor forward one layer.
+- **Previous Button.** A second input that steps the same cursor backward. It can live on a different device.
+- **Cycle Through Layers.** A checkbox list of which layers sit in the queue.
+- **Wrap Around.** On by default. Step past the last layer and the cursor returns to the first.
+- **Include Base.** Off by default. With it off, the cycle walks the checked layers only, and Base is the resting state. Turn it on to fold Base into the queue.
+
+Next and Previous drive one shared cursor, so they read as forward and backward through the same queue.
 
 ---
 
@@ -132,14 +145,14 @@ Shift activators and shift rows save inside the per-VC MappingSet. The MappingSe
 
 `PadForge.xml` stores activators as `<ShiftActivator>` elements under each slot's MappingSet. Rows on a shift layer are normal `<Row>` elements with their `LayerMask` attribute set to the layer's mask string.
 
-Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Custom's current-layer pointer) lives on the InputManager. It resets on app launch, on profile switch, and on slot-index compaction.
+Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Latch's and Cycle's current-layer pointer) lives on the InputManager. It resets on app launch, on profile switch, and on slot-index compaction.
 
 ---
 
 ## Tips
 
 - The activator input can be on a different device than the slot it shifts. Bind a foot-pedal button to shift your wheel slot.
-- Two-layer setups are the most common. Save Cycle and Custom for state-machine work (menu → combat → vehicle in a sim shooter).
+- Two-layer setups are the most common. Reach for Cycle when one button should step through several layouts (menu → combat → vehicle in a sim shooter).
 - The flyout is read at a glance, so pick a per-layer emoji that's distinct (🔧 vs ⚔ vs 🚗).
 - Sticky mode is the right pick for one-tap moves you don't want to hold (Cancel on the next menu input, single emote after a kill).
 - Cross-device chords cut accidental engagement. A wheel bumper plus a shifter button is hard to hit by accident in normal driving.
@@ -150,7 +163,7 @@ Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Custom
 
 - A row's `CombineMode` is fixed per row. If you need a target to combine sources differently per layer, build separate rows on each layer.
 - The engaged-layer flyout updates at the polling interval. At 1000 Hz it feels instant. At lower rates a fast activator press may briefly miss the flyout if it engages and releases inside one tick.
-- Custom mode does not auto-return. A Custom activator that jumps from `Menu` to `Combat` leaves the slot on `Combat` until another transition fires. Pair it with a return-path activator.
+- Latch stays on its layer until you press the same button again (back to Base) or press a different Latch button (switch to that layer). It does not release on its own.
 
 ---
 
