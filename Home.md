@@ -22,7 +22,7 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ### 3.5: Wii controllers, mouse cursor mapping, queue layers, trigger rumble routing
 
-The headline is Wii controller support. PadForge pairs a Wii Remote over Bluetooth itself, because Windows can't, and reads it through SDL. Several mapping additions land alongside it.
+The headline is Wii controller support. PadForge pairs a Wii Remote over Bluetooth from inside the app, since the Windows pairing wizard can't supply the controller's raw-byte PIN, and reads it through SDL. Several mapping additions land alongside it.
 
 #### Wii controllers
 

@@ -4,7 +4,7 @@
 
 ![The Pair a Controller dialog scanning for a Wii controller](images/wii-pair.png)
 
-Windows cannot pair a Wii controller on its own. The controller's Bluetooth PIN is six raw bytes, not a typed string, and the right bytes depend on which sync button you press. PadForge runs the whole handshake with a Win32 Bluetooth flow, so you pair from inside the app.
+The Windows pairing wizard can't pair a Wii controller on its own. The controller's Bluetooth PIN is six raw bytes, not a typed string, and the right bytes depend on which sync button you press. PadForge runs the whole handshake with a Win32 Bluetooth flow, so you pair from inside the app.
 
 ---
 

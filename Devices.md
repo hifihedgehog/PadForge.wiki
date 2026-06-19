@@ -230,7 +230,7 @@ MIDI input needs Windows 11 24H2 (build 26100) or later, the same Windows MIDI S
 
 ## Pairing a Wii controller
 
-The header has a **Pair** button next to **Refresh**. It opens the **Pair a Controller** dialog, which walks a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller through Bluetooth pairing. Windows cannot pair these on its own, so PadForge runs the handshake itself.
+The header has a **Pair** button next to **Refresh**. It opens the **Pair a Controller** dialog, which walks a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller through Bluetooth pairing. The Windows pairing wizard can't pair these on its own, since their PIN is raw bytes rather than a typed code, so PadForge runs the handshake itself.
 
 Once paired, a Wii controller appears as a normal device card here, with the same slot assignment, hiding, and live raw input as any other pad. See [[Wii Controllers]] for the pairing steps and the per-controller button layouts.
 
