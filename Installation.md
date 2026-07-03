@@ -40,6 +40,10 @@ PadForge opens the [[Dashboard]] after first launch. The engine installs HIDMaes
 
 Games now see the virtual controller as a standard gamepad.
 
+The **About** page, at the bottom of the sidebar, shows your version, the projects PadForge is built on, and links to the repository and wiki. Note your version when filing an issue.
+
+![The About page: version, credits, and links](images/about.png)
+
 ---
 
 ## HIDMaestro
