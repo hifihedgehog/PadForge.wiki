@@ -559,7 +559,8 @@ Sets `_inputManager.IsIdle` based on whether any slot is created, enabled, and h
 Captures current runtime state:
 1. Flushes all PadViewModel values to PadSettings.
 2. Collects `ProfileEntry` (InstanceGuid, ProductGuid, MapTo, checksum) and deduplicated `PadSetting` clones.
-3. Captures `SlotCreated[]`, `SlotEnabled[]`, `SlotControllerTypes[]`, `SlotProfileIds[]` (per-slot HIDMaestro profile slug), Extended/MIDI configs, DSU/web server settings.
+3. Captures `SlotCreated[]`, `SlotEnabled[]`, `SlotControllerTypes[]`, `SlotProfileIds[]` (per-slot HIDMaestro profile slug), Extended/MIDI configs, DSU/web server settings, the per-group slot orders, and touchpad-overlay settings.
+4. Captures `ProfileData.Macros` (`<ProfileMacros>`), a copy of the current macro set. A profile carries its own macros, so switching profiles swaps macros too. A `null` `Macros` marks a pre-macro-era profile and leaves the live macros untouched on apply.
 
 #### `ApplyProfile(ProfileData profile)` (public)
 
@@ -568,7 +569,8 @@ Restores a profile:
 2. **Device assignments (single-pass transition)**. Builds the desired final assignment map from `profile.Entries` first, then transitions each `UserSetting` directly old → new `MapTo` (or → -1 for entries dropped from the new profile). The "find UserSetting" gate is "not yet consumed by a prior entry in this same apply pass," not the previous reset-MapTo-to-negative gate. This avoids the reset window where the polling thread could observe `HasAnyDeviceMapped == false` for surviving slots and fall into the immediate-destroy path at `InputManager.Step5.VirtualDevices.cs:680-700`. Slots whose mapping is unchanged across profiles transition with zero teardown.
 3. **Extended/MIDI configs**. Restores per-slot Extended config (`Customize` toggle, axis/trigger/POV/button counts, OEM-name override, product string) and MIDI config (channel, CC/note ranges, velocity).
 4. **Server settings**. Sets DSU and web controller enable/port.
-5. **Rebuilds UI**. `UpdatePadDeviceInfo()`, reloads PadSettings, refreshes Devices page.
+5. **Macros**. When `profile.Macros` is non-null, replaces the live macro set via `LoadMacros(profile.Macros)`. A null value leaves the current macros in place (pre-macro-era profile).
+6. **Rebuilds UI**. `UpdatePadDeviceInfo()`, reloads PadSettings, refreshes Devices page.
 
 #### `OnProfileSwitchRequired(string profileId)` (private)
 

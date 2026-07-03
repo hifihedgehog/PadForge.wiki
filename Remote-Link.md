@@ -20,6 +20,7 @@ Feedback travels the other way too. When the game on the consumer drives the sha
 - Lightbar color
 - Player-number LEDs
 - Controller speaker audio
+- HD haptic tones (pads with no speaker that play macro sounds through their actuators: Joy-Con, Switch Pro, Steam Controller, Steam Deck)
 
 So a wheel shared from the den shakes in the den while the race runs on the PC in the office, and a DualSense lights its bar and buzzes its triggers on the couch while the game plays upstairs.
 

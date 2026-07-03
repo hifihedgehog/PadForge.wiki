@@ -26,9 +26,9 @@ So the data flow is: PadForge pairs over Bluetooth, the Microsoft Bluetooth stac
 |---|---|
 | `PadForge.App/Services/WiiPairingService.cs` | The pairing ceremony. `public sealed class`, P/Invoke over `bthprops.cpl`. A direct port of Dolphin's `Source/Core/Core/HW/WiimoteReal/IOWin.cpp`. |
 | `PadForge.App/Views/PairDeviceDialog.xaml.cs` | The Fluent dialog. Loops `RunPairingPass` on a background thread until a controller pairs or the user cancels. |
-| `PadForge.App/Common/Input/InputManager.cs` | The SDL Wii hint at `InitializeSdl` (line 539) and `RescanWiiControllers` (line 697). |
+| `PadForge.App/Common/Input/InputManager.cs` | The SDL Wii hint at `InitializeSdl` (line 551) and `RescanWiiControllers` (line 738). |
 | `PadForge.App/MainWindow.xaml.cs` | The `PairRequested` handler (~646) that opens the dialog then runs the rescan, and the 100 ms `_sdlPumpTimer`. |
-| `PadForge.App/Services/InputService.cs` | `RescanWiiControllers` passthrough to the input manager (line 6527). |
+| `PadForge.App/Services/InputService.cs` | `RescanWiiControllers` passthrough to the input manager (line 6986). |
 | `PadForge.Engine/Common/SdlDeviceWrapper.cs` | The capability gate that stops a stickless Wii Remote from advertising phantom stick axes, the `HasIrCamera` / `IsBalanceBoard` detection, and the IR-pointer read (`ReadIrPointer`). |
 | `PadForge.Engine/Common/Mapping/SourceCoercion.cs` | `ReadTunedBalanceBoard`: the Lean X / Lean Y / Total Weight coercions from the four corner load cells. |
 | `PadForge.App/Common/Input/WiiSpeakerService.cs` | The Wii Remote speaker output sink. `internal static class`, 8-bit PCM at 2 kHz over the raw HID handle. |
@@ -177,7 +177,7 @@ Each struct sets its `dwSize` from `Marshal.SizeOf<T>()` before the call, so the
 
 *The single hint that turns on SDL's Wii driver and what it does at enumeration time.*
 
-`InitializeSdl` sets `SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "1")` at line 539, before `SDL_Init`. That enables SDL's `hidapi_wii` driver. It surfaces the Bluetooth-paired controller, parses all four forms (Wii Remote / Plus, Remote plus Nunchuk, Classic / Pro, Wii U Pro), and lights the player LED, which stops the idle flashing the controller does while unassigned. From there the standard buttons, sticks, and D-pad are an ordinary SDL gamepad. The only Wii-aware reads on top of that are the IR pointer and the Balance Board corners, both covered below.
+`InitializeSdl` sets `SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "1")` at line 551, before `SDL_Init`. That enables SDL's `hidapi_wii` driver. It surfaces the Bluetooth-paired controller, parses all four forms (Wii Remote / Plus, Remote plus Nunchuk, Classic / Pro, Wii U Pro), and lights the player LED, which stops the idle flashing the controller does while unassigned. From there the standard buttons, sticks, and D-pad are an ordinary SDL gamepad. The only Wii-aware reads on top of that are the IR pointer and the Balance Board corners, both covered below.
 
 One enumeration detail matters for the stickless Wii Remote. `SdlDeviceWrapper.GetDeviceObjects` gates each standard axis on `SDL_GamepadHasAxis` (the axis path mirrors the existing button gate on `SDL_GamepadHasButton`). A Wii Remote with no Nunchuk has no sticks, so it must not advertise phantom Left or Right Stick axes. A phantom axis reads as a dead center, and `CreateDefaultPadSetting`'s auto-map trusts the `DeviceObjects` capability list, so without the gate it would pin both virtual sticks to a corner. See [[SDL3 Integration]] for the wrapper detail.
 
@@ -235,7 +235,7 @@ PCM is memoryless, which is the point. A dropped or late report on the SDL-share
 
 *Why a freshly-paired controller needs a forced re-open, and the hint-toggle that delivers it.*
 
-During the pairing ceremony SDL grabs the Wii Remote mid-pairing. Then `BluetoothSetServiceState` and the rest of the pairing churn invalidate that handle, so the SDL joystick drops and SDL keeps a stale device that only a full app restart clears. `RescanWiiControllers` (line 697) replicates the restart for just that one driver:
+During the pairing ceremony SDL grabs the Wii Remote mid-pairing. Then `BluetoothSetServiceState` and the rest of the pairing churn invalidate that handle, so the SDL joystick drops and SDL keeps a stale device that only a full app restart clears. `RescanWiiControllers` (line 738) replicates the restart for just that one driver:
 
 ```csharp
 for (int i = 0; i < 8 && !_disposed; i++)

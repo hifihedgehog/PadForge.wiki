@@ -367,8 +367,11 @@ Tabs hidden by output type and by source-device capability:
 | Lighting | Visible if `hasLightbar` | **Hidden** | **Hidden** | source device has a lightbar (DS4 or DualSense family) |
 | Gyro | Visible if `hasGyro` | **Hidden** | **Hidden** | source device has a gyro sensor |
 | Pointer | Visible if `hasIrPointer` | **Hidden** | **Hidden** | source device is an IR-capable Wii Remote (#146) |
+| Touchpad | Visible if `hasTouchpad` | **Hidden** | **Hidden** | source device has a touchpad (DualSense family, DS4, Steam Controller) |
+| Wheel | Visible if `hasWheel \|\| hasGenericWheel` | **Hidden** | **Hidden** | source device is a force-feedback wheel |
+| Audio | Visible if `hasAudio` | **Hidden** | **Hidden** | source has a speaker (DualSense / DS4 / Wii Remote) or plays HD haptic tones (Joy-Con, Switch Pro, Steam Controller / Deck, SC 2026) (#147) |
 
-Tags 11 (Wheel) and 12 (Audio) round out the strip. The Pointer tab is Tag 13.
+Tag numbers: Wheel is 11, Audio is 12, Pointer is 13. The Audio tab was speaker-only before 3.6.0. It now shows for any haptic-tone pad as well.
 
 If the selected tab is hidden, the view auto-switches to Controller (index 0). `SyncTabVisibility()` also toggles motor activity bars (`MotorBarsGrid`) and the Pointer tab (`TabPointer.Visibility` from `hasIrPointer`).
 
@@ -385,7 +388,7 @@ The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) keep 
 
 ### Multi-Device Selector
 
-Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item shows an online status dot (green `#4CAF50` / gray `#888888`) and device `Name`. Always visible, positioned between "Macros" and "Mappings" tabs with `TabStripSeparator` arrows.
+Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item shows an online status dot (green `#4CAF50` / gray `#888888`), device `Name`, and its battery percentage when the device reports one (#167). Always visible, positioned between "Macros" and "Mappings" tabs with `TabStripSeparator` arrows.
 
 ### UI Automation Properties
 

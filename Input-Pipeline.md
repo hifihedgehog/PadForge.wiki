@@ -1018,6 +1018,8 @@ Core mapping function. Processing order:
 | `H` | Half-axis. Upper half (32768–65535) rescaled to full range |
 | `IH` | Inverted half-axis |
 
+`SourceCoercion.IsPrefixExemptDescriptor` exempts descriptors whose own name begins with `I`/`H` from prefix parsing, so `IR Pointer X/Y` and `IR Brightness` are read as the named sensor, not as an inverted axis. A round-trip test guards each new I/H-leading source family against this collision.
+
 **MapType values:**
 
 | MapType | Example | Description |

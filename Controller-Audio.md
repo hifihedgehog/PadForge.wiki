@@ -18,12 +18,12 @@ The Audio tab appears when the selected mapped device can play sound. Three grou
 
 Switch 2 controllers are not included: no known method plays an audible tone on them.
 
-Inside the tab, the mirror controls need a device that actually has a reachable speaker. That means a Sony pad on a working transport:
+Inside the tab, the mirror controls appear for any device with a reachable speaker or actuator:
 
 - **DualSense and DualSense Edge:** USB or Bluetooth.
 - **DualShock 4:** Bluetooth, or the Sony USB wireless adaptor. A cable-connected DS4 has no audio interface, so the tab shows a "no speaker on this device" note and the mirror stays disabled.
-
-Haptic-tone pads and the Wii Remote do not mirror system audio. They play macro sounds only.
+- **Wii Remote:** mirrors into its built-in speaker at the same low rate as its macro sounds.
+- **Haptic-tone pads:** mirror the captured audio as a tracking haptic tone, the same reduction a macro sound gets. Expect a pitch-following buzz, not the source audio.
 
 Macro sounds do not depend on the mirror toggle. They play on whatever the slot's assigned devices can produce, whenever a macro fires.
 
@@ -59,7 +59,7 @@ The two kinds of output sound very different.
 
 **Real speaker (higher fidelity).** DualSense, DualSense Edge, and DualShock 4 (over Bluetooth) play through their actual pad speaker. The Wii Remote plays through its built-in speaker at a low sample rate, so expect beeps and short cues, not music or speech.
 
-**Haptic tone (lower fidelity).** Joy-Con, Pro, Steam, Deck, and Steam Controller 2026 pads have no speaker, only haptic actuators. PadForge reduces the sound to a single vibrating tone: one dominant pitch with a volume envelope. Beeps, alerts, and simple melodic cues come through. Speech and music do not. A haptic actuator plays one frequency at a time, so a pad with two of them still gets that one mono tone. Pick short, distinct sounds for these pads.
+**Haptic tone (lower fidelity).** Joy-Con, Pro, Steam, Deck, and Steam Controller 2026 pads have no speaker, only haptic actuators. PadForge reduces the sound to a single vibrating tone: one dominant pitch with a volume envelope. Beeps, alerts, and simple melodic cues come through. Speech and music do not. A haptic actuator plays one frequency at a time, so however many a pad has (one on a lone Joy-Con, two on a Pro or Steam Controller, four on the Steam Controller 2026) it still plays that one mono tone. Pick short, distinct sounds for these pads.
 
 ---
 
@@ -84,7 +84,7 @@ PadForge mixes the mirror and any macro sounds into one stream per pad and sends
 | DualShock 4 | Bluetooth | SBC in the audio output report, 32 kHz |
 | DualShock 4 (USB wireless adaptor) | USB | USB Audio Class endpoint |
 | Wii Remote | Bluetooth | low-rate samples to the built-in speaker |
-| Joy-Con / Pro / Steam / Deck / Steam Controller 2026 | USB or Bluetooth | a single vibrating tone on the pad's actuator |
+| Joy-Con / Pro / Steam / Deck / Steam Controller 2026 | USB or Bluetooth | a single vibrating tone on the pad's haptic actuators |
 
 The DualSense Bluetooth path uses the [Concentus](https://github.com/lostromb/concentus) pure-C# Opus encoder. The DualShock 4 Bluetooth path uses a clean-room SBC encoder written from the Bluetooth A2DP specification. Master volume is applied as the pad's firmware speaker-volume byte rather than by scaling the audio samples, so it does not lose quality at low levels.
 

@@ -156,7 +156,7 @@ Each stick has its own Sensitivity X and Sensitivity Y curve. The curve reshapes
 
 Two charts appear side by side, one per axis. Input runs across, output runs up.
 
-- **Double-click** to add a control point.
+- **Double-click** to add a control point. There is no limit on how many you add.
 - **Drag** a control point to reshape the curve.
 - **Right-click** a control point to remove it.
 

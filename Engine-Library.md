@@ -435,14 +435,14 @@ public class CustomInputState
     public const int MaxButtons = 256;
 
     // Fields
-    public int[] Axis;            // 0-65535, center = 32767
+    public int[] Axis;            // 0-65535, center = 32768 (not 32767)
     public int[] Sliders;         // 0-65535
     public int[] Povs;            // centidegrees 0-35900, or -1 for centered
     public bool[] Buttons;        // true = pressed; index 16 = SDL_GAMEPAD_BUTTON_TOUCHPAD
     public float[] Gyro;          // [X, Y, Z] radians per second
     public float[] Accel;         // [X, Y, Z] meters per second squared
-    public float[] TouchpadFingers; // 6 floats: [finger*3+0]=x, [finger*3+1]=y, [finger*3+2]=pressure
-    public bool[] TouchpadDown;     // [2] contact state per finger
+    public TouchpadInputState[] Touchpads; // per-pad contacts, replaced TouchpadFingers[6]/TouchpadDown[2] in v3.3 (multi-pad, e.g. Steam Controller)
+    public MidiInputState Midi;     // MIDI note/CC state for MIDI-input devices (#128), null until a MIDI read
     public int BatteryPercent;      // 0..100 or -1 if unknown. Refreshed periodically, not per-frame.
     public bool BatteryCharging;    // True when the source pad reports charging or fully charged.
 
@@ -467,28 +467,28 @@ public class CustomInputState
 
 | Constructor | Description |
 |-------------|-------------|
-| `CustomInputState()` | Zeroed arrays at default sizes. POVs init to &minus;1 (centered). Gyro/Accel are `float[3]`. TouchpadFingers `float[6]`, TouchpadDown `bool[2]`. `BatteryPercent` defaults to &minus;1 (unknown), `BatteryCharging` to false. |
+| `CustomInputState()` | Zeroed arrays at default sizes. POVs init to &minus;1 (centered). Gyro/Accel are `float[3]`. `Touchpads` and `Midi` start null and are allocated lazily on first read. `BatteryPercent` defaults to &minus;1 (unknown), `BatteryCharging` to false. |
 | `CustomInputState(int[], int[], int[], bool[])` | Copies arrays up to max lengths (snapshot isolation). POVs init to &minus;1 before copy. |
 
 ### Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays (Axis, Sliders, Povs, Buttons, Gyro, Accel, TouchpadFingers, TouchpadDown) and the scalar Battery fields. |
+| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays (Axis, Sliders, Povs, Buttons, Gyro, Accel, Touchpads) plus the Midi state and the scalar Battery fields. |
 | `GetAxisMask` | `static void GetAxisMask(DeviceObjectItem[], int, out int, out int, out int)` | Scans device objects to build axis and FFB actuator bitmasks. Bit N = axis/actuator N exists. |
 
 ### Value Conventions
 
 | Array | Range | Center | Description |
 |-------|-------|--------|-------------|
-| `Axis` | 0–65535 | 32767 | 0–5 = X, Y, Z, Rx, Ry, Rz; 6–23 = additional |
-| `Sliders` | 0–65535 | 32767 | Overflow or dedicated slider controls |
+| `Axis` | 0–65535 | 32768 | 0–5 = X, Y, Z, Rx, Ry, Rz. 6–23 = additional |
+| `Sliders` | 0–65535 | 32768 | Overflow or dedicated slider controls |
 | `Povs` | 0–35900 or &minus;1 | &minus;1 | Centidegrees. &minus;1 = centered |
 | `Buttons` | bool | false | 256 max (covers full Windows VK range) |
 | `Gyro` | float[3] | 0.0 | Radians/s. Gyro-capable devices only |
 | `Accel` | float[3] | 0.0 | m/s&sup2;. Accelerometer-capable devices only |
-| `TouchpadFingers` | float[6] | 0.0 | Two-finger position + pressure. Layout `[f0.x, f0.y, f0.p, f1.x, f1.y, f1.p]`. X/Y are 0.0-1.0 across the pad surface |
-| `TouchpadDown` | bool[2] | false | Per-finger contact state. `true` when that finger is currently touching the pad |
+| `Touchpads` | TouchpadInputState[] | null | Per-pad contacts. One entry per physical pad (Steam Controller reports more than one). Each carries per-finger X/Y (0.0–1.0) and contact state. Replaced `TouchpadFingers[6]` / `TouchpadDown[2]` in v3.3 |
+| `Midi` | MidiInputState | null | MIDI note / CC state for MIDI-input devices (#128). Allocated on the first MIDI read |
 | `BatteryPercent` | int | -1 | SDL3-reported charge level. 0-100 = percentage; -1 = unknown. Not refreshed every frame. |
 | `BatteryCharging` | bool | false | `true` when the source pad reports charging or fully charged. Drives the lightbar Battery mode |
 | `Ir` | `WiiIrState` | `Detected=false` | (v3.6) Wii Remote IR-camera pointer (#146). `X` / `Y` normalized to the [&minus;1..+1] stick range from the two sensor-bar dots, valid only when `Detected`. Value type, rebuilt each tick. |
@@ -601,6 +601,12 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 | `ProductVersion` | `ushort` | 0 | USB Product Version |
 | `JoystickType` | `SDL_JoystickType` | `UNKNOWN` | SDL joystick type classification |
 | `IsGameController` | `bool` | (computed) | `true` if opened as an SDL Gamepad |
+| `HasIrCamera` | `bool` | (set at open) | Wii Remote IR camera present. Drives the IR Pointer joystick-direct read (#146). |
+| `IsBalanceBoard` | `bool` | (set at open) | Wii Balance Board. Drives the corner-load read (#146). |
+| `HasJoyConIr` | `bool` | (set at open) | Standalone right Joy-Con NIR camera. Drives the IR Brightness read (#151). |
+| `HasJoyCon2Mouse` | `bool` | (set at open) | Switch 2 Joy-Con optical mouse. Drives the Mouse Motion read (#154). |
+
+`GetCurrentState` reads these sensors straight off the joystick (`ReadIrPointer` / `ReadJoyConIr` / `ReadJoyCon2Mouse` / the Balance corners) into the `CustomInputState` 3.6.0 fields, alongside the standard gamepad decode.
 
 ### Public Methods
 
@@ -880,7 +886,7 @@ Creates a web controller. `clientId` is a unique browser localStorage identifier
 | `HasRumble` / `HasGyro` / `HasAccel` | all `false` |
 | `DevicePath` | `"overlay://touchpad"` |
 
-Touch state is fed in by the overlay window through a callback. The device exposes the resulting `CustomInputState` (`TouchpadFingers` / `TouchpadDown` / `Buttons[16]`) through the standard `GetCurrentState` interface so Step 2 reads it the same way it reads SDL devices. There is only ever one overlay device per session (`SdlInstanceId = 0xFFFFFFFE`).
+Touch state is fed in by the overlay window through a callback. The device exposes the resulting `CustomInputState` (`Touchpads[]` / `Buttons[16]`) through the standard `GetCurrentState` interface so Step 2 reads it the same way it reads SDL devices. There is only ever one overlay device per session (`SdlInstanceId = 0xFFFFFFFE`).
 
 ---
 
@@ -956,13 +962,9 @@ public enum DeviceObjectTypeFlags : int
     AbsoluteAxis = 2,
     Axis = 3,                        // RelativeAxis | AbsoluteAxis
     PushButton = 4,
-    ToggleButton = 8,
-    Button = 12,                     // PushButton | ToggleButton
+    Button = 12,
     PointOfViewController = 16,
-    Collection = 64,
-    NoData = 128,
-    ForceFeedbackActuator = 0x01000000,
-    ForceFeedbackEffectTrigger = 0x02000000
+    ForceFeedbackActuator = 0x01000000
 }
 ```
 
@@ -1006,11 +1008,10 @@ Well-known GUIDs for device object types, matching DirectInput GUID constants.
 
 ### InputDeviceType
 
-Integer constants matching DirectInput device type values. Used in `UserDevice.CapType`.
+Integer constants. 18–25 match the DirectInput device type values. 26–29 are PadForge extensions. Used in `UserDevice.CapType`.
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| `Device` | 17 | Generic device |
 | `Mouse` | 18 | Mouse |
 | `Keyboard` | 19 | Keyboard |
 | `Joystick` | 20 | Joystick |
@@ -1019,6 +1020,10 @@ Integer constants matching DirectInput device type values. Used in `UserDevice.C
 | `Flight` | 23 | Flight stick |
 | `FirstPerson` | 24 | First-person device |
 | `Supplemental` | 25 | Supplemental device (guitar, drum, dance pad) |
+| `Touchpad` | 26 | Precision touchpad |
+| `Midi` | 27 | MIDI controller (#128) |
+| `Nfc` | 28 | NFC reader (#150) |
+| `ConsumerControl` | 29 | Consumer Control / media keys (#168) |
 
 ### MapType
 

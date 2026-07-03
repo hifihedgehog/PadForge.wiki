@@ -192,7 +192,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 
 | | Page | What it covers |
 |:---:|---|---|
-| ○ | [Stick Deadzones](Stick-Deadzones) | Six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped Scaled Axial, Sloped Axial). Per-axis anti-deadzone. Draggable sensitivity curves. Per-direction max range. Center calibration. |
+| ○ | [Stick Deadzones](Stick-Deadzones) | Six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped Scaled Axial, Sloped Axial). Per-axis anti-deadzone. Sensitivity curves with unlimited draggable points. Per-direction max range. Center calibration. |
 | ◑ | [Steering](Steering) | Make a stick or controller tilt act like a steering wheel. Winding stick, 2D angle-to-axis, and gravity-based motion lean. At-lock rumble, lightbar, and adaptive-trigger feedback. |
 | ▮ | [Trigger Deadzones](Trigger-Deadzones) | Trigger floor and ceiling. Anti-deadzone. Sensitivity curves. Up to 8 triggers shared with sticks for Extended profiles. |
 | 〰 | [Force Feedback](Force-Feedback) | Body rumble passthrough. HID PID 1.0 force feedback for wheels and joysticks. Audio bass rumble synthesized from system audio. Constant force vector. |
@@ -200,7 +200,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
 | ☀ | [Lighting](Lighting) | Fifteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
-| 🔊 | [Controller Audio](Controller-Audio) | Play sound through a controller. Mirror a Windows output or route macro sounds to a DualSense or DualShock 4 speaker, a Wii Remote speaker, or as haptic tones on Joy-Con, Switch Pro, Steam Controller, and Steam Deck. |
+| 🔊 | [Controller Audio](Controller-Audio) | Play sound through a controller. Mirror a Windows output or route macro sounds to a DualSense or DualShock 4 speaker, a Wii Remote speaker, or as haptic tones on Joy-Con, Switch Pro, Steam Controller, Steam Deck, and Steam Controller 2026. |
 | 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Per-stick, per-direction engage gate. Tuning saves per pad per slot. |
 | 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), virtual analog stick (anchor-relative), or D-pad. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
 

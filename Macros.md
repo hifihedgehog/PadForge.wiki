@@ -294,7 +294,7 @@ Pick a **Target**:
 | **All Devices on This Slot** | Every Bluetooth controller mapped to this pad's slot. |
 | **All Bluetooth Devices** | Every Bluetooth controller PadForge knows. |
 
-Works on Bluetooth controllers only. It skips any controller that is charging.
+Works on Bluetooth controllers only. A USB-wired controller is skipped, and disconnecting a charging controller over Bluetooth doesn't interrupt its charge.
 
 <!-- TODO: screenshot of the Disconnect Controller action with the Target dropdown -->
 

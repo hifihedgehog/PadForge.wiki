@@ -329,7 +329,7 @@ Wireless (Bluetooth) controllers get a **Power** section in the detail pane.
 
 Sets how long a controller can sit with no input before PadForge tells it to disconnect. The controller sleeps and saves battery. The value is in minutes, and the suffix reads **minutes (0 = never)**. Set it to 0 to leave the controller on.
 
-Idle Disconnect never fires over USB and never while the controller is charging. It works on the wireless families PadForge can power off: Sony, Xbox, Wii Remote, Valve, and Switch 2.
+Idle Disconnect drops the Bluetooth link. Over a USB cable there's no radio link to drop, so nothing happens. Charging doesn't hold it off. Dropping Bluetooth doesn't interrupt the charge, so an idle pad left on a charger still disconnects. It works on the wireless families PadForge can power off: Sony, Xbox, Wii Remote, Valve, and Switch 2.
 
 ---
 

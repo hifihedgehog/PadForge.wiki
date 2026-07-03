@@ -8,7 +8,7 @@
 
 ## Sections
 
-Five sections, stacked top to bottom.
+Six sections, stacked top to bottom.
 
 | Section | Purpose |
 |---------|---------|
@@ -16,6 +16,7 @@ Five sections, stacked top to bottom.
 | **Virtual Controllers** | One card per [slot](Controller-Slots), plus an Add card. |
 | **Motion Server** | [DSU/Cemuhook](DSU-Motion-Server) gyro broadcasting for emulators. |
 | **Web Controller** | [Browser-based controller](Web-Controller) for phones, tablets, and other PCs. |
+| **Remote Link** | [Share controllers](Remote-Link) with a paired PadForge on another PC. |
 | **Drivers** | Install status for [HIDMaestro, HidHide, and Windows MIDI Services](Driver-Management). |
 
 Missing drivers, disconnected controllers, and a stopped engine all surface here.
@@ -112,6 +113,29 @@ A browser-based controller you can open from any device on the same network.
 | **Status indicator** | Green dot when running. The local URL becomes clickable. Red dot when stopped. |
 
 See [[Web Controller]] for full details.
+
+---
+
+## Remote Link
+
+Shares controllers with a paired PadForge on another PC over your network. A device on one PC shows up as an ordinary input device on the other.
+
+| Control | Description |
+|---------|-------------|
+| **Enable Remote Link server** | Starts and stops listening for peers. |
+| **Reconnect automatically** | Re-establishes known pairings when they come back online. |
+| **Port** | Link port with a reset button. Default `27500`. |
+| **Status indicator** | Green dot and "Listening on `<port>`" when running, red when stopped. |
+
+### Identity Protection
+
+Sets how this PC stores its pairing identity. **Secure (this PC only)** keys it to the machine. The portable modes carry your pairings on a thumb drive between machines.
+
+### Paired PCs and Nearby PCs
+
+**Paired PCs** lists your established pairings, each with rename, connect, and revoke, plus a revoke-all. **Nearby PCs** lists peers discovered on the network. **Connect by address** reaches a peer by IP when discovery can't find it.
+
+See [[Remote Link]] for full details.
 
 ---
 

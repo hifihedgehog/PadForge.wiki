@@ -92,7 +92,7 @@ A curve chart sits to the right of the trigger settings.
 
 | Action | Result |
 |---|---|
-| Double-click the chart | Add a control point |
+| Double-click the chart | Add a control point (no limit on how many) |
 | Drag a point | Reshape the curve |
 | Right-click a point | Remove it |
 

@@ -116,7 +116,7 @@ Each source carries its own settings:
 | **Half** | Treats a bipolar axis source as half-range (one side of center only). |
 | **Bidirectional** | Half-axis only. Fires the axis-to-button gate when the input moves past the deadzone in either direction from center. Renamed from "Either" in 3.2. |
 | **Deadzone** | Per-source axis-to-button activation threshold. See [Axis-to-Button Deadzone](#axis-to-button-deadzone). |
-| **Sensitivity** | Gyro and Mouse Position sources only. A per-source multiplier with a reset button. On a gyro source, 1.0 is the engine default (500°/s reaches full deflection). On a Mouse Position source, the slider runs 0.1–5.0 (default 1.0), where 1.0 reaches full stick deflection at 10% of screen width from center. Above 1.0 = more sensitive, below 1.0 = less. |
+| **Sensitivity** | Gyro, Mouse Position, IR Pointer, and Mouse Motion sources. A per-source multiplier with a reset button. On a gyro source, 1.0 is the engine default (500°/s reaches full deflection). On a Mouse Position source, the slider runs 0.1–5.0 (default 1.0), where 1.0 reaches full stick deflection at 10% of screen width from center. On IR Pointer and Mouse Motion sources, 0.1–5.0 (default 1.0) scales that family's read. Above 1.0 = more sensitive, below 1.0 = less. |
 
 ### Direction badges
 
@@ -307,6 +307,17 @@ For unrecognized devices or Force Raw Joystick Mode, the source picker shows num
 | **Balance Lean X**, **Balance Lean Y** | Weight shift left / right and forward / back on a Wii Balance Board |
 
 The **I** and **H** [modifier prefixes](#descriptor-prefixes) can appear before any of these.
+
+---
+
+## Named input-device sources
+
+Some assigned devices show named buttons instead of numbered descriptors. They appear in the source dropdown under their device, grouped like any gamepad.
+
+- **Consumer Control keys.** A media keyboard's consumer collection shows its keys by name (Play/Pause, Mute, Volume Up, Next Track, and the rest). Map one to a virtual button. A usage outside the known set reads as "Consumer 0xNNNN".
+- **NFC tags.** An NFC reader shows **Any NFC Tag** plus one entry per registered tag. A tap fires the source as a momentary press. Register and name tags on the [[Devices]] page. See [[NFC Tags]].
+
+Both also work as [[Macros]] Input Device triggers.
 
 ---
 

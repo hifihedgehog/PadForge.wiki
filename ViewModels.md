@@ -576,7 +576,8 @@ Display item for a single button state.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `Index` | `int` | Button index. |
+| `Index` | `int` | Raw button slot (sparse, e.g. 16 for touchpad-click). |
+| `DisplayNumber` | `int` | Consecutive 0..N-1 shown to the user. The XAML binds `DisplayNumber`, not `Index`. |
 | `IsPressed` | `bool` | Currently pressed. Bound to circle fill color. |
 
 ### KeyboardKeyItem
@@ -666,6 +667,20 @@ Battery indicator on the device row. Sourced from SDL by InputService's slow lan
 | `BatteryText` | `string` | - | Computed: `"78%"`, or empty when `BatteryPercent < 0`. |
 | `BatteryGlyph` | `string` | - | Computed: Segoe MDL2 Assets battery glyph bucketed to the nearest tenth. Discharging: Battery0–Battery9 = U+E850–U+E859, Battery10 = U+E83F. Charging: BatteryCharging0–8 = U+E85A–U+E862, BatteryCharging9 = U+E83E, BatteryCharging10 = U+EA93. |
 
+### Power / Idle Disconnect (#162)
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `ShowIdleDisconnect` | `bool` | `false` | Computed: the device is a Bluetooth-pathed / power-off target. Gates the Power section. |
+| `IdleDisconnectMinutes` | `int` | `0` | Idle countdown in minutes, `0` = off. Clamped `>= 0`. Persisted to UserDevice in seconds through the hiding-toggle channel. |
+
+### Device-Class Flags
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `IsMidiDevice` | `bool` | Computed: `DeviceTypeKey == "Midi"`. Drives the live piano / CC preview (#128). |
+| `ShowRegisterNfcTag` | `bool` | Computed: `DeviceTypeKey == "Nfc"`. Shows the Register / Manage NFC Tags button (#150). |
+
 ### Capabilities
 
 | Property | Type | Description |
@@ -702,7 +717,7 @@ Battery indicator on the device row. Sourced from SDL by InputService's slow lan
 | `ForceRawJoystickMode` | `bool` | `false` | Bypass SDL gamepad remapping. Read raw joystick indices. |
 | `IsHidHideAvailable` | `bool` | `false` | HidHide installed (controls toggle IsEnabled). |
 | `ShowConsumeToggle` | `bool` | - | Computed: true for keyboards and mice only. |
-| `IsInternalVirtual` | `bool` | - | Computed: true for PadForge-internal virtual sources (web controllers, web touchpads, the on-screen touchpad overlay), identified by URI-scheme `DevicePath` (`web://`, `overlay://`). HidHide can't blacklist non-HID paths, so the "Hide from games" toggle hides itself for these. |
+| `IsInternalVirtual` | `bool` | - | Computed: true for PadForge-internal virtual sources, identified by URI-scheme `DevicePath` (`web://`, `overlay://`, `midi://`, `peer://`, `nfc://`). Covers web controllers, the touchpad overlay, MIDI-input devices, Remote Link peers, and NFC readers. HidHide can't blacklist non-HID paths, so the "Hide from games" toggle hides itself for these. |
 | `ShowInputHidingSection` | `bool` | - | Computed: `!IsInternalVirtual`. Drives the Input Hiding section visibility. |
 | `ShowInputModeSection` | `bool` | - | Computed: `IsGamepad && !IsInternalVirtual`. Drives the Input Mode (Force Raw Joystick) section visibility. |
 | `ShowInputModeOrHidingSection` | `bool` | - | Computed: union of the two above. Gates the separator between Slot Assignment and the hiding/mode sections so a virtual device doesn't leave a dangling divider. |
@@ -791,6 +806,7 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 | `Name` | `string` | Device display name. |
 | `InstanceGuid` | `Guid` | Device instance GUID. |
 | `IsOnline` | `bool` | Device connected. |
+| `BatteryText` | `string` | `"78%"` while the device reports a battery, else empty (#167). Shown per item in the Pad-page device dropdown. |
 
 ### XInput Output State (Controller Visualizer)
 
