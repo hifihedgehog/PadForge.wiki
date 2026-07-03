@@ -38,7 +38,7 @@ A Nintendo Switch 2 Joy-Con has an optical mouse sensor on its face. Slide it on
 
 #### HD haptic tones on more controllers
 
-[[Controller Audio]] plays macro sounds as haptic tones on Nintendo Joy-Con, Switch Pro, the Steam Controller, the Steam Deck, and the Steam Controller 2026. A single-actuator pad plays a tone, a pitch with a volume envelope, so beeps and short cues come through. A Wii Remote plays them through its built-in speaker.
+[[Controller Audio]] plays macro sounds as haptic tones on Nintendo Joy-Con, Switch Pro, the Steam Controller, the Steam Deck, and the Steam Controller 2026. A pad with no speaker plays a tone through its haptics, a pitch with a volume envelope, so beeps and short cues come through. A Wii Remote plays them through its built-in speaker.
 
 #### Media keys, battery, and idle disconnect
 

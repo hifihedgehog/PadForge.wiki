@@ -1421,7 +1421,7 @@ The picker fallback in `MappingDisplayResolver.AddTouchpadGestureChoices` defaul
 **File:** `PadForge.Engine/Haptics/HapticToneEncoder.cs`
 **Namespace:** `PadForge.Engine.Haptics`
 
-(v3.6, #147) Pure tone-encoder cores for HD haptic tones on single-actuator devices. Turns a (frequency, amplitude) request into the exact wire bytes each device family's LRA expects. Deterministic and side-effect free so it unit-tests against the reference implementations without hardware. A single actuator plays a tone with an amplitude envelope, not PCM. Beeps, alerts, and melodic cues land. Speech and music do not.
+(v3.6, #147) Pure tone-encoder cores for HD haptic tones on controllers whose haptics are LRAs. Turns a (frequency, amplitude) request into the exact wire bytes each device family's actuators expect. Deterministic and side-effect free so it unit-tests against the reference implementations without hardware. An LRA plays a tone with an amplitude envelope, not PCM, and a pad with two of them still plays the one mono tone. Beeps, alerts, and melodic cues land. Speech and music do not.
 
 | Family | Report | Encoder | Notes |
 |--------|--------|---------|-------|
@@ -1438,7 +1438,7 @@ Supporting members: `MidiNoteToFrequency` (melodic cue helper), `TritonActuators
 **File:** `PadForge.Engine/Haptics/HapticToneReducer.cs`
 **Namespace:** `PadForge.Engine.Haptics`
 
-(v3.6, #147) Reduces a stream of mono float audio to one (dominant frequency Hz, amplitude 0..1) per rumble tick, the PCM-to-tone step a single LRA needs before `HapticToneEncoder` turns it into wire bytes. Amplitude is windowed RMS. Pitch is the normalized autocorrelation peak over the playable lag range (the first rise-then-fall above a voiced threshold, not the global max, to avoid the near-min-lag plateau). Standard DSP, not copied from a reference repo. Allocation-light (a reused per-lag score buffer, no per-tick allocation).
+(v3.6, #147) Reduces a stream of mono float audio to one (dominant frequency Hz, amplitude 0..1) per rumble tick, the PCM-to-tone step an LRA needs before `HapticToneEncoder` turns it into wire bytes. Amplitude is windowed RMS. Pitch is the normalized autocorrelation peak over the playable lag range (the first rise-then-fall above a voiced threshold, not the global max, to avoid the near-min-lag plateau). Standard DSP, not copied from a reference repo. Allocation-light (a reused per-lag score buffer, no per-tick allocation).
 
 ```csharp
 public sealed class HapticToneReducer

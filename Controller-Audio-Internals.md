@@ -98,11 +98,11 @@ Master volume is never scaled into the samples on the controller path. For the D
 
 ## HD-haptic tones (#147)
 
-*Playing macro sounds as tones on a single-actuator controller: the reduce step, the per-family encoders, and where the fidelity ceiling sits.*
+*Playing macro sounds as tones through a controller's haptic actuators: the reduce step, the per-family encoders, and where the fidelity ceiling sits.*
 
-Some controllers have no speaker but one LRA (linear resonant actuator). `HapticToneService` treats that coil as a tone generator. A Switch Joy-Con L/R, Switch Pro, Steam Controller 2015, Steam Deck, or Steam Controller 2026 (Triton) assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService` alongside the Sony and Wii sinks, so a macro Play Sound fans out to it with no macro-layer change. `FamilyOf` sorts the device by VID and PID against the SDL `controller_list.h` table, so every transport and revision of a family (wired, BLE, dongle) is caught rather than a hand-picked PID subset. Switch 2 is excluded: no reference plays an audible tone on its actuator, so it gets no Audio tab.
+Some controllers have no speaker but do have haptic actuators: LRAs (linear resonant actuators) on the Nintendo pads, haptic transducers on the Steam pads. `HapticToneService` treats them as a tone generator. A Switch Joy-Con L/R, Switch Pro, Steam Controller 2015, Steam Deck, or Steam Controller 2026 (Triton) assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService` alongside the Sony and Wii sinks, so a macro Play Sound fans out to it with no macro-layer change. `FamilyOf` sorts the device by VID and PID against the SDL `controller_list.h` table, so every transport and revision of a family (wired, BLE, dongle) is caught rather than a hand-picked PID subset. Switch 2 is excluded: no reference plays an audible tone on its actuator, so it gets no Audio tab.
 
-A single coil plays a tone with an amplitude envelope, not PCM. Beeps, alerts, and melodic cues land. Speech and music do not. Each tick the service collapses the macro mix to one tone:
+An LRA reproduces one frequency at a time: a tone with an amplitude envelope, not PCM. A pad with more than one actuator (a Pro or Joy-Con pair has two coils, a Steam Controller has two pads) still plays that single mono tone. The extra actuators do not buy stereo or fidelity. Beeps, alerts, and melodic cues land. Speech and music do not. Each tick the service collapses the macro mix to one tone:
 
 - `HapticToneReducer` (`PadForge.Engine/Haptics/HapticToneReducer.cs`) reads the dominant frequency from the normalized autocorrelation peak over the playable lag range, and the amplitude from windowed RMS. Below a silence RMS the amplitude is 0. An unvoiced burst holds the last pitch so the coil does not jump around.
 - `HapticToneEncoder` (`PadForge.Engine/Haptics/HapticToneEncoder.cs`) turns that `(frequency, amplitude)` pair into the exact wire bytes each family expects. The bytes are grounded in the cloned references (joycon-singer, SteamControllerSinger, SteamHapticsSinger, Nintendo_Switch_Reverse_Engineering). The C# is original.
@@ -123,7 +123,7 @@ Why raw HID and not SDL rumble: the bundled SDL fork's Switch and Steam drivers 
 
 *The one PCM sink among the tone paths.*
 
-The Wii Remote has a real speaker, not a single haptic coil, so its macro-audio output is genuine 8-bit PCM at 2 kHz, not a reduced tone. It is driven by `WiiSpeakerService` (`PadForge.App/Common/Input/WiiSpeakerService.cs`) on its own raw HID handle, following the same per-slot sink model and `MacroMixer` handoff to `SoundMacroService` as the Sony path here and the tone path above. The full protocol lives in [[Wii Controllers Internals]]. It is listed here because it is the fourth macro-audio sink family and shares the sink model, but its wire format is PCM speaker reports, distinct from the `HapticToneEncoder` tone bytes.
+The Wii Remote has a real speaker, not haptic coils, so its macro-audio output is genuine 8-bit PCM at 2 kHz, not a reduced tone. It is driven by `WiiSpeakerService` (`PadForge.App/Common/Input/WiiSpeakerService.cs`) on its own raw HID handle, following the same per-slot sink model and `MacroMixer` handoff to `SoundMacroService` as the Sony path here and the tone path above. The full protocol lives in [[Wii Controllers Internals]]. It is listed here because it is the fourth macro-audio sink family and shares the sink model, but its wire format is PCM speaker reports, distinct from the `HapticToneEncoder` tone bytes.
 
 ---
 
