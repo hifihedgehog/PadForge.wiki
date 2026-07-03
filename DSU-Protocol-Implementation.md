@@ -543,7 +543,7 @@ At 1000 Hz with 4 active slots and no subscribers: ~4000 dictionary lookups/s (u
 
 Standalone DSU client that displays received motion data per slot in real time. Used for debugging axis mapping and verifying protocol compliance.
 
-1. Enable DSU server in PadForge Settings (default port 26760).
+1. Enable the DSU motion server on the PadForge Dashboard (default port 26760).
 2. Run `DsuDiag.exe`. Connects to `localhost:26760`.
 3. Subscribes to all 4 slots and prints accelerometer/gyroscope values to the console.
 

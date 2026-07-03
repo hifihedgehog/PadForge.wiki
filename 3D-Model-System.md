@@ -558,9 +558,9 @@ WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization (~
     <helix:SunLight />
     <helix:DirectionalHeadLight Brightness="0.35" />
     <ModelVisual3D x:Name="ModelVisual3D" />
-    <PerspectiveCamera FieldOfView="50"
+    <PerspectiveCamera FieldOfView="55"
         LookDirection="0,0.793,-0.609"
-        Position="0,-159,122" UpDirection="0,0,1" />
+        Position="0,-172,132" UpDirection="0,0,1" />
 </helix:HelixViewport3D>
 ```
 
@@ -842,7 +842,7 @@ Standard WPF3D right-handed coordinates:
 
 ### Camera Setup
 
-`PerspectiveCamera`: Position `(0, -159, 122)` (behind and above), LookDirection `(0, 0.793, -0.609)` (forward + slightly down), Z-up, 50-degree FOV.
+`PerspectiveCamera`: Position `(0, -172, 132)` (behind and above), LookDirection `(0, 0.793, -0.609)` (forward + slightly down), Z-up, 55-degree FOV.
 
 ### Model Rotation Transform
 

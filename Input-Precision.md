@@ -1,6 +1,6 @@
 # Input Precision
 
-*PadForge polls at 1000 Hz, holds 16-bit stick values, and passes the raw axis through to the virtual controller bit-for-bit at default settings.*
+*PadForge polls at 1000 Hz, holds 16-bit stick values, and passes the raw axis to the virtual controller within a bit at default settings.*
 
 ![Sticks tab: where the precision pipeline ends up visible to you](images/pad-sticks.png)
 
@@ -47,7 +47,7 @@ If drift exceeds 10× the target interval (after sleep/resume or when leaving id
 
 ## Axis value pipeline
 
-Every axis value walks a defined pipeline with known precision at each stage. At default settings the pipeline is **bit-perfect passthrough** with zero processing.
+Every axis value walks a defined pipeline with known precision at each stage. At default settings the pipeline stays within 1 LSB: bit-for-bit on the Axial shape, a sub-LSB rescale on the default Scaled Radial shape.
 
 ### Stage 1: SDL3 input (signed 16-bit)
 
@@ -97,7 +97,7 @@ Triggers use `ushort` (0 to 65535) at the same 16-bit resolution as stick axes. 
 When deadzone, anti-deadzone, or linear curve settings are non-default, the value runs through a double-precision floating-point pipeline.
 
 ```
-normalized = value / 32767.0          // double precision
+normalized = value / 32768.0          // double precision (center = 32768)
 processed = ApplyDeadZone(normalized) // all math in double
 output = (short)(processed * 32767.0) // back to integer
 ```
@@ -108,7 +108,7 @@ output = (short)(processed * 32767.0) // back to integer
 | Significant digits | ~15 decimal digits |
 | Quantization error | < 1 LSB when converted back to 16-bit |
 
-**At default settings** (0% deadzone, 0% anti-deadzone, 0% linear, 100% max range), the deadzone function returns immediately without any floating-point math. The axis value passes through bit-for-bit unchanged. Zero processing. Zero rounding error.
+**At default settings** (0% deadzone, 0% anti-deadzone, 0% linear, 100% max range) the axis runs the double-precision pipeline. With the Axial shape the deadzone function short-circuits to a true bit-for-bit passthrough. With the default Scaled Radial shape it rescales by 32767/32768, so the error stays under 1 LSB, well below any controller's noise floor.
 
 ### Stage 5: HIDMaestro output
 
@@ -174,12 +174,12 @@ PadForge uses the same deadzone math as x360ce. All intermediate calculations ru
 |-----------|-------|---------|--------|
 | Deadzone | 0–100% | 0% | Input below this threshold maps to zero |
 | Anti-Deadzone | 0–100% | 0% | Minimum output value. Cancels the game's built-in deadzone |
-| Linear | -100–100% | 0% | Response curve. Negative = more sensitive near center, positive = less sensitive |
+| Linear | 0–100% | 0% | Blends the response from the anti-deadzone curve (0%) toward a straight line (100%). No negative values |
 | Max Range | 0–100% | 100% | Limits the maximum output |
 
 ### Default settings = bit-perfect
 
-When every parameter is at default, the deadzone function detects it and returns the input value unchanged. No floating-point conversion. No rounding. No precision loss. The raw SDL axis value arrives at the output driver bit-for-bit identical to what the hardware reported.
+When every parameter is at default and the shape is Axial, the deadzone function detects it and returns the input value unchanged, bit-for-bit. The default Scaled Radial shape instead rescales by 32767/32768, so the value arrives within 1 LSB of what the hardware reported, below any controller's noise floor.
 
 ### Non-default settings
 
@@ -189,7 +189,7 @@ When any parameter is non-zero (or max range < 100%), the value enters the doubl
 2. **Apply deadzone.** Values below the threshold map to 0.0.
 3. **Rescale** the remaining range to fill 0.0–1.0.
 4. **Apply anti-deadzone.** Shift the minimum output up.
-5. **Apply linear curve.** Power function for response shaping.
+5. **Apply the sensitivity curve.** A 256-entry monotonic cubic-spline lookup shapes the response.
 6. **Apply max range.** Scale the maximum down.
 7. **Convert back** to integer output range.
 

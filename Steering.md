@@ -1,6 +1,6 @@
 # Steering
 
-Three steering modes make a thumbstick or controller tilt act like a steering wheel. They live on the **Sticks** tab, one steering mode per stick, and write to the stick's virtual axis. The math follows JoyShockMapper's steering stick modes (read for the geometry, written as original C#); the at-lock haptic feedback is PadForge's addition.
+Two per-stick steering modes make a thumbstick act like a steering wheel, plus a Motion Lean input that steers from controller tilt. Winding and Angle to Axis live on the **Sticks** tab, one mode per stick, and write to the stick's virtual axis. Motion Lean is a separate input you map like a gyro source, tuned on the **Gyro** tab. The math follows JoyShockMapper's steering stick modes (read for the geometry, written as original C#). The at-lock haptic feedback is PadForge's addition.
 
 Every mode is off by default. With the mode set to **Off**, the stick is a normal stick. Pick a mode to make it act like a steering wheel.
 
@@ -33,7 +33,7 @@ The outer deadzone is measured from 90°, so the default reaches full lock at 80
 
 ### Motion Lean
 
-Tilt the controller like a wheel. Gravity, read through the same source the Gyro tab uses, drives the X axis; stick deflection on that channel is ignored while this mode is active. **Controller Orientation** tells PadForge which way the controller is held (Forward, Left, Right, Backward) so the lean axis is correct.
+Motion Lean is not a stick mode. It's an input you pick from the input dropdown, like any gyro source, and map to a steering axis. Its tuning lives on the **Gyro** tab's Motion Steering card, not the Sticks tab. Gravity, read through the same source the Gyro tab uses, drives the axis. **Controller Orientation** tells PadForge which way the controller is held (Forward, Left, Right, Backward) so the lean axis is correct.
 
 With the default deadzones, lock lands near 45° of tilt from neutral. The inner deadzone covers small neutral wobble.
 

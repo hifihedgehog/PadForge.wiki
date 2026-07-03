@@ -9,7 +9,7 @@
 1. Download `PadForge-v{version}-win-x64.zip` from the [Releases page](https://github.com/hifihedgehog/PadForge/releases).
 2. Extract the zip to any folder (e.g. `C:\PadForge\`).
 3. Run `PadForge.exe`.
-4. Open **[[Settings]]** and click **Install** next to **HIDMaestro**.
+4. On first launch the engine auto-installs HIDMaestro. The one startup UAC prompt covers it, and there's no button to click.
 5. Back on the [[Dashboard]], click **Add Controller** and pick a type (Xbox, PlayStation, Extended, MIDI, or Keyboard+Mouse).
 6. Plug in a physical controller. It appears on the **[[Devices]]** page. Click the slot badge on its card to assign it.
 7. Done. Games now see a virtual controller.

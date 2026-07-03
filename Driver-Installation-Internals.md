@@ -83,7 +83,7 @@ Declared in `PadForge.App.csproj`:
 <Content Include="Resources\OpenXInput\x64\xinput1_4.dll" Link="xinput1_4.dll" />
 ```
 
-`HIDMaestro.Core.dll` is a `<Reference>`, not a `<ProjectReference>`. Using a project reference would build from source and pull in unstable in-progress work from the HIDMaestro repo. Updates happen by copying the Release build of `HIDMaestro.Core.dll` from the HIDMaestro repo into `Resources\HIDMaestro\` after a tag is cut there. PadForge currently ships HIDMaestro 1.3.13.
+`HIDMaestro.Core.dll` is a `<Reference>`, not a `<ProjectReference>`. Using a project reference would build from source and pull in unstable in-progress work from the HIDMaestro repo. Updates happen by copying the Release build of `HIDMaestro.Core.dll` from the HIDMaestro repo into `Resources\HIDMaestro\` after a tag is cut there. PadForge currently ships HIDMaestro 1.3.17.
 
 ---
 

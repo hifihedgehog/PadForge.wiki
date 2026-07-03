@@ -415,6 +415,88 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 ---
 
+## NFC Reader Not Detected
+
+**A USB NFC reader is plugged in but does not appear as a device, or the Register NFC Tag dialog says no reader is found.**
+
+1. PadForge reads through the Windows **Smart Card** service (`SCardSvr`) over the PC/SC stack. Open `services.msc` and confirm "Smart Card" is running. Windows stops it automatically when the last reader is unplugged.
+2. Use a **PC/SC contactless reader (CCID)**, such as the ACR122U. Readers without a PC/SC driver do not enumerate.
+3. A reader plugged in after launch is picked up automatically. PadForge retries roughly every 5 seconds, so wait a moment.
+4. Register a tag before mapping it: open the Register NFC Tags dialog, tap the tag on the reader, name it, click Register. Each registered tag becomes a bindable button.
+5. An unregistered tag only pulses the "Any NFC Tag" button, not a per-tag button. Register the specific tag to bind it on its own.
+6. PadForge reads only the tag **UID** (NTAG21x, MIFARE, amiibo all work). It does not read tag memory, authenticate sectors, or write tags.
+
+---
+
+## Media Keys (Consumer Control) Not Mapping
+
+**Play/Pause, volume, or other media keys on a keyboard or remote do not show up as a mappable source.**
+
+1. The keyboard or remote must expose an HID **Consumer Control** collection (usage page 0x0C). A basic keyboard without a media row has none and is not enumerated.
+2. Media keys arrive on a separate path from normal keys. Pick the device (or "All Consumer Controls (Merged)") as the mapping source, not the keyboard.
+3. Consumer Control is an **input source only**. PadForge cannot suppress media keys, so they still reach the OS even when mapped. There is no "consume" option for them.
+4. Standard media keys have stable mappings. An uncommon usage gets a session-only "Consumer 0xNNNN" slot whose index is not stable across restarts, so re-record those after an update.
+
+---
+
+## Wii Remote IR Pointer Not Working
+
+**A Wii Remote is connected but the IR Pointer source stays centered or does not aim.**
+
+1. The IR pointer needs a **sensor bar or any IR light source** in view of the remote's camera. It reads the two sensor-bar dots. With no dots visible it reports centered.
+2. A powered USB sensor bar or a pair of IR emitters both drive it. The bar only needs to emit IR, it carries no data.
+3. Aim the remote at the bar. When the camera loses the dots the source relaxes to center and re-acquires when a dot returns.
+4. Map **IR Pointer X** and **IR Pointer Y** to stick axes. Tune sensor-bar position, vertical offset, smoothing, and sensitivity on the Pointer tab.
+5. A right Joy-Con's **IR Brightness** source is different. It reports a single cover/proximity value, not an X/Y pointer.
+
+---
+
+## Joy-Con 2 Mouse Not Working
+
+**A Joy-Con 2 is connected but its optical mouse sensor produces no Mouse Motion output.**
+
+1. The Joy-Con 2 mouse needs PadForge's **bundled `SDL3.dll`**. The sensor rides on the custom SDL fork's BLE Switch 2 driver. A stock or mismatched `SDL3.dll` never exposes it, so the source stays silent with no error.
+2. Re-extract `SDL3.dll` from the release zip if you replaced it. Confirm it sits next to `PadForge.exe`.
+3. Connect the Joy-Con 2 over Bluetooth. The mouse data comes through the wireless Switch 2 path.
+4. Map **Mouse Motion X** and **Mouse Motion Y** to stick axes or scroll. Adjust the per-source Sensitivity if the cursor moves too fast or slow.
+
+---
+
+## Battery Level Not Showing
+
+**A controller's battery glyph or percentage is missing on the Devices page.**
+
+1. Battery shows only when the device reports a level. Many wired controllers and some Bluetooth pads report nothing, so no indicator appears.
+2. The reading refreshes about every 5 seconds, not every frame. Give it a moment after connecting.
+3. An offline device shows no battery. Confirm the green status dot first.
+4. If SDL cannot read the battery for the device, PadForge cannot either. There is no manual override.
+
+---
+
+## Controller Won't Auto-Disconnect When Idle
+
+**The idle auto-disconnect timeout is set but the controller never disconnects, or it disconnects too soon.**
+
+1. Idle Disconnect is **off by default** (0). Set a timeout in minutes on the device's Power section to enable it.
+2. It only works over **Bluetooth**. A wired (USB) controller has no radio link to drop, so the countdown never fires.
+3. Supported families: Sony, Wii Remote, Xbox, Valve, and Switch 2. Other Bluetooth pads fall back to a generic link drop that needs a valid MAC serial.
+4. Aiming with the Wii IR pointer or Joy-Con 2 mouse counts as activity, so you are not disconnected mid-use.
+5. Charging does not pause the countdown. An idle pad disconnects even while charging, and dropping Bluetooth does not interrupt the charge.
+
+---
+
+## HD Haptic Tones Sound Wrong or Garbled
+
+**Audio routed to a controller's haptic actuator plays beeps fine but speech and music come through as buzz.**
+
+1. This is a hardware limit, not a bug. These controllers (Nintendo Joy-Con and Switch Pro, Steam Controller 2015, Steam Deck, Steam Controller 2026) reproduce sound through haptic actuators, not a speaker.
+2. A haptic actuator plays one frequency at a time. PadForge reduces the audio to that one dominant tone plus a volume envelope each tick. Simple alert tones and melodic cues survive. Speech and full music do not.
+3. Joy-Con and Pro tones fold into roughly 41-626 Hz. Content outside that band is lost. The 2015 Steam Controller and Steam Deck play pitch only, with no working volume, so they feel flatter.
+4. DualSense and DualShock 4 do not use this path. They play through their actual speaker. A Wii Remote likewise uses its speaker.
+5. Switch 2 (Joy-Con 2, Pro Controller 2) does not play haptic tones. Its actuator is driven for rumble feel only.
+
+---
+
 ## Quick Reference
 
 | Symptom | Fix |
@@ -435,6 +517,13 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | DSU port in use | Close conflicting app or change port |
 | Web controller disconnected | Same network, check firewall, try another port |
 | iOS Safari drops the web controller | Keep Safari in the foreground or install the page as a PWA |
+| No NFC reader detected | Start the Smart Card service, use a PC/SC (CCID) reader |
+| Media keys not mapping | Keyboard needs a Consumer Control collection, input only, no suppress |
+| Wii IR pointer centered | Aim at a sensor bar or IR source, map IR Pointer X/Y |
+| Joy-Con 2 mouse silent | Use the bundled SDL3.dll, map Mouse Motion X/Y |
+| Battery not showing | Wired/unsupported devices report none, refreshes every 5 s |
+| Won't auto-disconnect when idle | Bluetooth only, off by default, set timeout in minutes |
+| Haptic tone garbled on speech/music | Single actuator plays one tone, only beeps and cues survive |
 | Profile not switching | Verify exe path, enable auto-switching |
 | Sensitivity curve no effect | Check axis (X vs Y), preset not Linear |
 | Settings lost | Wait for autosave, check file permissions |

@@ -92,7 +92,7 @@ graph TB
 
 ## Solution Structure
 
-Two-project .NET 10 solution:
+Three-project .NET 10 solution (PadForge.App, PadForge.Engine, PadForge.Tests):
 
 | Project | Target | Role |
 |---|---|---|
@@ -331,6 +331,16 @@ tools/
   (+ legacy vJoy diagnostic scripts from v2)
 ```
 
+### New in 3.6.0 (not yet folded into the trees above)
+
+The trees above predate the 3.6.0 work. Files added since:
+
+- **App `Common/Input/`**: `HapticToneService.cs` (HD haptic tones #147), `MidiInputDevice.cs` (MIDI input #128), `NfcReaderDevice.cs` / `NfcTagRegistry.cs` / `WinScard.cs` (NFC #150), plus the earlier wheel writers and `AudioPassthroughService` / `WiiSpeakerService`.
+- **App `Services/`**: `NfcReaderService.cs` (NFC PC/SC service), `WiiPairingService.cs`, `CursorControlService.cs`, `GyroCalibratorService.cs`.
+- **Engine `Common/`**: `ConsumerControlWrapper.cs` + `ConsumerUsageTable.cs` (Consumer Control #168), `MidiInputState.cs`, `TouchpadInputState.cs`, `IdleInputDetector.cs`, and the `Common/Mapping/` subtree.
+- **Engine namespaces**: `Haptics/` (`HapticToneEncoder`, `HapticToneReducer`, `WiiSpeakerAdpcm`) and `RemoteLink/` (link server, sessions, peer crypto/identity, `RemotePeerDevice`).
+- New `InputDeviceType` values `Touchpad = 26`, `Midi = 27`, `Nfc = 28`, `ConsumerControl = 29`, so NFC readers, Consumer Control collections, MIDI devices, and Remote Link peers are all device sources.
+
 ---
 
 ## Key Design Decisions
@@ -460,13 +470,15 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 
 ## InputManager Partial Class Split
 
-`InputManager` is a `partial class` split across 8 files for **pipeline stage isolation**. Each file owns one stage's fields, helpers, and state. This avoids a 5000+ line monolith while keeping stages in a single class (they share per-slot arrays and virtual controller references).
+`InputManager` is a `partial class` split across 10 files for **pipeline stage isolation**. Each file owns one stage's fields, helpers, and state. This avoids a 5000+ line monolith while keeping stages in a single class (they share per-slot arrays and virtual controller references).
 
 | File | Stage | Responsibility |
 |---|---|---|
 | `InputManager.cs` | Core | Fields, constants, `Start()`/`Stop()`, `PollingLoop()`, `IDisposable`, motion snapshots, DSU broadcast |
 | `InputManager.Step1.UpdateDevices.cs` | Step 1 | SDL device enumeration, open/close, HIDMaestro filtering, `UserDevices`/`UserSettings` collection classes |
 | `InputManager.Step2.UpdateInputStates.cs` | Step 2 | Read `CustomInputState` per device, apply FFB from `VibrationStates[]` + audio bass |
+| `InputManager.Step3.MappingSetEval.cs` | Step 3 | Evaluate the per-VC MappingSet (rows, sources, combine modes, shift layers) into OutputState |
+| `InputManager.Step3.SteeringLockFeedback.cs` | Step 3 | At-lock steering feedback for the winding-stick / 2D steering path (#94) |
 | `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Map `CustomInputState` → `OutputState` via `PadSetting` descriptors (deadzones, curves, inversion, range clamping) |
 | `InputManager.Step4.CombineOutputStates.cs` | Step 4 | Merge device OutputStates per slot into `CombinedOutputStates[]` (max-wins axes, OR buttons) |
 | `InputManager.Step4b.EvaluateMacros.cs` | Step 4b | Evaluate macro triggers, execute actions (button/axis overrides, volume OSD, toggle) |
@@ -694,7 +706,8 @@ Step 2: ApplyForceFeedback() (engine thread)
 
 | Package | Version | Purpose |
 |---|---|---|
-| **WPF-UI** | 4.2.0 | Fluent Design theme (Windows 11-style UI) |
+| **WPF-UI** | 4.3.0 | Fluent Design theme (Windows 11-style UI) |
+| **Concentus** | 2.2.2 | Pure-C# Opus encoder for the DualSense Bluetooth speaker |
 | **HelixToolkit.Core.Wpf** | 2.27.3 | 3D viewport for controller model visualization |
 | **CommunityToolkit.Mvvm** | 8.2.2 | MVVM: ObservableObject, RelayCommand, source generators |
 | **NAudio.Wasapi** | 2.2.1 | WASAPI loopback capture for bass-driven rumble |

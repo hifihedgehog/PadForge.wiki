@@ -852,13 +852,12 @@ Grid (Margin="24,16")
 | `ConsumeInputEnabled` | Consume toggle |
 | `ShowIdleDisconnect` | Power section visibility (wireless controllers, #162) |
 | `IdleDisconnectMinutes` | Idle-disconnect countdown minutes |
-| `IsConsumerDevice` | Consumer Control named-chip preview visibility (#168) |
-| `ConsumerButtons` | Named consumer-control button chips |
 | `ShowRegisterNfcTag` | Register/Manage NFC Tags button visibility (#150) |
-| `NfcTags` | Registered NFC named-tag chips |
 | `RawAxes` | Axis ProgressBar items |
 | `RawButtons` | Button circle items |
 | `IsKeyboardDevice` / `IsMouseDevice` | Switches between button circles, keyboard canvas, or mouse graphic |
+
+The NFC and Consumer previews bind to the page DataContext (`DevicesViewModel`), not to `SelectedDevice`: `IsNfcDevice` / `NfcTags` and `IsConsumerDevice` / `ConsumerButtons`. Only `ShowRegisterNfcTag`, `ShowIdleDisconnect`, and `IdleDisconnectMinutes` above are `SelectedDevice`-scoped.
 | `KeyboardKeys` | QWERTY keyboard layout items |
 | `RawPovs` | POV compass items |
 | `HasGyroData` / `HasAccelData` | Gyro/accel section visibility |

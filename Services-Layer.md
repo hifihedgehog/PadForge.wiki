@@ -198,28 +198,30 @@ Startup sequence:
 1. **Cleanup stale HIDMaestro nodes**. Removes USB device nodes from previous sessions (crash recovery).
 2. **Create InputManager**. Sets `PollingIntervalMs` from `SettingsViewModel.PollingRateMs`.
 3. **Copy slot config**. Copies `SlotControllerTypes[]`, Extended/MIDI configs from PadViewModels to engine.
-4. **Subscribe to engine events**. `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`.
-5. **Subscribe to ViewModel changes**. `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
-6. **Create ForegroundMonitorService**. Subscribes to `ProfileSwitchRequired`.
-7. **Capture default profile snapshot**. Uses `PendingDefaultSnapshot` (from prior XML) or creates one via `SnapshotCurrentProfile()`.
-8. **Async Raw Input enumeration**. Keyboard and mouse devices are discovered on a background thread via `Task.Run`, preventing UI thread stalls from slow HID enumeration. Results are merged into the device list when the task completes.
-9. **Start engine**. `_inputManager.Start()` launches the polling thread.
-10. **Start subsystems**. DSU, web controller, audio bass detector (each conditional on settings).
-11. **Clear stale HidHide state**. `HidHideController.ClearAll()` removes leftover entries.
-12. **Apply device hiding**. HidHide blacklist + input hooks.
-13. **Start UI timer**. 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
-14. **Update state**. Sets `IsEngineRunning = true`, enters idle if no slots created.
+4. **Subscribe to the NFC tag registry (#150)**. `NfcTagRegistry.RegistryChanged += OnNfcTagRegistryChanged`. On a tag register/remove, the handler re-reads each NFC reader's `DeviceObjects` under `UserDevices.SyncRoot`, rebuilds every pad's input picker off the lock so the named tag appears or disappears as a bindable row, and refreshes the Devices-page tag preview if a reader is selected. Subscribed here, after settings load, so the load-time registry fan-out is not double-handled. Torn down in `Stop()`.
+5. **Subscribe to engine events**. `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred`.
+6. **Subscribe to ViewModel changes**. `SettingsViewModel.PropertyChanged`, `DashboardViewModel.PropertyChanged`.
+7. **Create ForegroundMonitorService**. Subscribes to `ProfileSwitchRequired`.
+8. **Capture default profile snapshot**. Uses `PendingDefaultSnapshot` (from prior XML) or creates one via `SnapshotCurrentProfile()`.
+9. **Async Raw Input enumeration**. Keyboard and mouse devices are discovered on a background thread via `Task.Run`, preventing UI thread stalls from slow HID enumeration. Results are merged into the device list when the task completes.
+10. **Start engine**. `_inputManager.Start()` launches the polling thread.
+11. **Start subsystems**. DSU, web controller, audio bass detector (each conditional on settings).
+12. **Clear stale HidHide state**. `HidHideController.ClearAll()` removes leftover entries.
+13. **Apply device hiding**. HidHide blacklist + input hooks.
+14. **Start UI timer**. 30 Hz `DispatcherTimer` at `DispatcherPriority.Render`.
+15. **Update state**. Sets `IsEngineRunning = true`, enters idle if no slots created.
 
 #### `Stop()`
 
 1. Stops UI timer and unsubscribes from its Tick event.
 2. Unsubscribes from all ViewModel property change events.
 3. Unsubscribes from per-pad events (`SelectedDeviceChanged`, `MappingsRebuilt`).
-4. Disposes ForegroundMonitorService.
-5. Stops DSU server, web controller server, audio bass detector.
-6. Calls `RemoveDeviceHiding()` (HidHide blacklist cleanup + input hook teardown).
-7. Unsubscribes from engine events, calls `_inputManager.Stop()` and `_inputManager.Dispose()`.
-8. Updates MainViewModel state (sets engine status to "Stopped", marks all device rows offline).
+4. Unsubscribes from `NfcTagRegistry.RegistryChanged` (#150).
+5. Disposes ForegroundMonitorService.
+6. Stops DSU server, web controller server, audio bass detector.
+7. Calls `RemoveDeviceHiding()` (HidHide blacklist cleanup + input hook teardown).
+8. Unsubscribes from engine events, calls `_inputManager.Stop()` and `_inputManager.Dispose()`.
+9. Updates MainViewModel state (sets engine status to "Stopped", marks all device rows offline).
 
 The v2 `preserveExtendedNodes` parameter is gone. HIDMaestro creates and destroys virtual devices dynamically, so there's no need for the v2-era "keep the vJoy node alive across a restart" path.
 

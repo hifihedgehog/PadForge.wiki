@@ -580,6 +580,32 @@ Display item for a single button state.
 | `DisplayNumber` | `int` | Consecutive 0..N-1 shown to the user. The XAML binds `DisplayNumber`, not `Index`. |
 | `IsPressed` | `bool` | Currently pressed. Bound to circle fill color. |
 
+### ConsumerButtonDisplayItem
+
+**File:** `DevicesViewModel.cs`
+
+One named chip in the Consumer Control live preview (#168): a canonical media key that lights while held.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Index` | `int` | Slot into `state.Buttons[]` (the persistence-stable `ConsumerUsageTable` index). |
+| `Name` | `string` | Localized button name. |
+| `IsPressed` | `bool` | Currently held. Bound to chip background. |
+
+### NfcTagDisplayItem
+
+**File:** `DevicesViewModel.cs`
+
+One row in the NFC reader's live tag preview (#150): a registered tag (or "Any NFC Tag") that lights while its button pulses.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Name` | `string` | Tag display name. |
+| `Uid` | `string` | Tag UID (empty for "Any NFC Tag"). |
+| `Button` | `int` | Stable raw-button index (0 = Any NFC Tag). |
+| `LastActiveTick` | `long` | `TickCount64` of the last tap. Held past the ~175 ms button pulse so the row does not flicker. |
+| `IsActive` | `bool` | Lit while recently tapped. Bound to row background. |
+
 ### KeyboardKeyItem
 
 **File:** `DevicesViewModel.cs`

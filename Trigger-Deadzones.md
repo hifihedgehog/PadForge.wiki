@@ -72,7 +72,7 @@ Example. Anti-deadzone at 15%. The moment the trigger crosses the floor, output 
 
 ![Trigger sensitivity preset dropdown](images/pad-triggers-sensitivity-dropdown.png)
 
-Each trigger has its own Sensitivity Curve. It runs after the floor, ceiling, and anti-deadzone. Horizontal axis is the physical trigger position after processing. Vertical axis is the final value sent to the game.
+Each trigger has its own Sensitivity Curve. It runs after the floor and ceiling, before the anti-deadzone. Horizontal axis is the physical trigger position after processing. Vertical axis is the final value sent to the game.
 
 ### Presets
 

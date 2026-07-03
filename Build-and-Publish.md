@@ -177,7 +177,7 @@ Key settings:
 </PropertyGroup>
 ```
 
-The Engine targets `net10.0-windows` (no specific SDK version needed). Zero NuGet dependencies. All SDL3 and system interop uses raw `[DllImport]` P/Invoke.
+The Engine targets `net10.0-windows` (no specific SDK version needed). SDL3 and system interop use raw `[DllImport]` P/Invoke; the only NuGet references are the Remote Link crypto packages (see below).
 
 ### Assembly Versioning
 
@@ -199,16 +199,23 @@ App and Engine share one version via `SharedVersion.cs` at the repo root. Both c
 
 | Package | Version | Source | Purpose |
 |---------|---------|--------|---------|
-| **ModernWpfUI** | 0.9.6 | nuget.org | Fluent Design theme for WPF (dark mode, NavigationView, controls) |
+| **WPF-UI** | 4.3.0 | nuget.org | Fluent Design theme for WPF (dark mode, NavigationView, controls) |
 | **HelixToolkit.Core.Wpf** | 2.27.3 | nuget.org | 3D viewport rendering (OBJ model loading, camera, lighting) |
 | **CommunityToolkit.Mvvm** | 8.2.2 | nuget.org | MVVM: `ObservableObject`, `RelayCommand`, `[ObservableProperty]` |
-| **Nefarius.HIDMaestro** | 1.21.256 | nuget.org | HIDMaestro virtual Xbox and PlayStation controller client API |
+| **Concentus** | 2.2.2 | nuget.org | Pure-C# Opus encoder for the DualSense Bluetooth speaker stream |
 | **NAudio.Wasapi** | 2.2.1 | nuget.org | WASAPI loopback audio capture for bass-driven rumble detection |
 | **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | **nuget-local/** | Windows MIDI Services SDK for virtual MIDI device creation |
 
+`HIDMaestro.Core` (the virtual Xbox / PlayStation controller client) is a project `<Reference>` with a `HintPath` into `Resources/HIDMaestro/`, not a NuGet package. It is currently v1.3.17.
+
 ### PadForge.Engine
 
-No NuGet dependencies. All SDL3 and system interop is via raw P/Invoke.
+| Package | Version | Purpose |
+|---|---|---|
+| **BouncyCastle.Cryptography** | 2.6.2 | X25519 / Ed25519 / ChaCha20-Poly1305 for Remote Link pairing and transport, on the Win10 1809 floor where the in-box AEAD is gated to Win11 22000+ |
+| **System.Security.Cryptography.ProtectedData** | 10.0.9 | DPAPI at-rest protection for Remote Link peer identity keys |
+
+All SDL3 and system interop still uses raw `[DllImport]` P/Invoke.
 
 ### Local NuGet Source (`nuget-local/`)
 

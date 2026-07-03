@@ -356,7 +356,7 @@ For each `OverlayElement` in the layout:
 | `Button` | Collapsed | None (toggled by `SetOverlayVisible()`) |
 | `StickClick` | Collapsed | None (used as source for quadrant highlights) |
 
-All overlay images have `IsHitTestVisible = false`.clicks pass through to hit-test rectangles.
+All overlay images have `IsHitTestVisible = false`, so clicks pass through to hit-test rectangles.
 
 **Layer 10. Hit-Test Rectangles:**
 Transparent `Rectangle` elements with `Cursor = Hand` and `Tag = TargetName`. Events:
@@ -365,7 +365,7 @@ Transparent `Rectangle` elements with `Cursor = Hand` and `Tag = TargetName`. Ev
 - `MouseLeave` -> `HitArea_MouseLeave`
 - `MouseMove` -> `StickHitArea_MouseMove` (stick rings only)
 
-`StickClick` elements have **no** hit rect.handled by the StickRing's center-click detection.
+`StickClick` elements have **no** hit rect. Center clicks are handled by the StickRing's detection.
 
 **Layer 5. Stick Quadrant Highlights:**
 Created from StickClick overlay images at 40% opacity. Initially collapsed. Used for hover and flash quadrant display.

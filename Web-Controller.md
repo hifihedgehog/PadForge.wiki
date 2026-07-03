@@ -33,7 +33,7 @@ Tap **Xbox 360**, **DualShock 4**, or **Touchpad**.
 
 ### 4. Assign the controller to a slot
 
-1. The browser controller shows up on the [[Devices]] page as "Web Controller 1" (or the next free number).
+1. The browser controller shows up on the [[Devices]] page named for the layout you picked: **Xbox 360 Web Controller 1**, **DualShock 4 Web Controller 1**, or **Web Touchpad 1** (each layout numbers its own devices starting at 1).
 2. Click the slot badge on the device card to assign it. Same as any physical controller.
 3. Done. Start playing.
 

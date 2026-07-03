@@ -69,10 +69,14 @@ Some modes use only the start thumb. Feedback uses start. Vibration uses start. 
 | Byte range | Zone strength |
 |---|---|
 | 0 | 0 (inactive) |
-| 1–31 | 1 (lightest) |
-| 32–63 | 2 |
-| ... | ... |
-| 224–255 | 8 (firmest) |
+| 1–47 | 1 (lightest) |
+| 48–79 | 2 |
+| 80–111 | 3 |
+| 112–143 | 4 |
+| 144–175 | 5 |
+| 176–207 | 6 |
+| 208–239 | 7 |
+| 240–255 | 8 (firmest) |
 
 Default is 200 (firm but not maxed). Setting strength to 0 encodes the trigger as Off no matter which mode is picked.
 

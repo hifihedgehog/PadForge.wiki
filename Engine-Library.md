@@ -794,7 +794,7 @@ Wraps a mouse device for unified input via `ISdlInputDevice`. State read from Ra
 
 (v3.6, #168) The canonical Consumer Control usage table. Usage IDs are from the HID Usage Tables, Consumer Page (0x0C). The index in `Fixed` **is** the button index the mapping layer sees, so the table is append-only: reordering or removing a row silently retargets every saved `"Button N"` mapping on a consumer device. Names are invariant English. `MappingDisplayResolver.LocalizeObjectName` carries the per-locale strings (`DevObj_Consumer*` keys).
 
-`Fixed` holds 36 named usages: power, menu navigation (Menu / OK / Up / Down / Left / Right / Escape), media transport (Play / Pause / Record / Fast Forward / Rewind / Next / Previous / Stop / Eject / Play-Pause), Mute / Volume Up / Volume Down, channel and app keys (Media Player, Email, Calculator, File Browser), and the browser row (Search / Home / Back / Forward / Stop / Refresh / Bookmarks).
+`Fixed` holds 36 named usages: Power, menu navigation (Menu / OK / Up / Down / Left / Right / Escape), media transport (Play / Pause / Record / Fast Forward / Rewind / Next / Previous / Stop / Eject / Play-Pause), Voice Command, Mute / Volume Up / Volume Down, Quit, Channel Up / Channel Down, app keys (Media Player, Email, Calculator, File Browser), and the browser row (Search / Home / Back / Forward / Stop / Refresh / Bookmarks).
 
 Usages a device reports that are not in the table get a session-dynamic slot after the fixed block (up to `DynamicSlack = 16`), displayed as `"Consumer 0xNNNN"`. Dynamic indices are not stable across sessions.
 
