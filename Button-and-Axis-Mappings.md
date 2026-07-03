@@ -299,7 +299,12 @@ For unrecognized devices or Force Raw Joystick Mode, the source picker shows num
 | **Slider 0**, **Slider 1** | Slider axes (flight sticks, throttles) |
 | **Mouse Speed X**, **Mouse Speed Y** | Mouse movement speed (velocity) axes |
 | **Mouse Position X**, **Mouse Position Y** | Absolute desktop cursor position. Screen center reads 0, and offset from center normalizes to the stick range. Primary monitor only. |
+| **Mouse Motion X**, **Mouse Motion Y** | Optical mouse motion on a Switch 2 Joy-Con. Map it to sticks, buttons, or scroll. Mouse Motion X can drive horizontal scroll. |
 | **Gyro Pitch**, **Gyro Yaw**, **Gyro Roll** | Calibrated gyro rate axes on devices with motion |
+| **IR Pointer X**, **IR Pointer Y** | Wii Remote pointer position from the sensor bar |
+| **IR Brightness** | Right Joy-Con IR camera. Rises as an object covers or nears the camera window. |
+| **Balance Total Weight** | Total weight on a Wii Balance Board |
+| **Balance Lean X**, **Balance Lean Y** | Weight shift left / right and forward / back on a Wii Balance Board |
 
 The **I** and **H** [modifier prefixes](#descriptor-prefixes) can appear before any of these.
 

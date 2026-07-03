@@ -46,13 +46,71 @@ The Wii Remote's accelerometer and the Wii Motion Plus gyro flow through the sam
 
 ---
 
-## Not yet supported
+## IR pointer
 
-These Wii features are out of scope for 3.5.0. They are tracked in [issue #146](https://github.com/hifihedgehog/PadForge/issues/146) for a later release:
+The Wii Remote's IR camera can drive an on-screen pointer. Point the remote at the screen and the camera tracks the sensor bar. Two mapping sources appear in the picker for a Wii Remote: **IR Pointer X** and **IR Pointer Y**. They only show up when the assigned device is a Wii Remote.
 
-- The IR camera as a mouse or right-stick pointer.
-- The Wii Remote speaker as a feedback channel.
-- The Wii Balance Board as an input device.
+Map them to the right stick to aim, or to mouse motion to point the cursor at the screen.
+
+A **Pointer** tab appears when the assigned device has an IR camera. It holds:
+
+- **Sensor Bar Position**: **Centered**, **Above the Screen**, or **Below the Screen**. Set this to where your sensor bar actually sits so the pointer lines up.
+- **Vertical Offset**: shifts the pointer up or down to compensate for the bar's height.
+- **Smoothing**: steadies the pointer against camera jitter.
+
+Each IR Pointer source row also has a **Sensitivity** dial, from 0.1 to 5.0.
+
+<!-- SCREENSHOT: Pointer tab -->
+
+---
+
+## Balance Board
+
+The Wii Balance Board pairs the same way as any other Wii controller and exposes three sources:
+
+- **Balance Total Weight**: the weight on the board, in kilograms.
+- **Balance Lean X**: the left-right weight shift, as a ratio. No calibration needed.
+- **Balance Lean Y**: the front-back weight shift, as a ratio. No calibration needed.
+
+The board's factory calibration is read automatically, so lean maps cleanly without setup. The weight zero-point (tare) is not adjustable in the app yet, so **Balance Total Weight** reads without a tare offset.
+
+<!-- SCREENSHOT: Balance Board sources in the mapping picker -->
+
+---
+
+## Speaker
+
+A Wii Remote can play macro sounds through its built-in speaker. The speaker is low-rate audio, so it handles beeps and short cues rather than music. It appears on the [[Audio]] tab like other speaker-capable controllers.
+
+---
+
+## Joy-Con IR brightness
+
+The right Joy-Con's IR camera reports a single brightness value, exposed as a source called **IR Brightness**. Cover the sensor and it reads bright. Uncover it and it reads dark. Only the standalone right Joy-Con has it. The left Joy-Con and the combined pair do not.
+
+Map it three ways:
+
+- To a button, using the row's threshold, so covering the sensor counts as a press.
+- To a trigger, for an analog value.
+- To a stick axis.
+
+<!-- SCREENSHOT: IR Brightness source in the mapping picker -->
+
+---
+
+## Joy-Con 2 optical mouse
+
+A Nintendo Switch 2 Joy-Con has an optical mouse sensor on its face. Slide it across a surface and it drives two sources, **Mouse Motion X** and **Mouse Motion Y**. Either side of the pair works.
+
+Map them to:
+
+- A stick, for mouse-look.
+- A button, using the row's **Invert** direction, the **Half-axis** and **Either-direction** options, and a threshold.
+- Horizontal or vertical scroll.
+
+Each Mouse Motion row has a **Sensitivity** dial. This needs PadForge's bundled controller library build that exposes the sensor.
+
+<!-- SCREENSHOT: Mouse Motion sources in the mapping picker -->
 
 ---
 

@@ -4,6 +4,8 @@ Five service classes bridge **PadForge.Engine** with the **WPF UI layer**. All l
 
 > **Engine-side subsystems (3.4).** Two more runtime subsystems sit alongside these services. `AudioPassthroughService` drives controller speaker output on its own worker and Bluetooth threads, and the Remote Link server runs the device-sharing transport. Both are wired through `InputService` and documented on their own pages: [[Controller Audio Internals]] and [[Remote Link Internals]].
 
+> **App-side helpers (3.6.0).** Five more App-side services and helpers, added in 3.6.0, run off the dispatcher thread on their own workers or as `static` P/Invoke surfaces. `HapticToneService` and `WiiSpeakerService` turn macro sounds into HD-haptic tones and Wii-speaker PCM. `NfcReaderService` (with `WinScard`) owns the PC/SC monitor for NFC macro triggers. `BluetoothLinkHelper` performs per-family Bluetooth disconnect. They live in `PadForge.Common.Input` (and `PadForge.Services` for `NfcReaderService`), and are documented in [App-Side Services and Helpers (3.6.0)](#app-side-services-and-helpers-360) below.
+
 ```mermaid
 graph TB
     MW[MainWindow]
@@ -99,6 +101,12 @@ graph TB
   - [How It Works](#how-it-works)
   - [All Public Methods](#foregroundmonitorservice-all-public-methods)
   - [All Events](#foregroundmonitorservice-all-events)
+- [App-Side Services and Helpers (3.6.0)](#app-side-services-and-helpers-360)
+  - [HapticToneService](#haptictoneservice)
+  - [WiiSpeakerService](#wiispeakerservice)
+  - [NfcReaderService](#nfcreaderservice)
+  - [WinScard](#winscard)
+  - [BluetoothLinkHelper](#bluetoothlinkhelper)
 
 ---
 
@@ -1122,6 +1130,116 @@ Called at 30 Hz by `UiTimer_Tick`:
 | Event | Signature | Description |
 |-------|-----------|-------------|
 | `ProfileSwitchRequired` | `event Action<string> ProfileSwitchRequired` | Fired with profile ID (or null for default) when foreground process matches a different profile |
+
+---
+
+## App-Side Services and Helpers (3.6.0)
+
+These do not live in `PadForge.App/Services/` (except `NfcReaderService`) and do not run on the WPF dispatcher. Each owns its own worker thread or is a `static` P/Invoke surface. The two speaker/haptic services and `NfcReaderService` reconcile off slot assignments like `AudioPassthroughService`. `BluetoothLinkHelper` and `WinScard` are stateless helper surfaces.
+
+The Engine-side pieces these lean on (the `Haptics/` encoders and reducers, `ConsumerControlWrapper`, `ConsumerUsageTable`, `IdleInputDetector`) are documented on [[Engine Library]], not here.
+
+### HapticToneService
+
+**File:** `PadForge.App/Common/Input/HapticToneService.cs`
+**Namespace:** `PadForge.Common.Input`
+**Type:** `internal static`
+
+Turns macro sounds into HD-haptic tones on single-actuator controllers (issue #147). Covers Nintendo Joy-Con and Pro (HD Rumble, report `0x10`), the Steam Controller 2015 (`0x8F` feature square wave), the Steam Deck, and the Steam Controller 2026 / Triton (`0x83` LFO-tone output report). A single LRA cannot play PCM, so each rumble tick reduces the macro mix to one `(dominant frequency, amplitude)` pair via `HapticToneReducer` and encodes it per family through `HapticToneEncoder`.
+
+Structurally the Valve/Nintendo analogue of the Sony speaker path: a controller assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService`, so a macro `PlaySound` fans out to it with no macro-layer change. Family detection (`FamilyOf`) mirrors the bundled SDL's `controller_list.h` VID/PID table rather than a hand-picked PID list. Switch 2 is deliberately excluded (no reference plays an audible tone on its actuator).
+
+Reconciled from `InputService`: `EnsureStarted()` (~line 1064) starts a 3 s self-healing reconcile timer that builds and tears down sinks off the current slot assignments. `InputService.Start()` also calls `Reconcile()` once (~line 1057) to resume any persisted mirror toggle on launch. Also carries a Remote Link lane (#138 x #147): `ApplyRemoteTone()` drives a device's tone from a paired peer's shipped `(freq, amp)` frame.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `DeviceHasHaptics` | `bool DeviceHasHaptics(UserDevice)` | Gates the Audio tab. True for a Joy-Con/Pro/Steam/Deck family device |
+| `EnsureStarted` | `void EnsureStarted()` | Starts the periodic reconcile. Idempotent |
+| `Reconcile` | `void Reconcile()` | Rebuilds the sink set from current slot assignments |
+| `GetSlotSinkMixers` | `List<MixingSampleProvider> GetSlotSinkMixers(int slot, Guid? deviceFilter = null)` | Live macro-sink mixers for `SoundMacroService` |
+| `TriggerTestTone` | `bool TriggerTestTone(Guid deviceGuid, float freqHz = 880f, int durationMs = 350)` | Plays a fixed test tone by device GUID, bypassing the mixer/reducer |
+| `ApplyRemoteTone` | `void ApplyRemoteTone(UserDevice, float toneHz, float amplitude)` | Remote Link owner lane. Drives a local device's tone from a peer's frame |
+| `Shutdown` | `void Shutdown()` | Tears down every sink |
+
+### WiiSpeakerService
+
+**File:** `PadForge.App/Common/Input/WiiSpeakerService.cs`
+**Namespace:** `PadForge.Common.Input`
+**Type:** `internal static`
+
+Plays macro sounds through a Wii Remote's built-in speaker as low-rate PCM (issue #146, sub-feature 2). The 48 kHz macro mix is resampled to signed 8-bit PCM at 2000 Hz mono and written as one `0x18` speaker report (20 samples) per 10 ms tick. PCM is used over 4-bit ADPCM because it is memoryless: a dropped or late report on the SDL-shared Bluetooth link is a single click, not a cascading decoder desync. The wire protocol (I2C register map, `0x14`/`0x16`/`0x18`/`0x19` reports) is grounded in dolphin's `Speaker.cpp`. Write path is chosen per device by a `BuildSink` probe: overlapped `WriteFile` when the BT stack accepts it, else synchronous `HidD_SetOutputReport`.
+
+Same sink shape as `HapticToneService`: a Wii Remote assigned to a slot exposes its `MacroMixer` to `SoundMacroService`, and a per-slot system-audio loopback mirror is available (same option DualSense exposes). Wired from `InputService`: `EnsureStarted()` (~line 1062) starts the 3 s reconcile timer, and `Start()` calls `Reconcile()` once (~line 1056) to resume a persisted mirror on launch.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `DeviceHasSpeaker` | `bool DeviceHasSpeaker(UserDevice)` | Gates the Audio tab. True for a Wii Remote (RVL-CNT-01 / -TR) |
+| `EnsureStarted` | `void EnsureStarted()` | Starts the periodic reconcile. Idempotent |
+| `Reconcile` | `void Reconcile()` | Rebuilds the sink set from current slot assignments |
+| `GetSlotSinkMixers` | `List<MixingSampleProvider> GetSlotSinkMixers(int slot, Guid? deviceFilter = null)` | Live macro-sink mixers for `SoundMacroService` |
+| `Shutdown` | `void Shutdown()` | Tears down every speaker sink |
+
+### NfcReaderService
+
+**File:** `PadForge.App/Services/NfcReaderService.cs`
+**Namespace:** `PadForge.Services`
+**Implements:** `IDisposable`
+**Type:** `internal sealed`, singleton (`static Active` property)
+
+Owns one PC/SC context and a single background monitor thread that blocks in `SCardGetStatusChange` and raises `TagDetected(reader, uid)` when a tag arrives on any reader (issue #150). Event-driven, not polled: NFC arrival is an event, so there is no fixed-rate timer. Tolerates a stopped Smart Card service or zero readers (treated as "no NFC devices", inert like absent MIDI services), and re-establishes a dead context in place if the service stops and restarts mid-session.
+
+Started lazily from Step 1 device enumeration (`InputManager.Step1.UpdateDevices.cs`, `UpdateNfcReaderDevices()`), which calls `Start()` and reads `GetReaders()` to register each reader as a device. Disposed by `ShutdownNfcReaders()`. `RegisterNfcTagDialog` subscribes to `TagDetected` directly while open.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `Active` | `static NfcReaderService Active { get; }` | The running singleton, or null when NFC is absent |
+| `TagDetected` | `event Action<string, string>` | Raised on the monitor thread with `(reader, uid)`. UID is uppercase hex |
+| `Start` | `static NfcReaderService Start()` | Establishes the context, starts the monitor. Returns null when the Smart Card service is unavailable |
+| `GetReaders` | `List<string> GetReaders()` | Snapshot of currently visible reader names |
+| `Dispose` | `void Dispose()` | Cancels the blocking wait, joins the thread, releases the context |
+
+### WinScard
+
+**File:** `PadForge.App/Common/Input/WinScard.cs`
+**Namespace:** `PadForge.Common.Input`
+**Type:** `internal static`
+
+Thin `winscard.dll` P/Invoke surface (the Windows PC/SC stack) used by `NfcReaderService`. Signatures and the call sequence are taken from pcsc-sharp (BSD-2-Clause). The tag identity is its UID: `ReadUid` connects to the card on a reader, sends the ISO 7816 "Get Data" APDU `FF CA 00 00 00`, and returns the UID as an uppercase hex string. No tag writing, no keyed sectors.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `ListReaders` | `List<string> ListReaders(IntPtr ctx)` | Enumerates reader names. Empty list (never throws) when the service is stopped or no reader is present |
+| `ReadUid` | `string ReadUid(string reader)` | Reads the tag UID on a reader as uppercase hex, or null on any failure. Uses a short-lived per-read context |
+
+The `SCard*` DllImports (`SCardEstablishContext`, `SCardGetStatusChange`, `SCardConnect`, `SCardTransmit`, `SCardCancel`, etc.), status-flag and return-code constants, and the `SCARD_READERSTATE` / `SCARD_IO_REQUEST` structs live here as well.
+
+### BluetoothLinkHelper
+
+**File:** `PadForge.App/Common/Input/BluetoothLinkHelper.cs`
+**Namespace:** `PadForge.Common.Input`
+**Type:** `public static`
+
+Per-family Bluetooth disconnect / power-off (issue #162). `TryDisconnectDevice()` routes each family to its own lane:
+
+| Family | Mechanism |
+|--------|-----------|
+| Sony / Wii (BR/EDR classic BT) | `IOCTL_BTH_DISCONNECT_DEVICE` to the host radio, target MAC from the HID serial (the DS4Windows path) |
+| Xbox (XInput-backend, SDL path `XInput#N`) | `XInputPowerOff` (ordinal 103), with a BTHLE devnode disable-cycle fallback for BLE Series pads |
+| Xbox (HID-pathed) | `XInputPowerOff` slot-matched by VID/PID via `XInputGetCapabilitiesEx` (ordinal 108) |
+| Valve | Steam `0x9F` (`ID_TURN_OFF_CONTROLLER`) feature report on the device's own HID handle |
+| Switch 2 | SDL fork effect passthrough (`SDL_SendGamepadEffect`), with a direct GATT write fallback |
+
+`IsDisconnectTarget()` gates the four #162 UI surfaces (macro candidates, idle countdown, Devices-page control, Specific-device picker) so all four agree. The device-aware overload excludes `peer://` (Remote Link) devices and adds the Switch 2 family, which the SDL BLE driver leaves without a `DevicePath` or serial. Powers the idle-disconnect countdown and the Disconnect Controller macro action. `ReEnablePendingDevNodes()` is called from `InputService` shutdown (~line 1251) to re-enable any devnode still inside its 30 s disable window.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `TryDisconnectDevice` | `bool TryDisconnectDevice(ushort vendorId, ushort productId, string devicePath, string serial, IReadOnlyList<string> bthInstanceIds = null, IntPtr gamepadHandle = default)` | Per-family disconnect. Debounced per device (3 s) |
+| `IsDisconnectTarget` | `bool IsDisconnectTarget(string devicePath)` | Whether a BT-HID or XInput-backend path can be targeted |
+| `IsDisconnectTarget` | `bool IsDisconnectTarget(string devicePath, ushort vendorId, ushort productId)` | Device-aware overload. Excludes `peer://`, includes Switch 2 |
+| `IsSwitch2` | `bool IsSwitch2(ushort vendorId, ushort productId)` | The Switch 2 family, mirroring SDL `usb_ids.h` |
+| `TryDisconnect` | `bool TryDisconnect(string serial)` | BR/EDR radio-IOCTL disconnect by HID-serial MAC |
+| `TryParseAddress` | `bool TryParseAddress(string serial, out long address)` | Parses a HID serial into the 8-byte little-endian IOCTL address |
+| `ReEnablePendingDevNodes` | `void ReEnablePendingDevNodes()` | Shutdown flush. Re-enables any devnode still in its disable window |
 
 ---
 

@@ -47,6 +47,8 @@ You pick where the trigger reads its inputs:
 | **Output Controller** | The virtual controller after mapping (A, B, X, Y, LB, LT, etc.) | Most setups. The trigger keeps working when you swap physical devices. |
 | **Input Device** | Raw inputs on one specific physical controller | The button is outside the standard 11 (touchpad click, pressure buttons, flight-stick extras), or you want a device-specific combo. |
 
+An **Input Device** source also reaches devices that are not gamepads. An NFC reader shows an **Any NFC Tag** button plus one button per tag you have registered. A media device shows its named media keys (Play/Pause, Mute, and the rest). Tap a registered tag or press a media key to fire the macro, the same way a button press does.
+
 ### Record a trigger
 
 1. Click **Record Trigger**.
@@ -278,6 +280,23 @@ Drives the slot's macro gyro-engage bit, OR-combined with the [[Gyro]] tab's Aim
 | **Off** | Forces the bit false. |
 
 Per slot, volatile (resets on profile switch and app restart). Lets a macro hold gyro on for one trigger pull then release it without rebinding the engage button. Combines with the Aim Engage button via OR. Either source can engage. Both must release to disengage.
+
+### Disconnect Controller
+
+Turn off a Bluetooth controller. PadForge drops the link, and the controller goes to sleep once the link is gone. Good for a chord or button combo that puts a controller to sleep without reaching for it.
+
+Pick a **Target**:
+
+| Target | What it turns off |
+|---|---|
+| **Triggering Device** | The controller (or controllers) that fired this macro's trigger. |
+| **Specific Device** | One controller you pick from a dropdown. |
+| **All Devices on This Slot** | Every Bluetooth controller mapped to this pad's slot. |
+| **All Bluetooth Devices** | Every Bluetooth controller PadForge knows. |
+
+Works on Bluetooth controllers only. It skips any controller that is charging.
+
+<!-- TODO: screenshot of the Disconnect Controller action with the Target dropdown -->
 
 ### Axis source for continuous actions
 

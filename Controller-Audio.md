@@ -1,21 +1,31 @@
 # Controller Audio
 
-*Play sound through the speaker built into a DualSense or DualShock 4, over USB or Bluetooth.*
+*Play sound through a controller: a real pad speaker on Sony and Wii pads, or a vibrating haptic tone on Joy-Con, Pro, Steam, and Deck pads.*
 
 ![Audio tab with mirror source picker and master volume](images/pad-audio.png)
 
-The DualSense and DualShock 4 have a small speaker in the pad. PadForge can drive it with two things: a mirror of a Windows audio output, and the sound effects your [[Macros]] play. The Audio tab is **per pad per slot**, and it appears when the slot has a speaker-capable Sony pad assigned.
+Some controllers can make sound. A DualSense or DualShock 4 has a small speaker in the pad. A Wii Remote has a built-in speaker too. Other controllers have no speaker but can turn a sound into a single vibrating tone. PadForge drives whichever kind the assigned device provides, using a mirror of a Windows audio output and the sound effects your [[Macros]] play. The Audio tab is **per pad per slot**, and it appears when the slot has a sound-capable device assigned.
 
 ---
 
 ## When the tab shows
 
-The Audio tab appears when the selected mapped device is a DualSense, DualSense Edge, or DualShock 4 (Sony VID `0x054C`). Inside the tab, the mirror controls need a pad that actually has a reachable speaker:
+The Audio tab appears when the selected mapped device can play sound. Three groups qualify:
+
+- **Sony pads with a speaker:** DualSense, DualSense Edge, DualShock 4.
+- **Wii Remote:** its built-in speaker.
+- **Haptic-tone pads:** Joy-Con (left, right, or the combined pair), Switch Pro Controller, Steam Controller (2015), the Steam Deck built-in pads, and the Steam Controller 2026.
+
+Switch 2 controllers are not included: no known method plays an audible tone on them.
+
+Inside the tab, the mirror controls need a device that actually has a reachable speaker. That means a Sony pad on a working transport:
 
 - **DualSense and DualSense Edge:** USB or Bluetooth.
-- **DualShock 4:** Bluetooth, or the Sony USB wireless adaptor (`0x0BA0`). A cable-connected DS4 has no audio interface, so the tab shows a "no speaker on this device" note and the mirror stays disabled.
+- **DualShock 4:** Bluetooth, or the Sony USB wireless adaptor. A cable-connected DS4 has no audio interface, so the tab shows a "no speaker on this device" note and the mirror stays disabled.
 
-Macro sounds do not depend on the mirror toggle. They play on any speaker-capable pad on the slot whenever a macro fires.
+Haptic-tone pads and the Wii Remote do not mirror system audio. They play macro sounds only.
+
+Macro sounds do not depend on the mirror toggle. They play on whatever the slot's assigned devices can produce, whenever a macro fires.
 
 ---
 
@@ -37,9 +47,19 @@ The mirror captures a Windows **output endpoint**, not a single program. To send
 
 ## Macro sounds
 
-A [[Macros|macro]] **Play Sound** action plays on the controller speaker. When the slot has a speaker-capable Sony pad, the sound goes to the pad. When it does not, the sound falls back to the PC's default output.
+A [[macro|Macros]] **Play Sound** action fans out to every sound sink the slot's assigned devices provide. A Sony pad or Wii Remote plays it through the speaker. A haptic-tone pad plays it as a vibrating tone. If the slot has no sound-capable device, the sound falls back to the PC's default output.
+
+One macro can reach several devices at once. Assign a DualSense and a Joy-Con to the same slot and a macro sound plays on both: the pad speaker and the Joy-Con tone.
 
 Supported files: WAV, MP3, M4A, AAC, WMA, FLAC, decoded through Windows Media Foundation. Sounds bundled in a sound package are referenced with a `pfsound://` path and play the same way.
+
+### Real speaker vs haptic tone
+
+The two kinds of output sound very different.
+
+**Real speaker (higher fidelity).** DualSense, DualSense Edge, and DualShock 4 (over Bluetooth) play through their actual pad speaker. The Wii Remote plays through its built-in speaker at a low sample rate, so expect beeps and short cues, not music or speech.
+
+**Haptic tone (lower fidelity).** Joy-Con, Pro, Steam, Deck, and Steam Controller 2026 pads have no speaker. PadForge reduces the sound to a single vibrating tone: one dominant pitch with a volume envelope. Beeps, alerts, and simple melodic cues come through. Speech and music do not. This is the ceiling of what one vibration actuator can render, so pick short, distinct sounds for these pads.
 
 ---
 
@@ -47,7 +67,7 @@ Supported files: WAV, MP3, M4A, AAC, WMA, FLAC, decoded through Windows Media Fo
 
 | Button | What it does |
 |---|---|
-| Test | Plays an 880 Hz tone for 200 ms on the selected device only, so you can check one pad without firing the others on the slot. |
+| Test | Plays a short test tone on the selected device only, so you can check one pad without firing the others on the slot. On a haptic-tone pad it plays as a brief vibrating tone. |
 | Stop all | Stops every sound playing on the slot. |
 | Reset | Restores the slot's audio settings to their defaults. |
 
@@ -60,9 +80,11 @@ PadForge mixes the mirror and any macro sounds into one stream per pad and sends
 | Pad | Transport | Carrier |
 |---|---|---|
 | DualSense / DualSense Edge | USB | USB Audio Class endpoint, 48 kHz |
-| DualSense / DualSense Edge | Bluetooth | Opus in the speaker output report (`0x35`), 48 kHz |
-| DualShock 4 | Bluetooth | SBC in the audio output report (`0x17`), 32 kHz |
-| DualShock 4 (USB wireless adaptor `0x0BA0`) | USB | USB Audio Class endpoint |
+| DualSense / DualSense Edge | Bluetooth | Opus in the speaker output report, 48 kHz |
+| DualShock 4 | Bluetooth | SBC in the audio output report, 32 kHz |
+| DualShock 4 (USB wireless adaptor) | USB | USB Audio Class endpoint |
+| Wii Remote | Bluetooth | low-rate samples to the built-in speaker |
+| Joy-Con / Pro / Steam / Deck / Steam Controller 2026 | USB or Bluetooth | a single vibrating tone on the pad's actuator |
 
 The DualSense Bluetooth path uses the [Concentus](https://github.com/lostromb/concentus) pure-C# Opus encoder. The DualShock 4 Bluetooth path uses a clean-room SBC encoder written from the Bluetooth A2DP specification. Master volume is applied as the pad's firmware speaker-volume byte rather than by scaling the audio samples, so it does not lose quality at low levels.
 
@@ -73,6 +95,9 @@ The DualSense Bluetooth path uses the [Concentus](https://github.com/lostromb/co
 - **DualShock 4 audio is Bluetooth only.** A wired DS4 exposes no audio interface. The exception is the Sony USB wireless adaptor, which presents a real USB audio endpoint.
 - **The mirror is endpoint-level, not per-app.** It mirrors a Windows output device, not one program's sound.
 - **The pad speaker is small.** It suits voice, prompts, and effects more than music.
+- **Haptic-tone pads render one pitch, not audio.** Joy-Con, Pro, Steam, Deck, and Steam Controller 2026 pads reduce a sound to a single vibrating tone. Use them for beeps and short cues. Speech and music will not survive the trip.
+- **The Wii Remote speaker is low-rate.** Expect beeps and short cues, not clean playback.
+- **Switch 2 controllers have no audio output here.** They do not appear in the Audio tab.
 
 ---
 

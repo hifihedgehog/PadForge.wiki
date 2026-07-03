@@ -475,6 +475,7 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `DisplayName` | `string` | `<DisplayName>` | User-assigned name. Overrides `InstanceName` in UI when set. |
 | `HidHideEnabled` | `bool` | `<HidHideEnabled>` | Hide from games via HidHide driver (default: false). |
 | `ConsumeInputEnabled` | `bool` | `<ConsumeInputEnabled>` | Suppress mapped inputs via low-level hooks (default: false). Keyboards/mice only. |
+| `IdleDisconnectSeconds` | `int` | `<IdleDisconnectSeconds>` | (v3.6, #162) Bluetooth idle-disconnect timeout in seconds. When the device is Bluetooth-connected and its input stays idle this long, the host radio drops the link so the controller sleeps. `0` disables (default). Never fires while charging or on USB, matching DS4Windows. |
 
 ### Input Hiding
 
@@ -624,7 +625,7 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 10. **Audio bass trigger rumble** (5, v3.2): AudioRumbleTriggersEnabled, AudioRumbleTriggersSensitivity, AudioRumbleTriggersCutoffHz, AudioRumbleLeftTrigger, AudioRumbleRightTrigger
 11. **Audio bass rumble** (5): AudioRumbleEnabled, AudioRumbleSensitivity, AudioRumbleCutoffHz, AudioRumbleLeftMotor, AudioRumbleRightMotor
 12. **Constant force** (3): ConstantForceEnabled, ConstantForceX, ConstantForceY
-13. **Gyro tuning** (25, v3.2 + v3.3): GyroSensitivityH/V, GyroDeadZoneDegPerSec, GyroSmoothingAlpha, GyroAcceleration, GyroOutputCurve, GyroSensitivityUnits, GyroEasyAimStickThreshold, GyroBiasPitch/Yaw/Roll, GyroCalibratedAtUtc, GyroSpace, GyroPlayerSpaceYawRelaxFactor, GyroWorldSpaceSideReductionThreshold, GyroTighteningThresholdDegPerSec, GyroSmoothingThresholdDegPerSec, GyroSmoothingWindowMs, GyroRealWorldCalibration, GyroAimEngageButton, GyroAimEngageDeviceGuid, GyroAimEngageMode, GyroInvertPitch, GyroInvertYawRoll (XML name kept as `GyroInvertYaw` for back-compat), GyroApplyTuningToPassthrough
+13. **Gyro tuning and IR pointer** (30, v3.2–v3.6): GyroSensitivityH/V, GyroDeadZoneDegPerSec, GyroSmoothingAlpha, GyroAcceleration, GyroOutputCurve, GyroSensitivityUnits, GyroEasyAimStickThreshold, GyroEngageStickSide (v3.6, #120), GyroEngageStickDirection (v3.6, #120), IrSensorBarPos (v3.6, #146/#151), IrSensorBarComp (v3.6, #146/#151), IrSmoothing (v3.6, #146/#151), GyroBiasPitch/Yaw/Roll, GyroCalibratedAtUtc, GyroSpace, GyroPlayerSpaceYawRelaxFactor, GyroWorldSpaceSideReductionThreshold, GyroTighteningThresholdDegPerSec, GyroSmoothingThresholdDegPerSec, GyroSmoothingWindowMs, GyroRealWorldCalibration, GyroAimEngageButton, GyroAimEngageDeviceGuid, GyroAimEngageMode, GyroInvertPitch, GyroInvertYawRoll (XML name kept as `GyroInvertYaw` for back-compat), GyroApplyTuningToPassthrough. The five v3.6 fields append between GyroEasyAimStickThreshold and GyroBiasPitch in checksum order.
 14. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
 15. **Threshold** (1): AxisToButtonThreshold
 16. **Motion passthrough markers** (2): MotionGyro, MotionAccel
@@ -833,6 +834,18 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | `RightThumbAxisYInvert` | `"0"` | Invert right stick Y. |
 | `AxisToButtonThreshold` | `"50"` | Axis-to-button threshold (0–100%). Axis must exceed this to register as pressed. |
 
+#### Gyro Engage and IR Pointer Properties (v3.6)
+
+All `[XmlElement]`, all `string`, all in `ComputeChecksum()` and `CopyablePropertyNames`. The gyro-engage pair composes with `GyroEasyAimStickThreshold` (only consulted when that threshold > 0). The three IR properties moved from `UserDevice` to `PadSetting` in v3.6 so two virtual controllers sharing one Wii Remote keep independent pointer feel.
+
+| Property | Default | Description |
+|---|---|---|
+| `GyroEngageStickSide` | `"Right"` | (#120) Which stick's deflection drives the Easy-Aim gate. `Right` (default, preserves existing profiles), `Left`, or `Either` (larger of the two deflections). |
+| `GyroEngageStickDirection` | `"Full"` | (#120) Which component of the engage stick the gate compares against the threshold. `Full` (radial max(\|x\|,\|y\|), default), `X` / `Y` (full horizontal / vertical), or `XNeg` / `XPos` / `YNeg` / `YPos` (single direction: left / right / down / up). |
+| `IrSensorBarPos` | `"0"` | (#146/#151) Wii IR pointer sensor-bar position relative to the screen. `0` = centered, `1` = above, `2` = below. |
+| `IrSensorBarComp` | `"0"` | (#146/#151) Wii IR pointer sensor-bar vertical compensation magnitude, `0..0.5` of the pointer range. Applied above / below per `IrSensorBarPos`. |
+| `IrSmoothing` | `"0"` | (#146/#151) Wii IR pointer smoothing, `0..1`. `0` = raw (no lag), higher = heavier low-pass on the camera. |
+
 ### Dictionary-Based Mapping Systems
 
 Extended, MIDI, and KB+M use dictionary-based storage for arbitrary key counts. All three share `ExtendedMappingEntry` as the serialization type and follow the same pattern: in-memory `Dictionary<string, string>` backed by a serializable `ExtendedMappingEntry[]`. Dictionary is lazily populated on first access and flushed to the array before serialization.
@@ -968,7 +981,7 @@ The outer `<Settings>` is the `TouchpadSettingsEntry` wrapper that carries the `
 
 Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration. Excludes identity and metadata.
 
-**Complete list (129 properties):**
+**Complete list (134 properties):**
 
 | Category | Properties |
 |---|---|
@@ -986,7 +999,7 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 | **Audio bass trigger rumble** (5, v3.2) | `AudioRumbleTriggersEnabled`, `AudioRumbleTriggersSensitivity`, `AudioRumbleTriggersCutoffHz`, `AudioRumbleLeftTrigger`, `AudioRumbleRightTrigger` |
 | **Audio bass rumble** (5) | `AudioRumbleEnabled`, `AudioRumbleSensitivity`, `AudioRumbleCutoffHz`, `AudioRumbleLeftMotor`, `AudioRumbleRightMotor` |
 | **Constant force** (3) | `ConstantForceEnabled`, `ConstantForceX`, `ConstantForceY` |
-| **Gyro tuning** (25, v3.2 + v3.3) | `GyroSensitivityH`, `GyroSensitivityV`, `GyroDeadZoneDegPerSec`, `GyroSmoothingAlpha`, `GyroAcceleration`, `GyroOutputCurve`, `GyroSensitivityUnits`, `GyroEasyAimStickThreshold`, `GyroBiasPitch`, `GyroBiasYaw`, `GyroBiasRoll`, `GyroCalibratedAtUtc`, `GyroSpace`, `GyroPlayerSpaceYawRelaxFactor`, `GyroWorldSpaceSideReductionThreshold`, `GyroTighteningThresholdDegPerSec`, `GyroSmoothingThresholdDegPerSec`, `GyroSmoothingWindowMs`, `GyroRealWorldCalibration`, `GyroAimEngageButton`, `GyroAimEngageDeviceGuid`, `GyroAimEngageMode`, `GyroInvertPitch`, `GyroInvertYawRoll`, `GyroApplyTuningToPassthrough` |
+| **Gyro tuning and IR pointer** (30, v3.2–v3.6) | `GyroSensitivityH`, `GyroSensitivityV`, `GyroDeadZoneDegPerSec`, `GyroSmoothingAlpha`, `GyroAcceleration`, `GyroOutputCurve`, `GyroSensitivityUnits`, `GyroEasyAimStickThreshold`, `GyroEngageStickSide`, `GyroEngageStickDirection`, `IrSensorBarPos`, `IrSensorBarComp`, `IrSmoothing`, `GyroBiasPitch`, `GyroBiasYaw`, `GyroBiasRoll`, `GyroCalibratedAtUtc`, `GyroSpace`, `GyroPlayerSpaceYawRelaxFactor`, `GyroWorldSpaceSideReductionThreshold`, `GyroTighteningThresholdDegPerSec`, `GyroSmoothingThresholdDegPerSec`, `GyroSmoothingWindowMs`, `GyroRealWorldCalibration`, `GyroAimEngageButton`, `GyroAimEngageDeviceGuid`, `GyroAimEngageMode`, `GyroInvertPitch`, `GyroInvertYawRoll`, `GyroApplyTuningToPassthrough` |
 | **Axis inversion** (4) | `LeftThumbAxisXInvert`, `LeftThumbAxisYInvert`, `RightThumbAxisXInvert`, `RightThumbAxisYInvert` |
 | **Threshold** (1) | `AxisToButtonThreshold` |
 | **Touchpad descriptors** (7) | `TouchpadX1`, `TouchpadY1`, `TouchpadX2`, `TouchpadY2`, `TouchpadContact1`, `TouchpadContact2`, `TouchpadClick` |
@@ -1158,6 +1171,7 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `MidiConfigs` | `MidiSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot MIDI config (channel, CC/note ranges, velocity) |
 | `DefaultProfileSnapshot` | `ProfileData` | `[XmlElement]` | `null` | Default profile snapshot. Populated only when a named profile is active. See [Default Profile Snapshot](#default-profile-snapshot-mechanism). |
 | `GlobalMacros` | `GlobalMacroData[]` | `[XmlArray][XmlArrayItem("GlobalMacro")]` | `null` | Profile-shortcut macros and other app-wide actions (e.g. v3.2's bulk virtual-controller toggle). |
+| `NfcTags` | `NfcTagData[]` | `[XmlArray("NfcTags")][XmlArrayItem("Tag")]` | `null` | (v3.6, #150) Registered NFC tag registry. Each entry maps a tag UID to a chosen name and a stable raw-button index, so the NFC reader device exposes each tag as a named, bindable button and saved macro bindings survive. See [NfcTagData](#nfctagdata). |
 
 ### Default Profile Snapshot Mechanism
 
@@ -1221,6 +1235,27 @@ public class MidiSlotConfigData
 | `StartNote` | `60` | First note (Middle C) |
 | `Velocity` | `127` | Note-on velocity (0–127) |
 
+### NfcTagData (v3.6)
+
+**File:** `PadForge.App/Services/SettingsService.cs` (inner class)
+
+A registered NFC tag (issue #150). Stored in `<NfcTags>` on `AppSettings`, one `<Tag>` per entry. Maps a scanned tag UID to a chosen name and the stable raw-button index it occupies on the NFC reader device, so saved macro bindings survive across sessions.
+
+```csharp
+public class NfcTagData
+{
+    [XmlAttribute] public string Uid { get; set; }
+    [XmlAttribute] public string Name { get; set; }
+    [XmlAttribute] public int Button { get; set; }
+}
+```
+
+| Property | Type | Description |
+|---|---|---|
+| `Uid` | `string` (attribute) | Tag UID, uppercase hex. |
+| `Name` | `string` (attribute) | User-chosen display name. |
+| `Button` | `int` (attribute) | Stable raw-button index the tag occupies, so existing macro bindings keep working. |
+
 ---
 
 ## MacroData and ActionData
@@ -1243,6 +1278,10 @@ public class MacroData
     [XmlElement] public string TriggerRawButtons { get; set; }
     [XmlElement] public string TriggerCustomButtons { get; set; }
     [XmlElement] public string TriggerAxisTargets { get; set; }
+    // v3.6 (#120/#154): comma-separated per-axis direction filters
+    // (Any/Positive/Negative), parallel to TriggerAxisTargets. Null = Any
+    // for every axis (the pre-#154 shape).
+    [XmlElement] public string TriggerAxisDirections { get; set; }
     [XmlElement] public int TriggerAxisThreshold { get; set; } = 50;
     [XmlArray("TriggerPovs")][XmlArrayItem("Pov")]
     public string[] TriggerPovs { get; set; }
@@ -1279,6 +1318,7 @@ public class MacroData
 | `TriggerRawButtons` | `string` | Comma-separated raw button indices (e.g., "13,14") |
 | `TriggerCustomButtons` | `string` | Hex-encoded Extended button words (e.g., "00000003,...") |
 | `TriggerAxisTargets` | `string` | Comma-separated axis names (e.g., "LeftStickX,LeftTrigger") |
+| `TriggerAxisDirections` | `string` | (v3.6, #120/#154) Comma-separated per-axis direction filters (`Any` / `Positive` / `Negative`), parallel to `TriggerAxisTargets`. Null = `Any` for every axis (the pre-#154 shape). Round-trips through both macro converters. |
 | `TriggerAxisThreshold` | `int` | Axis threshold (1–100%, default 50). Normalized value must exceed to match. |
 | `TriggerPovs` | `string[]` | POV directions as `"povIndex:centidegrees"` (e.g., "0:0" = POV 0 Up). |
 | `TriggerSource` | `MacroTriggerSource` | `InputDevice` or `OutputController` |
@@ -1328,6 +1368,11 @@ public class ActionData
     // LightbarModeSet / LightbarModeCycle action fields
     [XmlElement] public LightbarMode LightbarTargetMode { get; set; } = LightbarMode.Static;
     [XmlElement] public string LightbarCycleModesCsv { get; set; } = "1,2,3,4,11,12,13";
+
+    // v3.6 (#162): DisconnectController action target
+    [XmlElement] public ViewModels.MacroDisconnectTarget DisconnectTarget { get; set; }
+        = ViewModels.MacroDisconnectTarget.TriggeringDevice;
+    [XmlElement] public string DisconnectDeviceGuid { get; set; }
 }
 ```
 
@@ -1360,6 +1405,19 @@ public class ActionData
 | `LightbarPaletteCsv` | `string` | `""` | (v3.1) CSV of `RRGGBB` hex triplets for `PaletteStep` |
 | `LightbarTargetMode` | `LightbarMode` | `Static` | (v3.1) Target mode for `LightbarModeSet` |
 | `LightbarCycleModesCsv` | `string` | `"1,2,3,4,11,12,13"` | (v3.1) CSV of `LightbarMode` int values for `LightbarModeCycle` |
+| `DisconnectTarget` | `MacroDisconnectTarget` | `TriggeringDevice` | (v3.6, #162) Which device(s) a `DisconnectController` action targets. See enum below. |
+| `DisconnectDeviceGuid` | `string` | `null` | (v3.6, #162) Victim device GUID for `SpecificDevice` mode. Serialized as string, parsed to `Guid` on load. |
+
+**MacroDisconnectTarget enum** (`PadForge.App/ViewModels/MacroItem.cs`). The `DisconnectTarget` field serializes this enum and carries all four modes:
+
+| Value | Name | Description |
+|---|---|---|
+| 0 | `TriggeringDevice` | The device(s) named by the macro's trigger entries. No-ops when the trigger names no device (Always / expression triggers). |
+| 1 | `SpecificDevice` | The device picked in `DisconnectDeviceGuid`. |
+| 2 | `SlotDevices` | Every Bluetooth-pathed device mapped to this macro's pad slot. |
+| 3 | `AllDevices` | Every Bluetooth-pathed device PadForge knows. |
+
+Both converters map `DisconnectTarget` + `DisconnectDeviceGuid`: `BuildActionData` (save, VM to DTO) and `BuildMacroAction` (load, DTO to VM).
 
 ---
 

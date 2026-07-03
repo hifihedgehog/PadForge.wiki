@@ -311,7 +311,10 @@ Grid (3 rows)
 │   ├─ RadioButton "Lighting" (Tag=7, x:Name="TabLighting", gated on HasLightbar)
 │   ├─ RadioButton "Gyro" (Tag=8, x:Name="TabGyro", gated on HasGyro)
 │   ├─ RadioButton "Impulse Triggers" (Tag=9, x:Name="TabImpulseTriggers", gated on HasRumbleTriggers)
-│   └─ RadioButton "Touchpad" (Tag=10, x:Name="TabTouchpad", gated on HasTouchpad)
+│   ├─ RadioButton "Touchpad" (Tag=10, x:Name="TabTouchpad", gated on HasTouchpad)
+│   ├─ RadioButton "Wheel" (Tag=11, x:Name="TabWheel")
+│   ├─ RadioButton "Audio" (Tag=12, x:Name="TabAudio")
+│   └─ RadioButton "Pointer" (Tag=13, x:Name="TabPointer", gated on hasIrPointer, for an IR-capable Wii Remote, #146)
 ├─ Row 1 (Auto): Extended config bar OR MIDI config bar (conditionally visible)
 │   ├─ ExtendedConfigBar (Visibility=Collapsed unless OutputType==Extended)
 │   └─ MidiConfigBar (Visibility=Collapsed unless OutputType==Midi)
@@ -363,8 +366,11 @@ Tabs hidden by output type and by source-device capability:
 | Adaptive Triggers | Visible if `hasAdaptiveTriggers` | **Hidden** | **Hidden** | source device is a DualSense or DualSense Edge |
 | Lighting | Visible if `hasLightbar` | **Hidden** | **Hidden** | source device has a lightbar (DS4 or DualSense family) |
 | Gyro | Visible if `hasGyro` | **Hidden** | **Hidden** | source device has a gyro sensor |
+| Pointer | Visible if `hasIrPointer` | **Hidden** | **Hidden** | source device is an IR-capable Wii Remote (#146) |
 
-If the selected tab is hidden, the view auto-switches to Controller (index 0). `SyncTabVisibility()` also toggles motor activity bars (`MotorBarsGrid`).
+Tags 11 (Wheel) and 12 (Audio) round out the strip. The Pointer tab is Tag 13.
+
+If the selected tab is hidden, the view auto-switches to Controller (index 0). `SyncTabVisibility()` also toggles motor activity bars (`MotorBarsGrid`) and the Pointer tab (`TabPointer.Visibility` from `hasIrPointer`).
 
 ### Controller Tab Type Icon
 
@@ -515,6 +521,7 @@ Grid (3 columns)
 | `AppVolume` | `IsAppVolumeType` | Process ComboBox (editable, refreshes on dropdown), axis source, device picker, volume limit, invert toggle |
 | `MouseMove` / `MouseScroll` | `IsMouseMoveType` | Axis source (Output/Input), axis selector, device picker, sensitivity slider |
 | `MouseButtonPress` / `MouseButtonRelease` | `IsMouseButtonType` | Mouse button ComboBox (Left/Right/Middle/X1/X2) |
+| `DisconnectController` | `IsDisconnectControllerType` | Target-mode ComboBox (`DisconnectTarget`: Triggering Device / Specific Device / Slot Devices / All Devices) + specific-device picker ComboBox (`DisconnectDeviceOptions`, gated on `IsDisconnectSpecificDevice`) |
 
 **Device Axis Picker (shared by SystemVolume, AppVolume, MouseMove):**
 - Device ComboBox: `DropDownOpened` populates from devices assigned to current slot.
@@ -668,6 +675,28 @@ ScrollViewer
 
 All Audio Rumble controls bind `IsEnabled="{Binding AudioRumbleEnabled}"`. Grayed out when off.
 
+### Gyro Tab (Tab 8). Engage Stick Gate (#120)
+
+Below the Easy-Aim stick threshold, two ComboBoxes gate gyro engagement per stick and per direction. Both use `SelectedValuePath="Tag"` and reset buttons.
+
+| Control | Binding | Items (Tag) |
+|---------|---------|-------------|
+| Engage Stick | `GyroEngageStickSide` | Right / Left / Either |
+| Engage Direction | `GyroEngageStickDirection` | Full / X / Y / XNeg / XPos / YNeg / YPos |
+
+Reset buttons run `ResetGyroEngageStickSideCommand` (to Right) and `ResetGyroEngageStickDirectionCommand` (to Full).
+
+### Mappings Tab. Per-Source Motion Sensitivity
+
+Two per-source sensitivity rows render inside the mapping source editor, each gated on the selected source:
+
+- IR Pointer X/Y (#146): visible on `IsIrPointerSource`. Slider + TextBox bound to `IrPointerSensitivity`, reset via `ResetIrPointerSensitivityCommand`.
+- Mouse Motion X/Y (#154): visible on `IsMouseMotionSource`. Same `IrPointerSensitivity` binding with its own tooltip string.
+
+### Pointer Tab (Tab 13). IR Camera Tuning (#146)
+
+Wii Remote IR camera tuning. `TabPointer` (Tag 13) is `Visibility="Collapsed"` by default and shown by `SyncTabVisibility()` only when the selected mapped device is an IR-capable Wii Remote (`hasIrPointer`). Hosts the IR sensor-bar position and related pointer tunables.
+
 ### HIDMaestro Profile Bar
 
 `HMaestroProfileBar` is shown when `OutputType` is `Microsoft`, `PlayStation`, or `Extended` (any HM-backed slot). It contains the profile picker only:
@@ -752,6 +781,13 @@ Grid (Margin="24,16")
         ├─ Input Hiding section
         │   ├─ "Hide from games (HidHide)" CheckBox (HidHideEnabled)
         │   └─ "Consume mapped inputs" CheckBox (ConsumeInputEnabled, ShowConsumeToggle)
+        ├─ Power section (#162, wireless controllers only, ShowIdleDisconnect)
+        │   └─ Idle Disconnect minutes TextBox (IdleDisconnectMinutes)
+        ├─ Consumer Control named-chip preview (#168, IsConsumerDevice)
+        │   └─ ItemsControl → ConsumerButtons (named button chips)
+        ├─ NFC named-tag preview (#150)
+        │   ├─ Register / Manage NFC Tags Button (RegisterNfcTag_Click, ShowRegisterNfcTag)
+        │   └─ ItemsControl → NfcTags (registered named tags)
         ├─ Separator
         └─ Raw Input State section
             ├─ Axes (joysticks/gamepads, hidden for keyboard/mouse)
@@ -794,6 +830,7 @@ Grid (Margin="24,16")
 | `DeviceType` | Type string |
 | `VendorIdHex` / `ProductIdHex` | Hex VID:PID |
 | `CapabilitiesSummary` | e.g. "6 axes, 11 buttons, 1 POV" |
+| `BatteryGlyph` / `BatteryText` | Battery indicator (#167): Segoe MDL2 Assets glyph + "78%", hidden when `HasBattery` is false |
 
 ### Detail Panel Bindings (SelectedDevice)
 
@@ -810,6 +847,12 @@ Grid (Margin="24,16")
 | `HidHideEnabled` | HidHide toggle |
 | `ShowConsumeToggle` | Consume toggle visibility (mouse/keyboard devices) |
 | `ConsumeInputEnabled` | Consume toggle |
+| `ShowIdleDisconnect` | Power section visibility (wireless controllers, #162) |
+| `IdleDisconnectMinutes` | Idle-disconnect countdown minutes |
+| `IsConsumerDevice` | Consumer Control named-chip preview visibility (#168) |
+| `ConsumerButtons` | Named consumer-control button chips |
+| `ShowRegisterNfcTag` | Register/Manage NFC Tags button visibility (#150) |
+| `NfcTags` | Registered NFC named-tag chips |
 | `RawAxes` | Axis ProgressBar items |
 | `RawButtons` | Button circle items |
 | `IsKeyboardDevice` / `IsMouseDevice` | Switches between button circles, keyboard canvas, or mouse graphic |
@@ -833,6 +876,8 @@ Custom `ListBoxItem` `ControlTemplate`:
 | `HidingToggle_Changed` | CheckBox.Checked/Unchecked | Shows warning flyout for mouse/keyboard enable, clears `LastRawStateDeviceGuid` for rebuild, calls `NotifyDeviceHidingChanged` |
 | `ShowHidingWarningFlyout` | (internal) | WPF UI `Flyout` with warning icon, message, Proceed/Cancel buttons. Reverts checkbox immediately, re-checks only on Proceed. |
 | `SubmitMapping_Click` | Button.Click | Opens browser to GitHub issue template with device info pre-filled |
+| `RegisterNfcTag_Click` | Button.Click | Opens `RegisterNfcTagDialog` for the selected NFC reader (#150) |
+| `IdleDisconnect_LostFocus` | TextBox.LostFocus | Applies the clamped idle-disconnect minutes (#162) |
 | `DeviceCard_MouseDown` | PreviewMouseLeftButtonDown | Records drag start position. Skips if inside a Button |
 | `DeviceCard_MouseMove` | PreviewMouseMove | Initiates `DragDrop.DoDragDrop` with `DeviceInstanceGuid` data when threshold exceeded |
 | `DeviceCard_MouseUp` | PreviewMouseLeftButtonUp | Resets drag state |
@@ -1245,6 +1290,22 @@ Modal dialog to copy from another slot. Lists every slot that has at least one a
 **Files:** `ProfileDialog.xaml`, `ProfileDialog.xaml.cs`
 
 Modal dialog to create/edit profiles. Fields: profile name, executable list (comma-separated).
+
+### RegisterNfcTagDialog
+
+**Files:** `RegisterNfcTagDialog.xaml`, `RegisterNfcTagDialog.xaml.cs`
+
+Capture-and-name flow for NFC tags (#150). The class extends `Wpf.Ui.Controls.FluentWindow` (`ExtendsContentIntoTitleBar`, `WindowBackdropType="Mica"`). Opened from the Devices page for an NFC reader. Tapping a tag captures its UID, the user names it, and it is added to `NfcTagRegistry`, which surfaces it as a bindable named button on the NFC device. The dialog also lists registered tags with a Remove action.
+
+While open, the dialog subscribes to `NfcReaderService.TagDetected` (from `NfcReaderService.Active`). `OnTagDetected` (~49) fires on the reader's monitor thread and marshals to the UI thread via `Dispatcher.BeginInvoke` before normalizing the UID and enabling `RegisterBtn`. `RegisterButton_Click` (~63) calls `NfcTagRegistry.Register(uid, name)`, then refreshes the list. The subscription is torn down on `Closed`.
+
+| Element | Binding / Handler | Purpose |
+|---------|-------------------|---------|
+| `StatusText` | localized status strings | Tap prompt, captured, or no-reader message |
+| `UidText` | captured UID (Consolas) | Live UID readout |
+| `NameBox` | `NameBox_KeyDown` | Tag name entry. Enter registers |
+| `RegisterBtn` | `RegisterButton_Click` | Registers the captured tag |
+| `TagListBox` | `NfcTagRegistry.Tags` | Registered tags with per-row Remove (`RemoveButton_Click`) |
 
 ---
 

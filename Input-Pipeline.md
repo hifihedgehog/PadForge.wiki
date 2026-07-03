@@ -241,11 +241,18 @@ Background thread entry point. Sets `timeBeginPeriod(1)` for the loop duration (
 ```
 SDL_UpdateJoysticks()         -- pump SDL event queue
   |
+  v
+SourceCoercion.BeginPollFrame() -- advance the evaluator poll-frame gate once
+  |
   v (every 2 seconds, or first cycle)
 Step 1: UpdateDevices()       -- enumerate, open/close devices
   |
   v
 Step 2: UpdateInputStates()   -- read axes/buttons/POV from SDL, apply FFB
+  |
+  v
+UpdateGyroEngageStates()      -- settle per-slot gyro engage bits
+UpdateTriggerRouteEngageStates() -- settle per-slot trigger-route engage bits
   |
   v
 UpdateMotionSnapshots()       -- capture gyro/accel for DSU
@@ -272,6 +279,10 @@ Frequency measurement (~1/second)
   v
 Drift-compensated hybrid sleep/spin-wait
 ```
+
+**Poll-frame gate:**
+
+`SourceCoercion.BeginPollFrame()` (`SourceCoercion.cs` ~358) is called once per cycle, right after `SDL_UpdateJoysticks()` and before Step 1 (`InputManager.cs` ~977). It increments a shared `_pollFrameSeq` counter that gates every state-carrying evaluator cache in `SourceCoercion`: the dual-threshold gyro smoothing ring, the legacy gyro EMA, the IR pointer EMA, and the touchpad relative-delta trackers. Each cache compares its stored sequence against `_pollFrameSeq` and re-serves the frame's value on repeat reads, so it advances once per poll no matter how many mapping rows read the same source. Without the gate, two gyro rows would halve the smoothing window the Gyro tab promises, and a second relative-touchpad row would consume the first one's delta. The counter and the caches it gates are polling-thread only.
 
 **3-Tier Polling Sleep Strategy:**
 
@@ -436,7 +447,7 @@ private static extern uint SetThreadExecutionState(uint esFlags);
 
 **File:** `InputManager.Step1.UpdateDevices.cs`
 
-Enumerates connected devices at 2-second intervals (5-second in idle mode). Opens new devices, marks disconnected ones offline, and fires `DevicesUpdated` on changes. Handles three categories: SDL joysticks/gamepads, Raw Input keyboards, and Raw Input mice.
+Enumerates connected devices at 2-second intervals (5-second in idle mode). Opens new devices, marks disconnected ones offline, and fires `DevicesUpdated` on changes. Handles SDL joysticks/gamepads, Raw Input keyboards, Raw Input mice, Raw Input Consumer Control HID collections, and Windows MIDI Services inputs. NFC readers do not enter here. They are owned by `NfcReaderService` (started lazily from Step 1, disposed on stop) rather than enumerated as SDL or Raw Input devices.
 
 ### Method Signature
 
@@ -457,11 +468,13 @@ private void UpdateDevices()
 | `_openedSdlInstanceIds` | `HashSet<uint>` | SDL instance IDs of currently opened joysticks. Skipped during enumeration |
 | `_openedKeyboardHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked keyboards |
 | `_openedMouseHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked mice |
+| `_openedConsumerHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked Consumer Control collections (#168) |
 | `_rawInputEnumPending` | `volatile bool` | True when a background enumeration task has been dispatched |
 | `_rawInputEnumRunning` | `bool` | True while the background task is actively enumerating |
 | `_cachedKeyboards` | `List<RawInputDeviceInfo>` | Cached keyboard enumeration results from the background thread |
 | `_cachedMice` | `List<RawInputDeviceInfo>` | Cached mouse enumeration results from the background thread |
-| `_rawInputCacheLock` | `object` | Lock protecting `_cachedKeyboards` and `_cachedMice` reads/writes |
+| `_cachedConsumerControls` | `List<RawInputDeviceInfo>` | Cached Consumer Control enumeration results from the background thread |
+| `_rawInputCacheLock` | `object` | Lock protecting `_cachedKeyboards`, `_cachedMice`, and `_cachedConsumerControls` reads/writes |
 
 ### Algorithm
 
@@ -489,11 +502,15 @@ Uses `RawInputListener.EnumerateKeyboards()` to get device info. For each new ha
 2. `FindOrCreateUserDevice(wrapper.InstanceGuid)`, load and mark online
 3. Prunes orphaned handles (device removed via UI while still connected)
 
-> **Async enumeration:** Raw Input enumeration (`CreateFile` + `HidD_GetAttributes` + registry reads per device) is expensive and caused polling dips as low as ~60 Hz on systems with many HID devices. The first cycle runs synchronously to ensure devices are ready for Step 2. Subsequent cycles dispatch enumeration to a background `Task.Run` thread via `_rawInputEnumPending`/`_rawInputEnumRunning` flags. The polling thread consumes cached results from `_cachedKeyboards` and `_cachedMice`, protected by `_rawInputCacheLock`. This keeps the effective polling rate at a stable 1000 Hz regardless of HID device count.
+> **Async enumeration:** Raw Input enumeration (`CreateFile` + `HidD_GetAttributes` + registry reads per device) is expensive and caused polling dips as low as ~60 Hz on systems with many HID devices. The first cycle runs synchronously to ensure devices are ready for Step 2. Subsequent cycles dispatch enumeration to a background `Task.Run` thread via `_rawInputEnumPending`/`_rawInputEnumRunning` flags. The polling thread consumes cached results from `_cachedKeyboards`, `_cachedMice`, and `_cachedConsumerControls`, protected by `_rawInputCacheLock`. This keeps the effective polling rate at a stable 1000 Hz regardless of HID device count.
 
 **Phase 1c: Enumerate mice** via `EnumerateMice()`
 
 Same pattern as keyboards using `SdlMouseWrapper`.
+
+**Enumerate Consumer Controls** via `EnumerateConsumerControls()`
+
+Consumer Control HID collections (media / browser keys, issue #168) enumerate on the same background Raw Input pass as keyboards and mice, cached in `_cachedConsumerControls` and consumed in `UpdateDevices` (`InputManager.Step1.UpdateDevices.cs` ~155, ~172). `EnumerateConsumerControls` (~713-751) mirrors `EnumerateKeyboards`: for each new handle not in `_openedConsumerHandles`, it opens a `ConsumerControlWrapper`, runs `FindOrCreateUserDevice`, calls `ud.LoadFromConsumerDevice(wrapper)`, and marks the device online. `DetectDisconnectedHandles(_openedConsumerHandles, ...)` marks removed collections offline.
 
 **Phase 1e: Enumerate MIDI inputs** via `UpdateMidiInputDevices()`
 
@@ -654,6 +671,20 @@ private void UpdateInputStates()
    e. **Drive the touchpad gesture engine**: `UpdateGestureContexts(ud, newState)` ticks the per-(slot, device, padIdx) recognizer for every slot the device is assigned to. See [[Touchpad]] for the per-slot fan-out semantics.
    f. Call `ApplyForceFeedback(ud)`. Apply rumble to the physical device.
 
+### Pointer and Mouse-Sensor Reads
+
+**File:** `PadForge.Engine/Common/SdlDeviceWrapper.cs`
+
+The Wii IR pointer, right-Joy-Con NIR camera scalar, and Joy-Con 2 optical mouse ride dedicated raw joystick axes that SDL's gamepad mapping does not surface. `SdlDeviceWrapper.GetCurrentState` (~509-528) reads them joystick-direct after the gamepad-or-joystick state is built, each gated on a capability flag:
+
+| Source | Reader | Axes | Populates |
+|---|---|---|---|
+| Wii IR pointer (#146) | `ReadIrPointer` (~583-633) | 6-9 (two sensor-bar dots) | `CustomInputState.Ir` (~104-111): `Ir.X` / `Ir.Y` in `[-1, +1]`, `Ir.Detected` |
+| Right Joy-Con IR brightness (#151) | `ReadJoyConIr` (~570-574) | 6 (MCU average intensity) | `CustomInputState.JoyConIrIntensity` |
+| Joy-Con 2 mouse (#154) | `ReadJoyCon2Mouse` (~547-562) | 6/7 (16-bit position counters) | `CustomInputState.JoyCon2MouseDX` / `DY` (~121-129) |
+
+`ReadIrPointer` averages the two detected dots, mirrors X (not Y), and normalizes the 1024x768 camera frame to the stick range. Pointer-tab tuning (sensor-bar offset, smoothing) is applied later at the slot-scoped `SourceCoercion.ReadTunedIrPointer`, not here, because one remote can feed several slots. `ReadJoyCon2Mouse` turns the absolute 16-bit counters into signed per-poll deltas with wraparound, priming its previous value on the first poll so connect emits no spurious jump. All three fields are per device, so two remotes or Joy-Cons on one slot stay independent.
+
 ### Device Object Enumeration
 
 ```csharp
@@ -707,6 +738,20 @@ ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedV
 ```
 
 `ForceFeedbackState.SetDeviceForces` then picks `SDL_RumbleJoystick` (with `uint.MaxValue` duration + change-detection) for the scalar-rumble path, or falls back to SDL haptic effects (LeftRight > Sine > Constant) for devices without native rumble. The directional-haptic branch handles HID PID joysticks / wheels.
+
+### Idle Detection
+
+**File:** `PadForge.Engine/Common/IdleInputDetector.cs`
+
+Step 2 feeds the #162 idle-disconnect countdown. After reading each device's new state, `UpdateInputStates` calls `IdleInputDetector` (`InputManager.Step2.UpdateInputStates.cs` ~319-321) to decide whether the device counts as idle this poll:
+
+```csharp
+bool idle = ud.CapType == InputDeviceType.Gamepad
+    ? IdleInputDetector.IsGamepadIdle(state)
+    : IdleInputDetector.IsUnchanged(state, ud.OldInputState);
+```
+
+`IsGamepadIdle` (~30) is an absolute test on the auto-map axis layout: no button pressed, no POV deflected, sticks (axes 0/1/3/4) inside a slop band around 32767, triggers (axes 2/5) near 0, no touchpad finger. `IsUnchanged` (~59) is a change-detection test for devices whose layout and rest positions are unknown (raw joysticks, wheels, remotes): idle means nothing moved since the previous poll within a small slop. Both ignore gyro/accel (idle hand tremor never settles) but count the post-3.5.0 pointer families as activity through `PointerOrMouseActive`, so aiming the Wii IR pointer (#146) or moving a Joy-Con 2 as a mouse (#154) does not read as idle. The countdown itself runs at ~1 Hz. A non-idle poll resets `ud.LastActiveTick`. The shape follows DS4Windows `isDS4Idle()`. See [[Services Layer]] for the disconnect action the countdown drives.
 
 ---
 
@@ -1346,6 +1391,19 @@ The three internal readers dispatch to `ReadTunedMouseCursor` per target class:
 This matches the gyro source, which is read by its own tuned reader (`ReadTunedGyroRate`) rather than the generic axis path. The Sticks-tab live preview mirrors the same math in `InputService.MouseCursorStickValue` (component select, per-source sensitivity, clamp, Invert, Y-negate) so the preview tracks the cursor without re-running the per-slot multi-source dedup.
 
 > **Status:** the cursor → stick runtime is hypothesis-under-test. The sampler, normalization, and reader paths are verified against the code, but the end-to-end cursor-to-virtual-stick behavior has not been validated in a live game.
+
+### 3.6.0 device-family sources
+
+The 3.6.0 device work added four `SourceType` values to `SourceCoercion.SourceType` (`SourceCoercion.cs` ~52-73), each a first-class `MappingSource` resolved through the same multi-source row machinery as Mouse Position:
+
+| `SourceType` | Descriptor strings | Read from | Range |
+|---|---|---|---|
+| `IrPointer` (#146) | `"IR Pointer X"` / `"IR Pointer Y"` | `CustomInputState.Ir` (per device) | bipolar `[-1, +1]` |
+| `BalanceBoard` (#146) | `"Balance Total Weight"` / `"Balance Lean X"` / `"Balance Lean Y"` | Wii Balance Board corner load cells on the stick axes + per-board kg calibration | weight unipolar `[0, 1]`, lean bipolar `[-1, +1]` |
+| `JoyConIr` (#151) | `"IR Brightness"` | `CustomInputState.JoyConIrIntensity` (per device) | unipolar `[0, 1]` |
+| `JoyCon2Mouse` (#154) | `"Mouse Motion X"` / `"Mouse Motion Y"` | `CustomInputState.JoyCon2MouseDX` / `DY` (per device) | bipolar `[-1, +1]` per-poll velocity |
+
+`ClassifyDescriptor` (`SourceCoercion.cs` ~551-566) matches these prefixes in order after the `Mouse Position ` check: `Mouse Motion ` → `JoyCon2Mouse`, `IR Pointer ` → `IrPointer`, exact `IR Brightness` → `JoyConIr`, `Balance ` → `BalanceBoard`, then `Midi `. IR Pointer, IR Brightness, and Mouse Motion read per device, so two remotes or two Joy-Cons on one slot keep separate pointers / deltas. `IrPointer` is read through its own tuned, slot-scoped reader `ReadTunedIrPointer` (sensor-bar offset and smoothing are per-slot Pointer-tab settings), the same pattern as `ReadTunedMouseCursor` and `ReadTunedGyroRate`.
 
 ---
 

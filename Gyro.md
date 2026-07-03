@@ -133,18 +133,48 @@ Output Curve composes with Acceleration. Both feed the same output stage.
 
 The Engage card limits when the gyro is active. Gates are optional. Gyro fires only while every configured gate is active.
 
-Two gates ship: right-stick deflection (**Easy Aim**) and a held button (**Aim Engage**). Leave both at their disabled values for always-on gyro.
+Two gates ship: stick deflection (**Easy Aim**) and a held button (**Aim Engage**). Leave both at their disabled values for always-on gyro.
 
 ### Easy Aim Threshold
 
-Right-stick deflection (0–100%) below which gyro output is zeroed.
+Stick deflection (0–100%) below which gyro output is zeroed. Which stick and which direction count is set by the two controls below.
 
 | Value | Behavior |
 |---|---|
 | 0% | Disabled. Gyro is always on. |
-| 1–100% | Gyro fires only while right-stick deflection exceeds this percentage. |
+| 1–100% | Gyro fires only while the chosen stick's deflection exceeds this percentage. |
 
 Above the threshold the gyro signal passes through. Below it the gyro output goes to zero, which recenters any virtual stick the gyro is bound to.
+
+The threshold reads the stick's raw deflection, before the stick's own deadzone. So you can set the gyro-engage threshold lower than the stick deadzone. A tiny stick nudge the game itself ignores still arms the gyro.
+
+### Engage Stick / Engage Direction
+
+<!-- Engage Stick and Engage Direction controls, shown in the Engage card of images/pad-gyro.png -->
+
+Two dropdowns beside the Easy Aim threshold pick what deflection arms the gyro.
+
+**Engage Stick** picks which stick counts.
+
+| Option | Behavior |
+|---|---|
+| Right Stick | Right-stick deflection arms the gyro. |
+| Left Stick | Left-stick deflection arms the gyro. |
+| Either Stick | Either stick past the threshold arms the gyro. |
+
+**Engage Direction** picks which direction of that stick's movement counts.
+
+| Option | Behavior |
+|---|---|
+| Full | Any direction. |
+| Horizontal (X) | Left or right travel only. |
+| Vertical (Y) | Up or down travel only. |
+| Left (X-) | Leftward travel only. |
+| Right (X+) | Rightward travel only. |
+| Down (Y-) | Downward travel only. |
+| Up (Y+) | Upward travel only. |
+
+Pair a direction with a low threshold to arm the gyro on a small push one way while the game still reads the stick normally.
 
 ### Aim Engage Button
 
@@ -198,7 +228,9 @@ Every row has a reset button (circular arrow icon). Each card has a **Reset All*
 | Reset Calibration | Auto-cal bias + timestamp |
 | Reset Sensitivity | Units, Space, Horizontal, Vertical, both Invert flags, Real-World Calibration |
 | Reset Response Shaping | Dead Zone, Tightening, Smoothing Threshold, Smoothing Window, Acceleration, Output Curve |
-| Reset Engage | Easy Aim Threshold, Aim Engage Button |
+| Reset Engage | Easy Aim Threshold, Engage Stick, Engage Direction, Aim Engage Button |
+| Reset Engage Stick | Engage Stick back to default |
+| Reset Engage Direction | Engage Direction back to default |
 
 ---
 
@@ -260,5 +292,5 @@ Starting values only. Tune against the live rate readout and in-game feel.
 ## Related pages
 
 - [[Button and Axis Mappings]]: bind Gyro Pitch / Yaw / Roll to virtual destinations and set per-row multipliers.
-- [[Stick Deadzones]]: the right stick's own deadzone shapes how Easy Aim Threshold engages.
+- [[Stick Deadzones]]: sets the stick's in-game deadzone. Easy Aim reads raw deflection before that deadzone, so the gyro-engage threshold can sit lower.
 - [[DSU Motion Server]]: broadcast the calibrated gyro and accelerometer feed to Cemu, Dolphin, Yuzu, and Ryujinx over UDP.

@@ -654,6 +654,18 @@ Single device row on the Devices page. Shows identification, status, capabilitie
 | `IsHidden` | `bool` | `false` | Hidden from the UI. |
 | `StatusText` | `string` | - | Computed: `"Disabled"`, `"Online"`, or `"Offline"`. |
 
+### Battery (#167)
+
+Battery indicator on the device row. Sourced from SDL by InputService's slow lane.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `BatteryPercent` | `int` | `-1` | Battery percentage. `-1` when the device reports none (wired, unknown, or offline). Notifies `HasBattery`, `BatteryText`, `BatteryGlyph`. |
+| `BatteryCharging` | `bool` | `false` | True while the device reports charging or charged. Notifies `BatteryGlyph`. |
+| `HasBattery` | `bool` | - | Computed: `BatteryPercent >= 0`. Gates whether the indicator renders. |
+| `BatteryText` | `string` | - | Computed: `"78%"`, or empty when `BatteryPercent < 0`. |
+| `BatteryGlyph` | `string` | - | Computed: Segoe MDL2 Assets battery glyph bucketed to the nearest tenth. Discharging: Battery0–Battery9 = U+E850–U+E859, Battery10 = U+E83F. Charging: BatteryCharging0–8 = U+E85A–U+E862, BatteryCharging9 = U+E83E, BatteryCharging10 = U+EA93. |
+
 ### Capabilities
 
 | Property | Type | Description |
@@ -927,6 +939,20 @@ Per-pad-per-slot per-trigger-motor effects. Tab visible only when an assigned de
 | `TestLeftImpulseTriggerRequested` | `EventArgs` | Per-device test pulse on the left trigger motor. |
 | `TestRightImpulseTriggerRequested` | `EventArgs` | Per-device test pulse on the right trigger motor. |
 
+### Gyro Engage Stick Gate (#120)
+
+Per-direction stick gate for Easy-Aim gyro engagement. Both persist per device and reset to their defaults when the value is empty, so old profiles keep their original right-stick-radial behavior.
+
+| Property | Type | Default | Values | Description |
+|----------|------|---------|--------|-------------|
+| `GyroEngageStickSide` | `string` | `"Right"` | `Right`, `Left`, `Either` | Which stick's deflection drives the Easy-Aim threshold gate. `Either` uses the larger of the two. Empty collapses to `"Right"`. |
+| `GyroEngageStickDirection` | `string` | `"Full"` | `Full`, `X`, `Y`, `XNeg`, `XPos`, `YNeg`, `YPos` | Which component of the engage stick(s) drives the gate. `Full` is radial. Empty collapses to `"Full"`. |
+
+| Command | Description |
+|---------|-------------|
+| `ResetGyroEngageStickSideCommand` | Resets `GyroEngageStickSide` to `"Right"`. |
+| `ResetGyroEngageStickDirectionCommand` | Resets `GyroEngageStickDirection` to `"Full"`. |
+
 ### Deadzone Settings
 
 **Left Stick:**
@@ -1007,7 +1033,7 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `SelectedConfigTab` | `int` | `0` | Always-visible: 0=Controller, 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. Visibility-gated on the active source device's capability flags: 6=Adaptive Triggers (HasAdaptiveTriggers), 7=Lighting (HasLightbar), 8=Gyro (HasGyro), 9=Impulse Triggers (HasRumbleTriggers), 10=Touchpad (HasTouchpad). Tag values match the `RadioButton.Tag` strings on the PadPage tab strip. |
+| `SelectedConfigTab` | `int` | `0` | Always-visible: 0=Controller, 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. Visibility-gated on the active source device's capability flags: 6=Adaptive Triggers (HasAdaptiveTriggers), 7=Lighting (HasLightbar), 8=Gyro (HasGyro), 9=Impulse Triggers (HasRumbleTriggers), 10=Touchpad (HasTouchpad), 11=Wheel, 12=Audio, 13=Pointer (IR-capable Wii Remote, #146). Tag values match the `RadioButton.Tag` strings on the PadPage tab strip. |
 
 ### Commands
 
@@ -1370,6 +1396,17 @@ Single action in a macro's sequence.
 | `SourceDeviceGuid` | `Guid` | `Guid.Empty` | InputDevice source: physical device GUID. |
 | `SourceDeviceAxisIndex` | `int` | `-1` | InputDevice source: axis index in `InputState.Axis[]`. |
 
+### Disconnect Action Properties (#162)
+
+For `MacroActionType.DisconnectController`. The target is set on the action, not the trigger, so a macro can turn off device X from a chord on device Y.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `DisconnectTarget` | `MacroDisconnectTarget` | `TriggeringDevice` | Which device(s) the disconnect targets. Notifies `DisplayText` and `IsDisconnectSpecificDevice`. |
+| `DisconnectDeviceGuid` | `Guid` | `Guid.Empty` | Victim device for `SpecificDevice` mode. Notifies `DisplayText`. |
+| `IsDisconnectSpecificDevice` | `bool` | - | Computed: `IsDisconnectControllerType && DisconnectTarget == SpecificDevice`. Drives the specific-device picker's visibility. |
+| `DisconnectDeviceOptions` | `List<MacroDisconnectDeviceOption>` | - | Computed on read (`[XmlIgnore]`). Every known device on a Bluetooth path (`BluetoothLinkHelper.IsDisconnectTarget`). Populates the Specific-device picker. |
+
 ---
 
 ### Supporting Enums (MacroItem.cs)
@@ -1380,7 +1417,9 @@ Single action in a macro's sequence.
 
 **MacroRepeatMode:** `Once`, `FixedCount`, `UntilRelease`
 
-**MacroActionType:** `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), `Rumble` / `RumbleStop` (v3.1+)
+**MacroActionType:** `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), `Rumble` / `RumbleStop` (v3.1+), `RumbleTrigger` / `RumbleTriggerStop` (#102), `PlaySound` / `SoundStop` (#83), `MouseRecenter` (#108), `MouseFixPosition` (#109), `MouseLimitRegion` (#110), `DisconnectController` (#162)
+
+**MacroDisconnectTarget** (#162): `TriggeringDevice` (0), `SpecificDevice` (1), `SlotDevices` (2), `AllDevices` (3). Picks the disconnect victim: the trigger's device(s), one picked device, every Bluetooth device on the pad's slot, or every Bluetooth device PadForge knows.
 
 **MacroLightbarHoldMode:** `Reactive`, `Sticky` (v3.1)
 
@@ -1427,6 +1466,17 @@ Wraps a `VirtualKey` with a localized display name for ComboBox binding.
 |----------|------|-------------|
 | `Key` | `VirtualKey` | The virtual key value. |
 | `DisplayName` | `string` | Localized display name. |
+
+### MacroDisconnectDeviceOption
+
+**File:** `MacroItem.cs`
+
+One row in the `DisconnectController` action's Specific-device picker (#162): a known Bluetooth-pathed device by GUID and display name.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Guid` | `Guid` | Device instance GUID. |
+| `Name` | `string` | Resolved device name. |
 
 ---
 

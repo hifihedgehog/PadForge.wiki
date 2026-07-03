@@ -20,6 +20,34 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
+### 3.6: NFC tag triggers, Wii pointer and Balance Board, Joy-Con 2 mouse, media keys
+
+More device types map, and controllers surface more of what they can do. NFC tags fire macros. The Wii Remote points at the screen. The Balance Board reports weight. A Switch 2 Joy-Con works as a mouse. Media keys map like buttons. Wireless pads show their battery.
+
+#### NFC tag triggers
+
+[[NFC Tags]] turn a contactless reader (PC/SC, such as an ACR122U) into a macro trigger. Tap a tag to fire a macro. Register a tag from the Devices page: tap it to capture its ID, give it a name, and it is saved across restarts. Each tag is its own trigger, next to an "Any NFC Tag" trigger that any tag fires.
+
+#### Wii IR pointer and Balance Board
+
+A Wii Remote's IR camera drives two sources, IR Pointer X and IR Pointer Y, on a new Pointer tab with sensor-bar position, vertical offset, and smoothing. Point at the screen to aim. The Wii Balance Board reports Total Weight and left-right / front-back lean as mapping sources, with calibration read from the board. See [[Wii Controllers]].
+
+#### Joy-Con 2 mouse and Joy-Con IR brightness
+
+A Nintendo Switch 2 Joy-Con has an optical mouse sensor on its face. Slide it on a desk and it drives Mouse Motion X and Y, which map to a stick, a button, or scroll. The right Joy-Con's IR camera reports an IR Brightness value you can map, so covering the sensor acts like a button. See [[Button and Axis Mappings]].
+
+#### HD haptic tones on more controllers
+
+[[Controller Audio]] plays macro sounds as haptic tones on Nintendo Joy-Con, Switch Pro, the Steam Controller, the Steam Deck, and the Steam Controller 2026. A single-actuator pad plays a tone, a pitch with a volume envelope, so beeps and short cues come through. A Wii Remote plays them through its built-in speaker.
+
+#### Media keys, battery, and idle disconnect
+
+Media keys (a keyboard's media row, a media remote) appear as a Consumer Control device with named button chips you can map. Wireless pads that report a battery show a charge glyph and percentage on the [[Devices]] page. A new Power section adds an Idle Disconnect timer that puts a Bluetooth controller to sleep after a set number of minutes, and a new Disconnect Controller [[macro action|Macros]] turns a controller off on command.
+
+#### Per-direction gyro engage
+
+The [[Gyro]] Engage card now picks which stick and which direction arms gyro aiming: Right, Left, or Either stick, and Full, horizontal, vertical, or a single direction. The threshold reads the stick before its own deadzone, so a nudge the game ignores can still arm the gyro.
+
 ### 3.5: Wii controllers, mouse cursor mapping, queue layers, trigger rumble routing
 
 The headline is Wii controller support. PadForge pairs a Wii Remote over Bluetooth from inside the app, since the Windows pairing wizard can't supply the controller's raw-byte PIN, and reads it through SDL. Several mapping additions land alongside it.
@@ -172,8 +200,8 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
 | ☀ | [Lighting](Lighting) | Fifteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
-| 🔊 | [Controller Audio](Controller-Audio) | Play sound through the DualSense or DualShock 4 speaker. Mirror a Windows output or route macro sounds to the pad. USB and Bluetooth. |
-| 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Tuning saves per pad per slot. |
+| 🔊 | [Controller Audio](Controller-Audio) | Play sound through a controller. Mirror a Windows output or route macro sounds to a DualSense or DualShock 4 speaker, a Wii Remote speaker, or as haptic tones on Joy-Con, Switch Pro, Steam Controller, and Steam Deck. |
+| 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Per-stick, per-direction engage gate. Tuning saves per pad per slot. |
 | 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), virtual analog stick (anchor-relative), or D-pad. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
 
 ---
@@ -184,8 +212,9 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 |:---:|---|---|
 | ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Five fire modes. |
 | 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
-| 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, and touchpad as a card. Per-device hiding. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
-| 🎮 | [Wii Controllers](Wii-Controllers) | Pair a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller over Bluetooth from the Devices page. Eleven Wii Remote buttons, the Nunchuk stick, and Motion Plus gyro. |
+| 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, touchpad, media remote, and NFC reader as a card. Battery charge indicator. Per-device hiding. Idle disconnect for wireless pads. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
+| 🎮 | [Wii Controllers](Wii-Controllers) | Pair a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller over Bluetooth from the Devices page. Eleven Wii Remote buttons, the Nunchuk stick, Motion Plus gyro, IR pointer aiming, and Balance Board weight sources. |
+| 🏷 | [NFC Tags](NFC-Tags) | Trigger macros by tapping NFC tags on a PC/SC reader. Register and name tags from the Devices page. Each tag is its own trigger. |
 | 🎹 | [MIDI Input](MIDI-Input) | Use a MIDI keyboard or pad controller as a mapping source. Notes, CC, pitch bend, and encoders bind like buttons and axes. |
 | ➡️ | [DSU Motion Server](DSU-Motion-Server) | Broadcast gyro and accelerometer to Cemu, Dolphin, Yuzu, and Ryujinx over UDP port 26760. |
 | 🌐 | [Web Controller](Web-Controller) | Built-in server. Open a browser tab on any phone over Wi-Fi. Touch buttons, sticks, triggers, rumble feedback. Up to 16 phones at once. Multi-touch touchpad layout for the DS4 / DualSense touchpad. |

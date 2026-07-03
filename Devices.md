@@ -28,6 +28,7 @@ Top row:
 |---------|-------------|
 | **Status dot** | Green for connected, gray for disconnected |
 | **Device name** | The name the hardware reports (e.g., "Xbox Wireless Controller"). Merged devices show "All Keyboards (Merged)" or "All Mice (Merged)". |
+| **Battery** | A battery glyph and percentage for a connected device that reports a battery level. The glyph switches to a charging variant while the device is charging. |
 | **Slot badges** | [Slot](Controller-Slots) numbers the device is assigned to. A dim "Unassigned" label appears if none. |
 | **Remove button** | X. Deletes the device and its settings. |
 
@@ -35,9 +36,11 @@ Bottom row:
 
 | Element | Description |
 |---------|-------------|
-| **Type** | Gamepad, Joystick, Wheel, Flight Stick, Mouse, Keyboard, etc. |
+| **Type** | Gamepad, Joystick, Wheel, Flight Stick, Mouse, Keyboard, NFC Reader, Consumer Control, MIDI, etc. |
 | **VID:PID** | USB Vendor and Product ID in hex (`054C:0CE6` for DualSense) |
 | **Capabilities** | Axis, button, and POV hat counts plus feature tags (Rumble, Gyro, Accel) |
+
+Wired devices, devices with no battery, and offline devices show no battery indicator. The same percentage appears again as a small suffix next to the device name in a slot's assigned-device list, so you can read a controller's charge without opening its card.
 
 ### Selecting a card
 
@@ -58,6 +61,7 @@ If the device is still plugged in, it comes back on the next scan as a fresh dev
 | Field | Description |
 |-------|-------------|
 | **Device name** | Large heading |
+| **Battery** | Glyph and percentage for a connected device that reports battery. Charging variant of the glyph while charging. Absent for wired, batteryless, and offline devices. |
 | **Product** | Product name from hardware |
 | **Type** | Device category |
 | **Capabilities** | Axis / button / POV counts and feature tags |
@@ -162,6 +166,8 @@ Small circles in a wrap layout, labeled by index (0, 1, 2...).
 
 Gamepad mode shows 11 standard buttons (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide). Raw mode shows every physical button (13 or 17 on some controllers).
 
+Consumer Control and NFC Reader devices replace the numbered grid with named chips (media keys) or named tags. See their sections below.
+
 ### Keyboards
 
 A QWERTY layout replaces axes and buttons. Main keys, navigation cluster, arrows, numpad. Keys light up in the accent color as you press them.
@@ -228,6 +234,30 @@ MIDI input needs Windows 11 24H2 (build 26100) or later, the same Windows MIDI S
 
 ---
 
+## Consumer Control devices
+
+Media keys show up here as their own device card, typed **Consumer Control**. A keyboard's media row, a standalone media remote, and a headset's media buttons all land here.
+
+<!-- SCREENSHOT: Consumer Control device detail pane with named media chips -->
+
+Select the card and the detail pane shows named button chips instead of the numbered-button grid: Play/Pause, Mute, Volume Up, Volume Down, Next Track, Previous Track, and the rest of the media keys the device reports. A chip lights up in the accent color while its key is held.
+
+Each named media key maps as a [[source|Button and Axis Mappings]] and works as a [[macro|Macros]] trigger. These devices have no sticks or triggers. **Consume Mapped Inputs** does not apply to them, so that toggle is left out.
+
+---
+
+## NFC readers
+
+A contactless smart-card / NFC reader (PC/SC class, such as an ACR122U) shows up as a device card typed **NFC Reader**.
+
+<!-- SCREENSHOT: NFC Reader detail pane with Register / Manage NFC Tags button and named tags -->
+
+The detail pane has a **Register / Manage NFC Tags** button. It opens a dialog where you tap a tag to capture it, then give the tag a name. Each registered tag becomes its own button you can [[map|Button and Axis Mappings]], alongside an **Any NFC Tag** button that any tag triggers. The pane lists your named tags and highlights the one you just tapped.
+
+The deep how-to (registering, naming, and mapping tags) lives on [[NFC Tags]].
+
+---
+
 ## Pairing a Wii controller
 
 The header has a **Pair** button next to **Refresh**. It opens the **Pair a Controller** dialog, which walks a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller through Bluetooth pairing. The Windows pairing wizard can't pair these on its own, since their PIN is raw bytes rather than a typed code, so PadForge runs the handshake itself.
@@ -286,6 +316,20 @@ Click **Cancel** to back out or **Proceed** to confirm.
 ### Master switch
 
 The global **"Hide devices from games"** toggle in [[Settings]] (under Input Engine) is the master on / off. With it off, no hiding or suppression runs, no matter what each device is set to. Flipping it back on restores every per-device setting.
+
+---
+
+## Power
+
+Wireless (Bluetooth) controllers get a **Power** section in the detail pane.
+
+<!-- SCREENSHOT: Power / Idle Disconnect section -->
+
+### Idle Disconnect
+
+Sets how long a controller can sit with no input before PadForge tells it to disconnect. The controller sleeps and saves battery. The value is in minutes, and the suffix reads **minutes (0 = never)**. Set it to 0 to leave the controller on.
+
+Idle Disconnect never fires over USB and never while the controller is charging. It works on the wireless families PadForge can power off: Sony, Xbox, Wii Remote, Valve, and Switch 2.
 
 ---
 
@@ -431,6 +475,7 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 - [[Macros]]: automated actions triggered by device inputs.
 - [[Force Feedback]]: device rumble and haptic capabilities.
 - [[MIDI Input]]: map a MIDI keyboard or control surface that appears here.
+- [[NFC Tags]]: register, name, and map tags read by an NFC Reader device.
 - [[DSU Motion Server]]: Gyro and accel data for motion-enabled emulators.
 - [[Profiles]]: device connections persist across profile switches.
 - [[Dashboard]]: connected device counts at a glance.

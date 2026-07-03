@@ -70,8 +70,9 @@ graph TB
 |-----------|----------|
 | `PadForge.Engine` | Output state types, device wrappers, force-feedback types, common interfaces |
 | `PadForge.Engine.Data` | XML-persisted data models (PadSetting, UserSetting, UserDevice, MappingSet, etc.) |
-| `PadForge.Engine.Common` | `InputHookManager` (LL hook host), `PrecisionTouchpadReader` |
+| `PadForge.Engine.Common` | `InputHookManager` (LL hook host), `PrecisionTouchpadReader`, (v3.6) `ConsumerUsageTable`, `IdleInputDetector` |
 | `PadForge.Engine.Common.Mapping` | (v3.2) Multi-source mapping helpers: `CombineHelper`, `SourceEvaluator`, `SourceCoercion`, `SourceKindRuntime`, `TargetKind`, `MappingExpression` |
+| `PadForge.Engine.Haptics` | (v3.6) HD haptic tone path (#147): `HapticToneEncoder` (per-family wire bytes), `HapticToneReducer` (PCM to tone), `WiiSpeakerAdpcm` (Yamaha 4-bit ADPCM, off the live path) |
 | `PadForge.Engine.Touchpad` | (v3.3) Touchpad gesture pipeline: `GestureRecognizer` (Tier 1/2/3 detector), `ShapeRecognizer` (canonical $Q point-cloud matcher), `ShapeTemplate`, `AngularMarginRecognizer`, `InBoxShapeTemplates`, `TouchpadCustomGesture`, `TouchpadGestureContext`, `TouchpadGestureSettings` |
 | `SDL3` | P/Invoke |
 
@@ -93,6 +94,8 @@ graph TB
 - [HapticEffectStrategy](#hapticeffectstrategy) (SdlDeviceWrapper.cs)
 - [SdlKeyboardWrapper](#sdlkeyboardwrapper) (SdlKeyboardWrapper.cs)
 - [SdlMouseWrapper](#sdlmousewrapper) (SdlMouseWrapper.cs)
+- [ConsumerControlWrapper](#consumercontrolwrapper) (ConsumerControlWrapper.cs)
+- [ConsumerUsageTable](#consumerusagetable) (ConsumerUsageTable.cs)
 - [WebControllerDevice](#webcontrollerdevice) (WebControllerDevice.cs)
 - [TouchpadOverlayDevice](#touchpadoverlaydevice) (TouchpadOverlayDevice.cs)
 - [DeviceObjectItem](#deviceobjectitem) (DeviceObjectItem.cs)
@@ -103,7 +106,11 @@ graph TB
 - [ConditionAxisData](#conditionaxisdata) (ForceFeedbackState.cs)
 - [InputHookManager](#inputhookmanager) (InputHookManager.cs)
 - [RawInputListener](#rawinputlistener) (RawInputListener.cs)
+- [IdleInputDetector](#idleinputdetector) (IdleInputDetector.cs)
 - [PrecisionTouchpadReader](#precisiontouchpadreader) (PrecisionTouchpadReader.cs)
+- [HapticToneEncoder](#haptictoneencoder) (Haptics/HapticToneEncoder.cs)
+- [HapticToneReducer](#haptictonereducer) (Haptics/HapticToneReducer.cs)
+- [WiiSpeakerAdpcm](#wiispeakeradpcm) (Haptics/WiiSpeakerAdpcm.cs)
 - [GestureRecognizer](#gesturerecognizer) (Touchpad/GestureRecognizer.cs)
 - [ShapeRecognizer](#shaperecognizer) (Touchpad/ShapeRecognizer.cs)
 - [AngularMarginRecognizer](#angularmarginrecognizer) (Touchpad/AngularMarginRecognizer.cs)
@@ -439,6 +446,12 @@ public class CustomInputState
     public int BatteryPercent;      // 0..100 or -1 if unknown. Refreshed periodically, not per-frame.
     public bool BatteryCharging;    // True when the source pad reports charging or fully charged.
 
+    // 3.6.0 pointer / mouse sources (value-type fields, no per-frame allocation)
+    public WiiIrState Ir;           // Wii Remote IR pointer (#146): X, Y in [-1..+1], Detected flag
+    public float JoyConIrIntensity; // Right Joy-Con NIR camera average intensity 0..1 (#151)
+    public float JoyCon2MouseDX;    // Joy-Con 2 optical mouse X delta since last poll (#154)
+    public float JoyCon2MouseDY;    // Joy-Con 2 optical mouse Y delta since last poll (#154)
+
     // Constructors
     public CustomInputState();
     public CustomInputState(int[] axes, int[] sliders, int[] povs, bool[] buttons);
@@ -478,6 +491,10 @@ public class CustomInputState
 | `TouchpadDown` | bool[2] | false | Per-finger contact state. `true` when that finger is currently touching the pad |
 | `BatteryPercent` | int | -1 | SDL3-reported charge level. 0-100 = percentage; -1 = unknown. Not refreshed every frame. |
 | `BatteryCharging` | bool | false | `true` when the source pad reports charging or fully charged. Drives the lightbar Battery mode |
+| `Ir` | `WiiIrState` | `Detected=false` | (v3.6) Wii Remote IR-camera pointer (#146). `X` / `Y` normalized to the [&minus;1..+1] stick range from the two sensor-bar dots, valid only when `Detected`. Value type, rebuilt each tick. |
+| `JoyConIrIntensity` | float | 0.0 | (v3.6) Right Joy-Con NIR camera average intensity 0..1 (#151). Covered reads bright (high), uncovered dark (low). 0 when the camera is off. Excluded from the idle test. |
+| `JoyCon2MouseDX` | float | 0.0 | (v3.6) Joy-Con 2 optical mouse X delta since the previous poll (#154). +X = right. 0 when idle or absent. |
+| `JoyCon2MouseDY` | float | 0.0 | (v3.6) Joy-Con 2 optical mouse Y delta since the previous poll (#154). +Y = toward the user (down). 0 when idle or absent. |
 
 ---
 
@@ -728,6 +745,66 @@ Wraps a mouse device for unified input via `ISdlInputDevice`. State read from Ra
 | `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw)` | Reads deltas via `ConsumeMouseDelta`, scroll via `ConsumeMouseScroll`, buttons via `GetMouseButtons` + `MergeHookedMouseState`. Axes = `AxisCenter + (delta * Scale)` clamped to 0–65535. |
 | `GetDeviceObjects` | `DeviceObjectItem[]` | 3 `RelativeAxis` (X, Y, Scroll) + 5 `PushButton` (L, M, R, X1, X2). |
 | `GetInputDeviceType` | `int` | `InputDeviceType.Mouse` (18). |
+
+---
+
+## ConsumerControlWrapper
+
+**File:** `PadForge.Engine/Common/ConsumerControlWrapper.cs`
+**Namespace:** `PadForge.Engine`
+
+(v3.6, #168) Exposes a Windows Consumer Control HID collection (media remotes, headset strips, keyboard media rows) as an `ISdlInputDevice`. Buttons only, no axes. State read from Raw Input (per-device) via `RawInputListener.GetConsumerState`. Structurally mirrors `SdlKeyboardWrapper`, but there is no low-level hook for consumer usages, so there is no `InputHookManager` merge.
+
+### Properties
+
+| Property | Type | Value/Description |
+|----------|------|-------------------|
+| `Name` | `string` | `"Consumer Control"` until `Open` sets the device name |
+| `NumAxes` | `int` | 0 |
+| `NumButtons` | `int` | `ConsumerUsageTable.TotalSlots` (fixed block + dynamic slack) |
+| `RawButtonCount` | `int` | 0 |
+| `NumHats` | `int` | 0 |
+| `SupportedButtonIndices` | `int[]` | `Array.Empty<int>()` |
+| `HasRumble` / `HasHaptic` / `HasGyro` / `HasAccel` / `HasTouchpad` | `bool` | all `false` |
+| `RawInputHandle` | `IntPtr` | The Raw Input device handle for per-device state reading |
+
+### Methods
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `Open` | `bool Open(RawInputListener.DeviceInfo deviceInfo)` | Opens from a Raw Input enumeration result, including the "All Consumer Controls (Merged)" aggregate. Builds GUID from device path (MD5). Path hash is the pseudo SDL instance ID. |
+| `GetCurrentState` | `CustomInputState GetCurrentState(bool forceRaw = false)` | Reads from `RawInputListener.GetConsumerState` into `Buttons`. |
+| `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | One `PushButton` item per slot with `ObjectGuid.Key`. Fixed-block names come from `ConsumerUsageTable.Fixed`. Dynamic slots resolve their live usage via `RawInputListener.GetDynamicSlotUsage`, else `"Consumer Slot N"`. |
+| `GetInputDeviceType` | `int GetInputDeviceType()` | `InputDeviceType.ConsumerControl` (29). |
+| `IsAttached` | `bool` (property) | Matches by device path against `RawInputListener.EnumerateConsumerControls`, re-syncing the handle if it changed. |
+| `SetRumble` / `StopRumble` | | Always `false`. |
+
+---
+
+## ConsumerUsageTable
+
+**File:** `PadForge.Engine/Common/ConsumerUsageTable.cs`
+**Namespace:** `PadForge.Engine.Common`
+
+(v3.6, #168) The canonical Consumer Control usage table. Usage IDs are from the HID Usage Tables, Consumer Page (0x0C). The index in `Fixed` **is** the button index the mapping layer sees, so the table is append-only: reordering or removing a row silently retargets every saved `"Button N"` mapping on a consumer device. Names are invariant English. `MappingDisplayResolver.LocalizeObjectName` carries the per-locale strings (`DevObj_Consumer*` keys).
+
+`Fixed` holds 36 named usages: power, menu navigation (Menu / OK / Up / Down / Left / Right / Escape), media transport (Play / Pause / Record / Fast Forward / Rewind / Next / Previous / Stop / Eject / Play-Pause), Mute / Volume Up / Volume Down, channel and app keys (Media Player, Email, Calculator, File Browser), and the browser row (Search / Home / Back / Forward / Stop / Refresh / Bookmarks).
+
+Usages a device reports that are not in the table get a session-dynamic slot after the fixed block (up to `DynamicSlack = 16`), displayed as `"Consumer 0xNNNN"`. Dynamic indices are not stable across sessions.
+
+```csharp
+public static class ConsumerUsageTable
+{
+    public readonly struct Entry { public readonly ushort Usage; public readonly string Name; }
+
+    public static readonly Entry[] Fixed;      // 36 named usages, append-only
+    public const int DynamicSlack = 16;        // session-dynamic slots after the fixed block
+    public static int TotalSlots => Fixed.Length + DynamicSlack;
+
+    public static int IndexOf(ushort usage);   // fixed index, or -1 if untabled
+    public static string DynamicName(ushort usage);  // "Consumer 0xNNNN"
+}
+```
 
 ---
 
@@ -1223,6 +1300,30 @@ public struct DeviceInfo
 
 ---
 
+## IdleInputDetector
+
+**File:** `PadForge.Engine/Common/IdleInputDetector.cs`
+**Namespace:** `PadForge.Engine.Common`
+
+(v3.6, #162) Pure idle test for the idle-disconnect countdown, the DS4Windows `isDS4Idle()` shape generalized to PadForge's normalized state. No state, no side effects. Two entry points:
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `IsGamepadIdle` | `static bool IsGamepadIdle(CustomInputState s)` | Absolute test for gamepad-typed devices (auto-map axis convention: sticks on axes 0/1/3/4 centered at 32767, triggers on axes 2/5 at rest 0). Idle when no button is pressed, no POV is deflected, both sticks sit inside the stick slop band, both triggers sit under the trigger slop, no touchpad finger is down, and the IR pointer / Joy-Con 2 mouse are inactive. |
+| `IsUnchanged` | `static bool IsUnchanged(CustomInputState current, CustomInputState previous)` | Generic change-detection test for devices whose axis layout and rest positions are unknown (raw joysticks, wheels, remotes). Idle means "nothing moved since the previous poll" within a small slop. Known limit: an axis held rock-steady off-rest reads idle. |
+
+### Constants
+
+| Constant | Value | Description |
+|----------|-------|-------------|
+| `StickSlop` | 16384 | Stick slop around 32767 center. The DS4Windows 64-of-128 half-range fraction scaled to the 32767 half-range. |
+| `TriggerSlop` | 1024 | Trigger slop above 0 rest. Absorbs worn-pot jitter. |
+| `DeltaSlop` | 1024 | Axis / slider delta slop for the change-detection test. |
+
+Motion sensors (gyro / accel) are deliberately ignored, as DS4Windows ignores them: gyro noise never settles and would defeat the countdown forever. `JoyConIrIntensity` is excluded for the same reason (passive ambient-light scalar, never settles). The Wii IR pointer (`Ir.Detected`, #146) and the Joy-Con 2 mouse deltas (`JoyCon2MouseDX/DY`, #154) count as activity, so a user aiming or moving only those sources is not disconnected mid-use.
+
+---
+
 ## PrecisionTouchpadReader
 
 **File:** `PadForge.Engine/Common/PrecisionTouchpadReader.cs`
@@ -1312,6 +1413,70 @@ if (ud.IsTouchpad && ud.Device == null && _ptpReader != null && _ptpReader.IsAva
 ```
 
 The picker fallback in `MappingDisplayResolver.AddTouchpadGestureChoices` defaults `MaxFingers` to `PtpMaxFingers` when `ud.IsTouchpad && ud.Device == null` so 3/4/5-finger gestures surface in the dropdown even when no live state is available at picker-build time.
+
+---
+
+## HapticToneEncoder
+
+**File:** `PadForge.Engine/Haptics/HapticToneEncoder.cs`
+**Namespace:** `PadForge.Engine.Haptics`
+
+(v3.6, #147) Pure tone-encoder cores for HD haptic tones on single-actuator devices. Turns a (frequency, amplitude) request into the exact wire bytes each device family's LRA expects. Deterministic and side-effect free so it unit-tests against the reference implementations without hardware. A single actuator plays a tone with an amplitude envelope, not PCM. Beeps, alerts, and melodic cues land. Speech and music do not.
+
+| Family | Report | Encoder | Notes |
+|--------|--------|---------|-------|
+| Joy-Con / Switch Pro | 0x10 rumble payload | `EncodeJoyConRumble(freqHz, amp)` | Closed-form log2 encoding. `FoldJoyConFrequency` octave-folds out-of-band notes into [41, 626] Hz. Float32 math (MathF) to stay bit-faithful to the on-hardware reference. |
+| Steam Controller 2015 / Deck | 0x8F feature blob | `EncodeSteamClassic(freqHz, durationSeconds, haptic)` | Square-wave, pitch-only. The Deck's built-in controller reuses this exact path (no separate Deck encoder). |
+| Steam Controller 2026 (Triton) | 0x83 LFO-tone output | `EncodeTritonTone(haptic, freqHz, amp)` | 10-byte output report. Byte 2 is a signed int8 `gain_db` (0 dB at amp=1, floored at &minus;40, never positive). Actuator index 0/1/3/4. Grips driven through the per-note trackpad&rarr;grip frequency map so both sound the same pitch. |
+
+Supporting members: `MidiNoteToFrequency` (melodic cue helper), `TritonActuators` / `TritonIsGrip` / `TritonGripDriveHz` (Triton actuator addressing and grip drive), `EncodeTritonRumbleClear` (0x80 zero-rumble sent before arming a fresh tone), `AmpToGainDb` (shared amplitude-to-dB map). Switch 2 was dropped from the tone scope: no reference plays an audible tone on a Switch 2 actuator.
+
+---
+
+## HapticToneReducer
+
+**File:** `PadForge.Engine/Haptics/HapticToneReducer.cs`
+**Namespace:** `PadForge.Engine.Haptics`
+
+(v3.6, #147) Reduces a stream of mono float audio to one (dominant frequency Hz, amplitude 0..1) per rumble tick, the PCM-to-tone step a single LRA needs before `HapticToneEncoder` turns it into wire bytes. Amplitude is windowed RMS. Pitch is the normalized autocorrelation peak over the playable lag range (the first rise-then-fall above a voiced threshold, not the global max, to avoid the near-min-lag plateau). Standard DSP, not copied from a reference repo. Allocation-light (a reused per-lag score buffer, no per-tick allocation).
+
+```csharp
+public sealed class HapticToneReducer
+{
+    public const float SilenceRms = 0.02f;   // below this the window is silence (amp 0)
+
+    public HapticToneReducer(int rate);
+    public (float Hz, float Amp) Push(float[] samples, int count);
+}
+```
+
+Detects ~40 Hz to ~1300 Hz over an ~83 ms ring. Near-silent or unvoiced windows hold the last detected pitch and report the true loudness (0 for silence) so an unvoiced burst does not jump the coil.
+
+---
+
+## WiiSpeakerAdpcm
+
+**File:** `PadForge.Engine/Haptics/WiiSpeakerAdpcm.cs`
+**Namespace:** `PadForge.Engine.Haptics`
+
+(v3.6, #146) Yamaha 4-bit ADPCM codec for the Wii Remote speaker. The expand-nibble math (DiffLookup / IndexScale / clip) is the public WiiBrew / Dolphin algorithm. Two samples pack per byte, **low nibble first** (the order real Wii speaker hardware consumes, hardware-verified via the ffmpeg `adpcm_yamaha` + WiimoteLib playback path).
+
+> **Off the live path.** The live `WiiSpeakerService` ships 8-bit PCM (memoryless, robust to the SDL-shared BT link), not this differential ADPCM. This codec is kept compiled and unit-tested (`HapticEncoderTests`) as the verified reference implementation only.
+
+```csharp
+public static class WiiSpeakerAdpcm
+{
+    public struct State { public int Predictor; public int Step; public static State Initial { get; } }
+
+    public static short ExpandNibble(ref State s, int nibble);
+    public static short[] Decode(byte[] adpcm);              // whole-stream, resets state
+    public static short[] Decode(byte[] adpcm, ref State s); // streaming, carries state
+    public static byte[] Encode(short[] pcm);                // whole-cue, resets state
+    public static byte[] Encode(short[] pcm, ref State s);   // streaming, throws on odd-length chunk
+}
+```
+
+The encoder is the original inverse of the decoder: per target PCM sample it tries all 16 nibbles and keeps the one whose reconstructed predictor lands closest, then advances state with the exact decode formulas. The streaming `Encode` throws on an odd-length chunk, since a trailing padding nibble desyncs the decoder for the rest of the stream.
 
 ---
 

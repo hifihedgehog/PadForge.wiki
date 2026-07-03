@@ -12,7 +12,11 @@ This is the developer-side companion to [[Controller Audio]] (the user guide) an
 |---|---|
 | `PadForge.App/Common/Input/AudioPassthroughService.cs` | The core. Sinks, captures, the worker and Bluetooth threads, USB and BT transports, Opus encode, remote-audio hooks. `internal static class`. |
 | `PadForge.App/Common/Input/Ds4SbcEncoder.cs` | Clean-room SBC encoder for DualShock 4 Bluetooth audio. |
-| `PadForge.App/Common/Input/SoundMacroService.cs` | Macro sound decode and playback. Feeds the per-slot sink mixers. |
+| `PadForge.App/Common/Input/SoundMacroService.cs` | Macro sound decode and playback. Feeds the per-slot sink mixers, including the Wii speaker and HD-haptic tone sinks. |
+| `PadForge.App/Common/Input/WiiSpeakerService.cs` | The Wii Remote speaker sink. Real 8-bit PCM at 2 kHz over raw HID. `internal static class`. See [[Wii Controllers Internals]]. |
+| `PadForge.App/Common/Input/HapticToneService.cs` | The HD-haptic tone sink for Switch and Steam controllers (#147). Reduces the macro mix to a tone and encodes per family. `internal static class`. |
+| `PadForge.Engine/Haptics/HapticToneReducer.cs` | PCM-to-tone reduction: one (dominant frequency, amplitude) pair per rumble tick. |
+| `PadForge.Engine/Haptics/HapticToneEncoder.cs` | Per-family wire-byte encoders for the tone requests. |
 | `PadForge.App/Common/Input/UserEffectsDispatcher.cs` | Asserts the DualSense firmware speaker path and the master-volume byte on each output report. |
 | `PadForge.App/Common/Input/RemoteLinkOutputRouter.cs` | The `ShipAudio` producer side of the [[Remote Link Internals|Remote Link]] relay. |
 | `PadForge.App/Services/InputService.cs` | Wires the config provider and the `SendAudio` / `OnRemoteAudioReceived` delegates. |
@@ -92,6 +96,37 @@ Master volume is never scaled into the samples on the controller path. For the D
 
 ---
 
+## HD-haptic tones (#147)
+
+*Playing macro sounds as tones on a single-actuator controller: the reduce step, the per-family encoders, and where the fidelity ceiling sits.*
+
+Some controllers have no speaker but one LRA (linear resonant actuator). `HapticToneService` treats that coil as a tone generator. A Switch Joy-Con L/R, Switch Pro, Steam Controller 2015, Steam Deck, or Steam Controller 2026 (Triton) assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService` alongside the Sony and Wii sinks, so a macro Play Sound fans out to it with no macro-layer change. `FamilyOf` sorts the device by VID and PID against the SDL `controller_list.h` table, so every transport and revision of a family (wired, BLE, dongle) is caught rather than a hand-picked PID subset. Switch 2 is excluded: no reference plays an audible tone on its actuator, so it gets no Audio tab.
+
+A single coil plays a tone with an amplitude envelope, not PCM. Beeps, alerts, and melodic cues land. Speech and music do not. Each tick the service collapses the macro mix to one tone:
+
+- `HapticToneReducer` (`PadForge.Engine/Haptics/HapticToneReducer.cs`) reads the dominant frequency from the normalized autocorrelation peak over the playable lag range, and the amplitude from windowed RMS. Below a silence RMS the amplitude is 0. An unvoiced burst holds the last pitch so the coil does not jump around.
+- `HapticToneEncoder` (`PadForge.Engine/Haptics/HapticToneEncoder.cs`) turns that `(frequency, amplitude)` pair into the exact wire bytes each family expects. The bytes are grounded in the cloned references (joycon-singer, SteamControllerSinger, SteamHapticsSinger, Nintendo_Switch_Reverse_Engineering). The C# is original.
+
+The encoders differ by family:
+
+| Family | Wire form | Notes |
+|---|---|---|
+| Joy-Con L/R, Pro | `0x10` HD Rumble payload, 4-byte group | `EncodeJoyConRumble`: closed-form log2 frequency and two-segment log amplitude. Frequency folded into the `[41, 626]` Hz LF band. |
+| Steam Controller 2015, Steam Deck | `0x8F` square-wave feature blob, 64 bytes | `EncodeSteamClassic`: period and repeat from the note frequency. Pitch-only, no gain byte. The Deck reuses the 2015 encoder. |
+| Steam Controller 2026 (Triton) | `0x83` LFO-tone OUTPUT report, 10 bytes | `EncodeTritonTone`: frequency `u16` LE plus a signed `gain_db` byte (0 dB unity, floored at -40). Never the 2015 `0x8F` feature report. Grips are driven through a per-note map so they match trackpad pitch. |
+
+Why raw HID and not SDL rumble: the bundled SDL fork's Switch and Steam drivers hard-code the rumble carrier and vary only amplitude, so tone playback needs the same raw-HID writer pattern the Wii and Sony speaker paths use.
+
+---
+
+## Wii Remote speaker
+
+*The one PCM sink among the tone paths.*
+
+The Wii Remote has a real speaker, not a single haptic coil, so its macro-audio output is genuine 8-bit PCM at 2 kHz, not a reduced tone. It is driven by `WiiSpeakerService` (`PadForge.App/Common/Input/WiiSpeakerService.cs`) on its own raw HID handle, following the same per-slot sink model and `MacroMixer` handoff to `SoundMacroService` as the Sony path here and the tone path above. The full protocol lives in [[Wii Controllers Internals]]. It is listed here because it is the fourth macro-audio sink family and shares the sink model, but its wire format is PCM speaker reports, distinct from the `HapticToneEncoder` tone bytes.
+
+---
+
 ## Remote Link audio
 
 On the receive (owner) side, `InputService` subscribes to the link server's audio event, resolves the exposed slot to a local source device, and calls `AudioPassthroughService.FeedRemoteAudio`. That writes the incoming s16 48 kHz stereo PCM into a `RemoteAudioRing` and marks the device's remote-audio demand. The worker then builds a real Bluetooth or USB sink for it, and `SinkSource.Read` drains the ring instead of loopback and macros, so the relayed audio reaches the physical pad speaker.
@@ -106,4 +141,5 @@ On the produce (consumer) side, a `peer://` pad becomes a sink with no local tra
 - [[Services Layer]]: where `AudioPassthroughService` sits among the engine services.
 - [[Input Pipeline]]: the polling loop that feeds device state, and the Sony effect dispatch.
 - [[Remote Link Internals]]: the relay that carries this audio between two PCs.
+- [[Wii Controllers Internals]]: the Wii Remote speaker sink and its PCM protocol.
 - [[Macros]]: the Play Sound action that feeds the sink mixers.
