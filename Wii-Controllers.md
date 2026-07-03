@@ -60,7 +60,7 @@ A **Pointer** tab appears when the assigned device has an IR camera. It holds:
 
 Each IR Pointer source row also has a **Sensitivity** dial, from 0.1 to 5.0.
 
-<!-- SCREENSHOT: Pointer tab -->
+![The Pointer tab with sensor-bar position, vertical offset, smoothing, and per-source sensitivity](images/pad-pointer.png)
 
 ---
 

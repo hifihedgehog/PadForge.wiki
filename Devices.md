@@ -238,7 +238,7 @@ MIDI input needs Windows 11 24H2 (build 26100) or later, the same Windows MIDI S
 
 Media keys show up here as their own device card, typed **Consumer Control**. A keyboard's media row, a standalone media remote, and a headset's media buttons all land here.
 
-<!-- SCREENSHOT: Consumer Control device detail pane with named media chips -->
+![Consumer Control device detail pane with named media chips](images/devices-consumer.png)
 
 Select the card and the detail pane shows named button chips instead of the numbered-button grid: Play/Pause, Mute, Volume Up, Volume Down, Next Track, Previous Track, and the rest of the media keys the device reports. A chip lights up in the accent color while its key is held.
 
@@ -250,7 +250,7 @@ Each named media key maps as a [[source|Button and Axis Mappings]] and works as 
 
 A contactless smart-card / NFC reader (PC/SC class, such as an ACR122U) shows up as a device card typed **NFC Reader**.
 
-<!-- SCREENSHOT: NFC Reader detail pane with Register / Manage NFC Tags button and named tags -->
+![NFC Reader detail pane with the Register / Manage NFC Tags button](images/devices-nfc.png)
 
 The detail pane has a **Register / Manage NFC Tags** button. It opens a dialog where you tap a tag to capture it, then give the tag a name. Each registered tag becomes its own button you can [[map|Button and Axis Mappings]], alongside an **Any NFC Tag** button that any tag triggers. The pane lists your named tags and highlights the one you just tapped.
 
@@ -323,7 +323,7 @@ The global **"Hide devices from games"** toggle in [[Settings]] (under Input Eng
 
 Wireless (Bluetooth) controllers get a **Power** section in the detail pane.
 
-<!-- SCREENSHOT: Power / Idle Disconnect section -->
+![Power section with Idle Disconnect timer and battery indicator](images/devices-power.png)
 
 ### Idle Disconnect
 

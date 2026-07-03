@@ -2,7 +2,7 @@
 
 *Tap an NFC tag on a contactless reader to fire a macro. Amiibo-style figures, tag stickers, and cards all work.*
 
-<!-- SCREENSHOT: NFC tag registration dialog -->
+![Register / Manage NFC Tags dialog](images/nfc-register.png)
 
 PadForge reads NFC tags through a contactless smart-card reader (PC/SC class, such as an ACR122U). Tapping a tag can run a [[macro|Macros]]. Register a tag once, give it a name, and bind it like any other button.
 
