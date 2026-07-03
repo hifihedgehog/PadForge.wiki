@@ -296,7 +296,7 @@ Pick a **Target**:
 
 Works on Bluetooth controllers only. A USB-wired controller is skipped, and disconnecting a charging controller over Bluetooth doesn't interrupt its charge.
 
-<!-- TODO: screenshot of the Disconnect Controller action with the Target dropdown -->
+![The Disconnect Controller action with the Target dropdown](images/macro-disconnect.png)
 
 ### Axis source for continuous actions
 

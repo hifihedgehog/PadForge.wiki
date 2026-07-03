@@ -74,7 +74,7 @@ The Wii Balance Board pairs the same way as any other Wii controller and exposes
 
 The board's factory calibration is read automatically, so lean maps cleanly without setup. The weight zero-point (tare) is not adjustable in the app yet, so **Balance Total Weight** reads without a tare offset.
 
-<!-- SCREENSHOT: Balance Board sources in the mapping picker -->
+![Balance Board sources in the mapping picker](images/wii-balance-sources.png)
 
 ---
 
@@ -94,7 +94,7 @@ Map it three ways:
 - To a trigger, for an analog value.
 - To a stick axis.
 
-<!-- SCREENSHOT: IR Brightness source in the mapping picker -->
+![IR Brightness source in the mapping picker](images/joycon-ir-source.png)
 
 ---
 
@@ -110,7 +110,7 @@ Map them to:
 
 Each Mouse Motion row has a **Sensitivity** dial. This needs PadForge's bundled controller library build that exposes the sensor.
 
-<!-- SCREENSHOT: Mouse Motion sources in the mapping picker -->
+![Mouse Motion sources in the mapping picker](images/joycon2-mouse-sources.png)
 
 ---
 
