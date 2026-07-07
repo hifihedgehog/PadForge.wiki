@@ -69,7 +69,9 @@ Master controls for the per-tick gesture recognizer.
 
 ## In-Box Gestures
 
-Every toggle here is off by default. Flip the ones you want.
+Every toggle here is off by default. Flip the ones you want. A gesture's descriptors appear in the mapping picker only after **Enable Gestures** (Gesture Detection card above) and the gesture's own category toggle are both on.
+
+**Touch spots.** Held buttons for where the pad is being touched: `Touchpad N TouchLeft`, `TouchRight`, `TouchTop`, and `TouchMulti`. One finger lands in Left, Right, or Top (the top quarter). Two or more fingers hold Multitouch. The left/right split sits at two fifths of the width, the same boundary DS4Windows uses, and exactly one spot is held at a time. The mapped button holds while the finger stays in the zone, releases the moment it lifts, and hands over live when the finger slides across a boundary. Bind them like any button: touchpad left to A, right to B, top to C.
 
 **Tier 1: single-finger fires.** 4-way swipes (Up/Down/Left/Right) and 8-way diagonals (NE/NW/SE/SW). Radial zones (4 / 6 / 8 / 12 sectors with a configurable centre dead-zone). Tap, double-tap, triple-tap (with a configurable inter-tap gap). Long-press (configurable hold duration).
 
@@ -78,6 +80,8 @@ Every toggle here is off by default. Flip the ones you want.
 **Tier 3: shape templates.** Five built-in shapes (Circle, Square, Triangle, Z, Checkmark). Circle ships with separate clockwise and counter-clockwise bindings so the two directions can drive different mappings. The matcher is scale, position, and rotation invariant, so a small square in the corner matches the same shape as a large one in the centre. An adjustable threshold tunes strictness: lower = fewer false positives, higher = more matches.
 
 Each gesture surfaces a descriptor in the mapping picker. Bind `Touchpad N SwipeUp` to a button to fire on swipe, `Touchpad N PinchAxis` to an analog axis to read the continuous pinch magnitude, etc.
+
+**Macros.** Every enabled gesture (in-box and custom) is also a macro trigger. In the macro editor's Trigger panel, pick it from the **Add from List** dropdown next to the Record button. The dropdown lists buttons, POV directions, stick and trigger axes, the touchpad click, and whatever gestures are enabled on this tab. Recording deliberately does not capture gestures for macro triggers, so a stray swipe can't overwrite the combo, and re-recording keeps any gesture entries you picked. Gesture triggers work with every trigger mode, including On Release. Mapping rows are the opposite: their Record button does detect an enabled gesture performed while recording, so you can bind a touch spot or swipe without opening the dropdown. The recorder decides when the fingers lift: a swipe, tap, shape, or zone beats a touch spot crossed on the way, and a plain touch-and-lift records the last spot held. Multi-stage gestures (Double Tap, Triple Tap) record as their first stage, so pick those from the dropdown instead.
 
 ---
 
