@@ -233,7 +233,7 @@ Three settings appear once Stick Trim is picked:
 Stick Trim shows only on trigger outputs.
 
 <!-- SCREENSHOT: pad-stick-trim -->
-![Stick Trim](images/pad-stick-trim.png)
+<!-- image pending recapture: ![Stick Trim](images/pad-stick-trim.png) -->
 
 ---
 

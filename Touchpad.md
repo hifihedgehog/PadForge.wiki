@@ -93,9 +93,6 @@ Profile-scoped: captured custom gestures travel with whichever profile is active
 
 Click **Record New Gesture** to open the recorder dialog. The dialog mirrors the live touchpad surface. Trace your gesture, click **Save**, give it a name. The new gesture appears in the list and shows up in the mapping picker under the name you gave it.
 
-<!-- SCREENSHOT: touchpad-gesture-recorder -->
-![Custom gesture recorder dialog](images/touchpad-gesture-recorder.png)
-
 A touchpad-only device (laptop trackpad, web touchpad client, overlay) that isn't currently selected as the active mapping device still drives the recorder, so you can capture a gesture on the touchpad while the slot's primary device is something else.
 
 ---

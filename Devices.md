@@ -12,7 +12,7 @@
 |------|----------|
 | **Left panel** | One card for each detected device |
 | **Right panel** | Detail pane for the selected device. Identity, slot assignment, hiding, live raw input. |
-| **Header** | **Refresh** button, **Pair** button (Wii controllers), **Online** count, **Total** count (includes disconnected) |
+| **Header** | **Refresh** button, **Pair** button (Wii controllers and DualShock 3), **Online** count, **Total** count (includes disconnected) |
 
 ---
 
