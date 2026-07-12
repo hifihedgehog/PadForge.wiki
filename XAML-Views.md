@@ -1,6 +1,6 @@
 ﻿# XAML Views Reference
 
-*Every view file PadForge ships: the main window shell, page hierarchy, custom controls, value converters, and how themes switch at runtime.*
+*The main window shell, the page hierarchy, the dialog windows, custom controls, value converters, and how themes switch at runtime.*
 
 > **v4 (2026-07-12):** Updated for the v4 ember restyle (#175). The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
@@ -128,12 +128,12 @@ Drag controller cards to reorder virtual controller slots:
 ### Cross-Panel Device Drag-Drop
 
 Drag devices from the Devices page to a sidebar controller card:
-- `DevicesPage` initiates `DragDrop.DoDragDrop()` with `DeviceRowViewModel` as payload.
+- `DevicesPage` initiates `DragDrop.DoDragDrop()` with a `DataObject` keyed `"DeviceInstanceGuid"` carrying the device's `InstanceGuid` (a `Guid`).
 - Sidebar `NavigationViewItem` handlers (`DragOver`, `Drop`) accept the drop and assign the device.
 
 ### Add Controller Popup
 
-`Popup` with buttons for Xbox, PlayStation, Extended, MIDI, and Keyboard+Mouse. Per-type buttons disabled at capacity (opacity 0.35, "(max N)" tooltip). `HasAnyControllerTypeCapacity()` counts per-type from `Pads[].OutputType`. All types share the limit of 16.
+`Popup` with buttons for Xbox, PlayStation, Extended, MIDI, and Keyboard+Mouse, built in `ShowControllerTypePopup`. That method counts each type from `Pads[].OutputType` and disables a button (opacity 0.35, "(max N)" tooltip) when the global slot total reaches 16 or that type hits its own per-type cap. `HasAnyControllerTypeCapacity()` is a separate check: it tallies created slots from `SettingsManager.SlotCreated` and returns true while the total stays under 16 (`MaxPads`).
 
 ### Status Bar
 
@@ -202,13 +202,13 @@ ScrollViewer (Padding="24,0")
        ├─ Page header (icon + title)
        ├─ "Input Engine" section header
        ├─ CardBorder: Engine status card (Grid, 4 columns)
-       │   ├─ Col 0: Power toggle button (E7E8 icon, color-coded)
+       │   ├─ Col 0: Engine toggle flame `Path` (FlameOuterGeometry, ember when Running, gold when Idle/Stopping, else outline)
        │   ├─ Col 1: EngineStatus text
        │   ├─ Col 2: PollingFrequencyText
        │   └─ Col 3: Online/Total devices count
        ├─ "Virtual Controllers" section header
        ├─ ItemsControl (WrapPanel) → SlotSummaries
-       │   └─ DataTemplate: slot card Border (220px wide)
+       │   └─ DataTemplate: slot card Border (252px wide)
        │       ├─ Row 0: Power btn + Gamepad icon + Slot # + Type buttons (Xbox / PlayStation / Extended / KB+M / MIDI) + Instance label
        │       ├─ Row 1: DeviceName (marquee overflow)
        │       └─ Row 2: StatusText + mapped/connected counts
@@ -227,7 +227,7 @@ ScrollViewer (Padding="24,0")
 
 | Binding | ViewModel | Description |
 |---------|-----------|-------------|
-| `EngineStateKey` | `DashboardViewModel` | Color-codes engine toggle: "Running"=green, "Idle"=yellow, "Stopped"=red (red circle indicator) |
+| `EngineStateKey` | `DashboardViewModel` | Drives the engine flame `Path` fill: Running = ember, Idle / Stopping = gold (`WaitBrush`), else outline-only |
 | `EngineStatus` | `DashboardViewModel` | Status text next to engine button |
 | `PollingFrequencyText` | `DashboardViewModel` | e.g. "998 Hz" |
 | `OnlineDevices` / `TotalDevices` | `DashboardViewModel` | Device count display |
@@ -256,16 +256,16 @@ ScrollViewer (Padding="24,0")
 
 ### Power Toggle State Machine
 
-Power icon (`E7E8`) uses multi-condition DataTriggers:
+The slot power toggle is a flame `Path` (`FlameOuterGeometry`), not a glyph. It keys off `HasMappedDevices` and `IsVirtualControllerConnected`, not a raw device count. Enabled with no mapped devices stays the cold outline (heat needs fuel). There is no HIDMaestro-install state, since the driver is embedded.
 
-| Condition | Color | Tooltip |
-|-----------|-------|---------|
-| `IsEnabled=False` | Red `#FFF44336` | "Disabled" |
-| `IsEnabled=True` | Green `#FF4CAF50` | "Active" |
-| `IsEnabled=True` + `ConnectedDeviceCount=0` | Yellow `#FFFFC107` | "Awaiting Controllers" |
-| `IsEnabled=True` + `IsHIDMaestroInstalled=False` | Yellow | "HIDMaestro Not Installed" |
-| `IsEnabled=True` + `EngineStateKey="Stopped"` | Yellow | "Engine Stopped" |
-| `IsInitializing=True` | Green (flashing) | "Initializing" |
+| Condition | Flame fill | Tooltip |
+|-----------|-----------|---------|
+| `IsEnabled=False` | Cold outline (`TextFillColorTertiaryBrush`) | "Disabled" |
+| `IsEnabled=True`, no mapped devices | Cold outline | "Active" |
+| `IsEnabled=True` + `HasMappedDevices=True` | `EmberBrush` + glow | "Active" |
+| above + `IsVirtualControllerConnected=False` | `WaitBrush` gold | "Awaiting Controllers" |
+| above + `EngineStateKey="Stopped"` | `WaitBrush` gold | "Engine Stopped" |
+| `IsInitializing=True` | `EmberBrush` (flashing) | "Initializing" |
 
 ### Type Switch Buttons
 
@@ -285,7 +285,7 @@ Power icon (`E7E8`) uses multi-condition DataTriggers:
 | `AddControllerCard_Click` | Border.MouseLeftButtonUp | Raises `AddControllerRequested` |
 | `DeleteSlot_Click` | Button.Click | Raises `DeleteSlotRequested(slotIndex)` |
 | `PowerToggle_Click` | Button.Click | Raises `SlotEnabledToggled(slotIndex, !IsEnabled)` |
-| `XboxType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Microsoft)`. HIDMaestro is embedded so no install gate |
+| `XboxType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Xbox)`. HIDMaestro is embedded so no install gate |
 | `DS4Type_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, PlayStation)` |
 | `ExtendedType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, Extended)` |
 | `KeyboardMouseType_Click` | Button.Click | Raises `SlotTypeChangeRequested(slotIndex, KeyboardMouse)` |
@@ -328,9 +328,9 @@ Grid (3 rows)
 │       ├─ ComboBox (MappedDevices; item = LivenessFlame Path + Name + battery)
 │       ├─ RadioButton "Sticks" (Tag=3, x:Name="TabSticks")
 │       ├─ RadioButton "Triggers" (Tag=4, x:Name="TabTriggers")
-│       ├─ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback")
+│       ├─ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback", gated on hasForceFeedback)
 │       ├─ RadioButton "Adaptive Triggers" (Tag=6, x:Name="TabAdaptiveTriggers", gated on hasAdaptiveTriggers)
-│       ├─ RadioButton "Lighting" (Tag=7, x:Name="TabLighting", gated on hasLightbar)
+│       ├─ RadioButton "Lighting" (Tag=7, x:Name="TabLighting", gated on hasLightbar || hasGuideLed)
 │       ├─ RadioButton "Gyro" (Tag=8, x:Name="TabGyro", gated on hasGyro)
 │       ├─ RadioButton "Impulse Triggers" (Tag=9, x:Name="TabImpulseTriggers", gated on hasRumbleTriggers)
 │       ├─ RadioButton "Touchpad" (Tag=10, x:Name="TabTouchpad", gated on hasTouchpad)
@@ -350,15 +350,14 @@ Grid (3 rows)
 
 | Style Key | TargetType | Properties |
 |-----------|------------|------------|
-| `DzLabel` | `TextBlock` | Width=200, centered, theme foreground. Used for slider row labels. |
-| `DzSlider` | `Slider` | Min=0, Max=100, Width=200, SnapToTick=True, TickFrequency=0.1. |
+| `DzLabel` | `TextBlock` | Width=270, vertically centered, `TextFillColorSecondaryBrush`. Used for slider row labels. |
+| `DzSlider` | `Slider` | Min=0, Max=100, Width=200, IsSnapToTickEnabled=True, TickFrequency=0.1. |
 | `OffsetSlider` | `Slider` | Extends `DzSlider` with Min=-100 (for center offset). |
-| `DzValue` | `TextBlock` | Right-aligned, medium brush, margin 4,0,0,0. Read-only value display. |
-| `DzValueEdit` | `TextBox` | Width=48, right-aligned, editable percentage value. |
-| `DzDigitEdit` | `TextBox` | Width=52, right-aligned, tooltip "Raw axis value", black foreground. |
-| `DzPercent` | `TextBlock` | "%" suffix text, medium brush. |
-| `ResetButton` | `Button` | Glyph `E72C` (undo arrow), FontSize=10, tooltip "Reset". Per-row reset. |
-| `ResetAllButton` | `Button` | Padding=8,3, FontSize=11, left-aligned. Section-level reset. |
+| `DzValueEdit` | `TextBox` | Width=56, right-aligned, editable percentage value. Neutral hover glow. |
+| `DzDigitEdit` | `TextBox` | Width=56, right-aligned, tooltip "Raw axis value". Raw axis value edit. |
+| `DzPercent` | `TextBlock` | "%" suffix text, `TextFillColorTertiaryBrush`. |
+| `ResetButton` | `ui:Button` | Content glyph `E72C` (undo arrow), ContentTemplate FontSize=12, tooltip "Reset". Based on `EmberIconButton`. Per-row reset. |
+| `ResetAllButton` | `ui:Button` | Padding=8,3, FontSize=11, left-aligned, based on `EmberIconButton`. Section-level reset. |
 | `TabStripButton` | `RadioButton` | Slot-tier tab. `GroupName="PadTab"`. Checked = `#1AFF6B2C` ember-tint fill, `EmberHotBrush` SemiBold text, 2px ember underline. Hover carries `EmberHoverGlow`. |
 | `TabStripButtonCold` | `RadioButton` | Device-tier tab. `GroupName="PadTabDevice"` (own radio group). Checked = `ColdTintBrush` fill, `ColdBrush` SemiBold text, 2px cold underline. Hover carries `ColdHoverGlow`. |
 
@@ -379,10 +378,10 @@ Tabs hidden by output type and by source-device capability:
 | Mappings | Visible | Visible | Visible | always |
 | Sticks | Visible | Visible (Mouse X/Y + Scroll) | **Hidden** | always within Xbox/PS/Extended |
 | Triggers | Visible | **Hidden** | **Hidden** | always within Xbox/PS/Extended |
-| Force Feedback | Visible | **Hidden** | **Hidden** | always within Xbox/PS/Extended |
-| Impulse Triggers | Visible if `hasImpulseTriggers` | **Hidden** | **Hidden** | source device has trigger motors (Xbox One+/Elite/Series or DualSense) |
+| Force Feedback | Visible if `hasForceFeedback` | **Hidden** | **Hidden** | selected device's CapType is stick-class (Gamepad / Joystick / Driving / Flight / FirstPerson). Hidden for keyboard / mouse / touchpad / MIDI even on an Xbox/PS/Extended slot |
+| Impulse Triggers | Visible if `hasImpulseTriggers` | **Hidden** | **Hidden** | source device has impulse-trigger motors (Xbox One / One S / Elite / Elite Series 2 / Series X\|S, Microsoft VID). Xbox 360 and DualSense excluded |
 | Adaptive Triggers | Visible if `hasAdaptiveTriggers` | **Hidden** | **Hidden** | source device is a DualSense or DualSense Edge |
-| Lighting | Visible if `hasLightbar` | **Hidden** | **Hidden** | source device has a lightbar (DS4 or DualSense family) |
+| Lighting | Visible if `hasLightbar \|\| hasGuideLed` | **Hidden** | **Hidden** | a lightbar (DS4 / DualSense family) shows the lightbar cards. A Guide-button LED (XInput/GIP Xbox pad over USB, or the 2015 Steam Controller) shows only the `GuideLedCard` (#209) |
 | Gyro | Visible if `hasGyro` | **Hidden** | **Hidden** | source device has a gyro sensor |
 | Pointer | Visible if `hasIrPointer` | **Hidden** | **Hidden** | source device is an IR-capable Wii Remote (#146) |
 | Touchpad | Visible if `hasTouchpad` | **Hidden** | **Hidden** | source device has a touchpad (DualSense family, DS4, Steam Controller) |
@@ -390,7 +389,7 @@ Tabs hidden by output type and by source-device capability:
 | Audio | Visible if `hasAudio` | **Hidden** | **Hidden** | source has a speaker (DualSense / DS4 / Wii Remote) or plays HD haptic tones (Joy-Con, Switch Pro, Steam Controller / Deck, SC 2026) (#147) |
 | Mouse | Visible if source is a mouse | **Hidden** | **Hidden** | source device is a mouse (per-device mouse-gesture settings, #200) |
 
-Tag numbers: Preview 0, Macros 1, Mappings 2, Sticks 3, Triggers 4, Force Feedback 5, Adaptive Triggers 6, Lighting 7, Gyro 8, Impulse Triggers 9, Touchpad 10, Wheel 11, Audio 12, Pointer 13, Mouse 14. The Audio tab was speaker-only before 3.6.0. It now shows for any haptic-tone pad as well.
+Tag numbers: Preview 0, Macros 1, Mappings 2, Sticks 3, Triggers 4, Force Feedback 5, Adaptive Triggers 6, Lighting 7, Gyro 8, Impulse Triggers 9, Touchpad 10, Wheel 11, Audio 12, Pointer 13, Mouse 14. The Audio tab was speaker-only before 3.6.0. It now shows for any haptic-tone pad as well. The Lighting tab used to be lightbar-only. It now also raises for a device with only a Guide-button LED (#209): the lightbar cards (`LightbarModeCard`, `LightingLightbarSubtitle`, `LightingPlayerIdleHint`) collapse and the `GuideLedCard` brightness control takes their place.
 
 If the selected tab is hidden, the view auto-switches to Preview (index 0). `SyncTabVisibility()` toggles the device-tier capability tabs from the selected device's capabilities, and also drives the motor activity bars (`MotorBarsGrid`).
 
@@ -415,7 +414,7 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 |--------------|---------|---------|
 | `TabController` | RadioButton (tab 0) | Preview tab identification. x:Name kept from v2/v3, header text is now "Preview" |
 | `MappingsTab` | RadioButton (tab 2) | Mappings tab identification |
-| `HMaestroProfileCombo` | ComboBox | HIDMaestro profile selection (Xbox / PlayStation / Extended slots) |
+| `HMaestroProfileCombo` | ComboBox | HIDMaestro profile selection for Xbox / PlayStation slots. Extended has its own `ExtendedProfileCombo` |
 | `ExtendedStickCountBox` | TextBox | Extended slot thumbstick count override |
 | `ExtendedTriggerCountBox` | TextBox | Extended slot trigger count override |
 | `ExtendedPovCountBox` | TextBox | Extended slot POV count override |
@@ -436,7 +435,7 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 | `Motor_MouseEnter/Leave` | StackPanel.Mouse | Hover opacity effect (0.7/1.0) |
 | `LeftMotor_Click` | StackPanel.MouseLeftButtonDown | `padVm.FireTestLeftMotor()` |
 | `RightMotor_Click` | StackPanel.MouseLeftButtonDown | `padVm.FireTestRightMotor()` |
-| `MapAllStop_Click` | Button.Click | `padVm.StopMapAll()` |
+| `MapAllToggle_Click` | Button.Click | Starts Map All, or stops it when already active (button text is `MapAllButtonText`) |
 | `CalibrateCenter_Click` | Button.Click | `StickConfigItem.StartCalibration()` |
 | `ProfileCombo_PreviewKeyDown` | ComboBox.PreviewKeyDown | Forwards Enter/Esc on `HMaestroProfileCombo` and `ExtendedProfileCombo` to commit / dismiss |
 | `ExtendedCustomValue_Changed` | TextBox.LostFocus | Applies clamped Extended layout overrides (sticks/triggers/POVs/buttons) |
@@ -466,9 +465,8 @@ Grid (3 rows)
 │   ├─ Col 0: Left Motor ProgressBar (MotorCapsuleTemplate) + label, clickable
 │   └─ Col 1: Right Motor ProgressBar + label, clickable
 └─ Row 2 (Auto): Map All controls
-    ├─ "Map All" Button (MapAllCommand)
-    ├─ "Stop" Button (visible when IsMapAllActive)
-    └─ MapAllPromptText (blue, SemiBold)
+    ├─ Map All / Stop toggle Button (MapAllPillButton, Content=MapAllButtonText, Click=MapAllToggle_Click). Text flips to "Stop" when IsMapAllActive
+    └─ MapAllPromptText (EmberHotBrush, SemiBold, collapsed when null)
 ```
 
 **View Switching Logic (`ApplyViewMode`):**
@@ -554,29 +552,33 @@ Grid (3 columns)
 ### Mappings Tab (Tab 2). Detailed
 
 ```
-Grid (2 rows)
+Grid (4 rows, x:Name="MappingDataGrid" at Row 3)
 ├─ Row 0 (Auto): Toolbar
-│   ├─ "Clear All" Button (ClearMappingsCommand)
 │   ├─ "Copy" Button (CopySettingsCommand)
 │   ├─ "Paste" Button (PasteSettingsCommand)
 │   ├─ "Copy From" Button (CopyFromCommand)
-│   ├─ "Map All" Button (MapAllCommand)
-│   └─ Hint text (italic, medium brush)
-└─ Row 1 (*): DataGrid
-    ├─ Column: "Output" (TargetLabel text, 195px)
-    ├─ Column: "Source" (ComboBox dropdown, 215px)
-    ├─ Column: "Value" (CurrentValueText, 60px)
-    ├─ Column: Record button (ToggleRecordCommand, 100px)
-    ├─ Column: Clear button (ClearCommand, 100px)
-    └─ Column: "Options" (Invert + Half checkboxes, 220px)
+│   ├─ "Map All" Button (MapAllButtonText, Click=MapAllToggle_Click)
+│   ├─ "Add Layer" Button (AddShiftLayerButton, Click=AddShiftLayer_Click)
+│   ├─ Hint text (italic, secondary brush)
+│   └─ "Clear All" Button (far end, EmberDestructiveButton, Click=ClearAllMappings_Click → ConfirmDialog)
+├─ Row 1 (Auto): ShiftLayerTabStrip (nested layer tabs bound to LayerTabs, hidden when only Base)
+├─ Row 2 (Auto): Pipeline-status chips (SHIFT / INV / DZ, click-to-highlight)
+└─ Row 3 (*): DataGrid (HorizontalAlignment=Left, every column Width="Auto")
+    ├─ Column: "Output" (TargetLabel text)
+    ├─ Column: "Source" (grouped ComboBox dropdown)
+    ├─ Column: "Value" (CurrentValueText, mono)
+    ├─ Column: Record button (ToggleRecordCommand)
+    ├─ Column: Clear button (ClearCommand)
+    ├─ Column: "Options" (Invert + Half checkboxes)
+    └─ Column: "Deadzone" (per-mapping activation threshold, #42)
 ```
 
 **DataGrid Properties:**
 - `AutoGenerateColumns="False"`, `CanUserAddRows="False"`, `CanUserDeleteRows="False"`, `CanUserReorderColumns="False"`, `IsReadOnly="True"`.
-- Row style: transparent background with blue flash animation (`ColorAnimation` from `#002196F3` to `#602196F3`, 400ms, AutoReverse, Forever) when `IsRecording=True`.
+- Row style: transparent background, retemplated with a #175 "rowfire" ember underline drawn at the cells' bottom edge. A plain row with no options collapses to a 26px mono compact line and expands to the full editor on click or selection.
 
 **Source Column ComboBox:**
-- `ItemsSource="{Binding AvailableInputs}"`. Per-row physical inputs.
+- `ItemsSource="{Binding AvailableInputsView}"`. Grouped `ICollectionView` over the row's `AvailableInputs` (per-device groups via `ComboBox.GroupStyle`).
 - `SelectedItem="{Binding SelectedInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"`.
 - `DisplayMemberPath="DisplayName"`.
 
@@ -618,7 +620,7 @@ ScrollViewer
                   │   │   ├─ Radial/ScaledRadial: red ellipse
                   │   │   ├─ Sloped/SlopedScaled: yellow wedges (SlopedWedgeGeometryConverter)
                   │   │   └─ Hybrid: yellow wedges + red circle center
-                  │   └─ Blue stick position dot (11px, NormToCanvasConverter)
+                  │   └─ Cold-blue stick position dot (9px, `#FF58B6E4`, NormToCanvasConverter)
                   ├─ RawDisplay text (centered, wrapping)
                   └─ CurveEditor pair (X-axis + Y-axis, 96px each)
                       ├─ CurveEditor X: CurveString=SensitivityCurveX, DeadZone/MaxRange bindings
@@ -639,7 +641,7 @@ ScrollViewer
 **Per-Slider Row Pattern:**
 Each parameter row follows this layout:
 ```
-[DzLabel 200px] [Slider 200px] [TextBox 48px] [%] [DigitEdit 52px] [ResetButton]
+[DzLabel 270px] [Slider 200px] [TextBox 56px] [%] [DigitEdit 56px] [ResetButton]
 ```
 Slider and TextBox both bind to the same property (e.g., `DeadZoneX`) with `Mode=TwoWay`. Digit edit binds to a separate `*Digit` property for raw axis values. Reset buttons use per-property commands (e.g., `ResetDeadZoneXCommand`).
 
@@ -722,7 +724,7 @@ Wii Remote IR camera tuning. `TabPointer` (Tag 13) is `Visibility="Collapsed"` b
 
 ### HIDMaestro Profile Bar
 
-`HMaestroProfileBar` is shown when `OutputType` is `Microsoft`, `PlayStation`, or `Extended` (any HM-backed slot). It contains the profile picker only:
+`HMaestroProfileBar` is shown for `Xbox` and `PlayStation` slots. Its visibility is `HasHMaestroProfileBar && !isExtended`. `HasHMaestroProfileBar` is true for Xbox, PlayStation, and Extended, but Extended slots hide this compact bar and use the separate `ExtendedConfigBar` (with its own `ExtendedProfileCombo`) instead. It contains the profile picker only:
 
 | Control | AutomationId | Binding |
 |---------|--------------|---------|
@@ -826,7 +828,8 @@ Grid (Margin="24,16")
             │       ├─ 36×36 Ellipse background + center dot
             │       └─ Accent-colored Line with RotateTransform(AngleDegrees), hidden when IsCentered
             ├─ Gyroscope (HasGyroData, 3-column X/Y/Z grid, Consolas F3 format)
-            └─ Accelerometer (HasAccelData, same layout as gyro)
+            ├─ Accelerometer (HasAccelData, same layout as gyro)
+            └─ Aux Accelerometer (HasAccelAuxData, same layout, the Nunchuk sensor / combined pair's left-half accel, #199)
 ```
 
 ### Key Bindings
@@ -880,8 +883,8 @@ Grid (Margin="24,16")
 The NFC and Consumer previews bind to the page DataContext (`DevicesViewModel`), not to `SelectedDevice`: `IsNfcDevice` / `NfcTags` and `IsConsumerDevice` / `ConsumerButtons`. Only `ShowRegisterNfcTag`, `ShowIdleDisconnect`, and `IdleDisconnectMinutes` above are `SelectedDevice`-scoped.
 | `KeyboardKeys` | QWERTY keyboard layout items |
 | `RawPovs` | POV compass items |
-| `HasGyroData` / `HasAccelData` | Gyro/accel section visibility |
-| `GyroX/Y/Z` / `AccelX/Y/Z` | Motion sensor values |
+| `HasGyroData` / `HasAccelData` / `HasAccelAuxData` | Gyro / accel / aux-accel section visibility |
+| `GyroX/Y/Z` / `AccelX/Y/Z` / `AccelAuxX/Y/Z` | Motion sensor values (aux accel is #199) |
 
 ### Selection Highlighting
 
@@ -925,7 +928,7 @@ Two horizontal `Canvas` areas:
 
 ### Interaction
 
-All elements are clickable for **click-to-record**. Fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41`, `KbmMBtn0`, `KbmMouseX`). Hover highlights use blue. Recording targets flash at 400ms with orange.
+All elements are clickable for **click-to-record**. Fires `ControllerElementRecordRequested` with the target name (e.g., `KbmKey41`, `KbmMBtn0`, `KbmMouseX`). Hover highlights use ember (`HoverBrush` `#FFA24D`). Recording targets flash at 400ms with orange (`FlashBrush` `#FFA500`). Pressed keys light ember (`KeyPressedBrush` `#FF6B2C`).
 
 ### Rendering
 
@@ -966,7 +969,7 @@ CC sliders and piano keys are clickable for click-to-record (fires `ControllerEl
 
 Uses `CompositionTarget.Rendering` with a `_dirty` flag. Per frame:
 - CC sliders: reads `MidiOutputSnapshot.CcValues[]`, scales fill height to 0-100%.
-- Piano keys: reads `MidiOutputSnapshot.Notes[]` boolean array, applies `PressedBrush` (blue tint for white keys, darker blue for black keys) on active notes.
+- Piano keys: reads `MidiOutputSnapshot.Notes[]` boolean array, applies the pressed brush (ember-hot `#FFA24D` for white keys, ember-deep `#C43D0C` for black keys) on active notes.
 
 ### Theme-Aware Brushes
 
@@ -1333,6 +1336,72 @@ While open, the dialog subscribes to `NfcReaderService.TagDetected` (from `NfcRe
 | `RegisterBtn` | `RegisterButton_Click` | Registers the captured tag |
 | `TagListBox` | `NfcTagRegistry.Tags` | Registered tags with per-row Remove (`RemoveButton_Click`) |
 
+### ConfirmDialog
+
+**Files:** `ConfirmDialog.xaml`, `ConfirmDialog.xaml.cs`
+
+Generic modal confirm. `FluentWindow` with the ember-tick display-face header, a message body, and OK / Cancel buttons. Used ahead of destructive actions across the app.
+
+### ManageProfilesDialog
+
+**Files:** `ManageProfilesDialog.xaml`, `ManageProfilesDialog.xaml.cs`
+
+HIDMaestro profile catalog manager. `FluentWindow` (640x660). Section 1 lists imported profiles (name + id) with Import From File / Export / Delete (Delete wears the destructive chrome and confirms first). Section 2 imports a profile from a connected device.
+
+### PairDeviceDialog
+
+**Files:** `PairDeviceDialog.xaml`, `PairDeviceDialog.xaml.cs`
+
+Wii Remote pairing flow (#116). `FluentWindow` (`WiiPair_Title`) that walks the user through the Bluetooth sync-button handshake.
+
+### PickSoundDialog
+
+**Files:** `PickSoundDialog.xaml`, `PickSoundDialog.xaml.cs`
+
+Sound file chooser for macro sound actions and sound packages. `FluentWindow` (460x480).
+
+### ColorPickerControl
+
+**Files:** `ColorPickerControl.xaml`, `ColorPickerControl.xaml.cs`
+
+HSV color picker `UserControl`. A 200x200 saturation/value square over a hue base layer, plus a hue strip. Feeds the lightbar and RGB color rows. The hue base layer is rebuilt from code-behind on hue change.
+
+### ShiftActivatorDialog
+
+**Files:** `ShiftActivatorDialog.xaml`, `ShiftActivatorDialog.xaml.cs`
+
+Shift-layer editor (`Pad_Shift_DialogTitle`, 600x760). Records the activator combo and configures the layer, including RGB color rows cloned from the Lighting tab's chrome.
+
+### ShiftLayerFlyout
+
+**Files:** `ShiftLayerFlyout.xaml`, `ShiftLayerFlyout.xaml.cs`
+
+Win11 volume-OSD-style flyout that reuses `ProfileSwitchOverlay`'s pixel-measured chrome (bg `#2D2E2E`, border `#141516`, corner radius 8, layered shadow border plus content border so ClearType survives). Stays visible while a shift layer is engaged on the currently-viewed slot, slides out when the slot returns to Base.
+
+### TouchpadGestureRecorderDialog
+
+**Files:** `TouchpadGestureRecorderDialog.xaml`, `TouchpadGestureRecorderDialog.xaml.cs`
+
+Touchpad gesture recorder (#88). `FluentWindow` (640x660) that captures a stroke and saves it as a named gesture template. Inherits theme from `Application.Resources` (no local `ThemesDictionary`) so it tracks the user's light/dark choice.
+
+### TouchpadOverlay
+
+**Files:** `TouchpadOverlay.xaml`, `TouchpadOverlay.xaml.cs`
+
+Transparent, topmost `Window` that mirrors the touchpad surface with live finger dots and a fixed 32px click bar in the bottom row. Repositionable via the surface drag region, stylus press-and-hold / feedback suppressed.
+
+### RemoteLinkPairDialog
+
+**Files:** `RemoteLinkPairDialog.xaml`, `RemoteLinkPairDialog.xaml.cs`
+
+Remote Link consent screen (#138). `FluentWindow` (460 wide) that shows the short authentication string (`SasText`, compared out of band against the peer screen), the peer `IdentityText`, a consent-warning `InfoBar`, and a `GamepadOnlyCheck` checkbox. Pair accepts. Reject, or closing the window, declines.
+
+### RemoteLinkPasswordDialog
+
+**Files:** `RemoteLinkPasswordDialog.xaml`, `RemoteLinkPasswordDialog.xaml.cs`
+
+Remote Link password prompt (#138). `FluentWindow` (440 wide) with two `PasswordBox` fields (entry + confirm) and an error `InfoBar`. OK submits, Enter in either box submits too.
+
 ---
 
 ## Value Converters
@@ -1529,7 +1598,7 @@ The engine-state indicator in the status bar uses the same flame with DataTrigge
 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="20"/>
 ```
 
-Codes used: `E713` settings, `E790` personalization, `E9F5` processing, `E737` star, `ED1A` shield, `E7FC` gamepad, `E8A5` save, `E9D9` bug, `E8F1` group, `E8B9` photo, `F158` 3D, `E946` info, `E772` devices, `E7E8` power, `E710` add, `E711` close, `E72C` undo, `E700` global nav (hamburger), `E8D6` music, `E961` keyboard, `EC05` broadcast, `E774` globe, `ED5D` driver, `F2B7` language, `E8D7` document, `E74C` checkmark, `F404` home, `E7BA` warning.
+Codes used: `E713` settings, `E790` personalization, `E9F5` processing, `E737` star, `ED1A` shield, `E7FC` gamepad, `E8A5` save, `E9D9` bug, `E8F1` group, `E8B9` photo, `F158` 3D, `E946` info, `E772` devices, `E7E8` power, `E740` full screen, `E710` add, `E711` close, `E72C` undo, `E700` global nav (hamburger), `E8D6` music, `E961` keyboard, `EC05` broadcast, `E774` globe, `ED5D` driver, `F2B7` language, `E8D7` document, `E74C` checkmark, `F404` home, `E7BA` warning.
 
 ### WPF UI NumberBox
 

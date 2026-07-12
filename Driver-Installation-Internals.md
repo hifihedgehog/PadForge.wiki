@@ -2,7 +2,7 @@
 
 PadForge v4 deals with three drivers/services and a legacy v2 cleanup path:
 
-1. **HIDMaestro** is the user-mode UMDF2 driver that publishes every virtual gamepad except Keyboard+Mouse. It is **not** installed by `DriverInstaller`. The driver binaries, INF, profiles, and signing tools all ship inside `HIDMaestro.Core.dll`; `HMContext.InstallDriver()` (called from the engine on startup) registers them with Windows.
+1. **HIDMaestro** is the user-mode UMDF2 driver that publishes every virtual gamepad except Keyboard+Mouse. It is **not** installed by `DriverInstaller`. The driver binaries, INF, profiles, and signing tools all ship inside `HIDMaestro.Core.dll`. `HMContext.InstallDriver()` (called lazily the first time an Xbox / PlayStation / Extended slot activates) registers them with Windows.
 2. **HidHide** is the kernel-mode driver that hides physical controllers from games. Embedded as a WiX Burn bootstrapper EXE, install/uninstall via `msiexec`.
 3. **Windows MIDI Services** is downloaded on demand from GitHub releases (the installer is ~210 MB, too large to embed) and run with `/install /quiet /norestart`.
 4. **Legacy v2 driver cleanup** offers to uninstall ViGEmBus and vJoy on first launch when either is detected. v2 used those two drivers as PadForge's virtual-controller backends. HIDMaestro replaces both.
@@ -68,8 +68,8 @@ The OpenXInput shim (`xinput1_4.dll` under `Resources/OpenXInput/x64/`) is **not
 | Resource | Type | Approximate size | Purpose |
 |---|---|---|---|
 | `HIDMaestro.Core.dll` (referenced via `HintPath`, not embedded) | Managed assembly | varies by version | HIDMaestro SDK and bundled UMDF2 driver. Loaded by the CLR; `HMContext.InstallDriver()` registers the driver with Windows on first engine start. |
-| `Resources\HidHide_1.5.230_x64.exe` | EXE (WiX Burn bootstrapper) | ~3 MB | HidHide kernel driver. Bundled MSI extracted and run silently. |
-| `Resources\OpenXInput\x64\xinput1_4.dll` | DLL (Content) | ~150 KB | OpenXInput shim. **Not** an installer. Bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract` and loaded via `SetDllDirectory` on the extract directory at runtime. |
+| `Resources\HidHide_1.5.230_x64.exe` | EXE (WiX Burn bootstrapper) | ~7.7 MB | HidHide kernel driver. Bundled MSI extracted and run silently. |
+| `Resources\OpenXInput\x64\xinput1_4.dll` | DLL (Content) | ~172 KB | OpenXInput shim. **Not** an installer. Bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract` and loaded via `SetDllDirectory` on the extract directory at runtime. |
 
 Windows MIDI Services is **not** embedded. It is downloaded on demand from `api.github.com/repos/microsoft/MIDI/releases` (~210 MB). The download path is ephemeral. Nothing is bundled with PadForge.
 
@@ -326,7 +326,7 @@ Registry-based lookup means PadForge does not have to embed the 6 MB ViGEmBus in
 public static void UninstallVJoy()
 ```
 
-Builds a `.cmd` script at `%TEMP%\PadForge_vjoy_uninstall.cmd` and runs it via `RunElevated("cmd.exe", "/c \"{scriptPath}\"")`, then calls `CleanExtendedRegistryArtifacts()` in-process for the registry mop-up. The script file is deleted with a best-effort `try/catch` after `RunElevated` returns (not a `finally`).
+Builds a `.cmd` script at `%TEMP%\PadForge_vjoy_uninstall.cmd` and runs it via `RunElevated("cmd.exe", "/c \"{scriptPath}\"")`, deletes the script file with a best-effort `try/catch` after `RunElevated` returns (not a `finally`), then calls `CleanExtendedRegistryArtifacts()` in-process for the registry mop-up.
 
 The script is generated dynamically because the OEM `.inf` names are determined at runtime by `FindExtendedOemInfs()`.
 
@@ -350,8 +350,8 @@ flowchart TD
     end
 
     C --> CMD
-    CMD --> D[CleanExtendedRegistryArtifacts<br/>C# method, no further elevation needed]
-    D --> E[Delete .cmd file]
+    CMD --> E[Delete .cmd file]
+    E --> D[CleanExtendedRegistryArtifacts<br/>C# method, no further elevation needed]
 ```
 
 **Step ordering matters**: device nodes are removed before `sc stop` so the driver can fully unload from the kernel. Stopping the service while devices are still attached leaves it in `STOP_PENDING`, which is irrecoverable without a reboot.

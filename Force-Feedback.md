@@ -1,6 +1,6 @@
 # Force Feedback
 
-*Pass game rumble through to your pad, route HID PID 1.0 force feedback to wheels and sticks, and drive extra rumble from your system audio.*
+*Pass game rumble through to your pad, route DirectInput force feedback to wheels and sticks, and drive extra rumble from your system audio.*
 
 ![Force feedback settings with motor strength sliders and test button](images/pad-forcefeedback.png)
 
@@ -119,9 +119,9 @@ Overall Gain scales condition effect strength. Wheels and force feedback sticks 
 
 ---
 
-## Extended (HID PID) force feedback
+## Extended force feedback
 
-When a slot uses **Extended** output, force feedback flows through the HID PID 1.0 pipeline.
+When a slot uses **Extended** output, force feedback flows through the DirectInput pipeline.
 
 - Games send DirectInput effects (constant force, sine, ramp, sawtooth, condition effects) to the Extended virtual controller.
 - PadForge turns those effects into rumble or haptic output on your physical controller.
@@ -135,7 +135,7 @@ The Extended virtual controller advertises DirectInput force feedback by default
 
 ## PlayStation pads
 
-When a slot outputs **PlayStation** (DualShock 4 or DualSense) and the physical device you mapped is itself a DualShock 4 or DualSense, PadForge sends rumble, lightbar, adaptive triggers, and the mic LED together in one update to the pad. Game rumble and your effect settings arrive in sync, so nothing fights over the device.
+When a slot outputs **PlayStation** and the physical device you mapped is itself a DualShock 4, DualSense, or DualSense Edge, PadForge sends rumble, lightbar, adaptive triggers, and the mic LED together in one update to the pad. Game rumble and your effect settings arrive in sync, so nothing fights over the device.
 
 ---
 
@@ -180,7 +180,7 @@ The Level meter shows current bass energy as audio plays.
 
 A per-device override that drives a continuous force on the assigned physical device until you turn it off. A toggle plus a 2D grid with signed X / Y sliders. Click or drag in the grid to set the direction and strength of the force vector. The grid origin is centered. The dot's distance from center sets magnitude. Its angle sets direction (0 → +1 vertical is forward, 0 → +1 horizontal is right).
 
-**Override-with-resume rule.** While the toggle is on, PadForge keeps applying the configured force as long as no game or program is sending non-zero force to that device/slot pair. The moment a game sends any non-zero rumble or PID effect, the game's force takes over. The moment the game returns to silence, the constant force resumes. Macro rumble counts as game force here, so a macro pulse takes over the same way, and the constant force resumes once the pulse ends.
+**Override-with-resume rule.** While the toggle is on, PadForge keeps applying the configured force as long as no game or program is sending non-zero force to that device/slot pair. The moment a game sends any non-zero rumble or force feedback effect, the game's force takes over. The moment the game returns to silence, the constant force resumes. Macro rumble counts as game force here, so a macro pulse takes over the same way, and the constant force resumes once the pulse ends.
 
 ### Routing
 
@@ -223,7 +223,7 @@ See [[Impulse Triggers]] for game-driven impulse passthrough, audio bass on the 
 
 Every slider has its own reset button. Reset All restores everything in its section.
 
-- **Rumble Reset All**: Gain 100%, both motors 100%, Swap Motors off.
+- **Rumble Reset All**: Gain 100%, both motors 100%, Swap Motors off. This top button also clears the Audio Rumble and Constant Force sections below it.
 - **Audio Rumble Reset All**: Disabled, sensitivity 4.0, cutoff 80 Hz, both motors 100%.
 - **Constant Force Reset All**: Toggle off, X = 0, Y = 0.
 - **Trigger Routing Reset All**: every trigger back to Source None (off), Mode Duplicate, Scale 100%, activator cleared, Activator Mode Hold.
@@ -238,7 +238,7 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - **Tune during gameplay, not just Test Rumble.** Real games use varied patterns the test pulse cannot replicate.
 - **Audio rumble runs alongside game rumble.** It activates when bass exceeds the game's own signal.
 - **Each device gets its own settings.** Tune force feedback per controller on each slot.
-- **Use Extended output for racing wheels.** Condition effects and directional forces are only available through the HID PID pipeline.
+- **Use Extended output for racing wheels.** Condition effects and directional forces are only available through the DirectInput pipeline.
 
 ---
 

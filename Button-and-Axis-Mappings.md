@@ -74,7 +74,7 @@ Picking an input assigns it on the spot. Same result as recording. The blank ent
 
 Rows that already have a source are still in the sequence. Pressing an input overwrites the existing source. Skipping keeps it.
 
-On PlayStation virtual controllers, **TouchpadClick** is appended to the recording sequence as the final step. The 2D and 3D controller views render the touchpad as a clickable surface. Clicking it (mouse or touch) records the same TouchpadClick assignment.
+On PlayStation virtual controllers, **Touchpad Click** is appended to the recording sequence as the final step. The 2D and 3D controller views render the touchpad as a clickable surface. Clicking it (mouse or touch) records the same Touchpad Click assignment.
 
 > **Tip:** Start with Map All to assign everything in one pass, then fine-tune individual rows.
 
@@ -142,8 +142,23 @@ The Combine picker is hidden on rows with one source (there is nothing to combin
 | **Both** | Fire only when all sources are active |
 | **Only one** | Fire only when exactly one source is active |
 | **Custom** | Build your own with the [formula editor](#custom-formula-editor) |
+| **Stick Trim** | The last source trims the held trigger level up or down. Trigger rows only. See [Stick Trim](#stick-trim) |
 
 For axis rows, **Strongest** is the auto-mapping default. For button and D-pad rows, **Either** is the default.
+
+### Stick Trim
+
+**Stick Trim** shows up only on rows that target a trigger and carry two or more sources. The last source acts as a trim stick. While the other sources hold the trigger down, pushing that stick up raises the held level and pulling it down lowers it. Built for fine throttle and brake control on pads without analog triggers.
+
+Picking it opens a settings strip under the row:
+
+| Setting | What it does |
+|---------|--------------|
+| **Trim Deadzone** | Stick deflection below this percentage is ignored, so steering with the same stick never nudges the held level. Default 25%. |
+| **Trim Speed** | How fast a fully deflected stick slides the level, in percent of trigger range per second. 100 sweeps empty to full in one second. |
+| **Reset on Release** | On, releasing the trigger snaps the held level back to full so the next press starts at 100%. Off keeps the trimmed level across releases. |
+
+Each setting has its own reset button.
 
 ---
 
@@ -195,6 +210,11 @@ The **Starter recipes** section lists ready-made formulas you can drop into the 
 | **Threshold gate** | Fire fully if `a` is past halfway, otherwise zero. Turns an axis into a button. |
 | **Both pressed** | Fire only when `a` and `b` are both pushed. |
 | **Stronger wins** | Whichever of `a` or `b` is pushed harder, with sign. |
+| **a alone** | Fire when `a` goes from rest to active. |
+| **a and b** | Fire only when both `a` and `b` are active. A chord. |
+| **a or b** | Fire when either `a` or `b` is active. |
+| **a but not b** | Fire when `a` is active and `b` is not. |
+| **Axis past 50%** | Fire when axis `a` is deflected more than 50% from rest. |
 
 ---
 
@@ -303,6 +323,7 @@ For unrecognized devices or Force Raw Joystick Mode, the source picker shows num
 | **Gyro Pitch**, **Gyro Yaw**, **Gyro Roll** | Calibrated gyro rate axes on devices with motion |
 | **Gyro Horizontal (Yaw + Roll)** | Blended horizontal-turn axis that combines yaw and roll, so aiming works the same whether the pad is held flat or upright |
 | **IR Pointer X**, **IR Pointer Y** | Wii Remote pointer position from the sensor bar |
+| **IR Offscreen** | Fires when a Wii Remote's camera loses sight of the sensor bar. The lightgun reload input. |
 | **IR Brightness** | Right Joy-Con IR camera. Rises as an object covers or nears the camera window. |
 | **Balance Total Weight** | Total weight on a Wii Balance Board |
 | **Balance Lean X**, **Balance Lean Y** | Weight shift left / right and forward / back on a Wii Balance Board |

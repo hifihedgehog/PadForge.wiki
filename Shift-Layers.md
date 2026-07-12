@@ -109,15 +109,17 @@ Right-click a tab for per-layer operations:
 
 When a shift layer engages, a Windows-11-style flyout appears at the bottom of the screen showing the layer's emoji icon and name. It auto-dismisses after 2 seconds.
 
-The flyout scans every slot, not the currently-viewed pad. Engage a layer from any slot's activator and the flyout shows. Pick a different emoji and color per layer so multi-slot rigs read at a glance.
+The flyout scans every slot, not only the currently-viewed pad. Engage a layer from any slot's activator and the flyout shows. Pick a different emoji and color per layer so multi-slot rigs read at a glance.
 
 ---
 
 ## Multi-activator resolution
 
-A slot can have many activators. When more than one is engaged at the same time, the most recently engaged wins. The active layer is whichever activator fired last.
+A slot can have many activators. When more than one Hold, Toggle, or Sticky activator is engaged at the same time, the most recently engaged wins. The active layer is whichever of those fired last.
 
-Releasing the winning activator falls back to the next-most-recent still-engaged activator. Release them all and the slot returns to Base.
+Releasing the winning activator falls back to the next-most-recent still-engaged one. Release them all and the slot returns to Base.
+
+Latch and Cycle override that stack. A latched layer, or a Cycle stopped on a layer, holds the slot there no matter what the Hold, Toggle, and Sticky activators do. Releasing every held activator does not drop it. A Latch clears only on a second press of its own button, or when another Latch takes over. A Cycle moves only on Next or Previous. While a Latch or Cycle layer is active, the slot stays on it until you clear it one of those ways.
 
 ---
 
@@ -161,7 +163,7 @@ Engagement state does not survive a restart. Toggle's on/off flag, Sticky's one-
 ## Limitations
 
 - A row's **Combine** setting is fixed per row. If you need a target to combine its sources differently per layer, build separate rows on each layer.
-- The engaged-layer flyout updates at the polling interval. At 1000 Hz it feels instant. At lower rates a fast activator press may briefly miss the flyout if it engages and releases inside one tick.
+- The engaged-layer flyout checks engagement about 30 times a second, on its own timer, not at the input polling rate. A very fast tap that engages and releases in under about 33 ms can fall between two checks and skip the flyout. Raising your controller's polling rate does not change this.
 - Latch stays on its layer until you press the same button again (back to Base) or press a different Latch button (switch to that layer). It does not release on its own.
 
 ---

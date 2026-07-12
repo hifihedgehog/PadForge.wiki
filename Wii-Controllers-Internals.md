@@ -28,7 +28,7 @@ So the data flow is: PadForge pairs over Bluetooth, the Microsoft Bluetooth stac
 | `PadForge.App/Views/PairDeviceDialog.xaml.cs` | The Fluent dialog, family-selectable via a Controller Family combo (Nintendo Wii / Sony DualShock 3). The Wii branch loops `RunPairingPass` on a background thread until a controller pairs or the user cancels. Picking DualShock 3 hides the temporary-pairing checkbox and routes `Pair_Click` to `PairDs3` / `Ds3PairingService` instead (out of scope here). |
 | `PadForge.App/Common/Input/InputManager.cs` | The SDL Wii hint at `InitializeSdl` (line 601) and `RescanWiiControllers` (line 906). |
 | `PadForge.App/MainWindow.xaml.cs` | The `PairRequested` handler (~712) that opens the dialog then runs the rescan, and the 100 ms `_sdlPumpTimer`. |
-| `PadForge.App/Services/InputService.cs` | `RescanWiiControllers` passthrough to the input manager (line 8641). |
+| `PadForge.App/Services/InputService.cs` | `RescanWiiControllers` passthrough to the input manager (line 8703). |
 | `PadForge.Engine/Common/SdlDeviceWrapper.cs` | The capability gate that stops a stickless Wii Remote from advertising phantom stick axes, the `HasIrCamera` / `IsBalanceBoard` detection, and the IR-pointer read (`ReadIrPointer`). |
 | `PadForge.Engine/Common/Mapping/SourceCoercion.cs` | `ReadTunedBalanceBoard`: the Lean X / Lean Y / Total Weight coercions from the four corner load cells. |
 | `PadForge.App/Common/Input/WiiSpeakerService.cs` | The Wii Remote speaker output sink. `internal static class`, 8-bit PCM at 2 kHz over the raw HID handle. |
@@ -113,7 +113,7 @@ This exact shape is what the deprecated authentication API expects and what Dolp
 
 When the device is already authenticated (a re-pair of a remembered controller), steps 1 and 2 are skipped and only the HID-service enable runs.
 
-Every step is written to the in-memory diagnostics ring (crash context) with its return code and streamed to the dialog through the pairing callbacks, so a failed bond is diagnosable from the real handshake trace rather than a generic error.
+Every step is written to the in-memory diagnostics ring (crash context) with its return code, so a failed bond is diagnosable from the real handshake trace rather than a generic error. The dialog itself sees only the pass result (the found and paired controller names and any error), not the per-step trace.
 
 ---
 
@@ -171,7 +171,7 @@ Each struct sets its `dwSize` from `Marshal.SizeOf<T>()` before the call, so the
 
 `IsWiiConnected()` is a fast state read with `fIssueInquiry = 0`, so it returns the radio's current connection state without paying the 2.5-second inquiry. Its intent, stated in the doc comment, is to time the SDL re-enumeration to the moment the controller actually connects (which happens on a button press, possibly seconds after the pair completes) rather than a fixed delay. It has no caller today. The shipped post-pair recovery uses the fixed-cadence `RescanWiiControllers` instead, which the `MainWindow` `PairRequested` handler runs unconditionally after the dialog closes.
 
-PadForge writes no pairing log file. Narration goes to two places. The private `Log` helper is a one-line delegate to the in-memory diagnostics ring: `SdlDiagLog.WriteLine("WIIPAIR " + message)`, the same crash-context buffer the rest of the app narrates into. Each step is also streamed to the dialog through the pairing callbacks. There is no `LogPath`, no `LogLine`, and no lock or `try/catch` around logging, because a ring write does not throw the way a file write can. `RescanWiiControllers` does not narrate.
+PadForge writes no pairing log file. The private `Log` helper is a one-line delegate to the in-memory diagnostics ring: `SdlDiagLog.WriteLine("WIIPAIR " + message)`, the same crash-context buffer the rest of the app narrates into. That ring is the only narration sink. The dialog shows only the pass result (found and paired names from `PairPassResult`), not the per-step handshake trace. There is no `LogPath`, no `LogLine`, and no lock or `try/catch` around logging, because a ring write does not throw the way a file write can. `RescanWiiControllers` does not narrate.
 
 ---
 
@@ -222,7 +222,7 @@ The four corner load cells ride the gamepad stick axes: `ReadTunedBalanceBoard` 
 
 Calibration is auto-parsed, not user-entered. The SDL fork exposes the board's 24-byte calibration block as the hex property `SDL.joystick.wii.balance_board_calibration`, which `InputService.ParseBalanceCalibrationHex` reads once and re-lays into the 12-float `[corner × {Kg0, Kg17, Kg34}]` shape the coercion interpolates. Without calibration, Total Weight falls back to a coarse raw-sum approximation so the source stays monotonic.
 
-`SetBalanceTare` (`InputService.cs`, `~9047`) captures the current total weight as the zero-point so Total Weight reads 0 with whatever is on the board. It is code-reachable only. No UI element calls it today.
+`SetBalanceTare` (`InputService.cs`, `~9109`) captures the current total weight as the zero-point so Total Weight reads 0 with whatever is on the board. It is code-reachable only. No UI element calls it today.
 
 ---
 

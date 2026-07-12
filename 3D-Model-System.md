@@ -425,11 +425,12 @@ The split-out `Touchpad` mesh extends beyond the actual touch-sensitive surface:
 2. Per `ButtonMap` target: black for shoulders, triggers, stick clicks, and guide. White for everything else.
 3. Generic pass: front shell, audio jack, USB, stick rings, and shoulder triggers go black.
 4. Share / Menu glyphs, dpad arrows, and face-button glyphs go grey.
-5. LED1 and LED2 take the accent material; LED3 takes the unlit-LED material.
+5. LED1 and LED2 take the accent material.
 6. Charger gets the metal material.
-7. Dpad covers and face-button caps get the translucent material.
-8. Everything else defaults to white plastic.
-9. `DrawAccentHighlights()` called last.
+7. LED3 takes the unlit-LED material.
+8. Dpad covers and face-button caps get the translucent material.
+9. Everything else defaults to white plastic.
+10. `DrawAccentHighlights()` called last.
 
 ---
 
@@ -818,7 +819,7 @@ private static string DetermineAxisFromQuadrant(
     Point3D hitPos, Vector3D center, string xAxis, string yAxis)
 ```
 
-Uses hit position relative to joystick rotation center:
+Uses hit position relative to the stick ring's mesh centroid (`IsStickRingHit` passes `MeshCentroid(ring)`, the ring's bounding-box center, not the rotation pivot, which sits off-center on DualSense):
 - **Dominant X** (`|deltaX| > |deltaZ|`): Returns `xAxis` or `xAxis + "Neg"` by deltaX sign.
 - **Dominant Z**: Returns `yAxis` or `yAxis + "Neg"` by deltaZ sign.
 - **Y-axis inversion**: Model Z-up = stick up. `deltaZ >= 0` maps to `yAxis + "Neg"` because Step 3's NegateAxis inverts Y output, so stick-up in-game maps to the positive direction.
@@ -937,7 +938,7 @@ For each shoulder trigger present, `CreateTriggerBars()` builds a steel track ho
 
 `ProjectAnnotationAnchor()` projects a group's centroid: local → world via the same `ModelVisual3D.Transform` the hit-test path inverts, world → 2D via `Viewport3DHelper.Point3DtoPoint2D`, with a behind-camera cull. `ReprojectAnnotations()` runs the full projection plus a two-pass column layout (downward greedy, then an upward overflow fix) that keeps chips from overlapping.
 
-The 150 ms `AnnotationTick` is the primary re-projection trigger. `CameraChanged` and `SizeChanged` also call `ReprojectAnnotations()`, but the direct `cam.Position` / rotation-angle writes this view uses bypass Helix's `CameraController`, so `CameraChanged` may never fire. The overlay hides during an active drag (`SetAnnotationsDragHidden`) and re-projects once when the drag ends. Only bar heights and ember dots update at render rate. Chip positions move only on re-projection.
+The 150 ms `AnnotationTick` is the primary re-projection trigger. `CameraChanged` and `SizeChanged` also call `ReprojectAnnotations()`, but the direct `cam.Position` / rotation-angle writes this view uses bypass Helix's `CameraController`, so `CameraChanged` may never fire. The overlay hides during an active drag (`SetAnnotationsDragHidden`) and re-projects once when the drag ends. Only the trigger bar heights update at render rate (from `OnRendering`). The ember output dots flip on the 150 ms `AnnotationTick`. Chip positions move only on re-projection.
 
 <!-- SCREENSHOT: 3d-model-annotation-overlay -->
 ![3D controller model with the annotation overlay enabled: edge chips, leader lines, and trigger level bars](images/3d-model-annotation-overlay.png)

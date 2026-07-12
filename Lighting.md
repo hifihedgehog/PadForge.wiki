@@ -12,7 +12,7 @@
 The Lighting tab appears for these devices:
 
 - DualShock 4, DualSense, and DualSense Edge, for full lightbar control
-- Xbox One and later pads connected over USB, for the Guide button LED only
+- Xbox One and later pads, for the Guide button LED only
 - A 2015 Steam Controller, for the Home button LED only
 
 On a Sony pad it controls:
@@ -44,16 +44,16 @@ A single dropdown selects the active base mode. Fourteen entries. Player Number 
 | Off | Paints the lightbar fully dark on every dispatch. A deliberate hard-off with no idle color and no game color showing. The Input Reactive overlay can still flash on the black base. |
 | Static Color | Solid color from the configured RGB. |
 | Breathing (Single Color Fades) | One color fades in and out at the configured period. |
+| Strobe — Square-Wave Flash | Hard on/off square-wave flash at the configured period. |
 | Rainbow Cycle | Smooth hue rotation through the full color wheel. |
 | Color Cycle | Steps through the configured palette. Smooth blend is a toggle. |
+| Battery — Gradient by Charge Level | Color reflects current battery level (red → yellow → green). DualSense and DualShock 4 battery reads. |
 | Audio Pulse — Static Color | Modulates the configured base color by the system audio peak. |
 | Audio Pulse — Random Color per Beat | A new random hue on each detected onset. |
 | Audio Pulse — Rainbow Cycle | Hue rotation modulated by audio peak. |
 | Audio Bands — Three Colors, Hard Transitions | Three colors (Quiet / Medium / Loud) with instant switching at thresholds. |
 | Audio Bands — Three Colors, Smooth Gradient | Same three colors with linear blending between thresholds. |
 | Audio Bands — Three Colors, Crossfade at Boundaries | Same three colors with a configurable crossfade width at each threshold. |
-| Battery — Gradient by Charge Level | Color reflects current battery level (red → yellow → green). DualSense and DualShock 4 battery reads. |
-| Strobe — Square-Wave Flash | Hard on/off square-wave flash at the configured period. |
 
 Sub-sections below the picker show only the controls the active mode needs (period, palette, audio bands, and so on).
 
@@ -184,6 +184,8 @@ The Lighting tab shows this card instead of the lightbar controls when the assig
 
 Xbox controllers accept Guide LED commands over USB only. The setting has no effect on a Bluetooth connection. Every 2015 Steam Controller in the session shares one brightness.
 
+Guide and Home LED brightness also reaches a pad shared from another PC over Remote Link. The USB-only limit still applies at that pad's own PC.
+
 ---
 
 ## Tips
@@ -199,7 +201,7 @@ Xbox controllers accept Guide LED commands over USB only. The setting has no eff
 
 - [[Force Feedback]]: rumble and audio bass body rumble (the audio capture is shared with the lightbar's Audio modes).
 - [[Adaptive Triggers]]: DualSense trigger effects on the same physical pads that drive the lightbar.
-- [[Macros]]: macro-driven Lightbar Color, Lightbar Mode Set, and Lightbar Mode Cycle action types.
+- [[Macros]]: the Set Lightbar Color, Set Lightbar Mode, and Cycle Lightbar Modes macro action types.
 
 ---
 

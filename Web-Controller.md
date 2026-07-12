@@ -28,8 +28,8 @@ Useful for an extra controller, a phone as a second pad, or touchscreen play on 
 
 Tap **Xbox 360**, **DualShock 4**, or **Touchpad**.
 
-- Xbox 360 and DualShock 4 send the same button and axis codes. The choice is visual.
-- Both gamepad layouts use the same 2D controller art the desktop app shows. A trigger fills in as you pull it.
+- Xbox 360 and DualShock 4 share the same buttons, sticks, and triggers. DualShock 4 adds a touchpad drag area on the controller art, with its own click button.
+- Both gamepad layouts use the same 2D controller art the desktop app shows. Tap a trigger and its fill snaps to full.
 - Touchpad is a multi-touch surface that drives the DS4 touchpad on whichever PlayStation slot it is assigned to.
 
 ### 4. Assign the controller to a slot
@@ -64,7 +64,7 @@ Stopping PadForge stops the server.
 
 ## Controller layouts
 
-Both gamepad layouts draw the same 2D controller art the desktop app shows. Pull a trigger and it fills in.
+Both gamepad layouts draw the same 2D controller art the desktop app shows. Tap a trigger and its fill snaps straight to full.
 
 ### Xbox 360
 
@@ -72,9 +72,9 @@ Full layout: A / B / X / Y, LB / RB, Back / Start / Guide, 8-way D-pad, dual ana
 
 ### DualShock 4
 
-Full layout: Cross / Circle / Square / Triangle, L1 / R1, Share / Options / PS, 8-way D-pad, dual analog sticks with L3 / R3 click, L2 / R2 triggers, and a touchpad-click button.
+Full layout: Cross / Circle / Square / Triangle, L1 / R1, Share / Options / PS, 8-way D-pad, dual analog sticks with L3 / R3 click, L2 / R2 triggers, a touchpad drag area on the controller art, and a touchpad-click button.
 
-Both gamepad layouts send identical button and axis codes. Switch layouts at any time by going back to the landing page.
+The two gamepad layouts share their buttons, sticks, and triggers. DualShock 4 adds the touchpad drag area and its click, which the Xbox 360 layout leaves out. Switch layouts at any time by going back to the landing page.
 
 ### Touchpad
 
@@ -118,13 +118,11 @@ PadForge forwards vibration to the browser, which uses your device's built-in vi
 
 ---
 
-## Known limitation: iOS Safari
+## The one-time refresh
 
-iOS Safari has a bug where the connection fails on the first page load if the page was reached by tapping a link. It works after a reload.
+Tap a layout and the page refreshes once before the controller appears. That happens on any browser, and it is expected. The controller works normally after it.
 
-On iOS you will see one quick refresh after tapping a layout. That is expected. The controller works normally after it.
-
-Chrome, Firefox, Edge, and Chrome on Android are not affected.
+The refresh works around an iOS Safari bug. On iOS, the connection fails on the first load when the page is reached by tapping a link, and a reload clears it. Chrome, Firefox, Edge, and Chrome on Android do not have that bug, but they still do the single refresh.
 
 ---
 
@@ -134,7 +132,7 @@ Chrome, Firefox, Edge, and Chrome on Android are not affected.
 |-------------|---------|
 | **Network** | PC and device on the same local network (Wi-Fi) |
 | **Port** | TCP 8080 (default), not blocked by the firewall |
-| **Orientation** | Landscape required. A warning shows in portrait. |
+| **Orientation** | The Xbox 360 and DualShock 4 layouts need landscape and show a warning in portrait. The Touchpad layout works in portrait or landscape. |
 | **Browser** | Any current browser (Chrome, Safari, Firefox, Edge) |
 | **Touch** | Touchscreen recommended for analog stick and multi-touch input |
 | **Max clients** | 16 browser tabs at once |

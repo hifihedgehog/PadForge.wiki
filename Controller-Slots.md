@@ -14,7 +14,7 @@ Each slot has its own:
 - [[Force Feedback]] / rumble settings, including audio bass rumble
 - [[Impulse Triggers]] (Xbox One / Elite / Series sources, routed to DualSense as AT Vibration)
 - [[Adaptive Triggers]] (DualSense / DualSense Edge)
-- [[Lighting]] (DualSense / DualSense Edge / DualShock 4 lightbar)
+- [[Lighting]] (DualSense / DualSense Edge / DualShock 4 lightbar, and Guide button LED brightness for Xbox One / Elite / Series pads and the 2015 Steam Controller)
 - [[Gyro]] tuning, calibration, engage gates, and Motion Passthrough
 - [[Touchpad]] outputs (stick / D-pad / mouse) and gesture engine
 - [[Controller Audio]] (speaker passthrough, macro sounds, volume)
@@ -220,17 +220,17 @@ Three tabs are always there:
 
 The rest appear based on the physical device selected in the slot's device dropdown, not the slot's output type. Assign a DualSense to a PlayStation slot and the Adaptive Triggers tab appears. Assign a DualShock 4 to the same slot and it does not, because the DualShock 4 has no adaptive triggers. Switch the device dropdown and the tabs follow the newly selected device.
 
-| Tab | Appears when the selected device has |
-|-----|--------------------------------------|
-| [[Stick Deadzones]] | thumbsticks (hidden on MIDI slots) |
-| [[Trigger Deadzones]] | triggers (hidden on Keyboard+Mouse and MIDI slots) |
+| Tab | Appears for |
+|-----|-------------|
+| [[Stick Deadzones]] | every slot except MIDI (gated by slot type, not the device) |
+| [[Trigger Deadzones]] | every slot except Keyboard+Mouse and MIDI (gated by slot type, not the device) |
 | [[Force Feedback]] | a stick-class input (hidden for keyboard, mouse, touchpad, and MIDI) |
 | [[Gyro]] | a gyro sensor |
 | [[Impulse Triggers]] | Xbox One / Elite / Series trigger motors |
 | [[Adaptive Triggers]] | a DualSense or DualSense Edge |
-| [[Lighting]] | a lightbar (DualSense family, DualShock 4) or a Guide LED (Xbox pads, 2015 Steam Controller) |
+| [[Lighting]] | a lightbar (DualSense family, DualShock 4) or a Guide LED (Xbox One / Elite / Series, 2015 Steam Controller) |
 | [[Touchpad]] | a touchpad (DualShock 4, DualSense, Steam Controller) |
-| [[Controller Audio]] | a speaker (DualSense family, DualShock 4, Wii Remote) |
+| [[Controller Audio]] | a speaker (DualSense family, DualShock 4, Wii Remote), or a haptic actuator that plays macro sounds as tones (Nintendo Switch Joy-Con and Pro Controller, Steam Controller) |
 | [[Wheel]] | a racing wheel (rotation range, auto-center, RPM shift LEDs) |
 | Pointer | an IR camera ([[Wii Remote\|Wii Controllers]]) |
 | Mouse | a mouse (per-device mouse-gesture settings) |

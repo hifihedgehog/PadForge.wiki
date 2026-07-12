@@ -110,8 +110,10 @@ Click **Record** on a variable row, push the input you want it to follow, and Pa
 The **Trigger Formula** text box accepts:
 
 - Variables: `a`, `b`, `c`, … (or the indexed form `s[0]`, `s[1]`, …).
-- Operators: `+`, `-`, `*`, `/`, `&&`, `||`, `?:`.
-- Math functions: `abs`, `min`, `max`, `clamp`, `sign`, `lerp`.
+- Math operators: `+`, `-`, `*`, `/`.
+- Comparisons: `<`, `>`, `<=`, `>=`, `==`, `!=`.
+- Logic: `&&` (and), `||` (or), `!` (not), `?:` (if/else).
+- Functions: `abs`, `min`, `max`, `clamp`, `sign`, `lerp`, `round`, `sqrt`.
 
 ### Starter recipes
 
@@ -129,7 +131,9 @@ Click a recipe to drop it into the formula box.
 
 Rising-edge detection. The macro fires once when the formula's value crosses 0.5 going up. It does not fire again until the value drops below 0.5 and rises past it.
 
-Boolean variables (button held, POV match) read as 0 or 1. Axis variables read from 0 to 1 by deflection. A chord of two buttons crosses 0.5 when both go high. An axis past 50 percent crosses 0.5 on the first frame the deflection exceeds half-range.
+Boolean variables (button held, POV match) read as 0 or 1. A trigger axis reads 0 at rest and 1 fully pulled. A stick axis reads 0.5 at rest, falling toward 0 as you push one way and rising toward 1 as you push the other. A chord of two buttons crosses 0.5 when both go high.
+
+A stick sits at 0.5 at rest, which already meets the fire threshold, so a bare stick variable is active before you touch it. To fire on stick deflection, measure distance from center. `abs(a - 0.5)` reaches 0.25 once the stick passes halfway in either direction, so `abs(a - 0.5) > 0.25` fires past that point. The **Axis past 50%** recipe writes that formula for you.
 
 See [[Button and Axis Mappings]] for the cross-device input picker the variable rows share with the rest of the app, and for the operator palette the Trigger Formula box uses.
 

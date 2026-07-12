@@ -74,6 +74,7 @@ graph TB
 | `PadForge.Engine.Common.Mapping` | (v3.2) Multi-source mapping helpers: `CombineHelper`, `SourceEvaluator`, `SourceCoercion`, `SourceKindRuntime`, `TargetKind`, `MappingExpression` |
 | `PadForge.Engine.Haptics` | (v3.6) HD haptic tone path (#147): `HapticToneEncoder` (per-family wire bytes), `HapticToneReducer` (PCM to tone), `WiiSpeakerAdpcm` (Yamaha 4-bit ADPCM, off the live path) |
 | `PadForge.Engine.Touchpad` | (v3.3) Touchpad gesture pipeline: `GestureRecognizer` (Tier 1/2/3 detector), `ShapeRecognizer` (canonical $Q point-cloud matcher), `ShapeTemplate`, `AngularMarginRecognizer`, `InBoxShapeTemplates`, `TouchpadCustomGesture`, `TouchpadGestureContext`, `TouchpadGestureSettings` |
+| `PadForge.Engine.Mouse` | (v4) Mouse-gesture pipeline (#200): `MouseGestureRecognizer` (per-button flick classifier), `MouseGestureContext`, `MouseGestureSettings`, `MouseGestureSettingsEntry` |
 | `SDL3` | P/Invoke |
 
 ---
@@ -120,6 +121,10 @@ graph TB
 - [TouchpadGestureContext](#touchpadgesturecontext) (Touchpad/TouchpadGestureContext.cs)
 - [TouchpadGestureSettings](#touchpadgesturesettings) (Touchpad/TouchpadGestureSettings.cs)
 - [TouchpadSettingsEntry](#touchpadsettingsentry) (Touchpad/TouchpadSettingsEntry.cs)
+- [MouseGestureRecognizer](#mousegesturerecognizer) (Mouse/MouseGestureRecognizer.cs)
+- [MouseGestureContext](#mousegesturecontext) (Mouse/MouseGestureContext.cs)
+- [MouseGestureSettings](#mousegesturesettings) (Mouse/MouseGestureSettings.cs)
+- [MouseGestureSettingsEntry](#mousegesturesettingsentry) (Mouse/MouseGestureSettingsEntry.cs)
 - [PadSetting](#padsetting) (Data/PadSetting.cs)
 - [ExtendedMappingEntry](#extendedmappingentry) (Data/PadSetting.cs)
 - [UserSetting](#usersetting) (Data/UserSetting.cs)
@@ -1870,7 +1875,7 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `ForceRawJoystickMode` | `bool` | `[XmlElement]` | `false` | Bypass SDL gamepad remapping |
 | `IdleDisconnectSeconds` | `int` | `[XmlElement]` | 0 | Idle-disconnect countdown (#162). When Bluetooth-connected and idle this long, the host radio drops the link so the pad sleeps. 0 disables. No effect over USB. No charging gate. |
 | `HidHideInstanceIds` | `List<string>` | `[XmlArray] [XmlArrayItem("Id")]` | `new()` | Cached HID instance IDs for HidHide (persisted for offline devices) |
-| `DeviceObjects` | `DeviceObjectItem[]` | `[XmlElement]` | `null` | Axis, hat, and button metadata. Populated in Step 1. Serialized for offline dropdown persistence so mapping UI can show source descriptors when the device is disconnected. |
+| `DeviceObjects` | `DeviceObjectItem[]` | (default) | `null` | Axis, hat, and button metadata. Populated in Step 1. No serialization attribute, so it round-trips as a `<DeviceObjects>` wrapper of `<DeviceObjectItem>` children. Serialized for offline dropdown persistence so mapping UI can show source descriptors when the device is disconnected. |
 
 ### Runtime-Only Fields (Not Serialized)
 
@@ -2226,7 +2231,7 @@ Walks the state machine `Idle → Accumulating → Recognizing → Cooldown → 
 
 | Tier | When it runs | What it fires |
 |---|---|---|
-| 1: direction-based | Every tick while a finger is down | 4-way / 8-way swipes (end-of-gesture), radial-zone fires (mid-gesture, one-finger), tap / double-tap / triple-tap (end-of-gesture), long-press (mid-gesture, one-finger, recent-stillness gate) |
+| 1: direction-based | Every tick while a finger is down | 4-way / 8-way swipes (end-of-gesture), radial-zone fires (mid-gesture, one-finger), touch spots (mid-gesture, held Left / Right / Top / Multitouch), tap / double-tap / triple-tap (end-of-gesture), long-press (mid-gesture, one-finger, recent-stillness gate) |
 | 2: multi-finger continuous | Every tick while ≥2 fingers are down | Pinch / spread (one-shot threshold), rotate (one-shot threshold), continuous `PinchAxis` and `RotateAxis`, two-finger end-of-gesture swipe + tap |
 | 3: shape templates | End-of-gesture only | `ShapeRecognizer` (point-cloud) + `AngularMarginRecognizer` (per-segment angle) run in parallel on single-finger templates and keep the higher-confidence match. Multi-finger templates use `ShapeRecognizer` alone. |
 
@@ -2237,6 +2242,10 @@ Walks the state machine `Idle → Accumulating → Recognizing → Cooldown → 
 ### LongPress / RadialZones coexistence
 
 `DetectLongPress` does NOT clear the path after firing. `DetectRadialZones` reads `path[0]` each tick to compute the angle from touchdown, and a cleared path collapses start ≈ end so the next radial tick sees `dist < RadialCenterDeadzone` and releases the held zone. End-of-gesture detection checks for the `LongPress` entry in `FiredGesturesThisFrame` and skips swipe / tap / shape recognition instead.
+
+### Touch spots
+
+`DetectTouchSpots` (gated by `EnableTouchSpots`) fires held-state keys over where the pad is being touched, following the DS4Windows ladder. 2+ fingers asserts `TouchMulti`. A single finger in the top quarter asserts `TouchTop`, otherwise the finger's x-position splits `TouchLeft` / `TouchRight` at 2/5 of the width. At most one spot is held at a time. Moving across a boundary releases the old key and presses the new one. Unlike radial zones (which latch to fire on release), touch spots release on finger lift, before the cooldown latch, so a mapped button lets go the instant the finger leaves the pad. Keys ride `FiredGesturesThisFrame` as `Touchpad {padIdx} {spot}`.
 
 ### Per-slot fan-out
 
@@ -2273,10 +2282,16 @@ public static string Match(
 Returns the matched template name, or null when no template scores below the threshold. Templates whose `FingerCount` doesn't match `fingerCount` are skipped. The `bestScore` out-param is the actual best distance (regardless of threshold).
 
 ```csharp
-public static ShapeTemplate Build(string name, Vector2[] points, int fingerCount)
+public static Vector2[] BuildCloud(
+    IReadOnlyList<IReadOnlyList<Vector2>> fingers,
+    int perFinger)
+
+public static ushort[] BuildLookupTable(
+    Vector2[] cloud,
+    int lutSize = DefaultLookupTableSize)
 ```
 
-Preprocesses a candidate path or template into a ready-to-match `ShapeTemplate`: resample → scale-to-unit → translate-to-origin → build LUT.
+`BuildCloud` resamples each finger's path to `perFinger` points, concatenates them, and normalizes the combined cloud (scale-to-unit, translate-to-origin). `BuildLookupTable` builds the $Q lower-bound LUT for a normalized cloud. There is no single `Build`-to-`ShapeTemplate` entry point: callers set the results on a `ShapeTemplate` directly (`PointCloud` from `BuildCloud`, `LookupTable` from `BuildLookupTable`).
 
 ### Algorithm
 
@@ -2347,7 +2362,7 @@ Preprocessed template ready for matching by `ShapeRecognizer` and `AngularMargin
 
 Procedural builders for the in-box shapes shipped with every profile. Six templates total: `Circle` (clockwise), `CircleCCW`, `Square`, `Triangle`, `Z`, `Checkmark`. The picker exposes Circle as two separate descriptors so the two directions can drive different mappings.
 
-`Add(...)` builds each template inline: generates the canonical Vector2 path, preprocesses it through `ShapeRecognizer.Build`, attaches the LUT, sets the angular flags appropriate to the shape, and appends to the catalog. Static once-per-app initialization; no XML.
+`Add(...)` builds each template inline: generates the canonical Vector2 path, normalizes it to a cloud via `ShapeRecognizer.BuildCloud`, attaches the LUT from `ShapeRecognizer.BuildLookupTable`, sets the angular flags appropriate to the shape, and appends to the catalog. Static once-per-app initialization. No XML.
 
 `Names` is a static `string[]` the picker walks to surface in-box shape descriptors.
 
@@ -2370,7 +2385,7 @@ XML-serializable representation of a user-recorded custom gesture. Stored in the
 | `Paths` | `List<List<Vector2>>` | `[XmlElement]` | Per-finger recorded paths |
 | `ThresholdOverride` | `float?` | `[XmlElement]` | Per-gesture override of the slot-wide threshold |
 
-`ToTemplate()` constructs the `ShapeTemplate` by concatenating per-finger paths in a deterministic order, running it through `ShapeRecognizer.Build`, and copying threshold-override + finger-count + name.
+`ToTemplate()` constructs the `ShapeTemplate` by concatenating per-finger paths in a deterministic order, normalizing them with `ShapeRecognizer.BuildCloud`, building the LUT with `ShapeRecognizer.BuildLookupTable`, precomputing the angular signature for single-finger gestures, and copying threshold-override + finger-count + name.
 
 ---
 
@@ -2427,7 +2442,7 @@ Per-`(slot, deviceGuid, padIdx)` toggles and thresholds. Stored as a nested XML 
 
 ### Per-feature toggles (all default `false`)
 
-`EnableFourWaySwipes`, `EnableEightWaySwipes`, `EnableRadialZones`, `EnableTaps`, `EnableLongPress`, `EnableTwoFingerSwipes`, `EnablePinchSpread`, `EnableRotate`, `EnableThreeFingerGestures`, `EnableFourFingerGestures`, `EnableFiveFingerGestures`, `EnableShapeGestures`, `EnableJoystickOutput`.
+`EnableFourWaySwipes`, `EnableEightWaySwipes`, `EnableRadialZones`, `EnableTouchSpots`, `EnableTaps`, `EnableLongPress`, `EnableTwoFingerSwipes`, `EnablePinchSpread`, `EnableRotate`, `EnableThreeFingerGestures`, `EnableFourFingerGestures`, `EnableFiveFingerGestures`, `EnableShapeGestures`, `EnableJoystickOutput`.
 
 ### Numeric thresholds
 
@@ -2471,6 +2486,83 @@ XML-serializable wrapper that pairs a `TouchpadGestureSettings` instance with it
 | `Settings` | `TouchpadGestureSettings` | child element | The actual settings bundle. Round-trips its own `[XmlAttribute]`-tagged fields as nested attributes. Forward-compatible: missing properties take their defaults from `TouchpadGestureSettings.Default()`. |
 
 The runtime engine reads entries via `InputManager.TouchpadGestureSettingsProvider`, a static `Func<int, string, int, TouchpadGestureSettings>` keyed by `(slotIndex, deviceGuid, touchpadIndex)`. The App layer binds the provider against the active profile's `PadSetting.TouchpadSettings` collection at engine start.
+
+---
+
+## MouseGestureRecognizer
+
+**File:** `PadForge.Engine/Mouse/MouseGestureRecognizer.cs`
+**Namespace:** `PadForge.Engine.Mouse`
+
+Per-button flick recognizer (#200), Logi Options+ semantics generalized to every mouse button. While a selected gesture button is held, that button's own session accumulates raw mouse displacement. At the button's release the net movement classifies: dominant axis at or past the flick threshold fires exactly one of Left / Right / Up / Down for that button, and net motion below the threshold fires that button's Click. Each button is an independent session with its own cooldown, so different gesture buttons can drive different mapping combos. Static class with one entry point.
+
+### Entry point
+
+```csharp
+public static void Update(
+    MouseGestureContext ctx,
+    MouseGestureSettings settings,
+    int pressedButtonsMask,
+    double dxCounts,
+    double dyCounts,
+    long nowMs)
+```
+
+The mapping descriptor is `Mouse Gesture {buttonIndex} {Gesture}`. Fired keys latch in `MouseGestureContext.FiredGesturesThisFrame` as `{buttonIndex} {Gesture}` (for example `3 Left`) across the cooldown window, mirroring the touchpad lane's indexed-pulse contract. The `Keys` table precomposes every `{buttonIndex} {Gesture}` string once, so the 1 kHz path allocates nothing.
+
+### Delta source
+
+`dxCounts` / `dyCounts` arrive as raw counts recovered from the already-published centered axes (screen convention: +X right, +Y down). The recognizer never consumes Raw Input deltas itself. The `SdlMouseWrapper` consume-and-zero read owns that source, and a second reader would double-drain it.
+
+---
+
+## MouseGestureContext
+
+**File:** `PadForge.Engine/Mouse/MouseGestureContext.cs`
+**Namespace:** `PadForge.Engine.Mouse`
+
+Per-`(slot, device)` recognizer state. Held by the InputManager walk, allocated lazily, and mutated only by `MouseGestureRecognizer.Update` on the polling thread. `ButtonCount` is 5 (Left / Middle / Right / X1 / X2).
+
+| Field | Type | Purpose |
+|---|---|---|
+| `ButtonWasDown` | `bool[5]` | Per-button held state last tick, for edge detection. |
+| `AccumDx` / `AccumDy` | `double[5]` | Per-button net displacement accumulated while that button is held, in raw counts. |
+| `CooldownUntilTimestampMs` | `long[5]` | Per-button end of the current fired pulse. 0 = none held. |
+| `FiredGesturesThisFrame` | `HashSet<string>` | Keys asserted this window in `{buttonIndex} {Gesture}` form. NOT cleared per tick. A button's keys clear at that button's cooldown expiry or fresh press. |
+
+`Reset()` zeroes every per-button array and clears the fired set. Called when the settings turn off mid-session so no key sticks.
+
+---
+
+## MouseGestureSettings
+
+**File:** `PadForge.Engine/Mouse/MouseGestureSettings.cs`
+**Namespace:** `PadForge.Engine.Mouse`
+
+Per-`(slot, device)` toggles and thresholds. Every field is an `[XmlAttribute]` with its default in the initializer. Twin of `TouchpadGestureSettings` in shape.
+
+| Property | Default | Purpose |
+|---|---|---|
+| `Enabled` | `false` | Master switch. Off keeps the picker entries and macro triggers visible but inert. |
+| `GestureButtons` | `1 << 3` (X1 only) | Bitmask over raw button indices that arm the recognizer while held: bit 0 Left, bit 1 Middle, bit 2 Right, bit 3 X1, bit 4 X2. Each selected button runs its own session. Defaults to X1 because v1 does not suppress the button's own click while gesturing. |
+| `FlickThresholdCounts` | `150` | Net displacement (raw counts, dominant axis) the flick must reach by release to classify as a direction. Below it, the release fires Click. |
+| `CooldownMs` | `100` | How long a fired gesture stays asserted so slower consumers (30 Hz recorder, UI) catch the pulse. |
+
+`Clone()` copies member-by-member. `Default()` returns a fresh instance.
+
+---
+
+## MouseGestureSettingsEntry
+
+**File:** `PadForge.Engine/Mouse/MouseGestureSettingsEntry.cs`
+**Namespace:** `PadForge.Engine.Mouse`
+
+One `(device, settings)` pair inside `PadSetting.MouseGestureSettings`. Twin of `TouchpadSettingsEntry` minus the pad index, since a mouse has one motion surface.
+
+| Property | Type | Serialization | Purpose |
+|---|---|---|---|
+| `DeviceGuid` | `string` | `[XmlAttribute]` | Instance GUID of the device this entry's settings apply to. |
+| `Settings` | `MouseGestureSettings` | child element | The settings bundle. Defaults to `MouseGestureSettings.Default()`. |
 
 ---
 

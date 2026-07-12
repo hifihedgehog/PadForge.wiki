@@ -14,7 +14,7 @@ Related pages: [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], [
 
 PadForge reads every connected controller on its own background thread. The default rate is **1000 Hz** (once per millisecond).
 
-You can change the rate in **[[Settings]] > Input Engine > Polling Interval**. The range is 1 ms (about 1000 Hz) to 16 ms (about 60 Hz). Lower means quicker reads and more CPU. Higher means slower reads and less CPU. Most people leave the default.
+You can change the rate in **[[Settings]] > Input Engine > Polling interval**. The range is 1 ms (about 1000 Hz) to 16 ms (about 60 Hz). Lower means quicker reads and more CPU. Higher means slower reads and less CPU. Most people leave the default.
 
 By default PadForge keeps reading even when its window sits behind the game. The **Continue polling when window loses focus** checkbox, in the same **Input Engine** settings, controls that. Turn it off to pause reads whenever PadForge loses focus.
 
@@ -28,9 +28,11 @@ The [[Dashboard]] shows the live rate next to the engine power button, so you ca
 | Default rate | 1000 Hz (1 ms per read) |
 | Adjustable range | 1000 Hz down to about 60 Hz |
 | Jitter | Under a millisecond. A short spin at the end of each cycle holds the boundary tight |
-| Idle rate | About 20 Hz when no slots exist, to save power |
+| Idle rate | About 20 Hz when no slot is active, to save power |
 
-When no virtual controllers are active, the loop drops to roughly 20 Hz to keep CPU near zero. It jumps back to full rate the moment a slot goes live.
+A slot counts as active once it is turned on and has at least one controller assigned. When no slot is active, the loop drops to roughly 20 Hz to keep CPU near zero. It jumps back to full rate the moment a slot goes live. A slot that exists but is turned off, or has no controller assigned, does not hold the loop awake.
+
+While a [[Remote Link]] peer is connected and sharing this PC's controllers, the loop stays at full rate even with no local slot active. The peer is reading that shared input, so idling would sample it choppily.
 
 ---
 

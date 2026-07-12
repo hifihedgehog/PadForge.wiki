@@ -239,7 +239,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **The emulator does not receive gyroscope or accelerometer data.**
 
-1. Enable **"Enable DSU motion server (cemuhook)"** on the [[Dashboard]]: Status should show "Listening."
+1. Enable **"Enable DSU motion server (CemuHook Motion Provider protocol)"** on the [[Dashboard]]: Status should show "Listening."
 2. Match the port (default 26760) between PadForge and the emulator. "Port already in use" means another app (BetterJoy, DS4Windows) is on that port.
 3. Use `127.0.0.1` as the server address. PadForge binds to loopback only.
 4. Confirm the controller has motion sensors on the [[Devices]] page. Any controller PadForge reads gyroscope or accelerometer data from feeds the DSU server: DualSense, DualShock 4, DualShock 3, Switch Pro, Switch 2 Pro, Joy-Cons, and the Wii Remote all report motion.
@@ -276,11 +276,55 @@ iOS Safari kills WebSocket connections when the page loses focus. The web contro
 
 ---
 
+## Remote Link PC Not Appearing
+
+**A second PC runs Remote Link but does not show up under "Nearby PCs (Not Paired)."**
+
+1. Enable **Remote Link** on both PCs from the [[Dashboard]]. A PC only announces itself while it is on.
+2. Both PCs must be on the same local network. Discovery is a same-subnet broadcast, so a separate guest network, VLAN, or Wi-Fi band hides them from each other.
+3. Some networks block broadcast. Open **Or Connect by Address (Advanced)**, enter the other PC's address and port, and click **Pair / Connect**.
+4. Allow PadForge through the firewall on each PC. For per-port rules, open UDP 27501 for discovery and TCP 27500 (or your changed listening port) for the connection.
+5. For play across the internet, put both PCs on one virtual network with a VPN like ZeroTier, then connect by address. Broadcast discovery does not cross the internet.
+
+---
+
+## Remote Link Pairing Fails
+
+**Pairing does not complete, or the six-digit codes differ on the two screens.**
+
+1. Check that the two codes match before confirming. A mismatch means the PCs did not reach each other directly. Cancel and retry.
+2. Confirm on both PCs. Pairing needs both sides to accept.
+3. A failed handshake creates no device and shares nothing. Start pairing again from one side.
+4. A PC you revoked cannot reconnect until you pair it again.
+
+---
+
+## Shared Device Not Showing After Pairing
+
+**Two PCs are paired but the owner's controller does not appear in the consumer's device list.**
+
+1. Confirm the pairing is active. Each PC lists the other under **Paired PCs** on the [[Dashboard]].
+2. Remote Link shares controllers, wheels, and HOTAS hardware, not arbitrary USB devices.
+3. On the consumer, assign the shared device to a [[slot|Controller Slots]] and map it like a local controller.
+4. Auto-reconnect is on by default. With it off, the PCs do not relink on their own after a drop. Turn it back on in the Remote Link settings, or re-pair.
+
+---
+
+## Remote Link Feedback or Keyboard Not Working
+
+**A shared device drives the game, but rumble, LEDs, or keyboard output do not reach the owner PC.**
+
+1. Feedback returns only for what the physical device supports: rumble, Xbox trigger rumble, wheel force feedback, adaptive triggers, lightbar, player LEDs, Guide button LED brightness, speaker audio, and HD haptic tones. A device without a given feature shows nothing for it.
+2. Keyboard, mouse, and macros from a shared device are blocked when **gamepad-only** is on for that paired PC. Untick it in the pairing options if you trust the PC.
+3. See [[Force Feedback]], [[Impulse Triggers]], [[Lighting]], and [[Controller Audio]] for the per-feature setup, which also applies over the link.
+
+---
+
 ## Profile Not Switching Automatically
 
 **Auto-profile switching is enabled but PadForge does not switch when the game is in the foreground.**
 
-1. Confirm **"Enable auto profile switching"** is checked on the [[Profiles]] section.
+1. Confirm **"Auto-switch profiles based on foreground application"** is checked on the [[Profiles]] section.
 2. Verify the executable path matches (case-insensitive, full path). Use the file browser button to avoid typos.
 3. For games launchable from multiple locations, separate paths with the pipe character (`|`).
 4. Add the game's own executable, not the launcher's (Steam, Epic, etc.).
@@ -374,7 +418,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 **The activator input is set but the layer never turns on, a long press never registers, or a toggled layer stays stuck on.**
 
-1. Check the **Mode**. Hold keeps the layer on only while the activator is held. Toggle, Latch, and Sticky flip the layer on a press and keep it on until you act again. Cycle steps through an ordered list of layers, one per press.
+1. Check the **Mode**. Hold keeps the layer on only while the activator is held. Toggle and Latch flip the layer on a press and keep it on until you press again. Sticky (one-shot) turns the layer on with a tap, then drops it the moment you use a mapped input on the layer and release. Cycle steps through an ordered list of layers, one per press.
 2. Check the **Delay**. In Hold mode it is a debounce: the activator must stay held that long before the layer changes. In Toggle, Latch, or Sticky mode a non-zero Delay turns the activator into a long press, so the layer flips only when the hold crosses that time and a quick tap does nothing. Lower the Delay to 0 if a tap should register.
 3. For an **Axis** activator, the input must cross the threshold. Default is 0.5 of full deflection.
 4. For a **Chord** activator, both inputs must hold at the same time.
@@ -484,8 +528,8 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 **The idle auto-disconnect timeout is set but the controller never disconnects, or it disconnects too soon.**
 
 1. Idle Disconnect is **off by default** (0). Set a timeout in minutes on the device's Power section to enable it.
-2. It only works over **Bluetooth**. A wired (USB) controller has no radio link to drop, so the countdown never fires.
-3. Supported families: Sony, Wii Remote, Xbox, Valve, and Switch 2. Other Bluetooth pads fall back to a generic link drop that needs a valid MAC serial.
+2. It only affects **Bluetooth** controllers. A wired (USB) controller has no radio link to drop, so it stays connected even with a timeout set.
+3. Xbox, Valve (Steam Controller), and Switch 2 pads receive a direct power-off. Sony pads, the Wii Remote, and other Bluetooth controllers drop their Bluetooth link instead, which needs the controller to report a valid MAC address (Bluetooth pads do). A pad that reports none stays connected.
 4. Aiming with the Wii IR pointer or Joy-Con 2 mouse counts as activity, so you are not disconnected mid-use.
 5. Charging does not pause the countdown. An idle pad disconnects even while charging, and dropping Bluetooth does not interrupt the charge.
 
@@ -536,6 +580,10 @@ If PadForge has not crashed there is no `crash.log`, and that is normal.
 | DSU port in use | Close conflicting app or change port |
 | Web controller disconnected | Same network, check firewall, try another port |
 | iOS Safari drops the web controller | Keep Safari in the foreground or install the page as a PWA |
+| Remote Link PC not appearing | Same network, enable on both, allow firewall, or connect by address |
+| Remote Link pairing fails | Codes must match on both screens, then retry the handshake |
+| Remote Link device missing after pairing | Check the pairing is active, assign the shared device to a slot |
+| Remote Link feedback or keys missing | Device must support the feature, untick gamepad-only for keys |
 | No NFC reader detected | Start the Smart Card service, use a PC/SC (CCID) reader |
 | Media keys not mapping | Keyboard needs a media-key device, input only, no suppress |
 | Wii IR pointer centered | Aim at a sensor bar or IR source, map IR Pointer X/Y |
@@ -582,6 +630,7 @@ If PadForge has not crashed there is no `crash.log`, and that is normal.
 - [[Profiles]]: Per-application profiles
 - [[DSU Motion Server]]: Motion data for emulators
 - [[Web Controller]]: Browser-based virtual controller
+- [[Remote Link]]: Share a controller across PCs on your network
 
 ---
 

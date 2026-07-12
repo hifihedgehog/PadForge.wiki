@@ -48,7 +48,7 @@ The controller carries the same identity over USB and Bluetooth. A mapping you s
 | **Bluetooth** | Connects after the one-time pairing above. Press **PS** to wake it. |
 | **Buttons and sticks** | The full pad maps like any other gamepad on the [[Mappings|Button and Axis Mappings]] tab. |
 | **Pressure buttons** | Ten buttons report analog pressure, each as its own source: the four face buttons, both top shoulder buttons, and the four D-pad directions. |
-| **Motion** | The controller's gyro and accelerometer drive gyro aiming and the motion server. |
+| **Motion** | The gyro and accelerometer drive gyro aiming and the motion server. The DS3's gyro senses turning left and right only. |
 | **Rumble** | Both motors, over USB and Bluetooth. |
 | **Player light** | Lights the controller's number, 1 through 4. |
 | **Battery** | The charge level shows on the device card, wired or wireless. |
@@ -57,7 +57,7 @@ The controller carries the same identity over USB and Bluetooth. A mapping you s
 
 ## Motion
 
-The DualShock 3's built-in motion sensors flow through the same pipeline as any other motion pad. Gyro-to-mouse, gyro-to-stick, and motion mapping all work. See [[Gyro]] for calibration, sensitivity, and the engage controls. The motion also broadcasts to the [[DSU Motion Server]] for emulators.
+The DualShock 3's built-in motion sensors flow through the same pipeline as any other motion pad. Gyro-to-mouse, gyro-to-stick, and motion mapping all work. The DS3's gyro senses one axis of rotation, turning the pad left and right, so gyro aiming responds to that turn and not to tilting the pad up and down or rolling it. The accelerometer reads all three axes. See [[Gyro]] for calibration, sensitivity, and the engage controls. The motion also broadcasts to the [[DSU Motion Server]] for emulators.
 
 <!-- SCREENSHOT: pad-ds3-gyro -->
 ![The Gyro tab for a DualShock 3 with reference frame and sensitivity controls](images/pad-ds3-gyro.png)

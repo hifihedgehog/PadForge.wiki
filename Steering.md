@@ -54,7 +54,7 @@ Motion Lean needs a controller with a motion sensor. Without one it produces no 
 When a steering source saturates at full lock, PadForge can make the wheel feel like it hit a wall. The channels are per-slot and off by default:
 
 - **Rumble**: a pulse on lock entry.
-- **Impulse triggers**: the same pulse on the trigger motors (Xbox One and later).
+- **Trigger vibration**: the same pulse on the trigger motors, on Xbox One and later impulse triggers and on DualSense adaptive triggers.
 - **Lightbar** pulses to a chosen color on lock entry, then fades on its own timer (DualSense / DualShock 4).
 - **Adaptive-trigger resistance**: DualSense trigger resistance ramps up as the wheel approaches lock, so you feel it coming. It only engages on triggers you haven't already configured on the Adaptive Triggers tab, so it never overrides your own trigger effects.
 

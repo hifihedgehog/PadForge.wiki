@@ -371,6 +371,8 @@ All fire on the **polling thread** and are marshalled to UI via `Dispatcher.Begi
 | `OnDevicesUpdated` | `SyncDevicesList()`, `UpdatePadDeviceInfo()`, `ApplyDeviceHiding()` |
 | `OnFrequencyUpdated` | No-op (frequency read on next UI tick) |
 | `OnErrorOccurred` | Sets `_mainVm.StatusText` |
+| `OnHmVcInactivityDestroyed` | Raises `SlotInactivityTimedOut` so MainWindow tears the slot down and runs the cascade (#206) |
+| `OnHmVcWentNonActive` | Runs the bubble-down cascade + `UpdatePadDeviceInfo()` after a non-delete VC teardown, sidebar disable or all-devices-unassigned (#206) |
 
 ### Device List Sync
 
@@ -401,7 +403,7 @@ Rebuilds each PadViewModel's `MappedDevices` from `UserSettings.FindByPadIndex()
 
 Builds the input source dropdown for a pad slot's selected device. Uses `Math.Max(CapButtonCount, RawButtonCount)` to generate button entries, ensuring the full button list is available regardless of whether the device is in gamepad or raw joystick mode. When the device is offline, falls back to cached `DeviceObjects` and stored capability counts so the mapping UI remains functional without a live connection.
 
-#### `RefreshMappingDropdowns()` (internal)
+#### `RefreshMappingDropdowns()` (public)
 
 Called when `ForceRawJoystickMode` is toggled on a device. Rebuilds the input source dropdown and mapping descriptors for all pad slots using that device, reflecting the change in available raw vs. gamepad inputs.
 
@@ -540,9 +542,9 @@ Only acts if `EnableInputHiding` is on. Two mechanisms:
 1. For each device with `ConsumeInputEnabled` and a slot assignment: parses "Button {index}" descriptors to collect VKey codes or mouse button IDs.
 2. Creates/updates `InputHookManager` if inputs need suppressing. Otherwise stops and disposes it.
 
-#### `RemoveDeviceHiding()` (public)
+#### `RemoveDeviceHiding(bool keepCloaks = false)` (public)
 
-Calls `HidHideController.RemoveManagedDevices()` (best-effort), stops and disposes `InputHookManager`.
+Calls `HidHideController.RemoveManagedDevices()` (best-effort), stops and disposes `InputHookManager`. With `keepCloaks: true` the HidHide blacklist removal and whitelist-tracking clear are skipped, so only the input hooks tear down.
 
 #### `SyncWhitelist(HashSet<string> desiredWinPaths)` (private)
 
@@ -568,7 +570,7 @@ Captures current runtime state:
 
 Restores a profile:
 1. **Topology**. Sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`, `ProfileId` (per-slot HM profile slug), and unassigns devices from destroyed slots. The HM slug update gates Step 5's per-slot diff at `InputManager.Step5.VirtualDevices.cs:620-633`. Slots whose new slug matches the live `HMaestroVirtualController.ProfileId` stay live untouched. Slots whose slug differs are destroyed and recreated with the new identity.
-2. **Device assignments (single-pass transition)**. Builds the desired final assignment map from `profile.Entries` first, then transitions each `UserSetting` directly old → new `MapTo` (or → -1 for entries dropped from the new profile). The "find UserSetting" gate is "not yet consumed by a prior entry in this same apply pass," not the previous reset-MapTo-to-negative gate. This avoids the reset window where the polling thread could observe `HasAnyDeviceMapped == false` for surviving slots and fall into the immediate-destroy path at `InputManager.Step5.VirtualDevices.cs:676-689`. Slots whose mapping is unchanged across profiles transition with zero teardown.
+2. **Device assignments (single-pass transition)**. Builds the desired final assignment map from `profile.Entries` first, then transitions each `UserSetting` directly old → new `MapTo` (or → -1 for entries dropped from the new profile). The "find UserSetting" gate is "not yet consumed by a prior entry in this same apply pass," not the previous reset-MapTo-to-negative gate. This avoids the reset window where the polling thread could observe `HasAnyDeviceMapped == false` for surviving slots and fall into the immediate-destroy path at `InputManager.Step5.VirtualDevices.cs:704-718`. Slots whose mapping is unchanged across profiles transition with zero teardown.
 3. **Extended/MIDI configs**. Restores per-slot Extended config (`Customize` toggle, axis/trigger/POV/button counts, OEM-name override, product string) and MIDI config (channel, CC/note ranges, velocity).
 4. **Server settings**. Sets DSU and web controller enable/port.
 5. **Macros**. When `profile.Macros` is non-null, replaces the live macro set via `LoadMacros(profile.Macros)`. A null value leaves the current macros in place (pre-macro-era profile).
@@ -653,7 +655,7 @@ When `deviceGuid` is non-null, the call also stores the GUID in `_inputManager.T
 
 #### `SendTestImpulseTrigger(int padIndex, Guid? deviceGuid, bool left, bool right)` (public)
 
-Trigger-motor sibling for Xbox One+ impulse triggers (#155). Sets `VibrationStates[padIndex].LeftTriggerMotorSpeed` / `RightTriggerMotorSpeed` to 65535 and lets the Step-2 `ApplyForceFeedback` path forward them via `SDL_RumbleGamepadTriggers`. Same device-GUID filter and 500 ms clear as `SendTestRumble`.
+Trigger-motor sibling for Xbox One+ impulse triggers (#74). Sets `VibrationStates[padIndex].LeftTriggerMotorSpeed` / `RightTriggerMotorSpeed` to 65535 and lets the Step-2 `ApplyForceFeedback` path forward them via `SDL_RumbleGamepadTriggers`. Same device-GUID filter and 500 ms clear as `SendTestRumble`.
 
 ### Bulk Virtual Controller toggle (3.2, Issue #91)
 
@@ -675,12 +677,13 @@ Trigger-motor sibling for Xbox One+ impulse triggers (#155). Sets `VibrationStat
 | `RefreshDeviceList` | `void RefreshDeviceList()` | Full re-sync of device list UI |
 | `UpdatePadDeviceInfo` | `void UpdatePadDeviceInfo()` | Refreshes PadViewModel device info for all pads |
 | `ApplyDeviceHiding` | `void ApplyDeviceHiding()` | Applies HidHide + input hooks based on settings |
-| `RemoveDeviceHiding` | `void RemoveDeviceHiding()` | Removes all device hiding |
+| `RemoveDeviceHiding` | `void RemoveDeviceHiding(bool keepCloaks = false)` | Removes all device hiding (`keepCloaks: true` leaves the HidHide blacklist in place) |
 | `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid)` | Sends brief test rumble (both motors 65535) |
 | `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)` | Sends selective test rumble |
-| `SendTestImpulseTrigger` | `void SendTestImpulseTrigger(int padIndex, Guid? deviceGuid, bool left, bool right)` | Test pulse on the impulse-trigger motors (#155) |
+| `SendTestImpulseTrigger` | `void SendTestImpulseTrigger(int padIndex, Guid? deviceGuid, bool left, bool right)` | Test pulse on the impulse-trigger motors (#74) |
 | `ApplyPadSettingToCurrentDevice` | `void ApplyPadSettingToCurrentDevice(int padIndex, PadSetting source)` | Applies copied PadSetting |
 | `ApplyPadSettingToCurrentDeviceTranslated` | `void ApplyPadSettingToCurrentDeviceTranslated(int padIndex, PadSetting source, VirtualControllerType sourceType, bool sourceIsCustomExtended, VirtualControllerType targetType, bool targetIsCustomExtended)` | Applies with cross-layout translation |
+| `ApplyPerDeviceSettingsToSlot` | `void ApplyPerDeviceSettingsToSlot(int targetPadIndex, PerDeviceSettingsEntry[] entries, VirtualControllerType sourceLayoutType, bool sourceLayoutIsExtended, VirtualControllerType targetLayoutType, bool targetLayoutIsExtended)` | Reapplies per-device tuning from a copied slot, matched by `InstanceGuid` then `ProductGuid` |
 | `FlushAllPadViewModels` | `void FlushAllPadViewModels()` | Saves all ViewModel state to PadSettings |
 | `GetCurrentPadSetting` | `PadSetting GetCurrentPadSetting(int padIndex)` | Gets PadSetting for selected device |
 | `StartMacroTriggerRecording` | `void StartMacroTriggerRecording(MacroItem macro, int padIndex)` | Starts macro trigger recording |
@@ -844,7 +847,7 @@ Pushes to SettingsViewModel: `AutoStartEngine`, `MinimizeToTray`, `StartMinimize
 
 For each slot (first device only), loads all tuning parameters into PadViewModel: deadzones, sensitivity curves, max ranges, center offsets, triggers, force feedback, audio rumble, Extended HID custom configs, and mapping descriptors. Per-mapping deadzones are loaded with a default of 50 (centered, no effect) for mappings that lack a stored value.
 
-#### `LoadMacros(MacroData[])` (private)
+#### `LoadMacros(MacroData[])` (internal)
 
 Rebuilds each PadViewModel's macro list from `MacroData[]`, grouped by pad index.
 
@@ -922,6 +925,7 @@ Counts Xbox/PlayStation/Extended/MIDI/KBM slots and sets topology label (e.g., "
 | `ApplyExtendedConfigToSlot` | `void ApplyExtendedConfigToSlot(int slotIndex, ExtendedSlotConfigData cfg)` | Applies the Extended custom-layout config |
 | `ApplyMidiConfigToSlot` | `void ApplyMidiConfigToSlot(int slotIndex, MidiSlotConfigData cfg)` | Applies the MIDI slot config |
 | `CopySlotConfigsAcrossSlots` | `void CopySlotConfigsAcrossSlots(int srcSlot, int dstSlot)` | Copies per-slot configs that live on PadViewModel between two slots |
+| `AddUserProfile` | `string AddUserProfile(string extractedJson)` | Imports a user profile from JSON, suffixing its id. Returns the stored id |
 | `RemoveUserProfile` | `void RemoveUserProfile(string id)` | Removes a saved user profile |
 | `ExportUserProfile` | `void ExportUserProfile(string id, string filePath)` | Exports a saved profile to a file |
 
@@ -1216,7 +1220,7 @@ Turns macro sounds into HD-haptic tones on controllers whose haptics are LRAs (i
 
 Structurally the Valve/Nintendo analogue of the Sony speaker path: a controller assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService`, so a macro `PlaySound` fans out to it with no macro-layer change. Family detection (`FamilyOf`) mirrors the bundled SDL's `controller_list.h` VID/PID table rather than a hand-picked PID list. Switch 2 is deliberately excluded (no reference plays an audible tone on its actuator).
 
-Reconciled from `InputService`: `EnsureStarted()` (~line 1423) starts a 3 s self-healing reconcile timer that builds and tears down sinks off the current slot assignments. `InputService.Start()` also calls `Reconcile()` once (~line 1416) to resume any persisted mirror toggle on launch. Also carries a Remote Link lane (#138 x #147): `ApplyRemoteTone()` drives a device's tone from a paired peer's shipped `(freq, amp)` frame.
+Reconciled from `InputService`: `EnsureStarted()` (~line 1429) starts a 3 s self-healing reconcile timer that builds and tears down sinks off the current slot assignments. `InputService.Start()` also calls `Reconcile()` once (~line 1422) to resume any persisted mirror toggle on launch. Also carries a Remote Link lane (#138 x #147): `ApplyRemoteTone()` drives a device's tone from a paired peer's shipped `(freq, amp)` frame.
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
@@ -1236,7 +1240,7 @@ Reconciled from `InputService`: `EnsureStarted()` (~line 1423) starts a 3 s self
 
 Plays macro sounds through a Wii Remote's built-in speaker as low-rate PCM (issue #146, sub-feature 2). The 48 kHz macro mix is resampled to signed 8-bit PCM at 2000 Hz mono and written as one `0x18` speaker report (20 samples) per 10 ms tick. PCM is used over 4-bit ADPCM because it is memoryless: a dropped or late report on the SDL-shared Bluetooth link is a single click, not a cascading decoder desync. The wire protocol (I2C register map, `0x14`/`0x16`/`0x18`/`0x19` reports) is grounded in dolphin's `Speaker.cpp`. Write path is chosen per device by a `BuildSink` probe: overlapped `WriteFile` when the BT stack accepts it, else synchronous `HidD_SetOutputReport`.
 
-Same sink shape as `HapticToneService`: a Wii Remote assigned to a slot exposes its `MacroMixer` to `SoundMacroService`, and a per-slot system-audio loopback mirror is available (same option DualSense exposes). Wired from `InputService`: `EnsureStarted()` (~line 1421) starts the 3 s reconcile timer, and `Start()` calls `Reconcile()` once (~line 1415) to resume a persisted mirror on launch.
+Same sink shape as `HapticToneService`: a Wii Remote assigned to a slot exposes its `MacroMixer` to `SoundMacroService`, and a per-slot system-audio loopback mirror is available (same option DualSense exposes). Wired from `InputService`: `EnsureStarted()` (~line 1427) starts the 3 s reconcile timer, and `Start()` calls `Reconcile()` once (~line 1421) to resume a persisted mirror on launch.
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
@@ -1296,13 +1300,13 @@ Per-family Bluetooth disconnect / power-off (issue #162). `TryDisconnectDevice()
 | Valve | Steam `0x9F` (`ID_TURN_OFF_CONTROLLER`) feature report on the device's own HID handle |
 | Switch 2 | SDL fork effect passthrough (`SDL_SendGamepadEffect`), with a direct GATT write fallback |
 
-`IsDisconnectTarget()` gates the four #162 UI surfaces (macro candidates, idle countdown, Devices-page control, Specific-device picker) so all four agree. The device-aware overload excludes `peer://` (Remote Link) devices and adds the Switch 2 family, which the SDL BLE driver leaves without a `DevicePath` or serial. Powers the idle-disconnect countdown and the Disconnect Controller macro action. `ReEnablePendingDevNodes()` is called from `InputService` shutdown (~line 1634) to re-enable any devnode still inside its 30 s disable window.
+`IsDisconnectTarget()` gates the four #162 UI surfaces (macro candidates, idle countdown, Devices-page control, Specific-device picker) so all four agree. The device-aware overload excludes `peer://` (Remote Link) devices and adds the Switch 2 family (which the SDL BLE driver leaves without a `DevicePath` or serial) plus the combined gen-1 Joy-Con pair (PID 0x2008), whose synthetic path the plain-path predicate cannot see. Powers the idle-disconnect countdown and the Disconnect Controller macro action. `ReEnablePendingDevNodes()` is called from `InputService` shutdown (~line 1640) to re-enable any devnode still inside its 30 s disable window.
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `TryDisconnectDevice` | `bool TryDisconnectDevice(ushort vendorId, ushort productId, string devicePath, string serial, IReadOnlyList<string> bthInstanceIds = null, IntPtr gamepadHandle = default)` | Per-family disconnect. Debounced per device (3 s) |
 | `IsDisconnectTarget` | `bool IsDisconnectTarget(string devicePath)` | Whether a BT-HID or XInput-backend path can be targeted |
-| `IsDisconnectTarget` | `bool IsDisconnectTarget(string devicePath, ushort vendorId, ushort productId)` | Device-aware overload. Excludes `peer://`, includes Switch 2 |
+| `IsDisconnectTarget` | `bool IsDisconnectTarget(string devicePath, ushort vendorId, ushort productId)` | Device-aware overload. Excludes `peer://`, includes Switch 2 and the combined gen-1 Joy-Con pair (0x2008) |
 | `IsSwitch2` | `bool IsSwitch2(ushort vendorId, ushort productId)` | The Switch 2 family, mirroring SDL `usb_ids.h` |
 | `TryDisconnect` | `bool TryDisconnect(string serial)` | BR/EDR radio-IOCTL disconnect by HID-serial MAC |
 | `TryParseAddress` | `bool TryParseAddress(string serial, out long address)` | Parses a HID serial into the 8-byte little-endian IOCTL address |
@@ -1397,7 +1401,7 @@ User drags slider on Pad page
         |-- SaveActiveProfileState()        [snapshot outgoing profile]
         |-- ApplyProfile(target)            [load incoming profile]
         |     |-- Set SlotCreated/Enabled/OutputType
-        |     |-- Reset all MapTo = -1, apply profile entries
+        |     |-- Transition device assignments (single-pass, survivors untouched)
         |     |-- Apply Extended/MIDI configs
         |     |-- Apply DSU/Web server settings
         |     |-- UpdatePadDeviceInfo()

@@ -277,7 +277,7 @@ Source artwork: [Gamepad-Asset-Pack](https://github.com/AL2009man/Gamepad-Asset-
 
 **File:** `PadForge.App/Views/ControllerModel2DView.xaml`, `ControllerModel2DView.xaml.cs`
 
-WPF `UserControl` with a `Canvas` inside a `Viewbox` for resolution-independent scaling. About 843 lines of code-behind, plus a 930-line `ControllerModel2DView.Annotations.cs` partial that carries the annotation overlay (#175).
+WPF `UserControl` with a `Canvas` inside a `Viewbox` for resolution-independent scaling. About 842 lines of code-behind, plus a 930-line `ControllerModel2DView.Annotations.cs` partial that carries the annotation overlay (#175).
 
 ### XAML Structure
 
@@ -592,7 +592,7 @@ Most colors are theme-aware resource keys, applied with `SetResourceReference` s
 
 | Name | Value | Usage |
 |------|-------|-------|
-| `AccentKey` | `"AccentFillColorDefaultBrush"` | Pressed/active elements, stick dot, trigger/CC fill |
+| `AccentKey` | `"AccentFillColorDefaultBrush"` | Pressed/active elements, stick dot, trigger fill |
 | `DimKey` | `"ControlStrokeColorDefaultBrush"` | Inactive borders |
 | `BgKey` | `"ControlFillColorDefaultBrush"` | Widget backgrounds |
 | `LabelKey` | `"TextFillColorSecondaryBrush"` | Text labels |
@@ -667,7 +667,7 @@ Also subscribes to `_vm.ExtendedConfig.PropertyChanged` so the layout rebuilds w
 
 Property change handling:
 - `ExtendedOutputSnapshot` -> sets `_dirty` flag
-- `OutputType` -> calls `RebuildLayout()`
+- `OutputType` or `ProfileId` -> calls `RebuildLayout()` (the explicit `ProfileId` rebuild covers the case where the incoming profile's layout already matches `ExtendedConfig`, so no `ExtendedConfig.PropertyChanged` fires)
 - `CurrentRecordingTarget` -> calls `UpdateFlashTarget()`
 - Any `ExtendedConfig` property -> calls `RebuildLayout()`
 
@@ -908,7 +908,7 @@ WPF `UserControl` for Keyboard+Mouse virtual controllers. Displays a full QWERTY
 
 `CompositionTarget.Rendering` handler reads `KbmOutputSnapshot` from `PadViewModel`:
 - **Keyboard keys:** `kbm.GetKey(vKeyIndex)` -> accent/normal brush
-- **Mouse buttons:** `kbm.GetMouseButton(0/1/2)` -> accent fill on LMB/RMB/wheel
+- **Mouse buttons:** `kbm.GetMouseButton(0/1/2/3/4)` -> accent fill on LMB/RMB/wheel and the X1/X2 side buttons
 - **Movement dot:** `kbm.MouseDeltaX/Y` mapped to circle position, accent when non-zero
 - **Scroll arrows:** `kbm.ScrollDelta` -> accent fill on up/down arrow
 

@@ -2,7 +2,7 @@
 
 *Install PadForge, run it the first time, and set up the optional drivers.*
 
-![Add Controller popup, the first thing you reach after install](images/add-controller-popup.png)
+![Add Controller popup: pick a virtual controller type](images/add-controller-popup.png)
 
 ## Quick start (2 minutes)
 
@@ -32,7 +32,7 @@ Settings live in `PadForge.xml` next to the executable. To move PadForge, move t
 
 ## First launch
 
-PadForge opens the [[Dashboard]] after first launch. It shows one UAC prompt at startup because it needs administrator rights. Set things up in this order.
+PadForge opens the [[Dashboard]] after first launch. It shows one UAC prompt at startup because it needs administrator rights. A short welcome tour appears the first time and highlights the main areas. Follow it or skip it, then set things up in this order.
 
 1. **Create a virtual controller.** On the Dashboard, click **Add Controller** and pick a type. Xbox, PlayStation, Extended (flight sticks, wheels, third-party gamepads, custom HID), Keyboard+Mouse, or MIDI. The first Xbox, PlayStation, or Extended controller you add installs HIDMaestro automatically.
 2. **Check devices.** Open **[[Devices]]**. PadForge auto-detects every connected gamepad, joystick, keyboard, and mouse.
@@ -40,9 +40,9 @@ PadForge opens the [[Dashboard]] after first launch. It shows one UAC prompt at 
 
 Games now see the virtual controller as a standard gamepad.
 
-The **About** page, at the bottom of the sidebar, shows your version, the projects PadForge is built on, and links to the repository and wiki. Note your version when filing an issue.
+The **About** page, at the bottom of the sidebar, lists the projects PadForge is built on, along with its license and a short description of what it does. Your app version lives on **[[Settings]]** under **Diagnostics > App Version**. Note it when filing an issue.
 
-![The About page: version, credits, and links](images/about.png)
+![The About page: the projects PadForge is built on](images/about.png)
 
 ---
 

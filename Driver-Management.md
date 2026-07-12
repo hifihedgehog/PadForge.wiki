@@ -46,13 +46,13 @@ HIDMaestro auto-installs, so its flame stays lit. The [[Dashboard]] shows the sa
 
 ## What happens with a driver missing
 
-PadForge runs whether or not the optional drivers are installed. Missing drivers only gray out the features that need them.
+PadForge runs whether or not the optional drivers are installed. Missing drivers only limit the features that need them.
 
 | Missing | What you lose |
 |---|---|
-| **HIDMaestro** | Xbox, PlayStation, and Extended buttons grayed out in **Add Controller**. Keyboard+Mouse and MIDI (if installed) still work. |
+| **HIDMaestro** | It auto-installs on first use, so it isn't normally missing. If that install fails, Xbox, PlayStation, and Extended slots can't create a virtual controller. Keyboard+Mouse and MIDI still work. |
 | **HidHide** | "Hide from games" has no effect. Games may see the physical and the virtual at the same time. |
-| **MIDI Services** | MIDI button grayed out or hidden when Windows is too old. Every other slot type works. |
+| **MIDI Services** | The MIDI slot type won't switch on. Its button stays visible and shows a "requires MIDI Services" tooltip. Every other slot type works. |
 
 ---
 
@@ -72,8 +72,8 @@ One driver that publishes the virtual controllers. Each non-MIDI, non-Keyboard+M
 - DualShock 3, DualShock 4, DualSense, DualSense Edge
 - Logitech G-series wheels (G29, G920, G923, G27)
 - Thrustmaster and Fanatec wheels and pedals
-- HOTAS sticks (Thrustmaster Warthog, Logitech X52)
-- Hori, 8BitDo, PowerA, other third-party gamepads
+- HOTAS and flight sticks (Thrustmaster T-Flight HOTAS, Logitech X52, VKB, VIRPIL, Winwing)
+- Hori, 8BitDo, Nacon, Razer, other third-party gamepads
 - A **Custom** profile for the Extended category, with up to 8 axes, 128 buttons, and 4 POV hats.
 
 ### Install when you want
@@ -191,16 +191,16 @@ The dialog appears once. After you pick either button, it does not come back on 
 
 | Driver / Service | Windows 10 (x64) | Windows 11 (x64) | Windows 11 24H2+ (x64) | ARM64 | x86 (32-bit) |
 |---|:-:|:-:|:-:|:-:|:-:|
-| **HIDMaestro** | Yes | Yes | Yes | * | * |
+| **HIDMaestro** | Yes | Yes | Yes | * | No |
 | **HidHide** | Yes | Yes | Yes | No | No |
 | **Windows MIDI Services** | No | No | Yes | No | No |
-| **Keyboard+Mouse** (no driver) | Yes | Yes | Yes | Yes | Yes |
+| **Keyboard+Mouse** (no driver) | Yes | Yes | Yes | Yes | No |
 
-- **HIDMaestro** runs in user mode. ARM64 and x86 support tracks the HIDMaestro project. Check the [HIDMaestro releases](https://github.com/hifihedgehog/HIDMaestro/releases) for current status.
+- **HIDMaestro** runs in user mode, so it installs with no reboot. ARM64 support tracks the HIDMaestro project. Check the [HIDMaestro releases](https://github.com/hifihedgehog/HIDMaestro/releases) for current status.
 - **HidHide** is an x64 kernel driver. It does not run on ARM64 (Snapdragon laptops) or 32-bit Windows.
 - **Windows MIDI Services** needs Windows 11 24H2 (build 26100)+. The Install button auto-disables on older Windows.
-- **Keyboard+Mouse** needs no driver. Works everywhere.
-- **PadForge itself** runs on Windows 10 and every Windows 11 build.
+- **Keyboard+Mouse** needs no driver. It works on any 64-bit Windows that runs PadForge.
+- **PadForge itself** is a 64-bit app. It runs on 64-bit Windows 10 and 11. It does not run on 32-bit Windows.
 
 ---
 
@@ -233,8 +233,8 @@ Delete the slots or turn the feature off. Then **Uninstall** becomes available. 
 
 | Problem | Fix |
 |---|---|
-| Xbox / PlayStation / Extended buttons grayed in **Add Controller** | Install HIDMaestro. |
-| MIDI button grayed or missing | Install MIDI Services (needs Windows 11 24H2+). |
+| Xbox / PlayStation / Extended slot picked but no virtual controller appears | HIDMaestro auto-installs on first use. If that install failed, see "HIDMaestro fails to install" under **Install issues** above. |
+| Clicking the MIDI slot type does nothing (shows a "requires MIDI Services" tooltip) | Install MIDI Services (needs Windows 11 24H2+). |
 | UAC prompt on every launch | Expected. PadForge needs administrator rights to drive its drivers, so Windows asks at startup. Everything after that runs without a second prompt. |
 | Double input (every press counts twice) | Install HidHide. Turn on **Hide from games** for the physical controller on the [[Devices]] page. |
 | Double input still there after HidHide | Restart the game. Some games only detect controllers at launch. Restart the PC if the install was new. |

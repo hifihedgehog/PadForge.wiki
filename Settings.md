@@ -112,23 +112,26 @@ Adds a Startup-folder shortcut so PadForge runs when you log into Windows.
 
 Three driver cards. Each card has an ember flame beside its status text (lit when installed, an unlit outline when not) and the installed version when present.
 
-- **HIDMaestro** card: status only. The driver installs itself the first time you create a virtual controller and is required for every Xbox / PlayStation / Extended slot.
 - **HidHide** card: Install and Uninstall buttons.
+- **HIDMaestro** card: status only. The driver installs itself the first time you create a virtual controller and is required for every Xbox / PlayStation / Extended slot.
 - **Windows MIDI Services** card: Install and Uninstall buttons (button is disabled on Windows 10 and pre-24H2 Windows 11).
 
-PadForge is already elevated from its startup UAC prompt, so the Install / Uninstall buttons run their bundled installer in the same elevated session without a second prompt.
+PadForge is already elevated from its startup UAC prompt, so the Install / Uninstall buttons run their installer in the same elevated session without a second prompt.
 
 ### Driver summary
 
 | Driver | What it does | When to install |
 |---|---|---|
-| **HIDMaestro** | Single user-mode driver that creates Xbox, PlayStation, and Extended (DirectInput) virtual controllers. 225+ device profiles. Replaces ViGEmBus and vJoy in v3. | Installs itself the first time you create a virtual controller. Required for any non-KBM virtual controller. |
 | **HidHide** | Hides physical controllers from games so they only see the virtuals. Stops double input. | Games see both the physical and the virtual. |
+| **HIDMaestro** | Single user-mode driver that creates Xbox, PlayStation, and Extended (DirectInput) virtual controllers. 225+ device profiles. Replaces ViGEmBus and vJoy in v3. | Installs itself the first time you create an Xbox, PlayStation, or Extended slot. Required for those three slot types. |
 | **Windows MIDI Services** | Sends MIDI virtual-controller output. Needs Windows 11 24H2 (build 26100)+. | You drive a DAW, synth, or other MIDI app from a controller. |
 
 ### Uninstall guards
 
-PadForge blocks the HidHide uninstall while any slot still has the cloak armed on a mapped device. Disarm the cloak on the [[Devices]] page first.
+PadForge blocks two driver uninstalls until you clear what still depends on them.
+
+- **HidHide** stays locked while any device still has the cloak armed. Disarm the cloak on the [[Devices]] page first.
+- **Windows MIDI Services** stays locked while any slot still outputs MIDI. Delete those slots or switch them to another output on the [[Controller Slots]] page first.
 
 ### Hide devices from games
 
@@ -209,11 +212,11 @@ When a [[slot|Controller Slots]] outputs **MIDI**, its config bar shows:
 | Setting | What it does |
 |---|---|
 | **Channel** | MIDI channel (1-16). |
-| **Velocity** | Note On velocity (0-127). Higher = louder. |
 | **CC Count** | Number of Control Change outputs. How many axes send CC. Clamped so the highest CC stays within range, so the max is 128 minus **Start CC** (128 only when Start CC is 0). |
 | **Start CC** | Base CC number (0-127). Axis CCs count up from here. |
 | **Note Count** | Number of Note outputs. How many buttons send Note messages. Clamped so the highest note stays within range, so the max is 128 minus **Start Note** (128 only when Start Note is 0). |
 | **Start Note** | Base note (0-127, 60 = Middle C). Button notes count up from here. |
+| **Velocity** | Note On velocity (0-127). Higher = louder. |
 
 PadForge creates one virtual MIDI device per slot. No port to pick. Different slots can target different channels.
 

@@ -123,7 +123,7 @@ The **Virtual Controller Assignment** section in the detail pane shows numbered 
 - **Normal** = not assigned
 - More than one toggle can be on at the same time (see Multi-slot below)
 
-Assigning a device builds a default [[mapping|Button and Axis Mappings]] if none exists, then opens the controller config page.
+Assigning a device builds a default [[mapping|Button and Axis Mappings]] if none exists and updates the slot badges. You stay on the Devices page. Open the slot's config page from the sidebar when you want to tune the mapping.
 
 ### Drag and drop
 
@@ -165,7 +165,7 @@ Each axis row has:
 
 | Element | Description |
 |---------|-------------|
-| **Name** | Gamepad mode: LX, LY, LT, RX, RY, RT. Raw mode: Axis 0, Axis 1, etc. |
+| **Name** | Always Axis 0, Axis 1, Axis 2, and so on. The row keeps its number in both input modes. It never switches to friendly names like LX or LT. |
 | **Progress bar** | Horizontal, 0-1 range. A centered stick reads ~50%. |
 | **Raw value** | Exact integer (0-65535) in monospace |
 
@@ -184,7 +184,7 @@ Small circles in a wrap layout, labeled by index (0, 1, 2...).
 | Released | Dim gray |
 | Pressed | Filled with the system accent color |
 
-Gamepad mode shows 11 standard buttons (A, B, X, Y, LB, RB, Back, Start, LS, RS, Guide). Raw mode shows every physical button (13 or 17 on some controllers).
+Gamepad mode shows the 11 standard buttons, indexed 0-10 (0 is A, 1 is B, on through Guide). Raw mode shows every physical button (13 or 17 on some controllers). Either way the circles read as numbers, not letters. The count is what changes between modes.
 
 Consumer Control and NFC Reader devices replace the numbered grid with named chips (media keys) or named tags. See their sections below.
 
@@ -230,8 +230,10 @@ Shows on devices with an accelerometer. Linear acceleration:
 | Axis | Motion |
 |------|--------|
 | **X** | Left / right |
-| **Y** | Up / down (includes gravity, so ~1.0 or -1.0 when still) |
+| **Y** | Up / down. Gravity registers here, so a still controller reads about 9.8 or -9.8. |
 | **Z** | Forward / backward |
+
+Values are in meters per second squared. Gravity always shows up, so whichever axis points up or down sits near 9.8 or -9.8 at rest. Unlike the gyro, the accelerometer does not settle to zero when the controller is still.
 
 A second block, **Aux Accelerometer**, appears when a device carries a second sensor: the Nunchuk's own accelerometer, or the left Joy-Con of a combined pair. Same three axes. It maps as its own source.
 
@@ -328,10 +330,11 @@ Unassigning a device from every slot clears both hiding options.
 
 ### Safety warnings
 
-PadForge shows a confirmation flyout when you turn on hiding for a keyboard or mouse:
+PadForge shows a confirmation flyout when you turn on hiding for a keyboard, mouse, or Consumer Control device:
 
 - **HidHide on keyboard.** Every app loses keyboard access. "All Keyboards (Merged)" affects every connected keyboard.
 - **HidHide on mouse.** Every app outside PadForge loses mouse control. "All Mice (Merged)" affects every connected mouse.
+- **HidHide on a Consumer Control device (media keys).** The media collection sits on a physical keyboard, so cloaking it hides that whole keyboard from every app. You get the same keyboard warning.
 - **Consume on keyboard.** Mapped keys stop working in other apps while PadForge runs.
 - **Consume on mouse.** Mapped buttons (possibly left / right click) are suppressed.
 
@@ -383,9 +386,8 @@ By default, PadForge uses SDL3's gamepad layer for known gamepads. SDL3 translat
 
 ### What changes
 
-- Axis names: LX, LY, LT... become Axis 0, Axis 1, Axis 2... (same as joy.cpl)
-- Button names: A, B, X, Y... become Button 0, Button 1, Button 2...
-- Button count can rise. Raw mode exposes every physical button.
+- Axis count can change. The raw layer often exposes more axes than the six the gamepad layer reports. Rows stay labeled Axis 0, Axis 1, and so on in both modes.
+- Button count can rise. Raw mode exposes every physical button, including any the gamepad layer folded away. Circles stay labeled by number in both modes.
 - Auto-mapping is off. Record each [[mapping|Button and Axis Mappings]] by hand from the Record button.
 - The raw input display updates right away
 

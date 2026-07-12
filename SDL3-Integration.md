@@ -8,13 +8,10 @@ flowchart TD
     LOOP --> OPEN_CHECK{In _openedSdlInstanceIds?}
     OPEN_CHECK -->|Yes| SKIP[Skip<br/>already tracked]
     OPEN_CHECK -->|No| OPEN[SdlDeviceWrapper.Open]
-    OPEN --> FORCERAW{ForceRawMode set<br/>for this device?}
-    FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
-    FORCERAW -->|No| GP_CHECK{SDL_IsGamepad?}
+    OPEN --> GP_CHECK{SDL_IsGamepad?}
     GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes · 22 buttons · 1 hat<br/>sensors · mapped button filtering]
     GP_CHECK -->|No| JOYSTICK[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
-    RAW --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice · IsOnline = true<br/>add to _openedSdlInstanceIds]
-    GAMEPAD --> TRACK
+    GAMEPAD --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice · IsOnline = true<br/>add to _openedSdlInstanceIds]
     JOYSTICK --> TRACK
     TRACK --> LOOP
 
@@ -22,7 +19,6 @@ flowchart TD
     style OPEN fill:#f3e5f5
     style GAMEPAD fill:#e8f5e9
     style JOYSTICK fill:#fff3e0
-    style RAW fill:#fff3e0
     style TRACK fill:#e8f5e9
 ```
 
@@ -400,7 +396,7 @@ Runs every ~2s (`EnumerationIntervalMs = 2000`) on the background polling thread
 ```
 SDL_GetJoysticks() -> uint[] joystickIds
     |
-    Build HashSet<uint> currentInstanceIds (for HIDMaestro cleanup later)
+    Build HashSet<uint> currentInstanceIds (used by Phase 2 to detect disconnects)
     |
     For each instanceId in joystickIds:
     |       (HIDMaestro virtuals never reach here. The SDL3 fork's
@@ -441,7 +437,7 @@ SDL_GetJoysticks() -> uint[] joystickIds
     |
     |   4. ud.LoadFromSdlDevice(wrapper)  -- populates UserDevice runtime state
     |      ud.IsOnline = true
-    |      _openedSdlInstanceIds.Add(wrapper.SdlInstanceId)
+    |      _openedSdlInstanceIds[wrapper.SdlInstanceId] = wrapper
     |      changed = true
 ```
 
@@ -457,23 +453,31 @@ Tracking uses `_openedKeyboardHandles` and `_openedMouseHandles` (`HashSet<IntPt
 
 ### Phase 2: Detect Disconnected Devices
 
-Each tracked SDL instance ID is checked via `IsAttached` (`SDL_JoystickConnected()`). If disconnected, `MarkDeviceOffline()`:
+Two paths, depending on whether Step 2 already flipped the device offline.
+
+**Already offline (Step 2 saw a null read).** A tracked SDL ID whose `UserDevice` is no longer online means `GetCurrentState()` returned null when SDL reported the handle detached. Handle detachment is permanent, so no debounce applies. `MarkDeviceOffline()` runs immediately to finish the cleanup. An orphaned wrapper with no `UserDevice` at all is disposed here on the poll thread, except when the same physical device is already live under a rebound wrapper (disposing the stale HIDAPI context would clobber the live registration).
+
+**Still online but looking disconnected.** A device counts as looking disconnected when `ud.Device == null`, `IsAttached` is false (`SDL_JoystickConnected()`), or the ID is missing from the current `SDL_GetJoysticks()` enumeration. This path is debounced. The first cycle it looks disconnected, Phase 2 records the tick in `_sdlDisconnectCandidateSince` and moves on. `MarkDeviceOffline()` runs only after the condition holds for the full window (`SdlDisconnectDebounceMs = 2000`). This rides out the transient drop that xinputhid's slot-assignment pass can induce on a coexisting physical Xbox pad while a HIDMaestro virtual is being created. If the device reappears inside the window, the pending entry is cleared and nothing happens.
+
+`MarkDeviceOffline()` itself:
 
 1. Stops rumble via `ForceFeedbackState.StopDeviceForces()` (best-effort)
 2. Disposes the SDL handle via `ud.Device.Dispose()` (best-effort)
 3. Calls `ud.ClearRuntimeState()` (nulls Device, InputState, ForceFeedbackState, etc.)
-4. Removes the SDL instance ID from `_openedSdlInstanceIds`
+
+After the loop, a follow-up pass removes every disconnected SDL instance ID from `_openedSdlInstanceIds` (`foreach (sdlId in disconnectedIds) _openedSdlInstanceIds.Remove(sdlId)`).
 
 Keyboard/mouse disconnection is detected by comparing tracked handles against `RawInputListener.EnumerateKeyboards()`/`EnumerateMice()`, using the same `MarkDeviceOffline()` path.
 
 ### Opened-Device Tracking Set
 
 ```csharp
-// Devices already opened. Keyed on SDL instance ID (uint)
-private readonly HashSet<uint> _openedSdlInstanceIds = new();
+// Devices already opened. Keyed on SDL instance ID (uint); the value is the
+// wrapper, so the disconnect sweep can dispose an orphaned handle.
+private readonly Dictionary<uint, SdlDeviceWrapper> _openedSdlInstanceIds = new();
 ```
 
-`_openedSdlInstanceIds` records every device PadForge has called `SDL_OpenJoystick` on, so the engine does not re-open the same device twice per cycle. The set is pruned each cycle via `IntersectWith(currentInstanceIds)` to remove IDs for devices that no longer appear in the SDL enumeration.
+`_openedSdlInstanceIds` records every device PadForge has opened, keyed on SDL instance ID, so the engine does not re-open the same device twice per cycle. Each value is the device's `SdlDeviceWrapper`, which lets the Phase 2 disconnect sweep dispose an orphaned handle. There is no bulk prune. Phase 2 collects the IDs that disconnected this cycle and a follow-up loop calls `_openedSdlInstanceIds.Remove(sdlId)` for each.
 
 HIDMaestro virtual controllers are filtered upstream by PadForge's SDL3 fork: the patched enumerator does a fast substring match for `HIDMAESTRO` against each device's interface symlink, then walks the PnP parent chain looking for `HIDMAESTRO` in the hardware-ID list. Any match is dropped before `SDL_GetJoysticks` returns. This avoids the rumble-killing close path that earlier in-engine filtering used to guard against (`SDL_CloseJoystick` calls `XInputSetState(slot, 0, 0)` as cleanup, which would trigger an `OutputReceived(0, 0)` packet on the HIDMaestro bus). The fork's filter means HM devices never enter the engine's open/close cycle at all.
 
@@ -1048,7 +1052,7 @@ Runs once per polling cycle (~1000Hz). Uses a pre-allocated `_deviceSnapshotBuff
 
 For each online device:
 
-1. Save current state as `OldInputState` / `OldInputStateTime`
+1. Save the current state as `OldInputState` (`ud.OldInputState = ud.InputState`) for change detection
 2. Call `ud.Device.GetCurrentState()` (dispatches to `GetGamepadState()` or `GetJoystickState()`)
 3. Atomic reference swap: `ud.InputState = newState` (safe for cross-thread reading)
 4. Tick the touchpad gesture engine via `UpdateGestureContexts(ud, newState)` for every slot the device is assigned to
@@ -1152,7 +1156,7 @@ public interface ISdlInputDevice : IDisposable
 }
 ```
 
-`RawAxisCount`, `HasExtraGenericAxes`, `HasAccelAux`, `NumTouchpads`, and `TouchpadFingerCounts` have default interface implementations (non-SDL wrappers such as keyboard, mouse, and the Remote Link peer inherit sensible defaults). `SdlDeviceWrapper` overrides them with live per-device values.
+`RawAxisCount`, `HasExtraGenericAxes`, `HasAccelAux`, `NumTouchpads`, and `TouchpadFingerCounts` have default interface implementations. Keyboard and mouse wrappers inherit those defaults. `SdlDeviceWrapper` overrides all five with live per-device values, and the Remote Link peer (`RemotePeerDevice`) mirrors the owner's `HasAccelAux`, `NumTouchpads`, and `TouchpadFingerCounts` off the device list so a shared Nunchuk's "Motion Accel L" source and a shared touchpad stay pickable on the consumer (#199).
 
 ### Implementations
 
@@ -1215,7 +1219,7 @@ The 32-character hex GUID encodes VID, PID, and a CRC of the device name. **Byte
   platform:Windows,
 ```
 
-DS3 via DsHidMini SDF has a non-standard button layout. SDL's built-in gamecontrollerdb excludes it because the GUID's CRC differs (DsHidMini reports a different device name). This mapping remaps 17 raw buttons and 6 axes to the standard layout.
+DS3 via DsHidMini SDF has a non-standard button layout. SDL's built-in gamecontrollerdb excludes it because the GUID's CRC differs (DsHidMini reports a different device name). This mapping binds 11 raw buttons, 6 axes, and hat 0 to the standard layout.
 
 **Key mappings:** b12 -> Guide (PS), b11/b10 -> RB/LB (R1/L1), a3/a4 -> LT/RT (analog), hat 0 -> D-pad.
 
@@ -1262,7 +1266,7 @@ public bool IsAttached
 }
 ```
 
-`SDL_JoystickConnected()` returns `false` when disconnected. Checked every 2s in Phase 2 of `UpdateDevices()`, and also in `UpdateInputStates()` (Step 2). If `GetCurrentState()` returns null, the device is marked offline immediately without waiting for the next enumeration.
+`SDL_JoystickConnected()` returns `false` when disconnected. Phase 2 of `UpdateDevices()` checks it every 2s. A device that first looks disconnected (handle detached, or ID absent from `SDL_GetJoysticks()`) enters a debounce window (`SdlDisconnectDebounceMs = 2000`) and transitions offline only once the condition holds for the full window. The exception is a handle Step 2 already saw detached: `UpdateInputStates()` drops the device's `IsOnline` flag on a null `GetCurrentState()`, and Phase 2 finishes that permanent detachment immediately, with no debounce.
 
 ### Offline Transition: `MarkDeviceOffline()`
 

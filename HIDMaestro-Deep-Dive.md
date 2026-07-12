@@ -1,6 +1,6 @@
 # HIDMaestro Deep Dive
 
-PadForge routes every virtual gamepad except the Keyboard+Mouse target through [HIDMaestro](https://github.com/hifihedgehog/HIDMaestro), a single user-mode UMDF2 driver. This page documents the contract between PadForge and HIDMaestro, the OpenXInput shim that keeps PadForge's own slots out of its own enumeration, and the lifecycle invariants every Step 5 / Input Manager edit must uphold.
+PadForge routes every virtual gamepad except the MIDI and Keyboard+Mouse targets through [HIDMaestro](https://github.com/hifihedgehog/HIDMaestro), a single user-mode UMDF2 driver. This page documents the contract between PadForge and HIDMaestro, the OpenXInput shim that keeps PadForge's own slots out of its own enumeration, and the lifecycle invariants every Step 5 / Input Manager edit must uphold.
 
 > If you are reading this looking for the legacy `vJoy-Deep-Dive.md`, that page is gone. v2 used vJoy + ViGEmBus as two separate drivers and inherited a long list of phantom-controller / N²-slot / DLL-cache bugs that came with vJoy's kernel-mode HID stack. v3 replaces both with HIDMaestro and the headaches with them. The "five virtual controller categories" Xbox / PlayStation / Extended / MIDI / KB+M live in [Virtual Controllers](Virtual-Controllers).
 
@@ -15,7 +15,7 @@ HIDMaestro (HM) is a UMDF2 (User-Mode Driver Framework 2) bus driver that publis
 - A pre-recorded HID report descriptor (input + output + feature reports)
 - Optional FFB PID descriptor pages
 
-PadForge ships with HM 1.3.17, which covers 225+ profiles spanning Xbox 360 / Xbox One / Xbox Series / Elite / Adaptive, DualShock 3/4, DualSense / DualSense Edge, Logitech G-series wheels, Thrustmaster / Fanatec wheels, HOTAS / flight sticks, third-party gamepads (Hori, 8BitDo, PowerA, PXN, etc.), and a "Custom" profile that lets the Extended slot type build a HID descriptor from scratch.
+PadForge ships with HM 1.3.17, which covers 225 profiles spanning Xbox 360 / Xbox One / Xbox Series / Elite / Adaptive, DualShock 3/4, DualSense / DualSense Edge, Logitech G-series wheels, Thrustmaster / Fanatec wheels, HOTAS / flight sticks, third-party gamepads (Hori, 8BitDo, PowerA, PXN, etc.), and a "Custom" profile that lets the Extended slot type build a HID descriptor from scratch.
 
 ### One driver, five categories
 
@@ -25,7 +25,7 @@ The five `VirtualControllerType` values map to HM as follows:
 |---|---|---|
 | Xbox (`Xbox = 0`) | HM | Xbox 360 / One / Series / Elite / Adaptive profiles. Acts as XInput device 1–4 when allocated a slot. |
 | PlayStation (`PlayStation = 1`) | HM | DualShock 3/4, DualSense, DualSense Edge profiles. Reports as HID + DirectInput, plus the DualShock 4 extended report (touchpad, gyro/accel, battery) when supported. |
-| Extended (`Extended = 2`) | HM | Any of the 220+ remaining HM profiles plus user-defined custom HID descriptors. Up to 8 axes, 128 buttons, 4 POV hats. |
+| Extended (`Extended = 2`) | HM | Any of the remaining HM profiles plus user-defined custom HID descriptors. Up to 8 axes, 128 buttons, 4 POV hats. |
 | MIDI (`Midi = 3`) | Windows MIDI Services | NOT HM. Virtual MIDI endpoint via the Windows MIDI Services SDK. |
 | KeyboardMouse (`KeyboardMouse = 4`) | Win32 SendInput | NOT HM. No driver. Pumps `INPUT` structures into the OS input queue. |
 
@@ -35,12 +35,12 @@ Numeric values are preserved across the rename so legacy PadForge.xml files keep
 
 ## SDK surface PadForge talks to
 
-The relevant assembly is `HIDMaestro.Core` (bundled at `Resources/HIDMaestro/HIDMaestro.Core.dll`). Three primary types:
+The relevant assembly is `HIDMaestro.Core` (bundled at `PadForge.App/Resources/HIDMaestro/HIDMaestro.Core.dll`). Three primary types:
 
 ```csharp
 // HMContext: process-wide entry point. One instance.
 var context = new HMContext();
-context.LoadDefaultProfiles();    // load the 225+ embedded profile JSONs
+context.LoadDefaultProfiles();    // load the 225 embedded profile JSONs
 context.InstallDriver();          // register HM with Windows (idempotent)
 
 // HMProfile: handle to a profile (Xbox 360 wired, DualSense Edge, etc.).
@@ -76,7 +76,7 @@ Every HM SDK call is annotated `[SupportedOSPlatform("windows10.0.26100.0")]`. T
 
 PadForge enumerates physical gamepads through SDL3, which in turn uses XInput. When PadForge owns an Xbox-category virtual slot, that slot also reports as XInput device 1–4. Without filtering, SDL would re-enumerate the virtual slot as an input device, PadForge would map it to itself, and you'd get a feedback loop.
 
-The fix is a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) (branch `OpenXinput1_4`) that ships as `xinput1_4.dll` under `Resources/OpenXInput/x64/`, bundled into the single-file `PadForge.exe`. At launch, `App.xaml.cs` calls `SetDllDirectory` on the single-file extract directory so the OS resolves the local copy ahead of `C:\Windows\System32\xinput1_4.dll`. The fork's `IsHidMaestroInterface` classifier (`src/OpenXinput.cpp`) drops any device whose interface symlink contains the literal `HIDMAESTRO` substring (fast path) or whose PnP parent chain holds an ancestor with `HIDMAESTRO` in its hardware-ID list (depth-4 walk, covers the HID child that spoofs the real gamepad's hardware IDs).
+The fix is a fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) (branch `OpenXinput1_4`) that ships as `xinput1_4.dll` under `PadForge.App/Resources/OpenXInput/x64/`, bundled into the single-file `PadForge.exe`. At launch, `App.xaml.cs` calls `SetDllDirectory` on the single-file extract directory so the OS resolves the local copy ahead of `C:\Windows\System32\xinput1_4.dll`. The fork's `IsHidMaestroInterface` classifier (`src/OpenXinput.cpp`) drops any device whose interface symlink contains the literal `HIDMAESTRO` substring (fast path) or whose PnP parent chain holds an ancestor with `HIDMAESTRO` in its hardware-ID list (depth-4 walk, covers the HID child that spoofs the real gamepad's hardware IDs).
 
 `devobj.dll` is deliberately **not** bundled. OpenXInput's source tree contains a stub `devobj.dll` that exists only to satisfy `xinput1_4.dll`'s static-link import at compile time. Shipping that stub would hijack `setupapi.dll`'s own `DevObj*` imports and crash HID class enumeration. See [PadForge #69](https://github.com/hifihedgehog/PadForge/issues/69). The system `devobj.dll` resolves from `System32` unaided.
 
@@ -172,7 +172,7 @@ The engine gates each survivor on `IsHmVcAt` (any HM VC in the subgroup). The ol
 
 The same bubble-down cascade fires on the non-delete transitions, through `RunBubbleDownCascadeFromPosition`, which finds the slot's still-present position in its order list and destroys survivors above it. The inactivity-timeout path is Invariant 2. The sidebar-disable and all-devices-unassigned paths arrive via the engine's `HmVcWentNonActive` event.
 
-This cascade fires on *destroy* transitions. Intra-group *reorder* is a separate flow that does not go through it. A drag-reorder within Xbox / PlayStation / Extended calls `InputManager.RerouteVirtualControllersForReorder`, which keeps the kernel VC at each visual position in place and just moves pad-index pointers. Same-profile positions reuse via pointer swap (zero teardown). Different-profile positions destroy and recreate. See [[Services Layer#slot-reordering]] for the full per-position decision.
+This cascade fires on *destroy* transitions. Intra-group *reorder* is a separate flow that does not go through it. A drag-reorder within Xbox / PlayStation / Extended calls `InputManager.RerouteVirtualControllersForReorder`, which keeps the kernel VC at each visual position in place and just moves pad-index pointers. Same-profile positions reuse via pointer swap (zero teardown). Different-profile positions destroy and recreate. See [Services Layer](Services-Layer#slot-reordering) for the full per-position decision.
 
 ---
 

@@ -243,11 +243,11 @@ PadForge.App/
     RangeSlider.cs                    # Dual-thumb range slider (deadzone min/max)
 
   Converter/
-    BoolToColorConverter.cs           # bool → SolidColorBrush
+    BoolToTriggerShapeKindConverter.cs # bool → trigger shape kind (left / right)
     BoolToVisibilityConverter.cs      # bool → Visible / Collapsed
     CrossGeometryConverter.cs         # Cross/X geometry for close buttons
     NormToCanvasConverter.cs          # Normalized float → Canvas pixel coordinate
-    NormToTriggerHeightConverter.cs   # Trigger value → bar height
+    SignedNormToCanvasConverter.cs    # Signed normalized (-1..+1) → centered Canvas position
     NullToCollapsedConverter.cs       # null → Collapsed, non-null → Visible
     PercentToSizeConverter.cs         # Percentage → pixel size
     SlopedWedgeGeometryConverter.cs   # Wedge geometry for trigger visuals
@@ -256,8 +256,8 @@ PadForge.App/
   Resources/
     ControllerIcons.xaml              # XAML resource dictionary with controller icon geometries
     PadForge.ico                      # Application icon
-    Xbox Series Controller - Front.png  # Controller reference image
-    Xbox Series Controller - Top.png    # Controller reference image
+    PadForge-logo.png                 # App logo bitmap (WPF Resource)
+    PadForge-icon.png                 # App icon bitmap (WPF Resource)
     Strings/
       Strings.resx                    # Base (English) UI string resources
       Strings.Designer.cs            # Hand-written INotifyPropertyChanged resource accessor
@@ -618,7 +618,7 @@ Per-device state tracked via `RAWINPUT.header.hDevice` in concurrent dictionarie
 
 **Async enumeration**: Keyboard and mouse device discovery runs on a `Task.Run` background thread during startup, preventing slow HID enumeration from blocking the UI thread. Results merge into the device list when the task completes.
 
-**Mouse path notes:** `lLastX`/`lLastY` are accumulated as relative deltas. Reports whose `usFlags` has `MOUSE_MOVE_ABSOLUTE` (bit 0) set are skipped — RDP virtual mice, Wacom tablets in absolute mode, and some KVMs deliver 0..65535 absolute coordinates that would inject huge spurious motion into the gamepad-mapping aim and scroll paths. PadForge's mouse-as-source path is delta-only by design. `RI_MOUSE_HWHEEL` (horizontal scroll) is currently dropped; only `RI_MOUSE_WHEEL` is consumed.
+**Mouse path notes:** `lLastX`/`lLastY` are accumulated as relative deltas. Reports whose `usFlags` has `MOUSE_MOVE_ABSOLUTE` (bit 0) set are skipped: RDP virtual mice, Wacom tablets in absolute mode, and some KVMs deliver 0..65535 absolute coordinates that would inject huge spurious motion into the gamepad-mapping aim and scroll paths. PadForge's mouse-as-source path is delta-only by design. `RI_MOUSE_HWHEEL` (horizontal scroll) is currently dropped; only `RI_MOUSE_WHEEL` is consumed.
 
 ### 5. Precision Touchpad Reader Thread
 
@@ -626,7 +626,7 @@ Per-device state tracked via `RAWINPUT.header.hDevice` in concurrent dictionarie
 public sealed class PrecisionTouchpadReader
 ```
 
-A separate hidden message-only window background thread receives WM_INPUT for the digitizer touchpad top-level collection (`0x0D / 0x05`) with `RIDEV_INPUTSINK`. Each enumerated PTP device shows up as a `UserDevice` with `CapType = Touchpad` and `ud.Device == null` — the reader's per-device state replaces an `ISdlInputDevice` wrapper.
+A separate hidden message-only window background thread receives WM_INPUT for the digitizer touchpad top-level collection (`0x0D / 0x05`) with `RIDEV_INPUTSINK`. Each enumerated PTP device shows up as a `UserDevice` with `CapType = Touchpad` and `ud.Device == null`. The reader's per-device state replaces an `ISdlInputDevice` wrapper.
 
 The reader implements four spec-mandatory behaviors on top of the basic HidP_GetUsageValue parse: tip-switch (usage 0x42) for "is this contact touching," multi-report frame assembly across the 2-contacts-per-report fragmentation typical of certified PTP hardware, HID-contact-id-stable slot assignment so engine-side paths don't extend with the wrong physical finger when a low-slot finger lifts, and a 100 ms staleness clear. Field-level reference: [[Engine Library|Engine-Library#precisiontouchpadreader]].
 

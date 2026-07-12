@@ -69,7 +69,7 @@ A 0 to 255 slider for how hard the effect pushes back, or how strong the buzz is
 
 ### Frequency (Hz)
 
-A 0 to 255 slider. Vibration and Multiple-Position Vibration use it to set the buzz rate. Only the low end does anything. Values above about 30 don't feel different from each other. Default is 10.
+A 0 to 255 slider. Vibration and Multiple-Position Vibration use it to set the buzz rate. Only the low end does anything. Values above about 15 don't feel different from each other. Default is 10.
 
 Setting frequency to 0 in a vibration mode gives no buzz, and the preview hides the wave.
 

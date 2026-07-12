@@ -130,8 +130,7 @@ Root ViewModel. Manages navigation state, 16 pad ViewModels, sidebar controller 
 
 | Method | Description |
 |--------|-------------|
-| `RefreshNavControllerItems()` | Rebuilds sidebar entries from `SettingsManager.SlotCreated[]`. Computes per-type instance numbers and updates each pad's `Title`, `SlotLabel`, `TypeInstanceLabel`. Raises `NavControllerItemsRefreshed` only on slot add/remove. |
-| `ForceNavControllerItemsRefreshed()` | Forces `NavControllerItemsRefreshed` even when slot count is unchanged. Used after reorder/swap. |
+| `RefreshNavControllerItems()` | Rebuilds sidebar entries from `SettingsManager.SlotCreated[]`. Computes per-type instance numbers and updates each pad's `Title`, `SlotLabel`, `TypeInstanceLabel`. Raises `NavControllerItemsRefreshed` only when the active-slot set changed (add / remove / reorder). Property-only changes (icon, label, enabled) update in place without the event. |
 | `RefreshEngineStatus()` | Notifies `EngineStatusText` and `EngineStatusBrush`. |
 | `RefreshCommands()` | Notifies `CanExecuteChanged` on start/stop commands. Call after `IsEngineRunning` changes. |
 
@@ -530,9 +529,7 @@ The trusted-peer list and identity-protection mode live here. The Dashboard's Re
 | `ExportProfileRequested` | Export selected profile to a `.pfprofile`. |
 | `ImportProfileRequested` | Import a `.pfprofile`. |
 
-| Method | Description |
-|--------|-------------|
-| `RefreshProfileCommands()` | Refreshes `CanExecute` for delete/edit/load commands. |
+The delete / edit / load / export commands refresh their own `CanExecute` inline in the `SelectedProfile` setter. There is no separate refresh method.
 
 ---
 
@@ -592,6 +589,26 @@ All detected input devices (online and offline) with raw input state for the sel
 | `TotalCount` | `int` | Total detected devices. |
 | `OnlineCount` | `int` | Connected devices. |
 
+### Type Facet Filter (#175)
+
+Chip row above the device list that filters by device class. The chips bind their labels to the count properties. Clicking one sets `SelectedFacet`.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `SelectedFacet` | `string` | `"ALL"` | Active facet token: `ALL` / `GAMEPAD` / `JOYSTICK` / `WHEEL` / `KEYBOARD` / `MOUSE` / `OTHER`. Locale-neutral literals the chip DataTriggers key off. The setter routes through `SetFacet`. |
+| `FacetCountGamepad` | `int` | `0` | Rows behind the GAMEPAD chip (the stick classes: Gamepad / FirstPerson / Supplemental). |
+| `FacetCountJoystick` | `int` | `0` | Rows behind the JOYSTICK chip (joysticks + flight sticks). |
+| `FacetCountWheel` | `int` | `0` | Rows behind the WHEEL chip. |
+| `FacetCountKeyboard` | `int` | `0` | Rows behind the KEYBOARD chip. |
+| `FacetCountMouse` | `int` | `0` | Rows behind the MOUSE chip. |
+| `FacetCountOther` | `int` | `0` | Rows behind the OTHER chip (touchpads, MIDI, NFC, consumer collections, unclassified). |
+
+| Method | Description |
+|--------|-------------|
+| `SetFacet(string)` | Applies the facet filter to the default collection view the ListBox binds through, so the XAML keeps a plain `ItemsSource="{Binding Devices}"`. `ALL` clears the filter. No-op when the token is unchanged or empty. |
+
+The ALL chip binds `TotalCount`. `RefreshCounts()` recomputes every facet count and re-runs the active filter so rows whose type key changed in place re-bucket.
+
 ### Raw Input State Display (for selected device)
 
 | Property | Type | Description |
@@ -625,6 +642,10 @@ All detected input devices (online and offline) with raw input state for the sel
 | `AccelX` | `double` | Accelerometer X value. |
 | `AccelY` | `double` | Accelerometer Y value. |
 | `AccelZ` | `double` | Accelerometer Z value. |
+| `HasAccelAuxData` | `bool` | Aux (left-side) accelerometer data available (#199). True for a Nunchuk behind a MotionPlus or a left Joy-Con, where the device carries a second accelerometer alongside the primary one. |
+| `AccelAuxX` | `double` | Aux accelerometer X value. |
+| `AccelAuxY` | `double` | Aux accelerometer Y value. |
+| `AccelAuxZ` | `double` | Aux accelerometer Z value. |
 
 ### Dynamic Slot Assignment Buttons
 
@@ -637,6 +658,7 @@ All detected input devices (online and offline) with raw input state for the sel
 | Command | CanExecute | Description |
 |---------|-----------|-------------|
 | `RefreshCommand` | always | Raises `RefreshRequested`. Force-refreshes device list. |
+| `PairCommand` | always | Raises `PairRequested`. Opens the Bluetooth pairing flow for controllers that need an in-app pairing ceremony (Wii controllers, #116). |
 | `AssignToSlotCommand` | `HasSelectedDevice` | `RelayCommand<int>`. Raises `AssignToSlotRequested` with slot index (0–15). |
 | `ToggleSlotCommand` | `HasSelectedDevice` | `RelayCommand<int>`. Toggles slot assignment. Raises `ToggleSlotRequested`. |
 | `HideDeviceCommand` | `HasSelectedDevice` | Sets `IsHidden = true`, raises `HideDeviceRequested`. |
@@ -647,6 +669,7 @@ All detected input devices (online and offline) with raw input state for the sel
 | Event | Args | Description |
 |-------|------|-------------|
 | `RefreshRequested` | `EventArgs` | Refresh requested. |
+| `PairRequested` | `EventArgs` | User opened the Bluetooth pairing flow (#116). |
 | `AssignToSlotRequested` | `int` | Slot index. |
 | `ToggleSlotRequested` | `int` | Slot index. |
 | `HideDeviceRequested` | `Guid` | Instance GUID. |
@@ -657,7 +680,7 @@ All detected input devices (online and offline) with raw input state for the sel
 
 | Method | Description |
 |--------|-------------|
-| `RebuildRawStateCollections(int, int, int, bool, bool)` | Rebuilds axis/button/POV collections for a new device. Handles keyboard and mouse cases. |
+| `RebuildRawStateCollections(int axisCount, IReadOnlyList<int> buttonIndices, int povCount, bool isKeyboard, bool isMouse, bool isTouchpad, bool isMidi, bool isNfc, IReadOnlyList<ConsumerButtonDisplayItem> consumerButtons)` | Rebuilds axis/button/POV collections for a new device. `buttonIndices` is the sparse list of button positions the device actually exposes (each item's value is stored verbatim as both `Index` and `DisplayNumber`). The class-flag booleans default to `false` and `consumerButtons` to `null`. Handles keyboard, mouse, touchpad, MIDI, NFC, and Consumer Control cases. |
 | `ClearRawState()` | Clears all raw state display data. |
 | `RefreshSlotButtons()` | Rebuilds `ActiveSlotItems` from created slots and selected device assignments. |
 | `FindByGuid(Guid)` | Finds a `DeviceRowViewModel` by instance GUID. |
@@ -1067,6 +1090,102 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | Method | Description |
 |--------|-------------|
 | `RebuildMappings()` | Rebuilds Mappings from `OutputType` and Extended config. Dispatches to type-specific initializers. |
+
+### Touchpad Gestures (v3.3)
+
+**File:** `PadViewModel.Touchpad.cs`
+
+Per-(active device, pad-index) touchpad-tab settings. Same Load / Sync / guard rhythm as the gyro tuning partial: `Load*` reads `PadSetting.TouchpadSettings[]` into VM fields under the `_loadingTouchpadGestures` guard, setters push back through `PushIfNotLoading`, and `InputService` calls the sync method on the live polling rhythm so the gesture engine sees changes at once. Setter clamps in parentheses below.
+
+**Active pad pivot** (devices with two pads, Steam Controller / Deck):
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `SelectedTouchpadIndex` | `int` | `0` | Which pad on the active device the tab edits (0..`MaxTouchpadIndex`-1). Changing it reloads VM fields from the matching `TouchpadSettings` entry. |
+| `MaxTouchpadIndex` | `int` | `1` | Touchpad count on the active device (`0` when none). Private setter. |
+| `HasMultipleTouchpads` | `bool` | - | Computed: `MaxTouchpadIndex > 1`. Shows the pad pivot. |
+| `TouchpadIndexOptions` | `IEnumerable<int>` | - | `0..MaxTouchpadIndex-1` for the pivot ComboBox. |
+
+**Detection card:**
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TouchpadGesturesEnabled` | `bool` | `false` | Master switch for the tab. |
+| `TouchpadGestureMode` | `string` | `"Both"` | `"InBoxOnly"` / `"CustomOnly"` / `"Both"`. |
+| `TouchpadInBoxSectionEnabled` | `bool` | - | Computed: master on and mode isn't CustomOnly. Grays the In-Box card otherwise (#177/#178). |
+| `TouchpadCustomSectionEnabled` | `bool` | - | Computed: master on and mode isn't InBoxOnly. |
+| `TouchpadCooldownMs` | `int` | `100` | Minimum gap between recognized gestures (0–5000). |
+
+**In-box gestures card:**
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TouchpadSwipeDistanceThreshold` | `double` | `0.15` | Swipe distance, fraction of pad (0.01–1.0). |
+| `TouchpadSwipeTimeWindowMs` | `int` | `500` | Swipe time window (50–5000). |
+| `TouchpadEnableFourWaySwipes` | `bool` | `false` | 4-direction swipes. |
+| `TouchpadEnableEightWaySwipes` | `bool` | `false` | 8-direction swipes. |
+| `TouchpadEnableRadialZones` | `bool` | `false` | Radial-menu zones. |
+| `TouchpadRadialZoneCount` | `int` | `8` | Zone count, snapped to one of `4` / `6` / `8` / `12`. |
+| `TouchpadRadialZoneCountOptions` | `IReadOnlyList<int>` | `{4,6,8,12}` | Static dropdown choices. |
+| `TouchpadRadialCenterDeadzone` | `double` | `0.30` | Center dead radius (0.0–0.9). |
+| `TouchpadEnableTouchSpots` | `bool` | `false` | Fixed touch-spot regions. |
+| `TouchpadEnableTaps` | `bool` | `false` | Tap / multi-tap recognition. |
+| `TouchpadTapTimeWindowMs` | `int` | `350` | Single-tap window (30–1000). |
+| `TouchpadMultiTapGapMs` | `int` | `300` | Gap between taps in a multi-tap (50–2000). |
+| `TouchpadEnableLongPress` | `bool` | `false` | Long-press recognition. |
+| `TouchpadLongPressTimeWindowMs` | `int` | `500` | Long-press hold time (100–5000). |
+| `TouchpadEnableTwoFingerSwipes` | `bool` | `false` | Two-finger swipes. |
+| `TouchpadEnablePinchSpread` | `bool` | `false` | Pinch / spread. |
+| `TouchpadEnableRotate` | `bool` | `false` | Two-finger rotate. |
+| `TouchpadEnableThreeFingerGestures` | `bool` | `false` | Three-finger gestures. |
+| `TouchpadEnableFourFingerGestures` | `bool` | `false` | Four-finger gestures. |
+| `TouchpadEnableFiveFingerGestures` | `bool` | `false` | Five-finger gestures. |
+| `TouchpadEnableShapeGestures` | `bool` | `false` | Shape-recognizer gestures. |
+| `TouchpadGestureMatchThreshold` | `double` | `3.0` | Shape-recognizer match threshold, lower = stricter (0.1–10.0). $Q scale. |
+
+**Joystick / D-pad output card:**
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TouchpadEnableJoystickOutput` | `bool` | `false` | Drive a stick / D-pad from finger position. |
+| `TouchpadJoystickMaxRadius` | `double` | `0.30` | Finger travel mapped to full deflection (0.05–0.5). |
+| `TouchpadJoystickInnerDeadzone` | `double` | `0.02` | Center dead radius (0.0–0.10). |
+| `TouchpadJoystickDPadMode` | `string` | `"FourWay"` | `"Off"` / `"FourWay"` / `"EightWay"`. |
+| `TouchpadJoystickDPadActivationThreshold` | `double` | `0.15` | Travel before a D-pad direction fires (0.05–0.5). |
+
+**Mouse output card (touchpad-as-mouse tuning):**
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TouchpadMouseSensitivityX` | `double` | `1.0` | X sensitivity (0.05–10.0). |
+| `TouchpadMouseSensitivityY` | `double` | `1.0` | Y sensitivity (0.05–10.0). |
+| `TouchpadMouseInvertX` | `bool` | `false` | Invert X. |
+| `TouchpadMouseInvertY` | `bool` | `false` | Invert Y. |
+
+**Custom gestures card:**
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `CustomTouchpadGestures` | `ObservableCollection<TouchpadCustomGestureItem>` | Profile-scoped custom gestures filtered by the active device's class. |
+| `HasNoCustomTouchpadGestures` | `bool` | Computed: the collection is empty. Drives the placeholder text. |
+| `RecordTouchpadGestureCommand` | `RelayCommand` | Raises `RecordTouchpadGestureRequested` with the active (device, pad) so the recorder dialog mirrors the right pad. |
+| `DeleteTouchpadGestureCommand` | `RelayCommand<TouchpadCustomGestureItem>` | Raises `DeleteTouchpadGestureRequested` for the row. |
+
+| Event | Args | Description |
+|-------|------|-------------|
+| `RecordTouchpadGestureRequested` | `RecordTouchpadGestureArgs` | Open the recorder dialog for (device, pad). |
+| `DeleteTouchpadGestureRequested` | `TouchpadCustomGestureItem` | Delete a saved custom gesture. |
+
+**Reset commands:** every setting row carries a `Reset<Property>Command` that restores its default above, plus per-card `ResetTouchpadDetectionCardCommand`, `ResetTouchpadInBoxCardCommand`, `ResetTouchpadJoystickCardCommand`, and `ResetTouchpadMouseCardCommand`. Defaults mirror `TouchpadGestureSettings.Default()`, so Reset to Defaults round-trips the tab by construction.
+
+| Method | Description |
+|--------|-------------|
+| `LoadTouchpadGestureSettingsForActiveDevice()` | Reads the per-(device, pad) entry into VM fields under the load guard so setters don't ping-pong back. |
+| `SyncTouchpadGestureSettingsToActiveDevice()` | Writes VM fields into the entry, creating it on first touch. No-op while loading, which stops an external `PropertyChanged` caller from clobbering not-yet-loaded fields. |
+| `RecomputeTouchpadCountForActiveDevice(int)` | Sets `MaxTouchpadIndex` from the active device. `0` hides the tab. |
+| `RefreshCustomTouchpadGestures(IEnumerable<TouchpadCustomGesture>)` | Repopulates `CustomTouchpadGestures` after a profile load / switch. Pass null to clear. |
+
+`RecordTouchpadGestureArgs` (device GUID, name, pad index) and `TouchpadCustomGestureItem` (display wrapper over a `TouchpadCustomGesture` with `Name`, `FingerCount`, `Summary`) are declared alongside the partial.
 
 ### Mouse Gestures (#200)
 
@@ -1865,19 +1984,25 @@ public ProfileShortcutViewModel(
 
 `SwitchProfileModeItem` is a class extending `ObservableObject` with a read-only `Mode` and a mutable `DisplayName` that updates in place on culture change. `ToString()` returns `DisplayName` so ComboBox display refreshes on language switch without rebuilding the list.
 
-### Target Profile
+### Target Profile (Specific mode)
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `TargetProfileName` | `string` | Display name of the target profile. Getter resolves `Data.TargetProfileId` via `SettingsManager.Profiles`. Setter looks up by name and writes the ID. `null` ID maps to "Default". |
-| `ProfileNames` | `ObservableCollection<string>` (computed) | "Default" + all profile names from `SettingsManager.Profiles`. |
+Selection binds to a stable ID, not a display name. The previous name-keyed properties were removed: rebuilding a fresh `ObservableCollection<string>` on every culture refresh replaced the ComboBox `ItemsSource` instance, which cleared `SelectedItem` and wrote null back through the binding, wiping `Data.TargetProfileId` / `TriggerDeviceGuid` / `SwitchMode`. The persistent-collection + stable-ID-selection shape fixes that.
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `TargetProfileId` | `string` | Two-way selection target. Empty string is the localized "Default" sentinel. Any other value is a `ProfileEntry.Id`. Getter reads `Data.TargetProfileId ?? ""`. Setter writes through (empty maps to `null`) and invokes the save callback. |
+| `ProfileChoices` | `ObservableCollection<ProfileChoice>` | Persistent dropdown items: the "Default" sentinel plus one per `SettingsManager.Profiles` entry. |
+| `RebuildProfileChoices()` | method | Rebuilds `ProfileChoices` in place from `SettingsManager.Profiles`. The page's DropDownOpened handler calls it so newly-saved / deleted profiles surface without tearing down the shortcut row. |
 
 ### Trigger Device
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `SelectedDeviceName` | `string` | Resolved device name or "Any". `Guid.Empty` = any device. |
-| `DeviceOptions` | `ObservableCollection<string>` (computed) | "Any" + online device names from `SettingsManager.UserDevices`. |
+| Member | Type | Description |
+|--------|------|-------------|
+| `TriggerDeviceGuid` | `Guid` | Two-way selection target. `Guid.Empty` is the localized "Any device" sentinel. Getter/setter proxy `Data.TriggerDeviceGuid` and invoke the save callback on change. |
+| `DeviceChoices` | `ObservableCollection<DeviceChoice>` | Persistent dropdown items: the "Any device" sentinel plus one per online, named `SettingsManager.UserDevices` entry. |
+| `RebuildDeviceChoices()` | method | Rebuilds `DeviceChoices` in place from `SettingsManager.UserDevices`. Called from the page's DropDownOpened handler so newly-connected / disconnected devices surface without a row teardown. |
+
+`ProfileChoice` and `DeviceChoice` are the same mutable-wrapper pattern as `SwitchProfileModeItem`: a stable key (`ProfileId` / `DeviceGuid`) plus a `DisplayName` that updates in place on culture change, with `ToString()` returning `DisplayName`. Selection is unaffected by a language switch because no item is added or removed.
 
 ### Button Combo Display
 
@@ -2107,10 +2232,14 @@ Per-slot Extended-controller configuration. Drives stick/trigger/POV/button coun
 | `MaxTriggers` | `int` | - | - | Computed: max triggers given current sticks. |
 | `OemNameOverride` | `bool` | `false` | - | Whether this slot claims the Windows DirectInput OEM-name table entry for its profile's VID:PID at create time, using `ProductString` as the label. Customize-gated. |
 | `ProductString` | `string` | `""` | - | Custom product string applied to the HID descriptor when `Customize` is true. |
+| `VendorId` | `int` | `0` | - | VID override. `0` means "use the active profile's VID" (the box then shows the profile value). Customize-gated. Applied at profile-build time via `HMProfileBuilder.Vid`. |
+| `ProductId` | `int` | `0` | - | PID override. `0` means "use the active profile's PID". Customize-gated. Applied via `HMProfileBuilder.Pid`. |
+| `ForceFeedbackEnabled` | `bool` | `true` | - | Whether the HID PID 1.0 force-feedback block is appended to the descriptor. Customize-gated. Toggling on a live VC forces a destroy + recreate because HIDMaestro bakes the descriptor at create time. |
 
 | Method | Description |
 |--------|-------------|
 | `ComputeAxisLayout(out int[], out int[], out int[])` | Computes interleaved axis indices per group. |
+| `ResetToDefaults()` | Resets every field to its fresh-install default in place. Never replaces the instance (MainWindow's autosave hook binds to this object's `PropertyChanged`). Triggers drop to `0` first so the stick default isn't clamped away by the shared-axis budget. |
 
 The v2 `ExtendedPreset` enum (`Xbox360` / `DualShock4` / `Custom`) and the `ApplyPresetDefaults()` method that paired with it were dropped in v3 (commit `d57a725`). v3 picks layouts from the 225+ HIDMaestro profile catalog instead, with `Customize` as the single boolean that gates user overrides on top of the catalog profile.
 
@@ -2128,7 +2257,11 @@ Serializable DTO for persisting in PadForge.xml. All properties have `[XmlAttrib
 | `ButtonCount` | `int` | `11` |
 | `OemNameOverride` | `bool` | `false` |
 | `ProductString` | `string` | `""` |
+| `VendorId` | `int` | `0` |
+| `ProductId` | `int` | `0` |
 | `ForceFeedbackEnabled` | `bool` | `true` |
+
+`VendorId` / `ProductId` default to `0`, meaning "use the active profile's VID/PID" (no override).
 
 `ForceFeedbackEnabled` defaults to `true` so v3.0.0/v3.0.1/v3.0.2 PadForge.xml files (which never wrote this attribute) deserialize with FFB enabled. Customize-gated like the layout overrides: only honored when `Customize == true`.
 

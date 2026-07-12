@@ -356,6 +356,8 @@ When no VC slots exist (`IsIdle == true`), the loop enters low-power mode:
 - Pumps `SDL_UpdateJoysticks()`
 - Runs `UpdateDevices()` every 5 seconds (instead of 2) so new controllers still appear on the Devices page
 - Runs `UpdateInputStates()` for Devices page raw input preview
+- Fires `RemoteLinkPollTick?.Invoke()` so shared devices keep streaming their #138 delta accumulation while no slot is active on this end
+- Runs `EvaluateGlobalMacros()` so profile shortcuts still work from an empty profile
 - Skips Steps 3–6
 - Sleeps at ~20 Hz (`Thread.Sleep(50)`)
 - Reports `CurrentFrequency = 0`
@@ -367,7 +369,7 @@ When no VC slots exist (`IsIdle == true`), the loop enters low-power mode:
 
 Pad indices are data identity. A slot's mappings, profile, devices, and settings live at its pad index and never move. Visual position is the kernel-slot anchor: in an HM-backed group the VC at visual position V holds kernel slot V. There is no per-slot data-array shuffle. Nothing in `InputManager` swaps `SlotControllerTypes[]`, `VibrationStates[]`, or the `Combined*States` arrays between pad indices, and there is no `SwapSlots` / `SwapSlotData` method on `InputManager`.
 
-The UI-facing reorder verbs live on `InputService`: `SwapSlots(int, int)` (`InputService.cs` line 11227), `MoveSlot(int, int)` (line 11260), and `MoveSlotToGroupTail(int)` (line 11307). Each mutates `SettingsManager.SlotOrders` for the new visual order, then routes through `InputService.RebuildKernelOrderAfterReorder` to the sole `InputManager` reorder entry point:
+The UI-facing reorder verbs live on `InputService`: `SwapSlots(int, int)` (`InputService.cs` line 11289), `MoveSlot(int, int)` (line 11322), and `MoveSlotToGroupTail(int)` (line 11369). Each mutates `SettingsManager.SlotOrders` for the new visual order, then routes through `InputService.RebuildKernelOrderAfterReorder` to the sole `InputManager` reorder entry point:
 
 ```csharp
 public void RerouteVirtualControllersForReorder(
@@ -1009,7 +1011,7 @@ private void UpdateOutputStates()
    b. If device not found: set `us.OutputState = default` (zero), continue
    c. If device found but offline or `InputState == null`: **keep last valid OutputState** (no zero), continue
    d. Get `PadSetting` via `us.GetPadSetting()`. Contains all mapping rules
-   e. Map to gamepad: `us.OutputState = MapInputToGamepad(ud.InputState, ps, out rawMapped)`
+   e. Map to gamepad: `us.OutputState = MapInputToGamepad(ud.InputState, ps, us.InstanceGuidString, slotIndex, out rawMapped)`
    f. Save `us.RawMappedState = rawMapped` (pre-deadzone snapshot for UI preview)
    g. **Type-specific raw mapping** based on `SlotControllerTypes[slot]`:
       - Extended Custom HID: `MapInputToExtendedRaw(ud.InputState, ps, SlotCustomLayouts[slot], mappingSet, deviceGuid, slot)` using dictionary-based descriptor mappings
@@ -1019,7 +1021,7 @@ private void UpdateOutputStates()
 ### MapInputToGamepad
 
 ```csharp
-private static Gamepad MapInputToGamepad(CustomInputState state, PadSetting ps, out Gamepad rawMapped)
+private static Gamepad MapInputToGamepad(CustomInputState state, PadSetting ps, string deviceGuid, int slotIndex, out Gamepad rawMapped)
 ```
 
 Core mapping function. Processing order:
@@ -1559,7 +1561,7 @@ With `includeBase = false` (the default, `CycleIncludeBase = false`), Base is on
 
 **File:** `InputManager.Step4.CombineOutputStates.cs`
 
-Merges mapped `Gamepad` states from all devices assigned to each VC slot into a single combined state. Handles four output types: Gamepad, ExtendedRawState, MidiRawState, and KbmRawState.
+Merges mapped `Gamepad` states from all devices assigned to each VC slot into a single combined state. Handles four output types (Gamepad, ExtendedRawState, MidiRawState, KbmRawState) plus per-slot touchpad state (`CombinedTouchpadStates`) for PlayStation slots.
 
 ### Method Signature
 
@@ -1578,13 +1580,14 @@ private void CombineOutputStates()
 For each of the 16 slots:
 
 1. Find all UserSettings mapped to this slot via `FindByPadIndex(padIndex, _padIndexBuffer)`
-2. Determine slot type flags: `isCustomExtended`, `isMidi`, `isKbm`
+2. Determine slot type flags: `isExtended` (custom), `isMidi`, `isKbm`, `isDs4` (PlayStation)
 3. **0 devices**: clear all applicable state arrays for this slot
 4. **1 device**: direct struct copy. No merge needed (optimization for the common case)
 5. **N devices**: iterate and call `MergeGamepad()` for each. Also merge type-specific raw states:
-   - Extended Custom HID: `MergeExtendedRaw()` (first device is copied, subsequent are merged)
+   - Extended Custom HID: `MergeExtendedRaw()` (first populated device seeds the combine, subsequent are merged). Takes the slot's `CustomControllerLayout` so trigger axes use pressed-wins and stick axes use magnitude-wins.
    - MIDI: `MidiRawState.Combine()` (static method)
    - KBM: `KbmRawState.Combine()` (static method)
+6. **Touchpad (PlayStation slots only)**: write `CombinedTouchpadStates[slot]`. The first assigned device with an active finger or click wins (single-source, so if one device drops out the next takes over). When that state carries `Click`, OR `Gamepad.TOUCHPAD` into the combined `Buttons` bitmap so every downstream consumer (Step 5 submit, Step 6 copy, dispatcher click detection) sees the press.
 
 ### Merge Rules
 
@@ -1603,12 +1606,12 @@ private static void MergeGamepad(ref Gamepad dest, ref Gamepad src)
 | `ThumbRY` | Largest absolute magnitude wins | |
 
 ```csharp
-private static void MergeExtendedRaw(ref ExtendedRawState dest, ref ExtendedRawState src)
+private static void MergeExtendedRaw(ref ExtendedRawState dest, ref ExtendedRawState src, CustomControllerLayout layout)
 ```
 
 | Field | Merge Rule |
 |---|---|
-| `Axes[]` | Largest absolute magnitude wins (per axis, with `Math.Min` on array lengths) |
+| `Axes[]` | Layout-aware, per axis, with `Math.Min` on array lengths. Trigger-slot axes (`layout.IsTriggerSlot(i)`): highest value wins (pressed-wins). Stick axes: largest absolute magnitude wins. Pressed-wins keeps a released trigger at `short.MinValue` from beating a partial press. |
 | `Buttons[]` | OR (per uint word) |
 | `Povs[]` | First non-centered wins (dest centered + src non-centered -> use src) |
 
@@ -1659,15 +1662,18 @@ For each slot (0–15):
 
 **Always trigger mode**: When `TriggerMode == Always`, trigger check is skipped and `triggerActive = true`. Runs every frame. Useful for continuous axis-to-mouse or axis-to-volume mappings.
 
+**Custom-expression mode**: When `TriggerMode == CustomExpression`, the combo check is skipped and `triggerActive = EvaluateCustomExpressionTrigger(macro, in gp)`. The compiled formula binds `a`/`b`/`c`/... to input-device inputs or virtual-controller channels, evaluates to a float per frame, and reports active when the result is >= 0.5.
+
 ### Trigger Modes
 
 ```csharp
 public enum MacroTriggerMode
 {
-    OnPress,     // Fire once when trigger transitions inactive -> active
-    OnRelease,   // Fire once when trigger transitions active -> inactive
-    WhileHeld,   // Fire continuously while trigger is active
-    Always       // Skips trigger check, runs every frame until stopped
+    OnPress,          // Fire once when trigger transitions inactive -> active
+    OnRelease,        // Fire once when trigger transitions active -> inactive
+    WhileHeld,        // Fire continuously while trigger is active
+    Always,           // Skips trigger check, runs every frame until stopped
+    CustomExpression  // Rising edge of a user formula over a/b/c inputs, active when result >= 0.5
 }
 ```
 
@@ -1902,20 +1908,22 @@ Dispatches the global macro action based on `gm.SwitchMode`:
 ```csharp
 public enum SwitchProfileMode
 {
-    Specific,      // Switch to gm.TargetProfileId
-    Next,          // Cycle forward through profiles (+1)
-    Previous,      // Cycle backward through profiles (-1)
-    ToggleWindow   // Show/hide the main window (no profile change)
+    Specific,          // Switch to gm.TargetProfileId
+    Next,              // Cycle forward through profiles (+1)
+    Previous,          // Cycle backward through profiles (-1)
+    ToggleWindow,      // Show/hide the main window (no profile change)
+    ToggleVCsDisabled  // Toggle the bulk VC disable/enable state (no profile change)
 }
 ```
 
 | Mode | Action |
 |------|--------|
 | `ToggleWindow` | Sets `PendingToggleWindow = true` and returns immediately. No profile switch. |
+| `ToggleVCsDisabled` | Sets `PendingToggleVCsDisabled = true` and returns immediately. No profile switch. |
 | `Specific` | Sets `PendingProfileSwitchId = gm.TargetProfileId`. |
 | `Next` / `Previous` | Calls `GetNextProfileId(Â±1)` to cycle through `SettingsManager.Profiles`, wrapping around. Sets `PendingProfileSwitchId`. |
 
-Both `PendingProfileSwitchId` and `PendingToggleWindow` are `volatile` fields on `InputManager`, written by the engine thread and consumed by `InputService.UiTimer_Tick` on the UI thread. `PendingProfileSwitchIsManual` is set `true` alongside profile switches so the foreground monitor treats it as a manual override.
+`PendingProfileSwitchId`, `PendingToggleWindow`, and `PendingToggleVCsDisabled` are `volatile` fields on `InputManager`, written by the engine thread and consumed by `InputService.UiTimer_Tick` on the UI thread. `PendingProfileSwitchIsManual` is set `true` alongside profile switches so the foreground monitor treats it as a manual override.
 
 ---
 
@@ -2092,7 +2100,7 @@ private void RetrieveOutputStates()
 
 **Called by:** `PollingLoop()` (every active cycle)
 
-**Thread safety:** Writes `RetrievedOutputStates[]` and `RetrievedKbmRawStates[]` (struct copies). UI reads at 30 Hz. Individual field reads are atomic on x64; a full struct read could see mixed old/new fields during a concurrent write, but visual impact is negligible (one frame at worst).
+**Thread safety:** Writes `RetrievedOutputStates[]`, `RetrievedKbmRawStates[]`, and `RetrievedTouchpadStates[]` (struct copies). UI reads at 30 Hz. Individual field reads are atomic on x64; a full struct read could see mixed old/new fields during a concurrent write, but visual impact is negligible (one frame at worst).
 
 **Error handling:** Per-slot try/catch. On exception, clears the slot to zero.
 
@@ -2103,7 +2111,8 @@ For each of the 16 slots:
 2. If VC is non-null and connected:
    - `RetrievedOutputStates[padIndex] = CombinedOutputStates[padIndex]` (struct copy)
    - For KBM VCs: also copy `RetrievedKbmRawStates[padIndex] = CombinedKbmRawStates[padIndex]`
-3. Otherwise: `RetrievedOutputStates[padIndex].Clear()` and `RetrievedKbmRawStates[padIndex].Clear()`
+   - For PlayStation slots: also forward `RetrievedTouchpadStates[padIndex] = CombinedTouchpadStates[padIndex]`
+3. Otherwise: `RetrievedOutputStates[padIndex].Clear()`, `RetrievedKbmRawStates[padIndex].Clear()`, and `RetrievedTouchpadStates[padIndex] = default`
 
 This replaced the original XInput readback (`XInputGetStateEx`). Direct copy works for every output type and avoids the ~1 ms XInput round-trip.
 

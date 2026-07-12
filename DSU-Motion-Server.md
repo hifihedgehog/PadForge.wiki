@@ -57,7 +57,9 @@ Motion data flows the moment both ends are running.
 
 ### Per-slot tuning lives on the Gyro tab
 
-The DSU broadcast carries the calibrated gyro stream that the [[Gyro]] tab tunes per pad per slot. Calibration, sensitivity (horizontal and vertical), reference frame (Local / Player / World), and the Aim Engage button picker all live there. The Aim Engage button gates gyro output on a held button and applies to mapping rows that read from a Gyro source. The DSU broadcast itself uses the calibrated raw stream, not the gated post-engage value, so emulators see motion data regardless of whether the engage button is held.
+The DSU broadcast starts from the calibrated gyro stream. The [[Gyro]] tab holds the per-pad, per-slot controls: calibration, sensitivity (horizontal and vertical), reference frame (Local / Player / World), and the Aim Engage button picker. The Aim Engage button gates gyro output on a held button.
+
+Whether those controls reach the broadcast depends on one switch. The Gyro tab's **Apply Gyro Tuning to Motion Passthrough** toggle, under the **Motion Passthrough** header, is off by default. Left off, the broadcast sends the calibrated reading straight through. Sensitivity, smoothing, and the Aim Engage gate stay out of it, so emulators see motion whether or not the engage button is held. Turn it on and the broadcast follows the full tab tuning, the gate included. With an engage button set and the toggle on, the DSU gyro reads zero while the button is not held, the same as a Gyro mapping row. Calibration drift correction applies either way.
 
 The Dashboard switch is the global on / off. There is no per-slot DSU enable toggle. Slots 1-4 broadcast when DSU is on. Slots 5-16 are above the protocol cap and never broadcast.
 

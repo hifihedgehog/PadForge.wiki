@@ -14,11 +14,13 @@ It works both ways at once, and across more than two PCs. Each PC can share its 
 
 Feedback travels the other way too. When the game on the consumer drives the shared device, that feedback returns across the link and plays on the physical hardware where it lives:
 
-- Rumble (both motors)
+- Rumble (both body motors)
+- Xbox trigger rumble (the impulse-trigger motors on Xbox One and later pads)
 - Wheel force feedback (native on Logitech, Fanatec, and Thrustmaster, with other wheels falling back to rumble)
 - DualSense adaptive triggers
 - Lightbar color
 - Player-number LEDs
+- Guide button LED brightness (Xbox pads, and the Home button LED on the 2015 Steam Controller)
 - Controller speaker audio
 - HD haptic tones (pads with no speaker that play macro sounds through their actuators: Joy-Con, Switch Pro, Steam Controller, Steam Deck)
 
@@ -60,9 +62,9 @@ To end a pairing, find the PC under **Paired PCs** and click **Revoke**. **Revok
 
 ## Staying safe: gamepad-only
 
-A paired PC can drive this one's gamepad output. Whether it can also reach your keyboard, mouse, and macros is your choice. The pairing dialog has a gamepad-only checkbox, and you can change it later per paired PC. The checkbox starts off, so tick it when you pair a PC you do not fully control.
+A paired PC can drive this one's gamepad output. Whether it can also reach your keyboard, mouse, and macros is your choice. The pairing dialog has a gamepad-only checkbox. It starts off, so tick it when you pair a PC you do not fully control. To change the setting for a PC you already paired, revoke it and pair again.
 
-With gamepad-only on, a shared device can act as a virtual gamepad and nothing else. Its keyboard and mouse output is suppressed, and it cannot run macros on the owner PC.
+With gamepad-only on, a shared device can act as a virtual gamepad and nothing else. Its keyboard and mouse output is suppressed, and it cannot run macros on this PC.
 
 ---
 
@@ -118,7 +120,9 @@ Pairing runs a fresh key exchange and signs the whole exchange with each PC's lo
 - [[Devices]]: see shared devices and assign them to slots.
 - [[Controller Slots]]: create the virtual controller a shared device feeds.
 - [[Force Feedback]]: the rumble and force-feedback that returns over the link.
+- [[Impulse Triggers]]: the Xbox trigger-motor rumble that returns over the link.
 - [[Wheel]]: native wheel force feedback, including over Remote Link.
+- [[Lighting]]: the lightbar, player LEDs, and Guide button LED that return over the link.
 - [[Controller Audio]]: the speaker audio that returns over the link.
 - [[Troubleshooting]]: help when a PC does not appear or pairing fails.
 

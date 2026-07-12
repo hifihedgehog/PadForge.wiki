@@ -4,7 +4,7 @@
 
 ![The Pair a Controller dialog scanning for a Wii controller](images/wii-pair.png)
 
-The Windows pairing wizard can't pair a Wii controller on its own. The controller's Bluetooth PIN is six raw bytes, not a typed string, and the right bytes depend on which sync button you press. PadForge runs the whole handshake through the Windows Bluetooth system, so you pair from inside the app.
+The Windows pairing wizard can't pair a Wii controller on its own. The controller's Bluetooth PIN isn't something you can type, and it changes with which sync method you use. PadForge runs the whole handshake through the Windows Bluetooth system, so you pair from inside the app.
 
 ---
 
@@ -51,13 +51,17 @@ The Wii Remote's accelerometer and the Wii Motion Plus gyro flow through the sam
 
 A Nunchuk carries its own accelerometer. When one is attached, two more sources appear in the picker: **Nunchuk Accelerometer** and **Nunchuk Lean**. They read the Nunchuk's own tilt, separate from the remote's motion, so you can map each hand independently.
 
+The Nunchuk accelerometer sources work over Remote Link too, so a Nunchuk shared from another PC exposes them just like a local one.
+
 ---
 
 ## IR pointer
 
-The Wii Remote's IR camera can drive an on-screen pointer. Point the remote at the screen and the camera tracks the sensor bar. Two mapping sources appear in the picker for a Wii Remote: **IR Pointer X** and **IR Pointer Y**. They only show up when the assigned device is a Wii Remote.
+The Wii Remote's IR camera can drive an on-screen pointer. Point the remote at the screen and the camera tracks the sensor bar. Three mapping sources appear in the picker for a Wii Remote: **IR Pointer X**, **IR Pointer Y**, and **IR Offscreen**. They only show up when the assigned device is a Wii Remote.
 
-Map them to the right stick to aim, or to mouse motion to point the cursor at the screen.
+Map **IR Pointer X** and **IR Pointer Y** to the right stick to aim, or to mouse motion to point the cursor at the screen.
+
+**IR Offscreen** reads on when the camera loses sight of the sensor bar, so aiming off the screen registers as a press. Many lightgun games reload when you point off-screen, and this source drives that. It fits a button.
 
 A **Pointer** tab appears when the assigned device has an IR camera. It holds two cards.
 
@@ -97,7 +101,7 @@ The Wii Balance Board pairs the same way as any other Wii controller and exposes
 - **Balance Lean X**: the left-right weight shift, as a ratio. No calibration needed.
 - **Balance Lean Y**: the front-back weight shift, as a ratio. No calibration needed.
 
-The board's factory calibration is read automatically, so lean maps cleanly without setup. The weight zero-point (tare) is not adjustable in the app yet, so **Balance Total Weight** reads without a tare offset.
+The board's factory calibration is read automatically, so weight reads in real kilograms without setup. The weight zero-point (tare) is not adjustable in the app yet, so **Balance Total Weight** reads without a tare offset.
 
 ![Balance Board sources in the mapping picker](images/wii-balance-sources.png)
 
@@ -125,7 +129,7 @@ Map it three ways:
 
 ## Joy-Con 2 optical mouse
 
-A Nintendo Switch 2 Joy-Con has an optical mouse sensor on its face. Slide it across a surface and it drives two sources, **Mouse Motion X** and **Mouse Motion Y**. Either side of the pair works.
+A Nintendo Switch 2 Joy-Con has an optical mouse sensor on its inner edge, the flat side that clips onto the console. Stand the Joy-Con on that edge and slide it across a surface, and it drives two sources, **Mouse Motion X** and **Mouse Motion Y**. Either side of the pair works.
 
 Map them to:
 

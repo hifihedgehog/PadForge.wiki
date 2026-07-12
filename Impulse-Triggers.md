@@ -9,7 +9,7 @@
 
 ## When the tab shows
 
-The Impulse Triggers tab appears when the active source device has trigger motors. That covers Xbox One (original wired, 2015 firmware, S Bluetooth, Wireless Adapter), Xbox Elite (original wired and Series 1), Xbox Elite Series 2 (wired and Bluetooth), and Xbox Series X|S (Wireless Adapter and Bluetooth). Pick any of those in the Pad page's source picker and the tab appears.
+The Impulse Triggers tab appears when the active source device has trigger motors. That covers Xbox One (original wired, 2015 firmware, S Bluetooth, Wireless Adapter), Xbox Elite (original wired), Xbox Elite Series 2 (wired and Bluetooth), and Xbox Series X|S (Wireless Adapter and Bluetooth). Pick any of those in the Pad page's source picker and the tab appears.
 
 DualSense and DualSense Edge do not surface this tab. Their trigger motors are written through DualSense's own effects channel, the **Vibration** mode on the [[Adaptive Triggers]] tab, not Microsoft's impulse-trigger protocol. The same Xbox impulse data that a game sends gets routed there automatically, so a DualSense playing Forza still buzzes both triggers.
 
@@ -83,7 +83,7 @@ The Level meter shows current bass energy on the trigger channel as audio plays.
 | Pad family | Trigger motor delivery |
 |---|---|
 | Xbox One | Trigger motors driven directly (game passthrough, constant force, audio bass) |
-| Xbox Elite (Series 1 and Series 2) | Trigger motors driven directly |
+| Xbox Elite (original and Series 2) | Trigger motors driven directly |
 | Xbox Series X\|S | Trigger motors driven directly |
 | DualSense / DualSense Edge | Received as Adaptive Trigger Vibration |
 | Xbox 360, generic, most third-party pads | No trigger motors. Tab is hidden. |
@@ -91,6 +91,8 @@ The Level meter shows current bass energy on the trigger channel as audio plays.
 DualSense pads receive impulse data as Adaptive Trigger Vibration mode. Plug a DualSense into the same virtual Xbox slot as an Xbox One+ pad and trigger pulses fire on both in step.
 
 On Xbox One, Elite, and Series pads, PadForge drives the trigger motors directly and stays the only source of rumble on the pad while a slot is active. See [[Force Feedback]] for body-motor rumble.
+
+When the physical pad is plugged into another PC and shared over [[Remote Link]], the same trigger output crosses the link. Game passthrough, constant trigger force, and audio bass trigger rumble all reach the remote pad's trigger motors.
 
 ---
 

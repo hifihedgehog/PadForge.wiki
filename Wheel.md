@@ -14,9 +14,11 @@ For a wheel PadForge does not recognize by model, force feedback still runs thro
 
 Most mappers route a wheel's force feedback through the generic DirectInput or SDL haptic path. PadForge does that too for unrecognized wheels. For the models listed below it does something more direct: it speaks each vendor's own HID protocol, the same one the vendor's driver speaks.
 
-The forces still come from the game. PadForge does not invent them. The game writes standard HID PID force-feedback to an [[Extended virtual controller|Controller Slots]] (the output slot a wheel needs), PadForge decodes those effects, and the Wheel pipeline re-encodes them into the wheel's native commands. The result is constant force and the condition effects (spring, damper, friction) delivered in the form the wheel firmware understands, rather than collapsed into plain rumble.
+The forces still come from the game. PadForge does not invent them. The game writes standard force-feedback effects to an [[Extended virtual controller|Controller Slots]] (the output slot a wheel needs), PadForge decodes those effects, and the Wheel pipeline re-encodes them into the wheel's native commands. The result is constant force and the condition effects (spring, damper, friction) delivered in the form the wheel firmware understands, rather than collapsed into plain rumble.
 
-You do not need the vendor's own driver software installed (Logitech G Hub, the Fanatec driver, the Thrustmaster control panel). PadForge talks to the wheel directly.
+Logitech and Fanatec wheels need no vendor software. PadForge talks to them directly, whether or not Logitech G Hub or the Fanatec driver is installed.
+
+Thrustmaster is the exception. A T-series wheel powers on in a boot mode and switches to the mode PadForge drives only after Thrustmaster's own driver is installed. Keep the Thrustmaster driver in place. Without it, PadForge does not recognize the wheel as a Thrustmaster, and it falls back to the generic path with no native rotation range or RPM LEDs.
 
 ---
 
@@ -40,7 +42,7 @@ Auto centering is a steady centering spring that pulls the wheel back to straigh
 
 When RPM shift LEDs are on and a supported racing game is running, PadForge reads the game's telemetry and lights the wheel's rev LEDs in step with engine RPM. The LED count follows the wheel: 5 on Logitech, 9 on Fanatec, 15 on Thrustmaster.
 
-Telemetry comes from the game, so the LEDs only light for titles PadForge can read: Assetto Corsa, the Codemasters F1 and DiRT games, Forza, iRacing, Project CARS, rFactor 1 and 2, RaceRoom, the SCS trucks (Euro Truck Simulator 2, American Truck Simulator), BeamNG.drive, and Live for Speed. Other games leave the LEDs dark.
+Telemetry comes from the game, so the LEDs only light for titles PadForge can read: Assetto Corsa and Competizione, the Codemasters F1, DiRT, and GRID games, Forza, iRacing, Automobilista 1 and 2, Project CARS 2 and 3, rFactor 1 and 2, Le Mans Ultimate, RaceRoom, the SCS trucks (Euro Truck Simulator 2, American Truck Simulator), BeamNG.drive, and Live for Speed. Other games leave the LEDs dark.
 
 ---
 
@@ -72,7 +74,7 @@ Other models from these brands, and wheels from other brands, still get force fe
 
 G29 (PS3/PC and PS4 variants), G923 (PlayStation/PC variant), G27, G25, Driving Force GT, Driving Force Pro, Driving Force, MOMO Racing, MOMO Force, WingMan Formula Force GP.
 
-The **G920** and the **Xbox G923** speak HID++ 2.0 instead of this protocol and run through the generic path.
+The **G920** and the **Xbox G923** use a different protocol and run through the generic path.
 
 ### Fanatec
 

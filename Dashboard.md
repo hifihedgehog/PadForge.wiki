@@ -32,9 +32,9 @@ The engine card sits at the top with four elements in a row.
 | Element | Description |
 |---------|-------------|
 | **Power flame** | Starts and stops the engine. The flame's look shows state (see below). |
-| **Status text** | "Forging", "Idle", or "Stopped". |
+| **Status text** | "Forging", "Idle", "Stopping", or "Stopped". |
 | **Polling frequency** | Live polling rate in Hz, e.g. `987.3 Hz`. Dash when stopped. |
-| **Device count** | Online vs. total, e.g. `2 / 3 devices online`. Online means plugged in right now. Total includes remembered devices. |
+| **Device count** | Online vs. total, e.g. `2/3 devices online`. Online means plugged in right now. Total includes remembered devices. |
 
 ### Power flame states
 
@@ -43,7 +43,7 @@ The power control is a flame. Its fill and glow show what the engine is doing.
 | State | Look |
 |-------|------|
 | **Forging** | Ember (orange) flame with a glow. Running and processing input. |
-| **Idle** | Gold flame. The engine started but no slots exist. |
+| **Idle** | Gold flame. The engine started, but no slot is enabled with a device mapped and no linked PC is sharing input, so there's nothing to process. |
 | **Stopping** | Gold flame, flashing while it winds down. |
 | **Stopped** | Hollow flame outline in steel. No fill. |
 
@@ -78,7 +78,7 @@ The power flame and the status text both track the slot's state. Hovering the fl
 | Status text | Flame | Meaning |
 |-------------|-------|---------|
 | **Forging** | Ember, with a glow | Enabled, a device is connected, output is live. Holds through the HIDMaestro inactivity grace period (default 60 s). |
-| **Idle** | Ember | A mapped device dropped offline. The controller is holding through its grace period. |
+| **Idle** | Ember, with a glow | A mapped device dropped offline. The controller holds through its grace period, so the flame stays the same as Forging until the timeout tears it down. |
 | **Awaiting devices** | Gold | Enabled and mapped, but nothing is connected and the controller is down, or the engine is stopped. |
 | **Cold** | Steel outline | Enabled with no devices mapped. |
 | **Initializing** | Flashing ember | The controller is coming up. |
@@ -141,7 +141,7 @@ Shares controllers with a paired PadForge on another PC over your network. A dev
 
 ### Identity Protection
 
-Sets how this PC stores its pairing identity. **Secure (this PC only)** keys it to the machine. The portable modes carry your pairings on a thumb drive between machines.
+Sets how this PC stores its pairing identity. **Secure — this PC only** keys it to the machine. The portable modes carry your pairings on a thumb drive between machines.
 
 ### Paired PCs and Nearby PCs
 

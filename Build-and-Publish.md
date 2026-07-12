@@ -304,7 +304,7 @@ Source location: `PadForge.App/gamecontrollerdb_padforge.txt`
 |----------|---------|
 | `HidHide_1.5.230_x64.exe` | HidHide installer. Hides physical controllers from other applications |
 
-The HIDMaestro user-mode driver is **not** managed by `DriverInstaller`. The driver binaries, INF, profiles, and signing tools all ship inside `HIDMaestro.Core.dll` (referenced as a `<Reference>`, so it's bundled into the single-file EXE). The engine calls `HMContext.InstallDriver()` on first start, which registers the driver with Windows through `pnputil` from inside PadForge's already-elevated process. No separate installer EXE. The OpenXInput shim (`xinput1_4.dll` only) ships as `<Content>` and is bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract`. `devobj.dll` is deliberately not shipped. See [[Driver Installation Internals]] for why a bundled stub would crash HID class enumeration. The Windows MIDI Services SDK is downloaded from the GitHub releases API on demand when the user clicks Install, then run with `/install /quiet /norestart`.
+The HIDMaestro user-mode driver is **not** managed by `DriverInstaller`. The driver binaries, INF, profiles, and signing tools all ship inside `HIDMaestro.Core.dll` (referenced as a `<Reference>`, so it's bundled into the single-file EXE). `InputManager` calls `HMContext.InstallDriver()` on first start (from `EnsureHMaestroContext()` in `PadForge.App/Common/Input/`), which registers the driver with Windows through `pnputil` from inside PadForge's already-elevated process. No separate installer EXE. The OpenXInput shim (`xinput1_4.dll` only) ships as `<Content>` and is bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract`. `devobj.dll` is deliberately not shipped. See [[Driver Installation Internals]] for why a bundled stub would crash HID class enumeration. The Windows MIDI Services SDK is downloaded from the GitHub releases API on demand when the user clicks Install, then run with `/install /quiet /norestart`.
 
 PadForge v2's vJoy and ViGEmBus installers are no longer bundled. v4 detects either driver on first launch and offers to uninstall via the legacy driver cleanup dialog. See [[Driver Installation Internals]].
 
@@ -556,7 +556,7 @@ The v2 `vJoy/Test` and `vJoy/FfbTest` utilities are still in the repo under `too
 |--------|---------|
 | `deploy.ps1` | Build + publish + copy to `C:\PadForge` |
 | `deploy_and_restart.ps1` | Deploy + kill running instance + restart |
-| `capture_*.ps1` | ~20 per-surface wiki screenshot scripts (e.g. `capture_all.ps1`, `capture_pad_*.ps1`, `capture_macros.ps1`, `capture_3d_2d.ps1`, `capture_3d_web.ps1`, `capture_extra_slots.ps1`). One per major UI surface; `capture_all_wrapper.ps1` runs them in sequence. |
+| `capture_*.ps1` | ~20 per-surface wiki screenshot scripts (e.g. `capture_all.ps1`, `capture_pads*.ps1`, `capture_macros.ps1`, `capture_3d_2d.ps1`, `capture_3d_web.ps1`, `capture_extra_slots.ps1`). One per major UI surface. `capture_all_wrapper.ps1` runs them in sequence. |
 
 A handful of `*vjoy*` scripts (`cleanup_vjoy.ps1`, `check_vjoy_state.ps1`, etc.) are v2 holdovers kept for diagnosing legacy installs the cleanup dialog encounters. The remaining ~50 scripts are ad-hoc UI automation and screenshot utilities.
 

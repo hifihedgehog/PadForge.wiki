@@ -23,7 +23,7 @@ Profiles can switch on their own when a game gains focus, or from a controller-b
 | Gyro | Per-pad-per-slot [[Gyro]] tuning. Reference frame, sensitivity, smoothing, real-world calibration, Aim Engage button. |
 | Macros | All [[Macros]]. Triggers, actions, repeat modes. |
 | Touchpad outputs and gestures | Per-slot [[Touchpad]] toggles (Stick / D-Pad, Mouse, gesture detection) plus custom shape templates recorded with the recorder dialog. Different games can carry different gesture catalogs. |
-| Extended slot shape | Per-slot axis count, button count, and POV count for HIDMaestro Custom profiles. |
+| Extended slot shape | Per-slot Sticks, Triggers, POVs, and Buttons counts for Extended (HIDMaestro) slots. |
 
 A profile switch changes all of these at once. Physical controllers stay connected. Only the virtual side changes.
 
@@ -190,7 +190,7 @@ Record a controller button combo and have it switch profiles, toggle the window,
 
 ## Switch flyout
 
-A small flyout slides up from the taskbar each time a profile changes, no matter whether the change came from auto-switch or a shortcut.
+A small flyout slides up from the taskbar when a controller shortcut switches the profile.
 
 | Stage | What shows |
 |---|---|
@@ -200,6 +200,8 @@ A small flyout slides up from the taskbar each time a profile changes, no matter
 | Offline warning | If one or more controllers have no online physical devices, a warning icon and "One or more controllers offline" message replace the Active state. |
 
 The flyout matches the Windows 11 volume OSD styling and follows your light or dark theme.
+
+An auto-switch on app focus does not raise this flyout. The active profile name updates in the status bar and on the pad page, and glows for a moment.
 
 The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled or disabled) instead of the profile flyout.
 
@@ -221,7 +223,7 @@ The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled o
 
 - Set up Default first. It is your everyday layout.
 - **Save As** from a working setup is faster than building a profile from scratch.
-- Test auto-switch by Alt+Tabbing between your game and another app. Watch the active-profile flyout.
+- Test auto-switch by Alt+Tabbing between your game and another app. Watch the FOREGROUND readout and the active profile name.
 - Macros save per profile. Per-game macros only run when their game is in front.
 - Physical device connections stay open across switches. Only the virtual side changes.
 - Export profiles to `.pfprofile` files to back them up or share them.

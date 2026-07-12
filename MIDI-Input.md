@@ -21,7 +21,7 @@ PadForge turns four kinds of MIDI message into mappable sources.
 | Pitch bend | A centered 14-bit axis | A stick axis that springs back to center |
 | Relative encoder (CC) | Two momentary buttons, up and down | Stepping a value, cycling a layer |
 
-Notes are on/off. A note's velocity decides on versus off, but it does not pass through as an analog value. A Control Change can act as an axis, a one-direction trigger, or a button past a threshold, picked the same way as any other axis source in [[Button and Axis Mappings]].
+Notes are on/off. A note is on while it is held, and its velocity does not pass through as an analog value. A Control Change can act as an axis, a one-direction trigger, or a button past a threshold, picked the same way as any other axis source in [[Button and Axis Mappings]].
 
 The whole MIDI namespace is always available: all 128 notes, all 128 CC numbers, and pitch bend. There is nothing to configure on the device first. A message means the same thing on any MIDI channel, so a note played on channel 1 and the same note on channel 10 map to one source.
 

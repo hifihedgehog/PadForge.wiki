@@ -85,7 +85,8 @@ Same wedges as Sloped Scaled Axial without the rescale. Output may jump at the b
 |---|---|
 | Scaled Radial / Radial | Circle (ellipse when X and Y differ) |
 | Axial | Cross pattern |
-| Sloped / Sloped Scaled / Hybrid | Wedge regions |
+| Sloped / Sloped Scaled | Wedge regions |
+| Hybrid | Circle plus wedges |
 
 ---
 
@@ -128,7 +129,7 @@ The Linear slider blends the response between the anti-deadzone curve and a stra
 
 | Linear | Feel |
 |---|---|
-| 0% (default) | Follows the anti-deadzone curve. More precision near center, compressed near the edge. |
+| 0% (default) | Full anti-deadzone floor. Output jumps to the floor past the deadzone, then climbs in a straight line to full. |
 | 25–50% | Some curve remains. Middle ground for precision and speed. |
 | 75–100% | Near or fully linear. Equal stick travel produces equal output change. |
 
@@ -150,7 +151,7 @@ Each stick has its own Sensitivity X and Sensitivity Y curve. The curve reshapes
 | Smooth | Extra precision near center, full output at edge | General use. Most games. |
 | Aggressive | Small inputs produce large output | Fast reactions over fine control |
 | Instant | Near-digital. Small flick produces almost full output. | Quick 180 turns, quick-scoping |
-| S-Curve | Precision at low deflection, steep ramp at full | Competitive shooters needing fine aim plus fast turns |
+| S-Curve | Precision near center and near full, steep ramp mid-travel | Competitive shooters needing fine aim plus fast turns |
 | Delay | Output stays low until ~80% deflection, then surges | Sniping. Very fine aim, slower turns. |
 | Custom | User-defined control points | Appears once you edit the curve |
 
@@ -202,21 +203,20 @@ Each axis has a Center Offset slider from -100% to +100%.
 
 The Range section sets how far you push a stick to reach full output. It has a boundary calibration tool and four directional caps.
 
-### Calibrate Boundary (recommended)
+### Calibrate boundary (recommended)
 
-<!-- SCREENSHOT: pad-sticks-boundary-calibration -->
 ![Boundary calibration button with a circularity readout and the measured edge drawn on the stick preview](images/pad-sticks-boundary-calibration.png)
 
 No stick reaches a perfect circle. The corners fall short, and worn sticks lose reach unevenly. Boundary calibration measures the exact edge your stick can physically reach, then rescales every position so your full motion maps onto a clean circle. Nothing gets clipped, at any angle.
 
 This is the recommended way to true up a stick. The four sliders below only cap the cardinal directions. Use them to limit range on purpose, not to correct it.
 
-1. Click **Calibrate Boundary** for the stick.
+1. Click **Calibrate boundary** for the stick.
 2. Sweep the stick slowly around its outer rim. The button counts down the sectors still left to cover.
 3. Once every sector is covered, the button asks for one more lap to sharpen the measurement. Keep sweeping.
 4. The button commits on its own once the rim is fully mapped. Clicking it again mid-sweep commits early.
 
-As you sweep, the measured edge draws on the preview as an outline, and a circularity percentage shows next to the button. Higher means rounder. Once calibrated the button reads **Recalibrate Boundary**. The reset button beside it clears the calibration.
+As you sweep, the measured edge draws on the preview as an outline, and a circularity percentage shows next to the button. Higher means rounder. Once calibrated the button reads **Recalibrate boundary**. The reset button beside it clears the calibration.
 
 ### Directional range caps
 
@@ -238,7 +238,7 @@ All four go from 1% to 100% and default to 100%.
 | 70% | Full output at 70%. Short-throw feel. |
 | 50% | Full output at half deflection. Very sensitive. |
 
-Use the caps to shorten the throw on a direction deliberately. To fix a stick that reaches unevenly or falls short in the corners, run Calibrate Boundary instead.
+Use the caps to shorten the throw on a direction deliberately. To fix a stick that reaches unevenly or falls short in the corners, run Calibrate boundary instead.
 
 ---
 
@@ -249,7 +249,7 @@ A circular preview next to the sliders shows the stick in real time.
 - **RAW dot.** The stick's position before any processing, in cold blue.
 - **OUT dot.** The fully processed position, in ember. The gap between RAW and OUT is what your settings do.
 - **Deadzone region.** Shaded shape in the center matching the selected geometry (circle, cross, or wedges).
-- **Measured boundary.** After you run Calibrate Boundary, the mapped edge draws as an outline. The gap between it and the outer ring is what the reshape corrects.
+- **Measured boundary.** After you run Calibrate boundary, the mapped edge draws as an outline. The gap between it and the outer ring is what the reshape corrects.
 
 ### What the preview tells you
 
@@ -258,7 +258,7 @@ A circular preview next to the sliders shows the stick in real time.
 | Testing drift | Release the stick. Dot off-center? Raise deadzone or calibrate center offset. |
 | Testing shape | Push slowly outward in different directions. The dot starts moving at the deadzone edge. |
 | Testing sensitivity | Push from center to edge. Watch how fast the dot accelerates. |
-| Testing range | Push to the physical limit. OUT dot not reaching the edge? Run Calibrate Boundary or lower a range cap. |
+| Testing range | Push to the physical limit. OUT dot not reaching the edge? Run Calibrate boundary or lower a range cap. |
 
 ---
 

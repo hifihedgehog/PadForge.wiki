@@ -72,7 +72,7 @@ Example. Anti-deadzone at 15%. The moment the trigger crosses the floor, output 
 
 ![Trigger sensitivity preset dropdown](images/pad-triggers-sensitivity-dropdown.png)
 
-Each trigger has its own Sensitivity Curve. It runs after the floor and ceiling, before the anti-deadzone. Horizontal axis is the physical trigger position after processing. Vertical axis is the final value sent to the game.
+Each trigger has its own Sensitivity Curve. It runs after the floor and ceiling, before the anti-deadzone. The horizontal axis is the raw physical pull across the full 0–100% range. The floor shows as a flat stretch at zero on the left, and the ceiling shows as the clamp at the top on the right. The vertical axis is the value the curve produces. With Anti-Deadzone at 0 (the default), that is the final value sent to the game. Set Anti-Deadzone above 0 and the jump is added after the curve, so the chart shows the curve shape and not the final output.
 
 ### Presets
 
@@ -107,7 +107,7 @@ Editing any point switches the preset to Custom. The reset button restores Linea
 Under each trigger sits a two-stage instrument that shows what the trigger is doing right now.
 
 - **RAW** bar and readout. The raw physical pull, before any processing.
-- **OUT** bar and readout. The final value sent to the game, after floor, ceiling, anti-deadzone, and curve.
+- **OUT** bar and readout. The final value sent to the game, after floor, ceiling, curve, and anti-deadzone.
 
 Both readouts show the axis unit and percentage, like `32768 (50.0%)`. Compare them to see how much your settings reshape the pull.
 
@@ -129,7 +129,7 @@ Every slider has 0.1% precision. Each row has two input fields:
 | Percentage | Human-friendly value (12.5 for 12.5%). |
 | Digit | Raw 16-bit axis unit (0–65535). 0 is 0%, 32768 is 50%, 65535 is 100%. |
 
-Changes apply immediately.
+Sliders apply as you drag. A typed value in either field applies once you leave the field, by tabbing away or clicking elsewhere.
 
 ---
 

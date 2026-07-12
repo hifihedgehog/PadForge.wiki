@@ -100,9 +100,9 @@ Local stays as the default so existing configs feel identical.
 
 ## Response Shaping
 
-A dead zone, two smoothing thresholds, a smoothing window, an acceleration term, and an output curve.
+A deadzone, two smoothing thresholds, a smoothing window, an acceleration term, and an output curve.
 
-### Dead Zone
+### Deadzone
 
 Rotation rate (°/s) below which gyro output is treated as zero. Rejects at-rest hand tremor. Rates past the threshold pass through with the threshold subtracted, so there's no jump at the boundary.
 
@@ -131,8 +131,8 @@ Reshape applied after smoothing and acceleration.
 | Linear | Pass-through. 1:1 input to output. |
 | Aggressive | x² (slow stays slow, fast amplifies hard) |
 | Relaxed | √x (slow amplifies, fast saturates) |
-| Wide | Sits between Aggressive and saturated |
-| Extra wide | Wider still |
+| Wide | x^1.5. Sits between Linear and Aggressive. Milder than Aggressive. |
+| Extra wide | x^2.5. Stronger than Aggressive. |
 
 Output Curve composes with Acceleration. Both feed the same output stage.
 
@@ -213,8 +213,8 @@ Toggle state resets to off on a profile switch or app restart. It isn't saved be
 
 Gyro doesn't have a tab-level "send to mouse" or "send to stick" switch. The destination is whatever the mapping table says.
 
-- Bind **Gyro Pitch / Yaw / Roll** to **MouseX / MouseY** to get a gyro mouse.
-- Bind **Gyro Pitch / Yaw / Roll** to **RightStickX / RightStickY** (or any virtual stick axis) to get a gyro stick.
+- Bind **Gyro Pitch / Yaw / Roll** to **Mouse X / Mouse Y** to get a gyro mouse.
+- Bind **Gyro Pitch / Yaw / Roll** to **Right Stick X / Right Stick Y** (or any virtual stick axis) to get a gyro stick.
 - Bind to any Extended axis if you're driving a custom HID profile.
 
 Stick output recenters as soon as the engage gates close, because zeroed gyro output writes zero stick deflection. Mouse output just stops moving.
@@ -247,7 +247,7 @@ Every row has a reset button (circular arrow icon). Each card has a **Reset All*
 |---|---|
 | Reset Calibration | Auto-cal bias + timestamp |
 | Reset Sensitivity | Units, Space, Horizontal, Vertical, both Invert flags, Real-World Calibration |
-| Reset Response Shaping | Dead Zone, Tightening, Smoothing Threshold, Smoothing Window, Acceleration, Output Curve |
+| Reset Response Shaping | Deadzone, Tightening, Smoothing Threshold, Smoothing Window, Acceleration, Output Curve |
 | Reset Engage | Easy Aim Threshold, Engage Stick, Engage Direction, Aim Engage Button, Aim Engage Mode |
 | Reset Engage Stick | Engage Stick back to default |
 | Reset Engage Direction | Engage Direction back to default |
@@ -266,7 +266,7 @@ Starting values only. Tune against the live rate readout and in-game feel.
 | Units | Degrees per screen turn |
 | Horizontal Sensitivity | 360° per screen turn |
 | Vertical Sensitivity | 360° per screen turn |
-| Dead Zone | 3°/s |
+| Deadzone | 3°/s |
 | Tightening | 3°/s |
 | Smoothing Threshold | 8°/s |
 | Smoothing Window | 50 ms |
@@ -283,7 +283,7 @@ Starting values only. Tune against the live rate readout and in-game feel.
 | Units | Multiplier |
 | Horizontal Sensitivity | 2.5× |
 | Vertical Sensitivity | 1.5× |
-| Dead Zone | 5°/s |
+| Deadzone | 5°/s |
 | Tightening | 5°/s |
 | Smoothing Threshold | 12°/s |
 | Acceleration | 0.5 |
@@ -299,7 +299,7 @@ Starting values only. Tune against the live rate readout and in-game feel.
 | Units | Multiplier |
 | Horizontal Sensitivity | 1.0× |
 | Vertical Sensitivity | 0.5× |
-| Dead Zone | 8°/s |
+| Deadzone | 8°/s |
 | Tightening | 6°/s |
 | Smoothing Threshold | 15°/s |
 | Acceleration | 0 |

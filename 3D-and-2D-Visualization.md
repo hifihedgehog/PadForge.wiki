@@ -77,7 +77,7 @@ During Map All (from [[Button and Axis Mappings]]), outputs flash orange one at 
 
 ## 2D overlay
 
-Switch between 3D and 2D with the view-mode button in the top-left corner of the Controller tab. The 2D view draws PNG overlays on a flat controller diagram that stays sharp at any size. It supports the same interactions as 3D: live highlighting, click-to-record, hover previews, and Map All flash.
+Switch between 3D and 2D with the view-mode button in the top-left corner of the Controller tab. The 2D view draws a flat controller diagram with image overlays for each control. It supports the same interactions as 3D: live highlighting, click-to-record, hover previews, and Map All flash.
 
 Each controller type has its own 2D layout that places buttons, sticks, triggers, and the touchpad over the base diagram. Click anywhere on a control to record a mapping, the same as in 3D.
 
@@ -104,13 +104,13 @@ Turn it on and PadForge draws:
 
 | Overlay element | What it shows |
 |---|---|
-| Chips | One chip per mapped input, docked along the view edges. Each chip names the output that input drives. |
+| Chips | One chip per mapped output, docked along the view edges. Each chip names the output. When several inputs drive one output, they share that chip. |
 | Leader lines | A thin line from each chip to the control it labels on the model. |
-| Trigger bars | Two slim bars beside each trigger: the raw input coming in and the output going out. |
+| Trigger bars (3D view only) | Two slim bars beside each trigger: the raw input coming in and the output going out. |
 
 A chip flashes when its input is active, so you can see which mapping fires as you press. Click a chip to jump straight to that mapping's row in the [[Button and Axis Mappings]] grid.
 
-The overlay hides itself while you rotate, zoom, or pan the 3D model, then reappears when you let go. Chips whose control is turned away from the camera drop out until you spin it back into view.
+The overlay hides itself while you rotate or pan the 3D model, then reappears when you let go. Mouse-wheel zoom keeps it visible and moves the chips with the model. Chips whose control is turned away from the camera drop out until you spin it back into view.
 
 ---
 
@@ -123,7 +123,7 @@ PlayStation slots (DualShock 4, DualSense) show a live touchpad preview on both 
 | 3D model | Live finger contact spheres positioned on the touchpad surface mesh. Sphere position and count follow the active touches reported by the source controller. |
 | 2D overlay | Finger dots drawn on a flat representation of the touchpad area. Same source data as the 3D view. |
 
-The touchpad surface is a click target for mapping. Click anywhere on the touchpad in either view to start recording a TouchpadClick mapping. During Map All on PlayStation outputs, TouchpadClick is the final item in the sequence after every other button and axis.
+The touchpad surface is a click target for mapping. Click anywhere on the touchpad in either view to start recording a Touchpad Click mapping. During Map All on PlayStation outputs, Touchpad Click comes after the buttons and axes, then the Motion Gyro and Motion Accelerometer rows finish the sequence.
 
 The spheres and dots render only when a DualShock 4 or DualSense feeds the slot. They follow the finger positions reported by that controller.
 
@@ -157,7 +157,7 @@ Keyboard+Mouse slots show a full ANSI QWERTY keyboard and mouse diagram. The 2D/
 | Keyboard | Full layout including the numpad. Keys show labels, mapping tooltips, and accent highlighting when active. |
 | LMB / RMB | Shaped around the scroll wheel gap. Accent highlight on press. |
 | Scroll wheel | Center pill for middle-click. Up / down arrows highlight during scroll output. |
-| Movement circle | Dot deflects to show mouse movement. Click a quadrant to map MouseX, MouseXNeg, MouseY, or MouseYNeg. |
+| Movement circle | Dot deflects to show mouse movement. Click a quadrant to map Mouse X or Mouse Y. |
 | Side buttons | X1 and X2 on the left edge (back / forward). |
 
 Click any key or mouse element to record a mapping. Same workflow as click-to-record on the 3D model.
