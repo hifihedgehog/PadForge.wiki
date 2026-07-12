@@ -36,7 +36,7 @@ A macro fires only from the physical devices assigned to its own virtual control
 
 ## Triggers
 
-A trigger can mix buttons, axes, and D-pad directions. Up to 8 inputs in one combo. All of them must be active at the same time. Combo entries can come from more than one physical controller. A left-hand pad and a right-hand pad can fire one shared macro.
+A trigger can mix buttons, axes, and D-pad directions. All of them must be active at the same time. Combo entries can come from more than one physical controller. A left-hand pad and a right-hand pad can fire one shared macro. A trigger can also be a single gesture (see [Gesture triggers](#gesture-triggers) below).
 
 ### Trigger source
 
@@ -74,6 +74,19 @@ When the trigger has an axis, a threshold slider appears (1 to 100 percent, defa
 - 10 percent. A tiny push fires the macro.
 - 90 percent. You need to push almost all the way.
 - With a direction filter, the threshold only applies to that half of the axis.
+
+### Gesture triggers
+
+A trigger can be a touchpad gesture or a mouse gesture instead of a button combo. You pick these from a list, not by recording. Recording deliberately skips gestures so a stray swipe cannot overwrite the combo.
+
+1. Click **Add from List** next to **Record Trigger**.
+2. The dropdown lists buttons, POV directions, stick and trigger axes, the touchpad click, and every gesture enabled on the slot.
+3. Pick the gesture you want. It joins the trigger the same as a recorded input.
+
+<!-- SCREENSHOT: macro-add-from-list -->
+![The Add from List dropdown showing gestures alongside buttons and axes](images/macro-add-from-list.png)
+
+Touchpad gestures (swipes, taps, pinch, rotate, shape templates) appear only after you enable them on the [[Touchpad]] tab. Mouse gestures (flick left, right, up, down, or a plain click) appear once you enable them for that mouse. Gesture triggers work with every fire mode, including On Release.
 
 ---
 
@@ -151,6 +164,25 @@ Send a keyboard keystroke. The game sees it as a real key.
 - Combos work (Ctrl+C, Ctrl+Alt+Delete, etc.). Keys press in order and release in reverse.
 - Type the combo string or pick from the dropdown.
 
+### Text Block
+
+Type a block of plain text as keystrokes. It sends Unicode, so accents, CJK, and emoji all type regardless of keyboard layout. Newlines press Enter. A pasted tab character presses Tab.
+
+- **Text.** The text to type.
+- **Char delay (ms).** Milliseconds between characters, 0 to 1000. 0 types the whole block in one batch. Raise it if a game drops fast input.
+
+Use Key Press for key combos like Ctrl+C. Use Text Block for literal text.
+
+### Run Program
+
+Launch a program or file. You choose what runs.
+
+- **Program.** The path to the program or file.
+- **Arguments.** Optional command-line arguments.
+- **Working directory.** Optional. The folder the program treats as its current directory, not the folder the program file sits in. Blank uses the default.
+
+The launch is fire-and-forget, so the rest of the macro does not wait for it.
+
 ### Delay
 
 Pause the sequence for the given number of milliseconds.
@@ -179,6 +211,16 @@ Same as System Volume, but it drives one app in the Windows audio mixer.
 
 - **Process name.** The app to control (Spotify, Firefox, Discord). The dropdown lists apps that are playing audio right now.
 - The other options match System Volume.
+
+### Play Sound / Stop Sounds
+
+Play a sound file through the slot's audio output. A Sony pad or Wii Remote plays it through the speaker. A haptic-tone pad plays it as a single vibrating tone. With no sound-capable device on the slot, it falls back to the PC's default output.
+
+- **Sound.** The file to play (.wav, .mp3, .m4a, .aac, .wma, or .flac).
+- **Volume.** Scales the file against the slot's master volume.
+- **Loop.** Repeat until a **Stop Sounds** action, or (for While Held / Until Release macros) the trigger's release. One-shots play to the end.
+
+**Stop Sounds** ends every macro sound on the slot. Pair it with a looping Play Sound to stop it from another macro. See [[Controller Audio]] for the output device picker and sound packages.
 
 ### Mouse Move
 
@@ -238,7 +280,7 @@ Drop any active macro lightbar override on the slot. The base mode and Input Rea
 
 ### Lightbar Mode Set
 
-Change the slot's base lightbar mode to a specific value (Static, Rainbow, Audio Pulse, etc.). Every Sony pad on the slot renders the new mode with its own palette and decay settings. Old Input Reactive base values translate to `LightbarMode = Off` plus the matching overlay.
+Change the slot's base lightbar mode to a specific value (Static, Rainbow, Audio Pulse, etc.). Every Sony pad on the slot renders the new mode with its own palette and decay settings.
 
 ### Lightbar Mode Cycle
 
@@ -251,7 +293,7 @@ Drive the slot's physical rumble from a macro. Per-motor strength from 0 to 100 
 - **Reactive.** Run at full strength across the Hold window, then fade to zero across the Fade window. Good for hit / shoot / confirm pulses.
 - **Sticky.** Hold at full strength until a **Stop Rumble** action runs. Good for armed states and click-and-hold sustain.
 
-Macro rumble layers over game rumble with `max()`, so user feedback always reaches the motors. The merged rumble flows through the same per-pad-family writer the game uses: the dispatcher on Sony pads (DualShock 4, DualSense, DualSense Edge), raw HID on Xbox One+ pads (Xbox One, Elite, Series), and SDL on everything else.
+Macro rumble combines with game rumble by taking the stronger of the two, so macro feedback always reaches the motors. It drives every rumble-capable pad on the slot, whatever the brand.
 
 ### Stop Rumble
 
@@ -280,6 +322,22 @@ Drives the slot's macro gyro-engage bit, OR-combined with the [[Gyro]] tab's Aim
 | **Off** | Forces the bit false. |
 
 Per slot, volatile (resets on profile switch and app restart). Lets a macro hold gyro on for one trigger pull then release it without rebinding the engage button. Combines with the Aim Engage button via OR. Either source can engage. Both must release to disengage.
+
+### Cycle Pointer Modes / Set Pointer Mode
+
+Change the Wii pointer mode for every IR-capable remote on the slot. This is the same Pointer Mode (Mouse, FPS Mouse, 4:3 Border, 16:9 Border) you set on the [[Wii Controllers]] tab.
+
+- **Cycle Pointer Modes.** Check the modes you want in the list. Each fire advances to the next checked mode. The list wraps at the end. The cycle position resets on app restart.
+- **Set Pointer Mode.** Sets one fixed mode.
+
+### Set Guide LED Brightness
+
+Set the brightness of the glowing Guide or Home button, 0 to 100 percent, for every capable controller on the slot. 0 turns the LED off.
+
+- Xbox One and later pads accept it over USB only. Bluetooth is ignored.
+- The 2015 Steam Controller accepts it on any connection.
+
+The write is transient and not saved. Pair two of these actions to flash the LED when a macro starts and restore it when the macro ends. The [[Lighting]] tab's Guide Button LED setting reasserts on its next update.
 
 ### Disconnect Controller
 
@@ -434,7 +492,7 @@ Increase the delays if the game needs more time between keystrokes.
 
 ## Extended Custom button support
 
-Extended slots set to **Custom** support up to 128 buttons. The trigger recorder and the Button Press dropdown grow to match the slot's ButtonCount. Xbox, PlayStation, and gamepad-shaped HIDMaestro profiles use the standard button names.
+Extended slots set to **Custom** support up to 128 buttons. The trigger recorder and the Button Press dropdown grow to match the slot's button count. Xbox, PlayStation, and gamepad-shaped HIDMaestro profiles use the standard button names.
 
 ---
 
@@ -451,7 +509,7 @@ Extended slots set to **Custom** support up to 128 buttons. The trigger recorder
 ## Limitations
 
 - Macro lightbar overrides do not override what the game writes at the packet level. A game that drives the lightbar each frame wins.
-- Macro rumble layers with `max()`, so a game holding a motor at full strength masks a weaker macro pulse.
+- Macro rumble takes the stronger of the macro and game strength, so a game holding a motor at full strength masks a weaker macro pulse.
 - Input Device triggers cannot use **Consume trigger buttons**. The raw input layer is upstream of the combined gamepad state.
 
 ---
@@ -460,7 +518,12 @@ Extended slots set to **Custom** support up to 128 buttons. The trigger recorder
 
 - [[Button and Axis Mappings]]: set up base mappings before you add macros.
 - [[Controller Slots]]: every slot has its own macro list.
+- [[Controller Audio]]: the Play Sound action, output device picker, and sound packages.
 - [[Devices]]: pick the physical device for Input Device triggers.
 - [[Force Feedback]]: rumble and vibration settings the macro layers over.
 - [[Profiles]]: Macros save per profile, so each game can have its own set.
 - [[Troubleshooting]]: fixes for macros that do not fire.
+
+---
+
+*Last updated for PadForge 4.0.0*

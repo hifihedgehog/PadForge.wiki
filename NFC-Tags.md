@@ -39,6 +39,9 @@ Tags are keyed by UID, not by reader, so they carry over when you swap readers. 
 
 With the NFC reader selected, the Devices page lists your named tags, plus an **Any NFC Tag** row. Tap a tag and its row highlights, so you can confirm the reader sees it and check which tag you just touched.
 
+<!-- SCREENSHOT: nfc-live-preview -->
+![NFC reader named-tag list with a tapped tag row highlighted](images/nfc-live-preview.png)
+
 ---
 
 ## Using a tag in a macro
@@ -55,3 +58,7 @@ Tapping that tag runs the macro. See [[Macros]] for building the action sequence
 
 - [[Devices]]: register tags and watch the live preview.
 - [[Macros]]: bind a tag tap to an action sequence.
+
+---
+
+*Last updated for PadForge 4.0.0*

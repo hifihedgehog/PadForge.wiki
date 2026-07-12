@@ -20,7 +20,7 @@ Related pages: [[Installation]], [[Settings]], [[Driver Management]], [[Devices]
 6. For Bluetooth controllers, pair and connect in Windows Bluetooth settings before starting PadForge.
 7. If HidHide is installed, open the HidHide Client and add PadForge to the whitelist. Or disable **"Hide devices from games"** on the [[Settings]] page to test.
 8. Close other controller tools (DS4Windows, BetterJoy, reWASD, x360ce). They may intercept access.
-9. DualShock 3 requires DsHidMini. Standard Windows HID drivers do not support DS3.
+9. A DualShock 3 pairs through PadForge itself, with no separate driver tool to install. Connect it by USB, click **Pair** on the [[Devices]] page, and follow the dialog. When it finishes, unplug the pad and press the PS button to connect over Bluetooth. It then streams with rumble and the player-number LED.
 
 ---
 
@@ -65,7 +65,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 6. Restart the game after changing HidHide settings.
 7. Check the game's controller settings. Disable the physical controller and keep the virtual one.
 8. If using Steam, disable Steam Input for the game or close Steam entirely.
-9. BLE controllers (e.g., Xbox via Bluetooth) are properly hidden by HidHide on current PadForge builds. If peek-through still happens, check that the per-device "Hide from games" toggle is on and that the master switch in Settings > Input Engine is not off.
+9. BLE controllers (e.g., Xbox via Bluetooth) are properly hidden by HidHide on current PadForge builds. If peek-through still happens, check that the per-device "Hide from games" toggle is on and that **"Hide devices from games"** is enabled in the HidHide section of [[Settings]].
 
 ---
 
@@ -80,7 +80,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 5. Check rumble support on the Devices page capabilities list. Devices without native rumble attempt haptic fallback, but results vary.
 6. Try a different game. Not all games use force feedback.
 7. Close other controller software (Steam Input, DS4Windows, reWASD) that may intercept rumble.
-8. DS3 via DsHidMini SDF does not support rumble through SDL3. Use DsHidMini's XInput mode for rumble.
+8. A DualShock 3 rumbles once it is paired through PadForge's **Pair** flow on the [[Devices]] page. Rumble is native over that connection. A DS3 running through some other driver may not pass rumble.
 9. For Extended output, the game must send HID PID 1.0 force feedback. See "Force Feedback Not Working" below.
 
 ---
@@ -93,7 +93,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 2. Level meter flat during playback? Toggle Audio Bass Rumble off and on to restart WASAPI capture.
 3. Set **Overall Gain** above 0%. It applies to audio rumble too.
 4. Increase **sensitivity** (default 4, try 8-12, range 1-20).
-5. Raise **Bass Cutoff** (default 80 Hz, range 40-200 Hz) to capture more mid-bass.
+5. Raise **Bass Cutoff** (default 80 Hz, range 20-200 Hz) to capture more mid-bass.
 6. Set both motor scale sliders above 0%.
 7. Click **Test Rumble**. No vibration means the device lacks rumble motors.
 8. Some apps (DAWs, certain games) open audio in exclusive mode, blocking WASAPI loopback.
@@ -105,11 +105,11 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **Extended (HIDMaestro) controllers do not appear in games or `joy.cpl`.**
 
-1. Accept the UAC prompt at PadForge startup. PadForge's manifest declares `requireAdministrator`. Cancelling the prompt blocks startup entirely, so the engine never initializes HIDMaestro.
+1. Accept the UAC prompt at PadForge startup. PadForge always runs as administrator. Cancelling the prompt blocks startup entirely, so the engine never initializes HIDMaestro.
 2. Verify the HIDMaestro driver shows "Installed" on the [[Settings]] page.
 3. Check `joy.cpl` (Win+R > `joy.cpl`). If empty, create an Extended slot on the Dashboard first.
 4. Restart PadForge after installing HIDMaestro.
-5. If a slot stays stuck on "Initializing," check the **HM inactivity destroy timeout** in Settings. After the timeout, a slot whose mapped devices stay offline has its live virtual controller torn down to free its kernel slot. The slot configuration (mappings, profile, position) is preserved. The virtual controller recreates automatically when the devices return online.
+5. If a slot stays stuck on "Initializing," check the **Inactivity timeout** in [[Settings]]. After the timeout, a slot whose mapped devices stay offline has its live virtual controller torn down to free its kernel slot. The slot configuration (mappings, profile, position) is preserved. The virtual controller recreates automatically when the devices return online.
 
 ---
 
@@ -216,8 +216,8 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 **PadForge does not start, closes immediately, or shows a UAC prompt every time.**
 
-1. UAC is expected. PadForge's app.manifest declares `requireAdministrator` so the whole engine — HIDMaestro driver registration, HidHide whitelist edits, the polling loop — runs in one elevated process.
-2. Clicking "No" on UAC blocks startup. Windows does not start a `requireAdministrator` app when the user declines the prompt. Run PadForge again and accept the prompt.
+1. UAC is expected. PadForge always runs as administrator. HIDMaestro driver registration, HidHide whitelist edits, and the polling loop all run in that one elevated process.
+2. Clicking "No" on UAC blocks startup. Windows does not start an administrator-required app when the user declines the prompt. Run PadForge again and accept the prompt.
 3. PadForge allows only one instance. Check Task Manager for existing PadForge processes.
 4. PadForge requires the **.NET 10 Desktop Runtime**. Download it from Microsoft if missing.
 5. If `SDL3.dll` is missing, PadForge crashes on startup. Re-extract from the release zip.
@@ -242,7 +242,7 @@ The game is reading both the physical controller and PadForge's virtual controll
 1. Enable **"Enable DSU motion server (cemuhook)"** on the [[Dashboard]]: Status should show "Listening."
 2. Match the port (default 26760) between PadForge and the emulator. "Port already in use" means another app (BetterJoy, DS4Windows) is on that port.
 3. Use `127.0.0.1` as the server address. PadForge binds to loopback only.
-4. Confirm the controller has motion sensors on the [[Devices]] page. Supported: DualSense, DualShock 4, Switch Pro, Switch 2 Pro.
+4. Confirm the controller has motion sensors on the [[Devices]] page. Any controller PadForge reads gyroscope or accelerometer data from feeds the DSU server: DualSense, DualShock 4, DualShock 3, Switch Pro, Switch 2 Pro, Joy-Cons, and the Wii Remote all report motion.
 5. DSU protocol supports slots 1-4 only. Assign the motion device to one of those slots.
 6. Allow UDP port 26760 through Windows Firewall.
 7. In the emulator's motion settings, add a DSU server at `127.0.0.1` with the matching port and select the correct slot.
@@ -255,9 +255,9 @@ The game is reading both the physical controller and PadForge's virtual controll
 
 1. Enable the web controller on the [[Dashboard]]: Status should show "Running" with a URL.
 2. Both devices must be on the same Wi-Fi or LAN network.
-3. PadForge creates a firewall rule automatically (requires admin). If not elevated, add a manual TCP rule for port 8080.
+3. PadForge creates a firewall rule automatically.
 4. "Port in use" means another app occupies port 8080. Change the port in [[Settings]].
-5. "Access denied (error code 5)" on non-elevated systems. Run as administrator or use a port above 1024 with a URL reservation (`netsh http add urlacl`).
+5. "Access denied" on a port means Windows reserved it or another service holds it. Change the web controller port in [[Settings]] to a free one.
 6. Rotate the browser device to **landscape** orientation.
 7. Try Chrome, Firefox, or Edge if WebSocket issues occur.
 
@@ -320,7 +320,7 @@ iOS Safari kills WebSocket connections when the page loses focus. The web contro
 1. Enable **Force raw joystick mode** on the [[Devices]] page to bypass SDL3's remapping.
 2. Re-record all mappings manually with **Record** on the [[Button and Axis Mappings]] tab.
 3. Verify in `joy.cpl` that buttons work correctly at the Windows level.
-4. Known affected devices: DualShock 3 (DsHidMini SDF mode), certain third-party controllers with non-standard HID layouts.
+4. Known affected devices: certain third-party controllers with non-standard HID layouts.
 
 ---
 
@@ -328,7 +328,7 @@ iOS Safari kills WebSocket connections when the page loses focus. The web contro
 
 **Buttons map wrong, trigger double inputs, or shoulder/trigger/stick-click inputs are missing.**
 
-SDL3's gamepad mapping does not match the device's HID report layout (common with DS3 + DsHidMini, third-party controllers).
+SDL3's gamepad mapping does not match the device's HID report layout (common with some third-party controllers).
 
 1. Go to the **Devices** page.
 2. Select the problematic device.
@@ -342,7 +342,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 **Mouse buttons don't register, mouse movement is barely visible, or mouse axes can't be recorded.**
 
-1. Update to the latest PadForge version. Mouse button registration was fixed in a recent update.
+1. Mouse buttons map like any other input. On the Mappings tab, click **Record** on a row and press the mouse button.
 2. Mouse axes show relative deltas, not absolute positions. Fast movements produce larger values.
 3. When recording a mouse axis mapping, move the mouse in the desired direction. Detection is instant.
 4. PadForge does not automatically consume mouse or keyboard inputs. Enable "Consume mapped inputs" or "Hide from games" manually if needed (a warning appears before enabling).
@@ -370,16 +370,22 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 ---
 
-## Shift Layer Won't Engage
+## Shift Layer Won't Engage or Won't Turn Off
 
-**The activator input is set but the layer never turns on.**
+**The activator input is set but the layer never turns on, a long press never registers, or a toggled layer stays stuck on.**
 
-1. Check the **DelayMs** debounce. A high value means the activator has to hold for that long before the layer change fires.
-2. For an **Axis** activator, the input must cross the threshold. Default is 0.5 of full deflection.
-3. For a **Chord** activator, both inputs must hold at the same time.
-4. The activator can live on a different physical device than the slot it shifts. Confirm that device is online.
-5. Last engaged wins on conflicts. If a different slot's activator fired more recently, that layer is active instead.
-6. Look at the engaged-layer flyout at the bottom of the screen. If it never appears, the activator never registered the input.
+1. Check the **Mode**. Hold keeps the layer on only while the activator is held. Toggle, Latch, and Sticky flip the layer on a press and keep it on until you act again. Cycle steps through an ordered list of layers, one per press.
+2. Check the **Delay**. In Hold mode it is a debounce: the activator must stay held that long before the layer changes. In Toggle, Latch, or Sticky mode a non-zero Delay turns the activator into a long press, so the layer flips only when the hold crosses that time and a quick tap does nothing. Lower the Delay to 0 if a tap should register.
+3. For an **Axis** activator, the input must cross the threshold. Default is 0.5 of full deflection.
+4. For a **Chord** activator, both inputs must hold at the same time.
+5. The activator can live on a different physical device than the slot it shifts. Confirm that device is online.
+6. Last engaged wins on conflicts. If a different slot's activator fired more recently, that layer is active instead.
+7. Look at the engaged-layer flyout at the bottom of the screen. If it never appears, the activator never registered the input.
+
+**A toggled layer won't turn off.**
+
+1. Tap the activator again to release a Toggle layer.
+2. Set **Auto-Cancel After Inactivity** (Toggle mode) so the layer drops itself after an idle stretch. It is 0 (off) by default. Enter a time in milliseconds. The layer turns back off after that long with none of its own mapped inputs active, and the timer restarts on every layer input.
 
 ---
 
@@ -387,9 +393,9 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 **The Impulse Triggers tab is missing on a slot you expected to have it.**
 
-1. The tab only appears when the assigned physical pad has trigger motors. Xbox One, Xbox Elite (Series 1 / Series 2), Xbox Series X|S, and DualSense pads have them. Xbox 360 and most third-party pads do not.
+1. The tab only appears when the assigned physical pad has trigger motors. Xbox One, Xbox Elite (Series 1 / Series 2), and Xbox Series X|S pads have them. Xbox 360 and most third-party pads do not.
 2. The tab is per pad per slot. Pick the right physical device in the assigned-devices dropdown.
-3. For DualSense, trigger pulses route through Adaptive Trigger Vibration. The vibration is gentler than Xbox impulse-trigger motors. Raise the magnitude if it feels weak.
+3. A DualSense does not get this tab. Its trigger motors are driven from the Adaptive Triggers tab instead. Xbox impulse data a game sends routes there automatically as trigger vibration, gentler than Xbox impulse-trigger motors. If the buzz feels weak, raise the Vibration effect strength on the Adaptive Triggers tab.
 
 ---
 
@@ -397,10 +403,10 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 **A Custom Expression macro is set up but the formula never crosses 0.5.**
 
-1. Open the formula editor and watch the **live preview value** while you press the variable inputs. If the value stays at 0, the variables are not bound correctly.
+1. Open the formula editor and watch the **live preview value** while you press the variable inputs. A button or trigger variable that never moves off 0, or a stick variable that never moves off 0.5, is not bound.
 2. Each variable needs a recorded input. Click **Record** on a variable row and press the input.
 3. The macro fires on the **rising edge** (0 → over 0.5). It does not refire until the value drops below 0.5 and rises past it again.
-4. Boolean inputs (buttons, POV directions) read as 0 or 1. Axes read as 0.0-1.0 by deflection.
+4. Buttons and POV directions read as 0 or 1. Triggers read 0 at rest up to 1 fully pressed. A stick axis reads 0.5 at rest and moves toward 0 or 1 as you push it, so a resting stick showing 0.5 is normal, not a binding failure.
 5. Verify the formula syntax. Parse status under the formula box shows **✓ valid** or **parse error**.
 
 ---
@@ -411,7 +417,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 1. The overlay drives the touchpad on the assigned **PlayStation** slot only. Confirm the slot type is PlayStation, not Xbox or Extended.
 2. The slot needs at least one mapped device. The overlay forwards finger contacts. The slot needs to exist for them to land somewhere.
-3. Some touchpad-aware games read the touchpad through the Sony Report 0x01 passthrough. If the slot source is a real DualSense or DS4, that passthrough takes priority over the overlay.
+3. If the slot's source is a real DualSense or DS4, that pad passes its own touchpad through to the game, and that takes priority over the overlay. Remove or hide the physical pad from the slot to let the overlay drive the touchpad instead.
 
 ---
 
@@ -432,7 +438,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 **Play/Pause, volume, or other media keys on a keyboard or remote do not show up as a mappable source.**
 
-1. The keyboard or remote must expose an HID **Consumer Control** collection (usage page 0x0C). A basic keyboard without a media row has none and is not enumerated.
+1. The keyboard or remote must expose a media-key device. Windows presents a keyboard's media-key row as a separate Consumer Control device. A basic keyboard without a media row exposes none and is not enumerated.
 2. Media keys arrive on a separate path from normal keys. Pick the device (or "All Consumer Controls (Merged)") as the mapping source, not the keyboard.
 3. Consumer Control is an **input source only**. PadForge cannot suppress media keys, so they still reach the OS even when mapped. There is no "consume" option for them.
 4. Standard media keys have stable mappings. An uncommon usage gets a session-only "Consumer 0xNNNN" slot whose index is not stable across restarts, so re-record those after an update.
@@ -497,6 +503,19 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 
 ---
 
+## Logs and diagnostics
+
+PadForge writes no log files while it runs. A healthy session leaves nothing on disk. Two files can sit next to `PadForge.exe`:
+
+- `PadForge.xml` holds your settings.
+- `crash.log` appears only after a crash. It records the error plus a tail of recent internal diagnostics. This is the file to attach to a bug report.
+
+If PadForge has not crashed there is no `crash.log`, and that is normal.
+
+**Deep diagnostics (when asked by support).** For a problem that is hard to reproduce, support may ask for a full trace. Set the `PADFORGE_DIAG` environment variable to a file path before launching PadForge, and every internal diagnostic line is written to that file for the session. Leave the variable unset for normal use, when PadForge writes nothing.
+
+---
+
 ## Quick Reference
 
 | Symptom | Fix |
@@ -505,7 +524,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Detected but no mapping | Assign to slot, check source dropdown |
 | No virtual controller in game | Install HIDMaestro / MIDI Services |
 | Double input | Install HidHide, enable "Hide devices from games" |
-| BLE controller not hidden | Update to the latest PadForge v3 release for BLE HidHide support |
+| BLE controller not hidden | Enable per-device "Hide from games" and "Hide devices from games" in Settings |
 | Wrong button mapping | Force raw joystick mode, re-record |
 | No rumble | Overall Gain > 0%, motor strength > 0%, Test Rumble |
 | Audio bass rumble flat | Check audio playing, raise sensitivity |
@@ -518,7 +537,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Web controller disconnected | Same network, check firewall, try another port |
 | iOS Safari drops the web controller | Keep Safari in the foreground or install the page as a PWA |
 | No NFC reader detected | Start the Smart Card service, use a PC/SC (CCID) reader |
-| Media keys not mapping | Keyboard needs a Consumer Control collection, input only, no suppress |
+| Media keys not mapping | Keyboard needs a media-key device, input only, no suppress |
 | Wii IR pointer centered | Aim at a sensor bar or IR source, map IR Pointer X/Y |
 | Joy-Con 2 mouse silent | Use the bundled SDL3.dll, map Mouse Motion X/Y |
 | Battery not showing | Wired/unsupported devices report none, refreshes every 5 s |
@@ -527,7 +546,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Profile not switching | Verify exe path, enable auto-switching |
 | Sensitivity curve no effect | Check axis (X vs Y), preset not Linear |
 | Settings lost | Wait for autosave, check file permissions |
-| UAC prompt every launch | Expected. PadForge's manifest declares `requireAdministrator`. |
+| UAC prompt every launch | Expected. PadForge always runs as administrator. |
 | App crashes on start | Check SDL3.dll present, .NET 10 installed |
 | High CPU | Increase polling interval in Settings |
 | Steam conflict | Disable Steam Input or close Steam |
@@ -535,16 +554,15 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 | Mouse macro not working | Check axis source, adjust sensitivity |
 | Always-mode macro won't stop | Disable macro or disable slot |
 | Keyboard+Mouse not working | Check slot type, add mappings |
-| Mouse buttons not registering | Update to latest version |
+| Mouse buttons not registering | Record the button on a mapping row |
 | Stick drift after deadzone | Calibrate Center on Sticks tab |
 | Volume macro wrong direction | Enable Invert axis |
 | Volume OSD unwanted | Disable Show volume OSD |
-| DS3 buttons missing | Force raw joystick mode, re-record |
-| DS3 rumble not working | SDF mode lacks rumble. Use XInput mode |
-| Shift layer won't engage | Check DelayMs debounce, axis threshold, activator device online |
-| Impulse Triggers tab missing | Slot needs an Xbox One+/Elite/Series or DualSense pad assigned |
+| DualShock 3 not connecting | Pair through PadForge, unplug, press PS over Bluetooth |
+| Shift layer stuck or won't engage | Check mode and Delay, axis threshold, activator online. A Toggle layer releases on a second tap or via Auto-Cancel |
+| Impulse Triggers tab missing | Slot needs an Xbox One/Elite/Series pad. DualSense uses the Adaptive Triggers tab |
 | Custom Expression macro silent | Watch live preview value. Rising-edge means it must cross 0.5 |
-| Touchpad Overlay no input in game | Slot must be PlayStation type. Sony Report 0x01 passthrough may override |
+| Touchpad Overlay no input in game | Slot must be PlayStation type. A real DualSense or DS4 in the slot overrides the overlay |
 
 ---
 
@@ -564,3 +582,7 @@ SDL3's gamepad mapping does not match the device's HID report layout (common wit
 - [[Profiles]]: Per-application profiles
 - [[DSU Motion Server]]: Motion data for emulators
 - [[Web Controller]]: Browser-based virtual controller
+
+---
+
+*Last updated for PadForge 4.0.0*

@@ -82,19 +82,19 @@ Each trigger has its own Sensitivity Curve. It runs after the floor and ceiling,
 | Smooth | Precision at light press, flattened at the bottom. | Fine low-end control with full output at full press. |
 | Aggressive | Amplifies small inputs. Steep early rise. | Quick response to light presses. Faster fire threshold. |
 | Instant | Near-digital. Almost a step function. | Triggers used as binary buttons. |
-| S-Curve | Flat at the bottom, steep at the top. | Driving. Fine throttle at low speed, quick ramp to full. |
+| S-Curve | Flat at both ends, steep through the middle. Eases in, ramps fast, then softens near full press. | Driving. Fine control at light and hard press, quick ramp in between. |
 | Delay | Flat at the bottom, steep later. | Larger dead area before the trigger kicks in. |
 | Custom | Appears once you edit any control point. | When no preset fits. |
 
 ### Interactive editor
 
-A curve chart sits to the right of the trigger settings.
+The curve chart runs full width below the sensitivity controls.
 
 | Action | Result |
 |---|---|
 | Double-click the chart | Add a control point (no limit on how many) |
 | Drag a point | Reshape the curve |
-| Right-click a point | Remove it |
+| Right-click a point | Remove it. The two endpoints stay put. Only points you add in between can be removed. |
 
 A live indicator dot tracks the trigger's current position on the curve.
 
@@ -102,11 +102,21 @@ Editing any point switches the preset to Custom. The reset button restores Linea
 
 ---
 
-## Live value bar
+## Live instrument
 
-A bar and numeric readout under each trigger show the current output after all processing (floor, ceiling, anti-deadzone, and curve).
+Under each trigger sits a two-stage instrument that shows what the trigger is doing right now.
 
-Press and release the trigger to watch your settings shape the output. The display shows both raw value and percentage, like `32768 (50.0%)`.
+- **RAW** bar and readout. The raw physical pull, before any processing.
+- **OUT** bar and readout. The final value sent to the game, after floor, ceiling, anti-deadzone, and curve.
+
+Both readouts show the axis unit and percentage, like `32768 (50.0%)`. Compare them to see how much your settings reshape the pull.
+
+<!-- SCREENSHOT: pad-trigger-instrument -->
+![RAW and OUT bars with the travel arc gauge](images/pad-trigger-instrument.png)
+
+Beside the bars, a quarter-arc travel gauge draws the same reading as a dial. A thin needle marks the raw pull. A warm sweep fills from rest to the processed output. Small tick stops mark where the floor and ceiling clamp the range.
+
+Press and release the trigger to watch both stages move together.
 
 ---
 
@@ -187,16 +197,43 @@ Keep defaults. Physical range maps 1:1 to virtual.
 
 ## Custom DirectInput triggers
 
-When a slot uses Extended output with the **Customize** toggle on, the Triggers tab adapts to **TriggerCount**:
+When a slot uses Extended output with the **Customize** toggle on, the Triggers tab follows the **Triggers** field:
 
-| TriggerCount | Display |
+| Triggers | Display |
 |---|---|
 | 0 | Triggers tab is empty |
 | 1 | Trigger 1 only |
 | 2 | Trigger 1 and 2 (same as Xbox or PlayStation) |
 | 3–8 | Each extra trigger gets its own row. Each uses 1 of the 8 axes shared with sticks. |
 
-Every trigger gets its own range slider, anti-deadzone, sensitivity curve, and live value bar.
+Every trigger gets its own range slider, anti-deadzone, sensitivity curve, and live instrument.
+
+---
+
+## Stick-assisted analog trigger
+
+Some pads have no analog triggers. This turns a button into a variable trigger you steer with a stick, for feathered throttle and brake. The controls live on the [[Button and Axis Mappings]] tab, not this one, but the result is an analog trigger.
+
+Set it up on a trigger output:
+
+1. Map a digital input (a button) to the trigger.
+2. Add a stick axis to the same row as a second source. Keep it **last** in the source list. The last source is the trim stick.
+3. Set the row's **Combine** mode to **Stick Trim**.
+
+The button holds the trigger. The stick sets how far it goes. The level starts at 100%, so holding the button alone gives a full trigger. Ease the stick down to lower the trigger, push it back up to raise it. Let go of the button and the trigger drops to 0%.
+
+Three settings appear once Stick Trim is picked:
+
+| Setting | What it does |
+|---|---|
+| Trim Deadzone | Stick deflection below this percentage leaves the level alone, so steering with the same stick never nudges the trigger. Default 25%. |
+| Trim Speed | How fast a fully pushed stick slides the level, in percent of trigger range per second. 100 sweeps empty to full in one second. Default 100. |
+| Reset on Release | Checked (default): releasing the button snaps the level back to 100%, so the next press starts full. Unchecked: the level stays where you left it between presses, until you move the stick again. |
+
+Stick Trim shows only on trigger outputs.
+
+<!-- SCREENSHOT: pad-stick-trim -->
+![Stick Trim](images/pad-stick-trim.png)
 
 ---
 
@@ -209,3 +246,7 @@ Every trigger gets its own range slider, anti-deadzone, sensitivity curve, and l
 - [[Force Feedback]]: body-motor rumble settings.
 - [[Impulse Triggers]]: trigger-motor rumble, audio-bass-driven trigger rumble, and constant trigger force.
 - [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
+
+---
+
+*Last updated for PadForge 4.0.0*

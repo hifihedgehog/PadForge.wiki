@@ -2,7 +2,8 @@
 
 *Per-pad motion-sensor mapping with calibration, sensitivity, smoothing, and engage gates.*
 
-![Gyro tab with Motion Passthrough, Calibration, Sensitivity, Response Shaping, and Engage cards](images/pad-gyro.png)
+<!-- SCREENSHOT: pad-gyro -->
+![Gyro tab with Motion Passthrough, Motion Steering, Calibration, Sensitivity, Response Shaping, and Engage cards](images/pad-gyro.png)
 
 The Gyro tab appears when the slot's assigned physical device exposes a gyroscope. Tuning saves per pad per slot, so the same pad on two different slots can carry two different feels.
 
@@ -26,6 +27,14 @@ Calibration drift correction always applies, regardless of the toggle. The toggl
 
 ---
 
+## Motion Steering
+
+A Motion Steering card sits between Motion Passthrough and Calibration. It tunes the **Motion Lean** input: tilt the whole controller like a wheel to drive a steering axis. Inner and outer tilt deadzones (in degrees) and controller orientation live here.
+
+Motion Lean is a normal input. Pick it from the input dropdown in the mapping table and bind it to a stick axis. Full tuning and starting values are on [[Steering]].
+
+---
+
 ## Calibration
 
 Zero the at-rest reading so gyro mappings don't drift the mouse or stick while you hold still.
@@ -35,7 +44,7 @@ Zero the at-rest reading so gyro mappings don't drift the mouse or stick while y
 3. PadForge samples for about 1.5 seconds. The averaged reading becomes the device bias.
 4. The bias is subtracted from every raw sample going forward.
 
-The timestamp under the buttons shows the last successful calibration. A live readout below the button shows the current Pitch, Yaw, and Roll rate in degrees per second so you can confirm the rest-state floor.
+The timestamp under the buttons shows the last successful calibration. Two live readouts sit below the buttons. The gyroscope line shows the current Pitch, Yaw, and Roll rate in degrees per second so you can confirm the rest-state floor. The accelerometer line shows the X, Y, and Z reading in g.
 
 **Reset Calibration** clears the bias and the timestamp. The next polling cycle re-runs the auto-calibration.
 
@@ -85,7 +94,7 @@ The **Space** dropdown picks how raw gyro motion is mapped to camera input.
 | Player | Horizontal motion is projected onto the real-world vertical (gravity). The same wrist twist always turns the camera, regardless of how you're holding the pad. |
 | World | World additionally re-projects vertical motion onto world axes. Useful when the pad pitches around a lot during play. |
 
-Player Space arrived alongside dual-threshold smoothing in the Steam Input parity overhaul. Local stays as the default so existing configs feel identical.
+Local stays as the default so existing configs feel identical.
 
 ---
 
@@ -187,6 +196,17 @@ Cross-device picker that gates gyro on a held button.
 
 When both Easy Aim and Aim Engage are configured, both must be active for gyro to fire. Releasing either gate zeroes the gyro output.
 
+### Engage Mode
+
+Sets how the Aim Engage button behaves.
+
+| Mode | Behavior |
+|---|---|
+| Hold | Gyro fires while the button is held. The default. Leave the button unset for always-on gyro. |
+| Toggle | Each press flips gyro on or off. Release does nothing. The state sticks until the next press. |
+
+Toggle state resets to off on a profile switch or app restart. It isn't saved between sessions.
+
 ---
 
 ## Output routing
@@ -215,7 +235,7 @@ Use the per-row dial when one mapping needs to feel different from the rest. A c
 
 Calibration, sensitivity, smoothing, curve, and engage values save per pad per slot. Assigning the same pad to two slots gives you two independent tunings. Removing the pad from a slot keeps the values cached for next time.
 
-The values are written to `PadForge.xml` whenever you change anything on this tab.
+The values save automatically to your profile whenever you change anything on this tab.
 
 ---
 
@@ -228,7 +248,7 @@ Every row has a reset button (circular arrow icon). Each card has a **Reset All*
 | Reset Calibration | Auto-cal bias + timestamp |
 | Reset Sensitivity | Units, Space, Horizontal, Vertical, both Invert flags, Real-World Calibration |
 | Reset Response Shaping | Dead Zone, Tightening, Smoothing Threshold, Smoothing Window, Acceleration, Output Curve |
-| Reset Engage | Easy Aim Threshold, Engage Stick, Engage Direction, Aim Engage Button |
+| Reset Engage | Easy Aim Threshold, Engage Stick, Engage Direction, Aim Engage Button, Aim Engage Mode |
 | Reset Engage Stick | Engage Stick back to default |
 | Reset Engage Direction | Engage Direction back to default |
 
@@ -294,3 +314,8 @@ Starting values only. Tune against the live rate readout and in-game feel.
 - [[Button and Axis Mappings]]: bind Gyro Pitch / Yaw / Roll to virtual destinations and set per-row multipliers.
 - [[Stick Deadzones]]: sets the stick's in-game deadzone. Easy Aim reads raw deflection before that deadzone, so the gyro-engage threshold can sit lower.
 - [[DSU Motion Server]]: broadcast the calibrated gyro and accelerometer feed to Cemu, Dolphin, Yuzu, and Ryujinx over UDP.
+- [[Steering]]: tune the Motion Lean tilt-steering input whose card lives on this tab.
+
+---
+
+*Last updated for PadForge 4.0.0*

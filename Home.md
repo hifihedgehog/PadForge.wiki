@@ -20,6 +20,34 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
+### 4.0: DualShock 3, Wii pointer modes, mouse gestures, a visual overhaul
+
+The PlayStation 3 controller joins the lineup, the Wii Remote points like a light gun, and physical mouse motion becomes a gesture layer. Several mapping and feedback additions come with them, and the whole app gets a fresh look.
+
+#### DualShock 3
+
+[[DualShock 3]] works over USB the moment you plug it in, and over Bluetooth after a one-time pairing you run from the Devices page. Its motion sensors drive gyro aiming and the [[DSU Motion Server]]. Ten of its buttons are pressure-sensitive and each maps as its own analog source. Rumble, the player light, and battery all report over both cable and wireless. The same identity carries across USB and Bluetooth, so a mapping survives the switch.
+
+#### Wii pointer modes
+
+The Wii Remote's IR pointer picks up four cursor modes: one-to-one Mouse, FPS Mouse for first-person games, and 4:3 or 16:9 border modes that pin the cursor at the screen edge. Aiming off the sensor bar is handled without yanking the pointer to a corner, and a macro action cycles the modes. See [[Wii Controllers]].
+
+#### Mouse gestures
+
+A physical mouse becomes a gesture surface. Swipes, flicks, and drawn shapes fire macros or feed mappings, tuned per device. See [[Devices]].
+
+#### Mapping and macro additions
+
+Two held triggers can lean on a stick for a smooth analog pull. A Keyboard + Mouse slot cleans opposing left/right and up/down presses down to one direction (SOCD). Raw controller inputs past the standard set map as numbered **Axis N** sources. A new **Text Block** macro action types a whole line of text. **Clone Device** copies one physical controller onto an Extended slot, one input at a time. See [[Button and Axis Mappings]] and [[Macros]].
+
+#### Shift layers and feedback
+
+A [[shift layer|Shift Layers]] can arm on a long press and cancel itself after a set idle time. The Guide button LED brightness is adjustable on Xbox pads over USB and on the 2015 Steam Controller. The Steam Controller's macro-sound haptics filter out harsh high tones. See [[Lighting]] and [[Controller Audio]].
+
+#### A fresh look, and a tidy folder
+
+The interface gets a visual overhaul. PadForge still runs as a single file and leaves no stray files beside it.
+
 ### 3.6: NFC tag triggers, Wii pointer and Balance Board, Joy-Con 2 mouse, media keys
 
 More device types map, and controllers surface more of what they can do. NFC tags fire macros. The Wii Remote points at the screen. The Balance Board reports weight. A Switch 2 Joy-Con works as a mouse. Media keys map like buttons. Wireless pads show their battery.
@@ -137,11 +165,11 @@ A new Profile Shortcut mode toggles every created controller on or off with one 
 #### Platform
 
 - **2026 Steam Controller** works through the bundled SDL3 fork. Shows up on the Devices page like any other pad.
-- **TouchpadClick** is a first-class button (`SDL_GAMEPAD_BUTTON_TOUCHPAD`). Web Controller and overlays use the canonical channel.
+- **TouchpadClick** is a first-class button (the touchpad-click button). Web Controller and overlays use the canonical channel.
 - **Misc 1 → Share** on the Xbox virtual controller, with auto-map.
 - **SDL3 and OpenXInput forks** rebuilt for 16-slot XInput. SDL3 surfaces the Share button through OpenXInput's `XInputGetSystemButtons`.
 - **KBM mouse delta and scroll** use a sub-pixel accumulator. Slow stick motion finally moves the cursor at low sensitivity.
-- **App and Engine assemblies share `SharedVersion.cs`.** Versions cannot drift between the two projects again.
+- **The app and engine share a single version number.** Versions cannot drift between the two projects again.
 
 See the [Release Notes](https://github.com/hifihedgehog/PadForge/releases) for the full per-version change list.
 
@@ -154,7 +182,7 @@ Three pages cover everything you need to install PadForge and create your first 
 | | Page | What it covers |
 |:---:|---|---|
 | ⬇️ | [Installation](Installation) | Download the portable EXE. System requirements (Windows 10/11, x64). First-run setup. Optional drivers. |
-| 🎮 | [Dashboard](Dashboard) | The main screen. Engine status, controller slots, motion server, web controller, and driver health on one screen. |
+| 🎮 | [Dashboard](Dashboard) | The main screen. Engine status, controller slots, motion server, web controller, Remote Link, and driver health on one screen. |
 | ➕ | [Controller Slots](Controller-Slots) | How to add, configure, reorder, enable, disable, and delete virtual controllers. Up to 16, across five types. |
 
 ---
@@ -185,6 +213,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 |:---:|---|---|
 | 🎯 | [Button and Axis Mappings](Button-and-Axis-Mappings) | The Mappings tab end-to-end. Multi-source rows. Cross-device chords. Six combine modes plus a drag-and-drop custom formula editor. |
 | ⇧ | [Shift Layers](Shift-Layers) | A second mapping table that turns on while a button, chord, or axis is held. Hold, Toggle, Latch, Cycle, Sticky, and No Button modes. Per-layer color and emoji icon. |
+| 👁 | [3D and 2D Visualization](3D-and-2D-Visualization) | The live controller view on every slot. A 3D model or flat 2D overlay for Xbox and PlayStation, a schematic for Extended, and keyboard and MIDI previews. Click a button on the model to record a mapping. |
 
 ---
 
@@ -199,7 +228,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | 🏎 | [Wheel](Wheel) | Native force feedback for Logitech, Fanatec, and Thrustmaster wheels. Rotation range, auto-center, and RPM shift LEDs on a tab of their own. |
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
-| ☀ | [Lighting](Lighting) | Fifteen DualSense and DualShock 4 lightbar modes including audio-pulse, audio-band, input-reactive, Strobe, and Battery. |
+| ☀ | [Lighting](Lighting) | Fourteen DualSense and DualShock 4 lightbar base modes plus an input-reactive overlay, including audio-pulse, audio-band, Strobe, and Battery. Guide button LED brightness for Xbox and Steam Controller pads. |
 | 🔊 | [Controller Audio](Controller-Audio) | Play sound through a controller. Mirror a Windows output or route macro sounds to a DualSense or DualShock 4 speaker, a Wii Remote speaker, or as haptic tones on Joy-Con, Switch Pro, Steam Controller, Steam Deck, and Steam Controller 2026. |
 | 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Per-stick, per-direction engage gate. Tuning saves per pad per slot. |
 | 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), virtual analog stick (anchor-relative), or D-pad. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
@@ -210,10 +239,11 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 
 | | Page | What it covers |
 |:---:|---|---|
-| ⚡ | [Macros](Macros) | Combo triggers (up to 8 buttons, axes, POV directions). Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Five fire modes. |
+| ⚡ | [Macros](Macros) | Combo triggers mixing buttons, axes, and POV directions across devices. Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Four fire modes. |
 | 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
 | 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, touchpad, media remote, and NFC reader as a card. Battery charge indicator. Per-device hiding. Idle disconnect for wireless pads. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
-| 🎮 | [Wii Controllers](Wii-Controllers) | Pair a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller over Bluetooth from the Devices page. Eleven Wii Remote buttons, the Nunchuk stick, Motion Plus gyro, IR pointer aiming, and Balance Board weight sources. |
+| 🎮 | [Wii Controllers](Wii-Controllers) | Pair a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller over Bluetooth from the Devices page. Seven Wii Remote buttons and a D-pad POV, the Nunchuk stick, Motion Plus gyro, IR pointer aiming, and Balance Board weight sources. |
+| 🎮 | [DualShock 3](DualShock-3) | Use a PlayStation 3 controller over USB by plugging in, or over Bluetooth after a one-time pairing from the Devices page. Motion, ten pressure-sensitive buttons, rumble, player light, and battery, on both transports. |
 | 🏷 | [NFC Tags](NFC-Tags) | Trigger macros by tapping NFC tags on a PC/SC reader. Register and name tags from the Devices page. Each tag is its own trigger. |
 | 🎹 | [MIDI Input](MIDI-Input) | Use a MIDI keyboard or pad controller as a mapping source. Notes, CC, pitch bend, and encoders bind like buttons and axes. |
 | ➡️ | [DSU Motion Server](DSU-Motion-Server) | Broadcast gyro and accelerometer to Cemu, Dolphin, Yuzu, and Ryujinx over UDP port 26760. |
@@ -240,13 +270,13 @@ PadForge is open source. These pages document every layer of the codebase for co
 
 | | Page | What it covers |
 |:---:|---|---|
-| 🏗 | [Architecture Overview](Architecture-Overview) | The 2-project .NET 10 solution. Project layout. SDL3-only input philosophy. MVVM model. Multi-thread layout. |
+| 🏗 | [Architecture Overview](Architecture-Overview) | The 3-project .NET 10 solution (App, Engine, Tests). Project layout. SDL3-only input philosophy. MVVM model. Multi-thread layout. |
 | 🔁 | [Input Pipeline](Input-Pipeline) | The 6-step polling loop from SDL device enumeration through mapping, merge, macros, virtual controller output. |
 | 📡 | [SDL3 Integration](SDL3-Integration) | The P/Invoke layer. Hint configuration. Device enumeration with HIDMaestro filter. Gamepad vs joystick API dispatch. Custom SDL3 fork. |
-| 🕹 | [Virtual Controllers](Virtual-Controllers) | The IVirtualController interface across five backends. HM lifecycle. Bubble-up cascade. |
+| 🕹 | [Virtual Controllers](Virtual-Controllers) | The IVirtualController interface and its three implementations: HIDMaestro-backed (Xbox / PlayStation / Extended), Keyboard + Mouse, and MIDI. State submission, rumble and FFB, type-specific quirks. |
 | 📝 | [HIDMaestro Deep Dive](HIDMaestro-Deep-Dive) | The contract between PadForge and HIDMaestro. SDK surface. OpenXInput shim. Four-surface filter architecture. |
 | 💾 | [Settings and Serialization](Settings-and-Serialization) | PadForge.xml file format. UserDevice / UserSetting / PadSetting. AppSettingsData. Cross-layout mapping translation. Backward compatibility. |
-| 🔗 | [Services Layer](Services-Layer) | InputService, SettingsService, DeviceService, RecorderService, DsuMotionServer, ForegroundMonitorService, WebControllerServer. |
+| 🔗 | [Services Layer](Services-Layer) | The five service classes: InputService, SettingsService, DeviceService, RecorderService, ForegroundMonitorService. The DSU and web-controller subsystems wired through InputService. The 3.6.0 app-side helpers for HD-haptic tones, the Wii speaker, and NFC. |
 | 📊 | [ViewModels](ViewModels) | ViewModelBase. MainViewModel. DashboardViewModel. PadViewModel. DevicesViewModel. SettingsViewModel. Weak-event CultureChanged for live language switching. |
 | 🖼 | [XAML Views](XAML-Views) | MainWindow shell, page hierarchy, custom controls, value converters, theme switching. |
 | 🎮 | [3D Model System](3D-Model-System) | HelixToolkit rendering. ControllerModelBase. Per-controller meshes. Click-to-record via ray-cast hit testing. |
@@ -254,11 +284,11 @@ PadForge is open source. These pages document every layer of the codebase for co
 | 📨 | [DSU Protocol Implementation](DSU-Protocol-Implementation) | MotionSnapshot. DsuMotionServer UDP socket. Packet format. CRC32. Subscription management. |
 | 🛰 | [Remote Link Internals](Remote-Link-Internals) | LinkDiscovery, LinkServer, the X25519 / Ed25519 pairing handshake and six-digit SAS, PeerTrustStore, the reverse output relay (OutputEffectCodec), gamepad-only enforcement. |
 | 🔊 | [Controller Audio Internals](Controller-Audio-Internals) | AudioPassthroughService. The per-device sink model, WASAPI loopback mirror, USB and Bluetooth transports, Opus and clean-room SBC encoders. |
-| 🏎 | [Wheel Force Feedback](Wheel-Force-Feedback) | HID PID decode (HMaestroFfbDecoder), the three clean-room vendor writers, host-sampled vs firmware effects, and the RPM-LED telemetry sources. |
+| 🏎 | [Wheel Force Feedback Internals](Wheel-Force-Feedback-Internals) | HID PID decode (HMaestroFfbDecoder), the three clean-room vendor writers, host-sampled vs firmware effects, and the RPM-LED telemetry sources. |
 | 🎹 | [MIDI Input Internals](MIDI-Input-Internals) | MidiInputDevice as an ISdlInputDevice, the Windows MIDI Services runtime, the UMP parser, descriptor resolution and source coercion. |
 | 🎯 | [Wii Controllers Internals](Wii-Controllers-Internals) | WiiPairingService Bluetooth pairing ceremony (a port of Dolphin's IOWin), the SDL `hidapi_wii` read path, the RescanWiiControllers hint-toggle recovery, and the stickless-axis capability gate. |
 | 🔧 | [Driver Installation Internals](Driver-Installation-Internals) | DriverInstaller class. HidHide WiX bootstrapper. Windows MIDI Services release query. HIDMaestro registers itself in-engine via `HMContext.InstallDriver()` and is not a DriverInstaller responsibility. |
-| 📦 | [Engine Library](Engine-Library) | PadForge.Engine assembly. Gamepad struct. ExtendedRawState. KbmRawState. ForceFeedbackState. IInputDevice surface. |
+| 📦 | [Engine Library](Engine-Library) | PadForge.Engine assembly. Gamepad struct. ExtendedRawState. KbmRawState. ForceFeedbackState. ISdlInputDevice surface. |
 | 🛠 | [Build and Publish](Build-and-Publish) | Building from source. Single-file publish. Native DLL packaging. Release workflow. |
 
 ---
@@ -268,3 +298,7 @@ PadForge is open source. These pages document every layer of the codebase for co
 Built on SDL3, HIDMaestro, OpenXInput, HelixToolkit, .NET 10 WPF, and Fluent Design.
 
 </div>
+
+---
+
+*Last updated for PadForge 4.0.0*

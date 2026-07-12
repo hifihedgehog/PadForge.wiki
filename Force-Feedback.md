@@ -63,12 +63,20 @@ If several physical devices share a slot, the test pulse only fires on the devic
 
 ## Live motor activity
 
-Real-time bars show current vibration intensity per motor as games send rumble. Left bar is low-frequency, right bar is high-frequency. Bar backgrounds use ChromeMediumLow in light mode and BaseLow in dark mode.
+<!-- SCREENSHOT: pad-motor-activity -->
+![Motor activity panel showing stacked RAW and OUT bars for the left and right motors](images/pad-motor-activity.png)
+
+Each motor (Left, Right) shows two stacked bars in real time as games send rumble:
+
+- **RAW** (cold color): what the game commands on the virtual controller.
+- **OUT** (ember orange): what your selected physical device actually receives after motor swap and strength.
+
+The gap between RAW and OUT is your settings taking effect, live. Each bar has its own percentage readout. Left is the low-frequency motor, right is the high-frequency motor.
 
 Use the bars to:
 
 - Watch which motor a game favors and how hard it pushes.
-- Tune strength settings while you see the result.
+- See how your strength and swap settings change what the device gets.
 - Confirm audio bass rumble is firing when you expect.
 
 ---
@@ -115,31 +123,25 @@ Overall Gain scales condition effect strength. Wheels and force feedback sticks 
 
 When a slot uses **Extended** output, force feedback flows through the HID PID 1.0 pipeline.
 
-- Games send DirectInput effects (constant force, sine, ramp, sawtooth, condition effects) to the Extended virtual controller via its HID PID descriptor.
-- PadForge decodes the effect blocks and translates them into rumble or haptic commands for your physical controller.
+- Games send DirectInput effects (constant force, sine, ramp, sawtooth, condition effects) to the Extended virtual controller.
+- PadForge turns those effects into rumble or haptic output on your physical controller.
 - All settings (Overall Gain, per-motor strength, Swap Motors) apply normally.
 
-The Extended virtual controller advertises full PID FFB capability by default. Toggling **Force Feedback** off on the Extended config bar (with **Customize** on) rebuilds the HID descriptor without the PID block, so DirectInput games see a non-FFB joystick instead.
+The Extended virtual controller advertises DirectInput force feedback by default. Toggle **Force Feedback** off on the Extended config bar (with **Customize** on) and DirectInput games see a plain joystick with no force feedback instead.
 
-> **Recognized wheels get native force feedback.** When the assigned wheel is a supported Logitech, Fanatec, or Thrustmaster model, PadForge re-encodes these decoded effects into the wheel's own native protocol instead of a generic haptic, and a dedicated **Wheel** tab adds rotation range, auto-center, and RPM shift LEDs. See [[Wheel]].
+> **Recognized wheels get native force feedback.** When the assigned wheel is a supported Logitech, Fanatec, or Thrustmaster model, PadForge sends these effects to the wheel using its own force feedback instead of a generic haptic, and a dedicated **Wheel** tab adds rotation range, auto-center, and RPM shift LEDs. See [[Wheel]].
 
 ---
 
-## Sony pads: dispatcher as sole writer
+## PlayStation pads
 
-When a slot uses **PlayStation** output (DualShock 4 or DualSense) and the source physical device is itself a DS4 or DualSense, the `UserEffectsDispatcher` is the sole writer of effect packets to that physical pad. Rumble, lightbar, adaptive triggers, and the mic LED all ride one HID write per dispatcher tick. SDL's `SDL_RumbleJoystick` is not called on Sony pads (Step 2's `ApplyForceFeedback` returns early for Sony VID/PID).
-
-- Game writes left/right rumble to the virtual DualShock 4 or DualSense.
-- HM's `OutputReceived` callback hands the effect bytes to the dispatcher.
-- The dispatcher's per-tick worker assembles the full Sony effect packet (rumble + lightbar + adaptive triggers + mic LED) and writes it to the physical pad through `SonyEffectWriter.Write`, which uses a raw Win32 `WriteFile` against the device handle.
-
-The companion **input** direction packs the physical Sony pad's sticks, buttons, gyro, accelerometer, touchpad, and battery into the canonical Sony USB Report 0x01 byte layout and submits it through HM's `SubmitRawReport`, so games see a complete Sony input report alongside the game-driven rumble.
+When a slot outputs **PlayStation** (DualShock 4 or DualSense) and the physical device you mapped is itself a DualShock 4 or DualSense, PadForge sends rumble, lightbar, adaptive triggers, and the mic LED together in one update to the pad. Game rumble and your effect settings arrive in sync, so nothing fights over the device.
 
 ---
 
 ## Audio Bass Rumble
 
-PadForge can drive controller vibration from any system audio (games, music, video). It captures audio via Windows loopback, isolates bass with a 48 dB/octave low-pass filter, and converts bass energy into motor speed. The result is vibration that pulses with bass-heavy sounds.
+PadForge can drive controller vibration from any system audio (games, music, video). It follows your system audio output, isolates the bass frequencies, and turns bass energy into motor speed. The result is vibration that pulses with bass-heavy sounds.
 
 Audio bass rumble **combines with game rumble**. PadForge takes whichever signal is stronger at any moment. Audio fills gaps during cutscenes, menus, or quiet gameplay where the game sends nothing.
 
@@ -178,15 +180,15 @@ The Level meter shows current bass energy as audio plays.
 
 A per-device override that drives a continuous force on the assigned physical device until you turn it off. A toggle plus a 2D grid with signed X / Y sliders. Click or drag in the grid to set the direction and strength of the force vector. The grid origin is centered. The dot's distance from center sets magnitude. Its angle sets direction (0 → +1 vertical is forward, 0 → +1 horizontal is right).
 
-**Override-with-resume rule.** While the toggle is on, PadForge keeps applying the configured force as long as no game or program is sending non-zero force to that device/slot pair. The moment a game sends any non-zero rumble or PID effect, the game's force takes over. The moment the game returns to silence, the constant force resumes. Macro rumble layers via `max()` ahead of constant force, so a macro pulse behaves like game force for the resume rule.
+**Override-with-resume rule.** While the toggle is on, PadForge keeps applying the configured force as long as no game or program is sending non-zero force to that device/slot pair. The moment a game sends any non-zero rumble or PID effect, the game's force takes over. The moment the game returns to silence, the constant force resumes. Macro rumble counts as game force here, so a macro pulse takes over the same way, and the constant force resumes once the pulse ends.
 
 ### Routing
 
-- **FFB-capable devices (wheels, joysticks)** receive a real `DICONSTANTFORCE` through the existing `SetDirectionalHapticForces` pipeline. Single-axis devices (wheels) project the angle onto the steering axis exactly like the DXSDK FFConst sample.
-- **Rumble-only devices (Xbox-style pads, generic gamepads)** get a quadrant motor mapping. `|Y|` drives the heavy / low-frequency motor, `|X|` drives the light / high-frequency motor, with a half-bleed across so diagonals engage both.
-- **Sony pads (DualShock 4, DualSense, DualSense Edge)** route through the `UserEffectsDispatcher` per-device rumble pump. The dispatcher remains the sole writer of effect packets to Sony pads.
+- **Force feedback devices (wheels, joysticks)** receive a real directional force. Single-axis devices (wheels) project the angle onto the steering axis, so the wheel pulls toward the direction you set.
+- **Rumble-only devices (Xbox-style pads, generic gamepads)** get a quadrant motor mapping. The vertical component drives the heavy low-frequency motor, the horizontal component drives the light high-frequency motor, with a half-bleed across so diagonals engage both.
+- **PlayStation pads (DualShock 4, DualSense, DualSense Edge)** route through the same combined update that carries their rumble.
 
-**Persistence.** Per-device, per-slot. Stored in `PadSetting` as `ConstantForceEnabled`, `ConstantForceX`, `ConstantForceY`. Survives PadForge restarts.
+**Persistence.** Saved per device, per slot. Survives PadForge restarts.
 
 **Why it's there.** Centered originally for issue #29: a real wheel mapped to a virtual Xbox controller for a game that does not speak DirectInput, where the wheel needs a centering pull the game itself cannot send. Set X and Y to point at the wheel's resting position and the wheel returns to center between corrections.
 
@@ -224,7 +226,7 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - **Rumble Reset All**: Gain 100%, both motors 100%, Swap Motors off.
 - **Audio Rumble Reset All**: Disabled, sensitivity 4.0, cutoff 80 Hz, both motors 100%.
 - **Constant Force Reset All**: Toggle off, X = 0, Y = 0.
-- **Trigger Routing Reset All**: every trigger back to Source None (off), Scale 100%, activator cleared.
+- **Trigger Routing Reset All**: every trigger back to Source None (off), Mode Duplicate, Scale 100%, activator cleared, Activator Mode Hold.
 
 ---
 
@@ -267,3 +269,7 @@ Every slider has its own reset button. Reset All restores everything in its sect
 - [[Adaptive Triggers]]: DualSense trigger resistance, weapon, vibration, slope, and multi-position effects.
 - [[Devices]]: check rumble and haptic capability per device.
 - [[Troubleshooting]]: wider help with rumble issues.
+
+---
+
+*Last updated for PadForge 4.0.0*

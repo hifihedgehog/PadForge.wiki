@@ -1,222 +1,110 @@
 # Input Precision
 
-*PadForge polls at 1000 Hz, holds 16-bit stick values, and passes the raw axis to the virtual controller within a bit at default settings.*
+*PadForge reads your controller up to 1000 times a second and keeps the full resolution of every stick value on the way to the game.*
 
-![Sticks tab: where the precision pipeline ends up visible to you](images/pad-sticks.png)
+![Sticks tab: where the precision pipeline is visible to you](images/pad-sticks.png)
 
-This page covers the polling loop, the axis value pipeline, the deadzone math, POV hats, and output throughput. It uses an Extended slot (HIDMaestro custom HID) as the reference path. That path has the fewest protocol constraints. Xbox and PlayStation slots use bit depths fixed by the protocol. See [Stage 5: HIDMaestro output](#stage-5-hidmaestro-output) for the per-type breakdown.
+This page covers how fast PadForge reads input, how much stick and trigger detail survives the trip to the virtual controller, and how precise each slot type's output is. For the deadzone and curve controls themselves, see [[Stick Deadzones]] and [[Trigger Deadzones]].
 
-Related pages: [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], [[Controller Slots]].
+Related pages: [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], [[Controller Slots]], [[Settings]], [[Dashboard]].
 
 ---
 
 ## Polling rate
 
-PadForge polls every connected device at **1000 Hz** (1 ms cycle) on a dedicated background thread.
+PadForge reads every connected controller on its own background thread. The default rate is **1000 Hz** (once per millisecond).
+
+You can change the rate in **[[Settings]] > Input Engine > Polling Interval**. The range is 1 ms (about 1000 Hz) to 16 ms (about 60 Hz). Lower means quicker reads and more CPU. Higher means slower reads and less CPU. Most people leave the default.
+
+By default PadForge keeps reading even when its window sits behind the game. The **Continue polling when window loses focus** checkbox, in the same **Input Engine** settings, controls that. Turn it off to pause reads whenever PadForge loses focus.
+
+<!-- SCREENSHOT: dashboard-polling-readout -->
+![The Dashboard engine card showing the live polling rate in Hz](images/dashboard-polling-readout.png)
+
+The [[Dashboard]] shows the live rate next to the engine power button, so you can confirm the reads are landing where you set them.
 
 | Property | Value |
 |----------|-------|
-| Target rate | 1000 Hz (1 ms) |
-| Thread priority | `AboveNormal` |
-| Timer resolution | `timeBeginPeriod(1)` for OS-level 1 ms granularity |
-| Sleep strategy | Three tiers (see below), each followed by `SpinWait` |
-| Drift compensation | Wall-clock cumulative tracking with per-cycle adjustment |
-| Jitter | Sub-millisecond. `SpinWait` removes OS scheduler variance |
-| GC pressure | Zero allocations in the hot path. No GC pauses during polling |
-| Idle rate | ~20 Hz when no slots are created (CPU savings) |
+| Default rate | 1000 Hz (1 ms per read) |
+| Adjustable range | 1000 Hz down to about 60 Hz |
+| Jitter | Under a millisecond. A short spin at the end of each cycle holds the boundary tight |
+| Idle rate | About 20 Hz when no slots exist, to save power |
 
-### Three-tier sleep strategy
-
-The polling loop picks the best timer available at startup. If the top tier fails, it falls through.
-
-**Tier 1: high-resolution waitable timer.** `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`. Windows 10 1803 and later. The kernel scheduler services the timer at sub-ms resolution. Clusters tighter around the target than `Thread.Sleep` does. No busy-wait CPU cost during the kernel sleep portion.
-
-**Tier 2: multimedia timer.** `timeSetEvent` fires a periodic callback that signals a `ManualResetEvent`. The polling thread blocks on `WaitOne()` until the callback fires. Precision is 1 to 2 ms with `timeBeginPeriod(1)`. The same approach x360ce used.
-
-**Tier 3: `Thread.Sleep(1)` plus SpinWait.** Legacy fallback when both timers fail. `Thread.Sleep(1)` absorbs the bulk wait when more than 1.5 ms remains.
-
-All three tiers finish with `Thread.SpinWait(1)` in a tight loop for the final sub-ms portion. That keeps the cycle boundary precise.
-
-### Wall-clock drift compensation
-
-The loop holds a cumulative `expectedTicks` counter, incremented by `targetTicks` each iteration. Each cycle it compares `wallClock.ElapsedTicks` to `expectedTicks`. If the loop is behind, the next sleep shortens. If it is ahead, the next sleep lengthens. The long-term average rate matches the target Hz exactly.
-
-If drift exceeds 10× the target interval (after sleep/resume or when leaving idle mode), the wall clock resets. That prevents a burst of short catch-up cycles.
+When no virtual controllers are active, the loop drops to roughly 20 Hz to keep CPU near zero. It jumps back to full rate the moment a slot goes live.
 
 ---
 
-## Axis value pipeline
+## Stick resolution
 
-Every axis value walks a defined pipeline with known precision at each stage. At default settings the pipeline stays within 1 LSB: bit-for-bit on the Axial shape, a sub-LSB rescale on the default Scaled Radial shape.
+A stick sends a value between two extremes. PadForge treats that value as a 16-bit number, which means 65,536 possible positions from one edge to the other. That resolution is held through the whole read, so nothing is thrown away before the game sees it.
 
-### Stage 1: SDL3 input (signed 16-bit)
+Most consumer sticks report far less real detail than that. Typical thumbstick hardware produces 10 to 12 usable bits, so 16-bit output preserves every step the stick can actually make.
 
-SDL3 reads the raw axis value from the OS HID driver and returns a signed 16-bit integer.
+At default settings the value that reaches the game is within one step of what the stick sent. That gap sits well below the noise a physical stick produces on its own, so in practice the output is bit-for-bit the raw reading. It matters most for flight sticks and HOTAS, where a tiny deflection drives a long-throw control surface, and for racing wheels, where smooth sub-degree steering reaches the sim without visible stepping.
 
-| Property | Value |
-|----------|-------|
-| Type | `short` (Int16) |
-| Range | -32768 to +32767 |
-| Resolution | 65536 positions |
-| Source | `SDL_GetJoystickAxis` / `SDL_GetGamepadAxis` |
-
-### Stage 2: CustomInputState (unsigned 16-bit)
-
-SDL values shift to unsigned for internal processing.
-
-```
-unsigned = sdlValue + 32768
-```
-
-| Property | Value |
-|----------|-------|
-| Type | `int` (stored as unsigned range) |
-| Range | 0 to 65535 |
-| Resolution | 65536 positions |
-| Conversion | Lossless linear shift |
-
-### Stage 3: Gamepad struct (signed 16-bit)
-
-The value shifts back to signed for the XInput-compatible output struct.
-
-```
-signed = (short)(unsigned - 32768)
-```
-
-| Property | Value |
-|----------|-------|
-| Type | `short` (Int16) |
-| Range | -32768 to +32767 |
-| Resolution | 65536 positions |
-| Conversion | Lossless linear shift (inverse of Stage 2) |
-
-Triggers use `ushort` (0 to 65535) at the same 16-bit resolution as stick axes. The full 16-bit range survives the deadzone pipeline. The on-the-wire bit depth depends on which HID descriptor HIDMaestro encodes the report against. See Stage 5.
-
-### Stage 4: Deadzone processing (64-bit floating point)
-
-When deadzone, anti-deadzone, or linear curve settings are non-default, the value runs through a double-precision floating-point pipeline.
-
-```
-normalized = value / 32768.0          // double precision (center = 32768)
-processed = ApplyDeadZone(normalized) // all math in double
-output = (short)(processed * 32767.0) // back to integer
-```
-
-| Property | Value |
-|----------|-------|
-| Internal precision | `double` (64-bit IEEE 754) |
-| Significant digits | ~15 decimal digits |
-| Quantization error | < 1 LSB when converted back to 16-bit |
-
-**At default settings** (0% deadzone, 0% anti-deadzone, 0% linear, 100% max range) the axis runs the double-precision pipeline. With the Axial shape the deadzone function short-circuits to a true bit-for-bit passthrough. With the default Scaled Radial shape it rescales by 32767/32768, so the error stays under 1 LSB, well below any controller's noise floor.
-
-### Stage 5: HIDMaestro output
-
-Every virtual controller submits through HIDMaestro. PadForge converts the internal `Gamepad` struct (signed 16-bit sticks, unsigned 16-bit triggers) to normalized `float` at the SDK boundary.
-
-```
-LeftStickX  = gp.ThumbLX / 32767f      // -1.0 .. +1.0
-LeftTrigger = gp.LeftTrigger / 65535f  //  0.0 .. +1.0
-```
-
-Single-precision float represents every integer in the [-32768, +32767] range exactly (the `float` mantissa is 24 bits). The conversion is lossless. HIDMaestro then encodes the report against whichever HID descriptor the slot's profile defines.
-
-#### Extended slots (HIDMaestro custom HID)
-
-This is the path you use when you build a custom controller in PadForge. An Extended slot backed by a HIDMaestro profile built with `HMProfileBuilder` (`AddStick`, `AddTrigger`, `AddButtons`, `AddHat`, FFB pages). It has the fewest protocol constraints. Default precision:
-
-| Property | Sticks | Triggers |
-|----------|--------|----------|
-| Type | unsigned 16-bit | unsigned 16-bit |
-| Range | 0 to 65535 | 0 to 65535 |
-| Resolution | 65536 positions | 65536 positions |
-| Bits | 16 effective bits | 16 effective bits |
-
-Sticks and triggers are 16-bit unsigned (HID logical range 0 to 65535) by default in PadForge's Extended profile builder. HIDMaestro requires axis bit depths to be a multiple of 8. The only valid alternative is 8-bit. Non-aligned sizes (such as 10-bit) are rejected because they force a `Const` pad item that Chromium's RawInput parser surfaces as a phantom axis.
-
-16-bit stick resolution exceeds the effective precision of typical consumer analog sticks. Most consumer-controller stick ADCs report 10 to 12 bits of effective resolution. HIDMaestro's 16-bit output (65536 positions) preserves every bit the hardware can produce, double the resolution of vJoy's 15-bit (32768-position) format. That precision floor matters for flight sticks and HOTAS, where small stick deflections drive long-throw control surfaces. It matters for racing wheels, where smooth sub-degree steering input reaches the sim without quantization.
-
-POV hats use continuous values (0 to 35900 in hundredths of a degree) for full 8-way diagonal support. See [POV hat support](#pov-hat-support).
-
-#### Xbox slots (Xbox 360 protocol)
-
-Xbox slots emit the Xbox 360 HID report. The protocol fixes the bit depth, not HIDMaestro.
-
-| Property | Sticks | Triggers |
-|----------|--------|----------|
-| Type | signed 16-bit | unsigned 8-bit |
-| Range | -32768 to +32767 | 0 to 255 |
-| Resolution | 65536 positions | 256 positions |
-
-Sticks pass through at full input resolution. Triggers downsample to 8-bit because the Xbox 360 HID descriptor uses one byte per trigger.
-
-#### PlayStation slots (DS4 / DualSense protocol)
-
-PlayStation slots emit the DualShock 4 or DualSense HID report depending on the selected HIDMaestro profile. Both protocols set sticks and triggers at 8-bit unsigned.
-
-| Property | Sticks | Triggers |
-|----------|--------|----------|
-| Type | unsigned 8-bit | unsigned 8-bit |
-| Range | 0 to 255 | 0 to 255 |
-| Resolution | 256 positions | 256 positions |
-
-If you want 16-bit stick precision and PlayStation button labels at the same time, use an Extended slot with a custom DS4-style or DualSense-style profile. Extended profiles are not bound by the original protocol's bit depth.
+You can set any deadzone or range value by raw digit (0 to 32768) on the Sticks tab for hardware-level precision. See [[Stick Deadzones]].
 
 ---
 
-## Deadzone math
+## Output precision by slot type
 
-PadForge uses the same deadzone math as x360ce. All intermediate calculations run in `double` precision.
+How much of that resolution reaches the game depends on the slot type. Xbox and PlayStation outputs are fixed by their respective controller formats. Extended slots are not, so they carry the most detail.
 
-### Parameters
+### Extended slots
 
-| Parameter | Range | Default | Effect |
-|-----------|-------|---------|--------|
-| Deadzone | 0–100% | 0% | Input below this threshold maps to zero |
-| Anti-Deadzone | 0–100% | 0% | Minimum output value. Cancels the game's built-in deadzone |
-| Linear | 0–100% | 0% | Blends the response from the anti-deadzone curve (0%) toward a straight line (100%). No negative values |
-| Max Range | 0–100% | 100% | Limits the maximum output |
+An Extended slot is the custom controller you build in PadForge. Its sticks and triggers are 16-bit by default, so nothing is lost between the stick and the game.
 
-### Default settings = bit-perfect
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Range | 65,536 positions | 65,536 positions |
+| Effective bits | 16 | 16 |
 
-When every parameter is at default and the shape is Axial, the deadzone function detects it and returns the input value unchanged, bit-for-bit. The default Scaled Radial shape instead rescales by 32767/32768, so the value arrives within 1 LSB of what the hardware reported, below any controller's noise floor.
+POV hats on an Extended slot support full 8-way diagonals. See [POV hats](#pov-hats).
 
-### Non-default settings
+### Xbox slots
 
-When any parameter is non-zero (or max range < 100%), the value enters the double-precision pipeline:
+An Xbox slot emits the Xbox controller format. Sticks keep the full 16-bit resolution. Triggers drop to 8-bit (256 steps) because the Xbox format uses one byte per trigger.
 
-1. **Normalize** to the 0.0–1.0 range (double division).
-2. **Apply deadzone.** Values below the threshold map to 0.0.
-3. **Rescale** the remaining range to fill 0.0–1.0.
-4. **Apply anti-deadzone.** Shift the minimum output up.
-5. **Apply the sensitivity curve.** A 256-entry monotonic cubic-spline lookup shapes the response.
-6. **Apply max range.** Scale the maximum down.
-7. **Convert back** to integer output range.
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Range | 65,536 positions | 256 positions |
+| Effective bits | 16 | 8 |
 
-Every step uses `double` arithmetic. Quantization happens only at the final integer conversion. It introduces less than 1 LSB (least significant bit) of error. That is well below the noise floor of any physical controller.
+### PlayStation slots
+
+A PlayStation slot emits the DualShock 4 or DualSense format, depending on the profile you pick. Both formats set sticks and triggers at 8-bit (256 steps).
+
+| Property | Sticks | Triggers |
+|----------|--------|----------|
+| Range | 256 positions | 256 positions |
+| Effective bits | 8 | 8 |
+
+Want 16-bit stick precision with PlayStation button labels at the same time? Build an Extended slot from a DualShock-style or DualSense-style profile. Extended profiles are not bound by the original format's bit depth. See [[Controller Slots]].
 
 ---
 
-## POV hat support
+## Deadzone precision
 
-PadForge uses **continuous POV** values (0 to 35900 in hundredths of degrees) instead of discrete 4-way POV. That gives full 8-way diagonal support.
+When you turn on a deadzone, anti-deadzone, curve, or max range, PadForge runs the stick value through high-precision math before handing it back as a 16-bit number. The rounding that happens at the very end stays under one step, below any controller's own noise floor.
 
-| Direction | Value |
-|-----------|-------|
-| North | 0 |
-| Northeast | 4500 |
-| East | 9000 |
-| Southeast | 13500 |
-| South | 18000 |
-| Southwest | 22500 |
-| West | 27000 |
-| Northwest | 31500 |
-| Centered | -1 (0xFFFFFFFF) |
+At default settings with the Scaled Radial shape (the default), the value arrives within one step of the raw reading. With the Axial shape it passes through untouched, bit-for-bit.
+
+The deadzone shapes follow the geometry described by the [minimuino thumbstick-deadzones reference](https://minimuino.github.io/thumbstick-deadzones/). For what each shape, curve, and slider does, and the order they run in, see [[Stick Deadzones]] and [[Trigger Deadzones]].
+
+---
+
+## POV hats
+
+An Extended slot reports its POV hat with full 8-way output, not a plain 4-way switch. All four cardinal directions and all four diagonals (Northeast, Southeast, Southwest, Northwest) come through, plus a centered rest position. Games that read a hat switch, like flight sims, see every diagonal.
 
 ---
 
 ## Output throughput
 
-Every virtual controller submits its full state to HIDMaestro in one `HMController.SubmitState` call per frame. Each call passes a complete `HMGamepadState` (or a custom-HID payload for Extended profiles). HIDMaestro forwards each call to the kernel as a single HID report write. Per-frame throughput cost is constant. It does not scale with the number of axes, buttons, or hats in the profile.
+Each virtual controller sends one full state update per read. Every button, axis, and hat travels in a single report, so the cost per frame is fixed. It does not grow with how many axes or buttons the slot has.
 
-There is no per-axis or per-button kernel call. The 1000 Hz polling loop submits one frame per controller per cycle. That scales linearly with slot count, with no per-element IOCTL overhead like vJoy's old `SetAxis` / `SetBtn` / `SetDiscPov` API forced on callers.
+There is no per-axis or per-button overhead. At 1000 Hz that is one report per controller per millisecond. Adding more slots scales the work in a straight line.
+
+---
+
+*Last updated for PadForge 4.0.0*

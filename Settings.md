@@ -38,9 +38,11 @@ New translations land as community pull requests.
 
 Changes apply right away.
 
-### Use 2D Controller View
+### Show Welcome Tour
 
-Defaults the slot pages to the flat 2D schematic instead of the 3D model. Pick this if you want a simpler layout or if 3D rendering taxes the GPU. The per-slot view-mode button still flips an individual slot. See [[3D and 2D Visualization]].
+Re-runs the first-run welcome tour, the spotlight walkthrough that points out the main areas of the app. Click it any time you want the tour again.
+
+The 2D-versus-3D controller view is set on the [[Pad|Controller Slots]] page, not here. See [[3D and 2D Visualization]].
 
 ---
 
@@ -60,23 +62,6 @@ Keeps the engine running when PadForge is not the foreground window.
 
 **Leave this on.** Without it, the engine stops the moment you tab into a game and virtual controllers go dead. Turn it off only if you use PadForge as a passive diagnostic.
 
-### Hide Devices from Games
-
-Master switch for input hiding. Two pieces sit under it.
-
-- **HidHide cloaking** makes physical controllers invisible to games at the OS level.
-- **Input hook suppression** stops mapped raw inputs reaching other input APIs.
-
-On (default) means the per-device hide toggles on the [[Devices]] page do what they say. Off forces every controller visible no matter what the per-device toggles are set to. Use it as a panic button.
-
-### Keep Devices Cloaked Between Launches
-
-Off (default) clears every HidHide cloak when PadForge exits, so other sessions see your controllers normally.
-
-On leaves the cloaks in place between launches. Pick this when another app (Steam launching after PadForge exits, for example) scans for pads while PadForge is closed and you want it to keep seeing the physical controllers as hidden. The next PadForge start re-asserts the cloaks with no visible flicker.
-
-Flipping the master switch above to off still decloaks right away, no matter what this is set to.
-
 ### Polling Interval
 
 How often the engine reads input, in milliseconds. Default: **1 ms** (~1000 Hz).
@@ -91,13 +76,13 @@ How often the engine reads input, in milliseconds. Default: **1 ms** (~1000 Hz).
 
 Lower means quicker reads and more CPU. Higher means slower reads and less CPU. Most users should leave the default. Raise it when CPU is tight or the machine runs on battery.
 
-The input is a NumberBox with up / down spin buttons. Range: 1-16 ms.
+A number field with up / down arrows. Range: 1-16 ms.
 
 ### HM Inactivity Timeout
 
-Seconds an HIDMaestro virtual controller stays alive after all its mapped physical devices go offline. Default: **60 s**. Set to **0** to disable (the VC sticks around indefinitely).
+Seconds an HIDMaestro virtual controller stays alive after all its mapped physical devices go offline. Default: **60 s**. Set to **0** to disable (the controller stays around indefinitely).
 
-When a slot's mapped pads disconnect (laptop sleeps, USB hub unplugged, battery dies), PadForge holds the virtual controller open for this many seconds. If the devices come back, the VC stays in place. If not, PadForge tears it down to free its kernel slot. Slot configuration is kept either way. Plug back in and Pass 2 of Step 5 recreates the same VC at the same visual position.
+When a slot's mapped pads disconnect (laptop sleeps, USB hub unplugged, battery dies), PadForge holds the virtual controller open for this many seconds. If the devices come back, the controller stays in place. If not, PadForge tears it down to free its XInput slot. Slot configuration is kept either way. Plug the devices back in and the virtual controller reappears in the same place.
 
 Range: 0-3600 seconds.
 
@@ -105,7 +90,7 @@ Range: 0-3600 seconds.
 
 ## Window
 
-Controls how PadForge acts as a Windows app. Combine the four switches below for a fully background install.
+Controls how PadForge acts as a Windows app. Three switches here. Combine them with **Auto-start engine** (in the Input Engine card above) for a fully background install.
 
 ### Minimize to System Tray
 
@@ -125,9 +110,9 @@ Adds a Startup-folder shortcut so PadForge runs when you log into Windows.
 
 ## Driver Management
 
-Three driver cards. Each card has a status dot (green = installed, red = not installed) and the installed version when present.
+Three driver cards. Each card has an ember flame beside its status text (lit when installed, an unlit outline when not) and the installed version when present.
 
-- **HIDMaestro** card: status only. The driver auto-installs when the engine starts and is required for every Xbox / PlayStation / Extended slot.
+- **HIDMaestro** card: status only. The driver installs itself the first time you create a virtual controller and is required for every Xbox / PlayStation / Extended slot.
 - **HidHide** card: Install and Uninstall buttons.
 - **Windows MIDI Services** card: Install and Uninstall buttons (button is disabled on Windows 10 and pre-24H2 Windows 11).
 
@@ -137,13 +122,32 @@ PadForge is already elevated from its startup UAC prompt, so the Install / Unins
 
 | Driver | What it does | When to install |
 |---|---|---|
-| **HIDMaestro** | Single user-mode driver that creates Xbox, PlayStation, and Extended (DirectInput) virtual controllers. 225+ device profiles. Replaces ViGEmBus and vJoy from v2. | Auto-installs on first engine start. Required for any non-KBM virtual controller. |
+| **HIDMaestro** | Single user-mode driver that creates Xbox, PlayStation, and Extended (DirectInput) virtual controllers. 225+ device profiles. Replaces ViGEmBus and vJoy in v3. | Installs itself the first time you create a virtual controller. Required for any non-KBM virtual controller. |
 | **HidHide** | Hides physical controllers from games so they only see the virtuals. Stops double input. | Games see both the physical and the virtual. |
 | **Windows MIDI Services** | Sends MIDI virtual-controller output. Needs Windows 11 24H2 (build 26100)+. | You drive a DAW, synth, or other MIDI app from a controller. |
 
 ### Uninstall guards
 
 PadForge blocks the HidHide uninstall while any slot still has the cloak armed on a mapped device. Disarm the cloak on the [[Devices]] page first.
+
+### Hide devices from games
+
+This checkbox sits inside the **HidHide** card. It only shows when HidHide is installed. Master switch for input hiding. Two pieces sit under it.
+
+- **HidHide cloaking** makes physical controllers invisible to games at the OS level.
+- **Input hook suppression** stops mapped raw inputs reaching other input APIs.
+
+On (default) means the per-device hide toggles on the [[Devices]] page do what they say. Off forces every controller visible no matter what the per-device toggles are set to. Use it as a panic button.
+
+### Keep devices cloaked between launches
+
+The second checkbox in the **HidHide** card, also shown only when HidHide is installed.
+
+Off (default) clears every HidHide cloak when PadForge exits, so other sessions see your controllers normally.
+
+On leaves the cloaks in place between launches. Pick this when another app (Steam launching after PadForge exits, for example) scans for pads while PadForge is closed and you want it to keep seeing the physical controllers as hidden. The next PadForge start re-asserts the cloaks with no visible flicker.
+
+Flipping **Hide devices from games** off still decloaks right away, no matter what this is set to.
 
 ### HidHide Whitelisted Applications
 
@@ -206,9 +210,9 @@ When a [[slot|Controller Slots]] outputs **MIDI**, its config bar shows:
 |---|---|
 | **Channel** | MIDI channel (1-16). |
 | **Velocity** | Note On velocity (0-127). Higher = louder. |
-| **CC Count** | Number of Control Change outputs (0-128). How many axes send CC. |
+| **CC Count** | Number of Control Change outputs. How many axes send CC. Clamped so the highest CC stays within range, so the max is 128 minus **Start CC** (128 only when Start CC is 0). |
 | **Start CC** | Base CC number (0-127). Axis CCs count up from here. |
-| **Note Count** | Number of Note outputs (0-128). How many buttons send Note messages. |
+| **Note Count** | Number of Note outputs. How many buttons send Note messages. Clamped so the highest note stays within range, so the max is 128 minus **Start Note** (128 only when Start Note is 0). |
 | **Start Note** | Base note (0-127, 60 = Middle C). Button notes count up from here. |
 
 PadForge creates one virtual MIDI device per slot. No port to pick. Different slots can target different channels.
@@ -238,3 +242,7 @@ Paste these into any issue you file.
 - [[Driver Management]]: driver install detail.
 - [[Profiles]]: per-app config and Profile Shortcuts.
 - [[Troubleshooting]]: more help.
+
+---
+
+*Last updated for PadForge 4.0.0*

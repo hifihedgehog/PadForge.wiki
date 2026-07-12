@@ -10,7 +10,7 @@ Some controllers can make sound. A DualSense or DualShock 4 has a small speaker 
 
 ## When the tab shows
 
-The Audio tab appears when the selected mapped device can play sound. Three groups qualify:
+The Audio tab appears when the selected mapped device is a model that supports pad audio. Three groups qualify:
 
 - **Sony pads with a speaker:** DualSense, DualSense Edge, DualShock 4.
 - **Wii Remote:** its built-in speaker.
@@ -45,13 +45,46 @@ The mirror captures a Windows **output endpoint**, not a single program. To send
 
 ---
 
+## Haptic-tone pad controls
+
+Joy-Con, Pro, Steam, Deck, and Steam Controller 2026 pads show two extra control groups in the Sound Output card. A resonant actuator buzzing along with background music is more intrusive than a small speaker playing it, so these let you rein it in.
+
+<!-- SCREENSHOT: pad-audio-haptic-controls -->
+![Play mirrored audio and High tones controls on the Audio tab](images/pad-audio-haptic-controls.png)
+
+### Play mirrored audio
+
+Choose when the mirror tone plays.
+
+| Setting | What it does |
+|---|---|
+| Always | The tone tracks the mirrored audio the whole time the mirror is on. Default. |
+| While an input is held | The tone plays only while a button or trigger you pick is held. An **Engage input** picker with a record button sets that input. |
+| While the game rumbles | The tone plays only while the slot's game vibration is active. |
+
+Whenever the tone is gated to an input or to rumble, a **Release delay** box keeps it playing for a moment after that source stops, so it does not clip off the instant the source drops. Default 500 ms.
+
+### High tones
+
+Decide what happens to pitches above a limit you set. This applies to the mirror, macro sounds, and the test tone.
+
+| Setting | What it does |
+|---|---|
+| Off | Every pitch plays. Default. |
+| Cut them off | Pitches above the limit go silent. |
+| Fold them down an octave | Pitches above the limit drop an octave at a time until they fall under it, keeping their pitch character lower down. |
+
+**Tone limit** sets the cutoff, default 800 Hz. That keeps engine and impact rumble while catching high-pitched beeps. Folding is the gentler choice.
+
+---
+
 ## Macro sounds
 
 A [[macro|Macros]] **Play Sound** action fans out to every sound sink the slot's assigned devices provide. A Sony pad or Wii Remote plays it through the speaker. A haptic-tone pad plays it as a vibrating tone. If the slot has no sound-capable device, the sound falls back to the PC's default output.
 
 One macro can reach several devices at once. Assign a DualSense and a Joy-Con to the same slot and a macro sound plays on both: the pad speaker and the Joy-Con tone.
 
-Supported files: WAV, MP3, M4A, AAC, WMA, FLAC, decoded through Windows Media Foundation. Sounds bundled in a sound package are referenced with a `pfsound://` path and play the same way.
+Supported files for a macro's own sound: WAV, MP3, M4A, AAC, WMA, and FLAC, played through Windows' built-in codecs. A sound package can also carry OGG files, which play the same way. Anything bundled in a package plays like a loose file.
 
 ### Real speaker vs haptic tone
 
@@ -59,34 +92,29 @@ The two kinds of output sound very different.
 
 **Real speaker (higher fidelity).** DualSense, DualSense Edge, and DualShock 4 (over Bluetooth) play through their actual pad speaker. The Wii Remote plays through its built-in speaker at a low sample rate, so expect beeps and short cues, not music or speech.
 
-**Haptic tone (lower fidelity).** Joy-Con, Pro, Steam, Deck, and Steam Controller 2026 pads have no speaker, only haptic actuators. PadForge reduces the sound to a single vibrating tone: one dominant pitch with a volume envelope. Beeps, alerts, and simple melodic cues come through. Speech and music do not. A haptic actuator plays one frequency at a time, so however many a pad has (one on a lone Joy-Con, two on a Pro or Steam Controller, four on the Steam Controller 2026) it still plays that one mono tone. Pick short, distinct sounds for these pads.
+**Haptic tone (lower fidelity).** Joy-Con, Pro, Steam, Deck, and Steam Controller 2026 pads have no speaker, only haptic actuators. PadForge reduces the sound to a single vibrating tone: one dominant pitch with a volume envelope. Beeps, alerts, and simple melodic cues come through. Speech and music do not. A haptic actuator plays one frequency at a time, so however many a pad has (one on a lone Joy-Con, two on a Pro or Steam Controller, four on the Steam Controller 2026) it still plays that one mono tone. A combined Joy-Con pair plays these tones too, through one of its two halves. Pick short, distinct sounds for these pads.
 
 ---
 
-## Test and stop
+## Sound packages and macros on this tab
+
+Two more cards sit below the Sound Output controls.
+
+- **Sound Macros.** A quick list of the slot's sound macros. **New sound macro** creates one. Click a row to open that macro in the [[Macros]] tab.
+- **Sound Packages.** **Add package…** registers an existing `.pfsounds` file. **Create package…** bundles sound files you pick into a new `.pfsounds` file. **Remove** takes a package off the list without deleting the file.
+
+A `.pfsounds` package travels with a shared profile. A macro that plays a packaged sound resolves on another PC once that PC has the same package file.
+
+---
+
+## Test, stop, and reset
 
 | Button | What it does |
 |---|---|
 | Test | Plays a short test tone on the selected device only, so you can check one pad without firing the others on the slot. On a haptic-tone pad it plays as a brief vibrating tone. |
-| Stop all | Stops every sound playing on the slot. |
-| Reset | Restores the slot's audio settings to their defaults. |
+| Stop all sounds | Stops every sound playing on the slot. |
 
----
-
-## How it reaches the pad
-
-PadForge mixes the mirror and any macro sounds into one stream per pad and sends it over whatever transport the pad is on.
-
-| Pad | Transport | Carrier |
-|---|---|---|
-| DualSense / DualSense Edge | USB | USB Audio Class endpoint, 48 kHz |
-| DualSense / DualSense Edge | Bluetooth | Opus in the speaker output report, 48 kHz |
-| DualShock 4 | Bluetooth | SBC in the audio output report, 32 kHz |
-| DualShock 4 (USB wireless adaptor) | USB | USB Audio Class endpoint |
-| Wii Remote | Bluetooth | low-rate samples to the built-in speaker |
-| Joy-Con / Pro / Steam / Deck / Steam Controller 2026 | USB or Bluetooth | a single vibrating tone on the pad's haptic actuators |
-
-The DualSense Bluetooth path uses the [Concentus](https://github.com/lostromb/concentus) pure-C# Opus encoder. The DualShock 4 Bluetooth path uses a clean-room SBC encoder written from the Bluetooth A2DP specification. Master volume is applied as the pad's firmware speaker-volume byte rather than by scaling the audio samples, so it does not lose quality at low levels.
+Every setting row has its own reset button that returns just that setting to its default. The Sound Output card header carries a **Reset every Sound Output setting for this device to defaults** button that clears the whole card for the selected device at once.
 
 ---
 
@@ -109,3 +137,7 @@ The DualSense Bluetooth path uses the [Concentus](https://github.com/lostromb/co
 - [[Controller Slots]]: assign a DualSense or DualShock 4 to a slot.
 - [[Devices]]: confirm the pad and its connection (USB or Bluetooth).
 - [[Remote Link]]: send the pad speaker audio to a pad on another PC.
+
+---
+
+*Last updated for PadForge 4.0.0*

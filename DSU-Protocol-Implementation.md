@@ -40,7 +40,9 @@ SDL uses a right-handed coordinate system. The DS4/DSU protocol expects differen
 | `GyroYaw` | `gy` | **Not inverted** (`gy`) | Same sign in both coordinate systems |
 | `GyroRoll` | `gz` | Inverted (`-gz`) | DS4 roll is opposite to SDL gyro Z |
 
-Accel and gyro must be in the same coordinate frame. `AccelX` and `GyroPitch` must reference the same physical axis. Four of six axes are inverted. Only `GyroYaw` preserves sign.
+Accel and gyro must be in the same coordinate frame. `AccelX` and `GyroPitch` must reference the same physical axis. Five of six axes are inverted. Only `GyroYaw` preserves sign.
+
+The sign transform lives in `BuildPadDataPacket`, not in `MotionSnapshot`. The snapshot stays in SDL's native sensor frame, so the Sony HID report packers read a faithful controller frame. Only the DSU packet path applies the negations, and only DSU clients see the flipped signs.
 
 ---
 
@@ -123,7 +125,7 @@ sequenceDiagram
         Server->>Client: Pad Data (slot 0, motion data)
     end
 
-    Note over Client,Server: Subscriptions expire after 5 seconds;<br/>client must re-subscribe
+    Note over Client,Server: Subscriptions expire after 5 seconds.<br/>Client must re-subscribe
 ```
 
 ---
@@ -175,6 +177,22 @@ public void Dispose()
 ```
 
 Calls `Stop()` if not already disposed. Sets `_disposed = true`. Not thread-safe (no lock on `_disposed` flag).
+
+### Server Ownership
+
+`DsuMotionServer` does not create itself. `InputService` owns the instance (`_dsuServer` field) and wires it to the polling loop through `InputManager.DsuServer`.
+
+`InputService.StartDsuServerIfEnabled()`:
+
+1. Returns if `Dashboard.EnableDsuMotionServer` is false or `_inputManager` is null.
+2. Returns if `_dsuServer` is already non-null (idempotent).
+3. Constructs a `DsuMotionServer` and subscribes to `StatusChanged`. The handler marshals `DsuServerStatus` and `IsDsuServerRunning` onto the dispatcher.
+4. Reads `Dashboard.DsuMotionServerPort`. Clamps out-of-range values (below 1024 or above 65535) to the default 26760.
+5. On `Start(port)` success, assigns `_inputManager.DsuServer = _dsuServer`. On failure, disposes the server and nulls the field.
+
+`InputService.StopDsuServer()` nulls `_inputManager.DsuServer` first, then disposes the server and nulls `_dsuServer`. A dispatcher callback settles `IsDsuServerRunning` to false after the `Dispose` path's own "Stopped" status has fired.
+
+The `DsuMotionServerPort` and `EnableDsuMotionServer` values persist per-app profile. A profile restore reapplies the port only when it falls in [1024, 65535]. Changing the port while the server is enabled stops and restarts the server so the new port takes effect.
 
 ---
 
@@ -277,7 +295,7 @@ Byte offset  Size  Field              Value
 
 Total packet: 32 bytes. Payload length: 16 bytes.
 
-**MAC address**: Fake but unique per slot. Last byte is the slot number (0–3); all others are 0x00.
+**MAC address**: Fake but unique per slot. Last byte is the slot number (0–3). All others are 0x00.
 
 **Device model**: 2 (full gyro) when `_slotHasMotion[slot]` is true, 0 otherwise.
 
@@ -458,15 +476,15 @@ Background thread (`IsBackground = true`). Loops `ReceiveFrom()` with a 1024-byt
 
 ### Packet Validation Pipeline
 
-Each received packet passes through 5 validation stages in `ProcessPacket`:
+Each received packet passes five validation checks before dispatch. Stage 1 runs in `ReceiveLoop`, before `ProcessPacket` is called. Stages 2 through 5 run in `ProcessPacket`, which never re-checks length. Its first action reads `data[0..3]` for the magic bytes.
 
-| Stage | Check | Reject Condition |
-|---|---|---|
-| 1 | Minimum size | `received < HeaderSize + 4` (20 bytes) |
-| 2 | Magic bytes | Not `"DSUC"` (bytes `D`, `S`, `U`, `C`) |
-| 3 | Protocol version | `version > ProtocolVersion` (1001) |
-| 4 | Payload length | `HeaderSize + payloadLength > received` |
-| 5 | CRC32 | Computed CRC does not match received CRC |
+| Stage | Location | Check | Reject Condition |
+|---|---|---|---|
+| 1 | `ReceiveLoop` | Minimum size | `received < HeaderSize + 4` (20 bytes). Packet dropped via `continue`, `ProcessPacket` not called |
+| 2 | `ProcessPacket` | Magic bytes | Not `"DSUC"` (bytes `D`, `S`, `U`, `C`) |
+| 3 | `ProcessPacket` | Protocol version | `version > ProtocolVersion` (1001) |
+| 4 | `ProcessPacket` | Payload length | `HeaderSize + payloadLength > received` |
+| 5 | `ProcessPacket` | CRC32 | Computed CRC does not match received CRC |
 
 After validation, dispatches based on message type:
 
@@ -521,7 +539,7 @@ graph LR
 
 ## Slot Limits
 
-The DSU protocol supports 4 slots (0–3). PadForge supports up to 16 virtual controller slots, but only slots 0–3 participate in DSU broadcasts. Slots 4–15 are skipped. `BroadcastMotion` returns immediately when `slot >= MaxSlots`.
+The DSU protocol supports 4 slots (0–3). PadForge supports up to 16 virtual controller slots (`InputManager.MaxPads = 16`), but only slots 0–3 participate in DSU broadcasts. `InputManager.BroadcastDsuMotion()` loops over all 16 pads each frame and calls `BroadcastMotion(padIndex, ...)`. The server drops slots 4–15 through its `slot >= MaxSlots` guard, so those 12 calls return after a single range check with no lock and no allocation.
 
 ---
 
@@ -554,6 +572,10 @@ Standalone DSU client that displays received motion data per slot in real time. 
 - [[Architecture Overview]]: DSU receive thread, threading model
 - [[Services Layer]]: `InputService` manages `DsuMotionServer` lifecycle (start/stop/port)
 - [[Input Pipeline]]: `UpdateMotionSnapshots()` and `BroadcastDsuMotion()` called after Step 2
-- [[Engine Library]]: `MotionSnapshot` struct, `SdlDeviceWrapper` gyro/accel sensor reading
+- [[Engine Library]]: `SdlDeviceWrapper` gyro/accel sensor reading (`MotionSnapshot` itself lives in `PadForge.App/Services`, documented above)
 - [[SDL3 Integration]]: `SDL_GetGamepadSensorData` for gyro and accelerometer
 - [[Build and Publish]]: `DsuDiag` diagnostic tool in `tools/`
+
+---
+
+*Last updated for PadForge 4.0.0*

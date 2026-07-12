@@ -1,4 +1,4 @@
-# Wheel Force Feedback
+# Wheel Force Feedback Internals
 
 *How a game's force feedback reaches a real wheel: the HID PID decode chain, the three clean-room vendor writers, the host-sampled and software paths in `ForceFeedbackState`, and the RPM-LED telemetry system.*
 
@@ -36,7 +36,7 @@ Both write the single aggregation buffer `_combinedVibration` in `InputManager.S
 
 `HMaestroVirtualController` holds an `HMaestroFfbDecoder`, constructed when the controller's HID descriptor carries the PID force-feedback block (the gate is descriptor presence, not VID, so catalog profiles keep their identity). The HM output callback routes by packet source: a HID-output report goes to `_ffbDecoder.OnHidOutput` then immediately `Apply`, a HID feature report (the Create-New-Effect path) goes to `OnHidFeature`, and an XInput packet writes the scalar motor and impulse-trigger bytes directly. A per-tick `TickFfb` calls `Apply` again so duration-bounded effects expire even without new packets.
 
-`HMaestroFfbDecoder.OnHidOutput` dispatches per report ID: Set Effect (0x11), Set Condition (0x13, the bit-packed per-axis spring and damper coefficients), Set Periodic (0x14), Set Constant (0x15), Set Ramp (0x16), Effect Operation (0x1A, start and stop), Block Free (0x1B), Device Control (0x1C), and Device Gain (0x1D). It also handles the pre-allocation flow where the OS writes parameters before the SetFeature allocates the real effect block. `ParseFfbScales` walks the report descriptor once at construction to normalize hand-authored descriptors (the SideWinder ranges) into canonical units.
+`HMaestroFfbDecoder.OnHidOutput` dispatches per report ID: Set Effect (0x11), Set Condition (0x13, the bit-packed per-axis condition coefficients for spring, damper, inertia, and friction), Set Periodic (0x14), Set Constant (0x15), Set Ramp (0x16), Effect Operation (0x1A, start and stop), Block Free (0x1B), Device Control (0x1C), and Device Gain (0x1D). It also handles the pre-allocation flow where the OS writes parameters before the SetFeature allocates the real effect block. `ParseFfbScales` walks the report descriptor once at construction to normalize hand-authored descriptors (the SideWinder ranges) into canonical units.
 
 `Apply(Vibration vib)` finds the dominant effect, writes its type, signed magnitude, direction, period, and gain, splits the polar direction into left and right motor scalars so rumble-only devices still feel directional force, and copies the spring, damper, inertia, and friction coefficients into the vibration's condition axes.
 
@@ -121,7 +121,7 @@ The telemetry readers are original. Where a game's memory layout came from a pub
 
 ## Remote Link wheel relay
 
-A shared wheel works over [[Remote Link Internals|Remote Link]] through a parallel dispatch in `InputService`. The consumer ships a semantic wheel frame, and `ApplyRemoteWheel` re-encodes it on the owner with the owner's own vendor writer, calling the same `WriteCondition`, `WriteConstantForce`, `WritePeriodic`, `WriteRange`, `WriteAutocenter`, and `WriteRpmLeds` methods. This is why the writers are referenced from both Step 2 and `InputService`.
+A shared wheel works over [[Remote Link|Remote Link Internals]] through a parallel dispatch in `InputService`. The consumer ships a semantic wheel frame, and `ApplyRemoteWheel` re-encodes it on the owner with the owner's own vendor writer, calling the same `WriteCondition`, `WriteConstantForce`, `WritePeriodic`, `WriteRange`, `WriteAutocenter`, and `WriteRpmLeds` methods. This is why the writers are referenced from both Step 2 and `InputService`.
 
 ---
 
@@ -132,3 +132,7 @@ A shared wheel works over [[Remote Link Internals|Remote Link]] through a parall
 - [[Input Pipeline]]: where `ApplyForceFeedback` runs in Step 2.
 - [[Engine Library]]: `ForceFeedbackState` and the `Vibration` struct.
 - [[Remote Link Internals]]: relaying a shared wheel's force feedback.
+
+---
+
+*Last updated for PadForge 4.0.0*

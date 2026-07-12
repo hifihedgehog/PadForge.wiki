@@ -2,7 +2,7 @@
 
 *Every view file PadForge ships: the main window shell, page hierarchy, custom controls, value converters, and how themes switch at runtime.*
 
-> **v3 (2026-04-26):** Rewritten for v3. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
+> **v4 (2026-07-12):** Updated for the v4 ember restyle (#175). The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
 ---
 
@@ -37,17 +37,17 @@ Application shell: app branding bar, NavigationView sidebar, page content area, 
 
 ### App Branding Bar
 
-A custom branding bar replaces the traditional title bar. It contains the hamburger menu button and the PadForge icon + name, rendered inside the title bar chrome region using `ExtendViewIntoTitleBar`. The hamburger button uses `WindowChrome.IsHitTestVisibleInChrome` so it remains clickable within the non-client area.
+A custom branding bar replaces the traditional title bar. `Grid x:Name="AppBrandingBar"` (48px tall) holds a hamburger `Button` (`PaneToggleBtn`) on the left and a `ui:TitleBar` (`AppTitleBar`) that carries the PadForge icon + name in its header and native minimize/maximize/close with Snap Layout support. The window sets `ExtendsContentIntoTitleBar="True"` and `WindowBackdropType="Mica"`. The full-screen toggle (`FullScreenBtn`) in the title bar's trailing content sets `WindowChrome.IsHitTestVisibleInChrome="True"` so it stays clickable in the non-client area. The hamburger button carries no such attribute.
 
-`SyncBarBackgrounds` pixel-samples the NavigationView pane surface to produce an exact color match between the branding bar and the sidebar below it. A `RenderTransform` with `TranslateTransform.Y = -12` on the first sidebar item closes the visual gap between the branding bar and the navigation items. The content `Grid` uses `Margin="0,12,0,0"` to compensate for this transform.
+The window ground is Mica plus a `SteelLayer` (`Grid.RowSpan="3"`, hit-test-invisible): a near-black steel fill with a faint ember wash top-right and a cold wash on the left. `UpdateSteelLayer` collapses it in Light theme. The old `SyncBarBackgrounds` pane-sampling scheme and the `TranslateTransform.Y = -12` gap-closing transform are gone.
 
 ### XAML Structure
 
 Three-row `Grid`:
-- **Row 0 (auto):** App branding bar (hamburger + icon + title).
-- **Row 1 (star):** `NavigationView` containing all page containers.
-- **Row 2 (auto):** Status bar `Border`.
-- **Overlay (ZIndex=1000):** Driver operation overlay (blocks UI during install/uninstall).
+- **Row 0 (auto):** App branding bar (`AppBrandingBar`: hamburger + `ui:TitleBar`).
+- **Row 1 (star):** `NavigationView` with page containers in its `ContentOverlay`.
+- **Row 2 (auto):** Status bar `Border` (`StatusBarBorder`).
+- **Full-window layers (`Grid.RowSpan="3"`):** `SteelLayer` (ground), `DriverOverlay` (ZIndex 1000), `FirstRunOverlay` (ZIndex 900), `ShutdownOverlay` / `StartupOverlay` (ZIndex 1001).
 
 ```xml
 <Grid>
@@ -57,21 +57,30 @@ Three-row `Grid`:
         <RowDefinition Height="Auto"/>  <!-- Status bar -->
     </Grid.RowDefinitions>
 
-    <Border x:Name="BrandingBar" Grid.Row="0"> <!-- Hamburger + PadForge icon/name --> </Border>
+    <Grid x:Name="SteelLayer" Grid.RowSpan="3" IsHitTestVisible="False"> <!-- ember steel ground --> </Grid>
 
-    <ui:NavigationView x:Name="NavView" Grid.Row="1" PaneDisplayMode="Left" OpenPaneLength="253"
-                       IsBackButtonVisible="Collapsed" IsSettingsVisible="False">
-        <Grid Margin="0,12,0,0">
-            <views:DashboardPage x:Name="DashboardPageView" Visibility="Visible"/>
-            <views:PadPage x:Name="PadPageView" Visibility="Collapsed"/>
-            <views:DevicesPage x:Name="DevicesPageView" Visibility="Collapsed"/>
-            <views:SettingsPage x:Name="SettingsPageView" Visibility="Collapsed"/>
-            <views:ProfilesPage x:Name="ProfilesPageView" Visibility="Collapsed"/>
-            <views:AboutPage x:Name="AboutPageView" Visibility="Collapsed"/>
-        </Grid>
+    <Grid x:Name="AppBrandingBar" Grid.Row="0" Height="48"> <!-- Hamburger Button + ui:TitleBar --> </Grid>
+
+    <ui:NavigationView x:Name="NavView" Grid.Row="1" PaneDisplayMode="Left" OpenPaneLength="223"
+                       IsBackButtonVisible="Collapsed" IsPaneToggleVisible="False"
+                       AlwaysShowHeader="False" CompactPaneLength="48">
+        <ui:NavigationView.FooterMenuItems>
+            <ui:NavigationViewItem x:Name="NavSettings" Tag="Settings"/>
+            <ui:NavigationViewItem x:Name="NavAbout" Tag="About"/>
+        </ui:NavigationView.FooterMenuItems>
+        <ui:NavigationView.ContentOverlay>
+            <Grid>
+                <views:DashboardPage x:Name="DashboardPageView" Visibility="Visible"/>
+                <views:PadPage x:Name="PadPageView" Visibility="Collapsed"/>
+                <views:DevicesPage x:Name="DevicesPageView" Visibility="Collapsed"/>
+                <views:SettingsPage x:Name="SettingsPageView" Visibility="Collapsed"/>
+                <views:ProfilesPage x:Name="ProfilesPageView" Visibility="Collapsed"/>
+                <views:AboutPage x:Name="AboutPageView" Visibility="Collapsed"/>
+            </Grid>
+        </ui:NavigationView.ContentOverlay>
     </ui:NavigationView>
 
-    <Border Grid.Row="2"> <!-- Status bar --> </Border>
+    <Border x:Name="StatusBarBorder" Grid.Row="2"> <!-- Status bar (5 columns) --> </Border>
     <Grid x:Name="DriverOverlay" Grid.RowSpan="3" Panel.ZIndex="1000"> <!-- ... --> </Grid>
 </Grid>
 ```
@@ -89,15 +98,15 @@ This preserves control state (scroll position, selected tabs, text fields) acros
 
 ### Sidebar Construction
 
-Built programmatically in `BuildNavigationItems()`. NavigationView items use 48px height and 15px font size to match the Windows design language. Fixed items (in order):
+NavigationView items use 48px height and 14px font size. Dashboard, Profiles, and Devices are built programmatically in `BuildNavigationItems()`. Settings and About are declared in XAML as `FooterMenuItems` (`NavSettings` / `NavAbout`) with ember-colored icons, not as `BuildNavigationItems` entries. Items (in order):
 
-| Tag | Content | Icon |
-|-----|---------|------|
-| `Dashboard` | Dashboard | `F404` FontIcon (home) |
-| `Profiles` | Profiles | `E8F1` FontIcon (people) |
-| `Devices` | Devices | `E772` FontIcon (USB) |
-| `Settings` | Settings | `E713` FontIcon (gear, footer) |
-| `About` | About | `E946` FontIcon (info, footer) |
+| Tag | Content | Icon | Source |
+|-----|---------|------|--------|
+| `Dashboard` | Dashboard | `F404` FontIcon (home) | `BuildNavigationItems()` |
+| `Profiles` | Profiles | `E8F1` FontIcon (people) | `BuildNavigationItems()` |
+| `Devices` | Devices | `E772` FontIcon (USB) | `BuildNavigationItems()` |
+| `Settings` | Settings | `E713` FontIcon (gear) | XAML footer (`NavSettings`) |
+| `About` | About | `E946` FontIcon (info) | XAML footer (`NavAbout`) |
 
 Dynamic controller cards are appended after "Devices" (index 3 onward) via `RebuildControllerSection()`. Each `NavigationViewItem` contains:
 - Power/type glyph (Xbox / PlayStation / Extended / KB+M / MIDI icon)
@@ -114,7 +123,7 @@ Drag controller cards to reorder virtual controller slots:
 1. `OnCardDragStart`. `PreviewMouseLeftButtonDown` records start position.
 2. `OnNavViewDragMove`. `PreviewMouseMove` checks threshold, then `BeginCardDrag()` creates a `CardDragAdorner` (ghost preview) and `InsertionLineAdorner` (drop indicator).
 3. `UpdateDragPosition`. Updates adorner positions, computes target index.
-4. `EndCardDrag`. `PreviewMouseLeftButtonUp` completes the swap via `SettingsManager.SwapSlots()` and `EnsureTypeGroupOrder()`.
+4. `EndCardDrag`. `PreviewMouseLeftButtonUp` completes the swap via `InputService.SwapSlots(padIndexA, padIndexB)`.
 
 ### Cross-Panel Device Drag-Drop
 
@@ -128,22 +137,34 @@ Drag devices from the Devices page to a sidebar controller card:
 
 ### Status Bar
 
-Bottom `Border`, four columns:
-1. **Status text**. `StatusText` binding, trimmed with `CharacterEllipsis`.
-2. **Device count**. `ConnectedDeviceCount` with "device(s)" suffix.
-3. **Polling frequency**. `PollingFrequency` formatted as `"{0:F0} Hz"`.
-4. **Engine indicator**. Colored dot (`EngineStatusBrush` binding) + `EngineStatusText`.
+Bottom `Border` (`StatusBarBorder`), five columns:
+1. **Status text**. `StatusText` binding (`StatusMessageText`), trimmed with `CharacterEllipsis`. A #175 decay sweep fades it out before clearing (code-behind `BeginAnimation`).
+2. **Active-profile pill**. `ProfilePill` (`StatusProfilePill`, #175 item 8). Click opens the switcher flyout. An applied auto-switch flares it.
+3. **Device count**. `ConnectedDeviceCount` + localized suffix, cold telemetry mono.
+4. **Polling frequency**. `PollingFrequency` formatted `{0:F0}` + " Hz", cold telemetry mono.
+5. **Engine indicator**. A flame `Path` (the shared `FlameOuterGeometry`) with DataTriggers on `Dashboard.EngineStateKey`: Running fills ember, Idle/Stopping fills gold (`WaitBrush`), else outline-only. `EngineStatusText` beside it turns `EmberHotBrush` when Running.
 
 ### Driver Overlay
 
 Semi-transparent overlay during driver install/uninstall:
-- `ProgressRing` spinner + text message.
-- Blocks all UI (ZIndex=1000, `Grid.RowSpan="2"`).
+- `ProgressRing` spinner + text message (`DriverOverlayText`).
+- Blocks all UI (`Grid.RowSpan="3"`, `Panel.ZIndex="1000"`).
 - Shown/hidden by `RunDriverOperationAsync()`.
+
+### Full-Window Overlays
+
+Four more full-window layers sit over the content, each a `Grid` with `Grid.RowSpan="3"` and `Visibility="Collapsed"` until shown:
+
+| Layer | ZIndex | Shown when | Contents |
+|-------|--------|-----------|----------|
+| `SteelLayer` | (bottom, hit-test off) | Dark theme always | Ember steel ground under all content |
+| `FirstRunOverlay` | 900 | First-run marker file absent, or re-run from Settings | Welcome panel (`WelcomePanel`) + spotlight tour (`TourCanvas`: `TourHighlight` + `TourTip`) |
+| `ShutdownOverlay` | 1001 | App is closing | `ProgressRing` + "Shutting down" text |
+| `StartupOverlay` | 1001 | Orphan-sweep task (`App.OrphanSweepTask`) still running at launch | `ProgressRing` + "Cleaning previous session" text, auto-hidden on completion |
 
 ### Composition Root (Code-Behind)
 
-`MainWindow.xaml.cs` is the service wiring hub (~3200 lines). Constructor:
+`MainWindow.xaml.cs` is the service wiring hub (~6784 lines). Constructor:
 
 1. Creates `MainViewModel` as root and sets `DataContext`.
 2. Sets child `DataContext` on Dashboard, Devices, Settings, Profiles pages.
@@ -161,7 +182,7 @@ Semi-transparent overlay during driver install/uninstall:
 
 | Timer | Interval | Purpose |
 |-------|----------|---------|
-| `DispatcherTimer` | 33ms (~30Hz) | Calls `InputService.UpdateUI()` to push engine state into ViewModels |
+| `DispatcherTimer` | 33ms (~30Hz) | `InputService._uiTimer` fires `UiTimer_Tick` to push engine state into ViewModels |
 | `_driverStatusTimer` | 5s | Polls HidHide and Windows MIDI Services status for hot-plug detection. HIDMaestro is embedded so it has no install/uninstall poll |
 | `CompositionTarget.Rendering` | ~60fps | Used by all visualization views (3D, 2D, Schematic, MIDI, KBM, MousePreview) for per-frame visual updates |
 
@@ -291,41 +312,38 @@ Drag to reorder (same adorner system as sidebar):
 
 **Files:** `PadPage.xaml`, `PadPage.xaml.cs`
 
-Per-slot configuration: custom tab strip, optional config bars, and 11 tab panels (6 always-visible, 5 visibility-gated on source-device capability).
+Per-slot configuration: two-tier tab strip, optional config bars, and 15 tab panels (Tags 0-14). Tier 1 (slot scope) holds Preview, Mappings, Macros. Tier 2 (device scope) holds the device selector and the capability tabs, most gated on source-device capability.
 
 ### Layout Structure
 
 ```
 Grid (3 rows)
-├─ Row 0 (Auto): Tab strip + device selector (Border with WrapPanel)
-│   ├─ RadioButton "Controller" (Tag=0, AutomationId="TabController")
-│   ├─ RadioButton "Macros" (Tag=1)
-│   ├─ TabStripSeparator
-│   ├─ ComboBox (MappedDevices dropdown with online status dots)
-│   ├─ TabStripSeparator
-│   ├─ RadioButton "Mappings" (Tag=2, AutomationId="MappingsTab")
-│   ├─ RadioButton "Sticks" (Tag=3, x:Name="TabSticks")
-│   ├─ RadioButton "Triggers" (Tag=4, x:Name="TabTriggers")
-│   ├─ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback")
-│   ├─ RadioButton "Adaptive Triggers" (Tag=6, x:Name="TabAdaptiveTriggers", gated on HasAdaptiveTriggers)
-│   ├─ RadioButton "Lighting" (Tag=7, x:Name="TabLighting", gated on HasLightbar)
-│   ├─ RadioButton "Gyro" (Tag=8, x:Name="TabGyro", gated on HasGyro)
-│   ├─ RadioButton "Impulse Triggers" (Tag=9, x:Name="TabImpulseTriggers", gated on HasRumbleTriggers)
-│   ├─ RadioButton "Touchpad" (Tag=10, x:Name="TabTouchpad", gated on HasTouchpad)
-│   ├─ RadioButton "Wheel" (Tag=11, x:Name="TabWheel")
-│   ├─ RadioButton "Audio" (Tag=12, x:Name="TabAudio")
-│   └─ RadioButton "Pointer" (Tag=13, x:Name="TabPointer", gated on hasIrPointer, for an IR-capable Wii Remote, #146)
+├─ Row 0 (Auto): Two-tier tab strip (StackPanel of two gradient-bordered Borders)
+│   ├─ Tier 1 (slot scope, ember underline): slot tabs pushed right (TabStripButton, GroupName="PadTab")
+│   │   ├─ RadioButton "Preview" (Tag=0, x:Name="TabController", AutomationId="TabController")
+│   │   ├─ RadioButton "Mappings" (Tag=2, AutomationId="MappingsTab")
+│   │   └─ RadioButton "Macros" (Tag=1, AutomationId="MacrosTab")
+│   └─ Tier 2 (device scope, cold underline): scope label + device ComboBox on the left,
+│      capability tabs pushed right in a WrapPanel (TabStripButtonCold, GroupName="PadTabDevice")
+│       ├─ ComboBox (MappedDevices; item = LivenessFlame Path + Name + battery)
+│       ├─ RadioButton "Sticks" (Tag=3, x:Name="TabSticks")
+│       ├─ RadioButton "Triggers" (Tag=4, x:Name="TabTriggers")
+│       ├─ RadioButton "Force Feedback" (Tag=5, x:Name="TabForceFeedback")
+│       ├─ RadioButton "Adaptive Triggers" (Tag=6, x:Name="TabAdaptiveTriggers", gated on hasAdaptiveTriggers)
+│       ├─ RadioButton "Lighting" (Tag=7, x:Name="TabLighting", gated on hasLightbar)
+│       ├─ RadioButton "Gyro" (Tag=8, x:Name="TabGyro", gated on hasGyro)
+│       ├─ RadioButton "Impulse Triggers" (Tag=9, x:Name="TabImpulseTriggers", gated on hasRumbleTriggers)
+│       ├─ RadioButton "Touchpad" (Tag=10, x:Name="TabTouchpad", gated on hasTouchpad)
+│       ├─ RadioButton "Wheel" (Tag=11, x:Name="TabWheel", gated on wheel VID/PID)
+│       ├─ RadioButton "Audio" (Tag=12, x:Name="TabAudio", gated on hasAudio)
+│       ├─ RadioButton "Pointer" (Tag=13, x:Name="TabPointer", gated on hasIrPointer, #146)
+│       └─ RadioButton "Mouse" (Tag=14, x:Name="TabMouse", gated on mouse device, #200)
 ├─ Row 1 (Auto): Extended config bar OR MIDI config bar (conditionally visible)
 │   ├─ ExtendedConfigBar (Visibility=Collapsed unless OutputType==Extended)
 │   └─ MidiConfigBar (Visibility=Collapsed unless OutputType==Midi)
 ├─ Invisible MappingsCountIndicator (for UI Automation)
-└─ Row 2 (*): TabControl (hidden header via ControlTemplate)
-    ├─ TabItem 0: Controller
-    ├─ TabItem 1: Macros
-    ├─ TabItem 2: Mappings
-    ├─ TabItem 3: Sticks
-    ├─ TabItem 4: Triggers
-    └─ TabItem 5: Force Feedback
+└─ Row 2 (*): TabControl (hidden header via ControlTemplate), one TabItem per Tag (0-14),
+   SelectedIndex bound to SelectedConfigTab
 ```
 
 ### Custom Styles (UserControl.Resources)
@@ -341,12 +359,12 @@ Grid (3 rows)
 | `DzPercent` | `TextBlock` | "%" suffix text, medium brush. |
 | `ResetButton` | `Button` | Glyph `E72C` (undo arrow), FontSize=10, tooltip "Reset". Per-row reset. |
 | `ResetAllButton` | `Button` | Padding=8,3, FontSize=11, left-aligned. Section-level reset. |
-| `TabStripButton` | `RadioButton` | Custom ControlTemplate with 2px bottom border accent on checked, hover highlight. GroupName="PadTab". |
-| `TabStripSeparator` | `TextBlock` | Right-arrow glyph `E76C`, 10px, used between tab groups. |
+| `TabStripButton` | `RadioButton` | Slot-tier tab. `GroupName="PadTab"`. Checked = `#1AFF6B2C` ember-tint fill, `EmberHotBrush` SemiBold text, 2px ember underline. Hover carries `EmberHoverGlow`. |
+| `TabStripButtonCold` | `RadioButton` | Device-tier tab. `GroupName="PadTabDevice"` (own radio group). Checked = `ColdTintBrush` fill, `ColdBrush` SemiBold text, 2px cold underline. Hover carries `ColdHoverGlow`. |
 
 ### Custom Tab Strip
 
-Horizontal `RadioButton` bar styled via `TabStripButton`. Each button uses `GroupName="PadTab"` for mutual exclusion, stores the tab index in `Tag` (0-5), and sets `vm.SelectedConfigTab = idx` on click.
+Two `RadioButton` groups. The slot tier (Preview / Mappings / Macros) uses `TabStripButton` with `GroupName="PadTab"`. The device tier (Sticks through Mouse) uses `TabStripButtonCold` with `GroupName="PadTabDevice"`. The two groups are independent so WPF never auto-unchecks across tiers. `SyncTabStripSelection()` keeps exactly one tab checked overall (#175 item 18: only the tier owning the active tab shows a highlight). Each button stores its Tag (0-14) and sets `vm.SelectedConfigTab = Tag` on click via `TabBtn_Click`.
 
 A `TabControl` with hidden header (custom `ControlTemplate` showing only `PART_SelectedContentHost`) provides content switching. `SelectedIndex` is bound to `SelectedConfigTab`.
 
@@ -356,7 +374,7 @@ Tabs hidden by output type and by source-device capability:
 
 | Tab | Xbox / PlayStation / Extended | KB+Mouse | MIDI | Capability gate |
 |-----|------------------------------------|----------|------|---|
-| Controller | Visible | Visible | Visible | always |
+| Preview | Visible | Visible | Visible | always |
 | Macros | Visible | Visible | Visible | always |
 | Mappings | Visible | Visible | Visible | always |
 | Sticks | Visible | Visible (Mouse X/Y + Scroll) | **Hidden** | always within Xbox/PS/Extended |
@@ -370,14 +388,15 @@ Tabs hidden by output type and by source-device capability:
 | Touchpad | Visible if `hasTouchpad` | **Hidden** | **Hidden** | source device has a touchpad (DualSense family, DS4, Steam Controller) |
 | Wheel | Visible if `hasWheel \|\| hasGenericWheel` | **Hidden** | **Hidden** | source device is a force-feedback wheel |
 | Audio | Visible if `hasAudio` | **Hidden** | **Hidden** | source has a speaker (DualSense / DS4 / Wii Remote) or plays HD haptic tones (Joy-Con, Switch Pro, Steam Controller / Deck, SC 2026) (#147) |
+| Mouse | Visible if source is a mouse | **Hidden** | **Hidden** | source device is a mouse (per-device mouse-gesture settings, #200) |
 
-Tag numbers: Wheel is 11, Audio is 12, Pointer is 13. The Audio tab was speaker-only before 3.6.0. It now shows for any haptic-tone pad as well.
+Tag numbers: Preview 0, Macros 1, Mappings 2, Sticks 3, Triggers 4, Force Feedback 5, Adaptive Triggers 6, Lighting 7, Gyro 8, Impulse Triggers 9, Touchpad 10, Wheel 11, Audio 12, Pointer 13, Mouse 14. The Audio tab was speaker-only before 3.6.0. It now shows for any haptic-tone pad as well.
 
-If the selected tab is hidden, the view auto-switches to Controller (index 0). `SyncTabVisibility()` also toggles motor activity bars (`MotorBarsGrid`) and the Pointer tab (`TabPointer.Visibility` from `hasIrPointer`).
+If the selected tab is hidden, the view auto-switches to Preview (index 0). `SyncTabVisibility()` toggles the device-tier capability tabs from the selected device's capabilities, and also drives the motor activity bars (`MotorBarsGrid`).
 
-### Controller Tab Type Icon
+### Preview Tab Type Icon
 
-Controller tab header shows a dynamic type icon via nested DataTriggers on `OutputType`:
+The Preview tab (Tag 0, `x:Name="TabController"`, header text `Pad_Tab_Preview`) shows a dynamic type icon via nested DataTriggers on `OutputType`:
 - `Xbox` → `XboxControllerIcon` (Image)
 - `PlayStation` → `DS4ControllerIcon` (Image)
 - `Extended` → `ExtendedControllerIcon` (Image)
@@ -388,13 +407,13 @@ The DrawingImage resource keys (`XboxControllerIcon`, `DS4ControllerIcon`) keep 
 
 ### Multi-Device Selector
 
-Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item shows an online status dot (green `#4CAF50` / gray `#888888`), device `Name`, and its battery percentage when the device reports one (#167). Always visible, positioned between "Macros" and "Mappings" tabs with `TabStripSeparator` arrows.
+Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item shows a `LivenessFlame` `Path` (fills ember with a glow when `IsOnline`, outline-only stroke when offline), device `Name` in cold, and its battery percentage when the device reports one (#167). Sits in tier 2 (device scope) on the left, beside the "Device" scope label, ahead of the right-pushed capability tabs.
 
 ### UI Automation Properties
 
 | AutomationId | Element | Purpose |
 |--------------|---------|---------|
-| `TabController` | RadioButton (tab 0) | Controller tab identification |
+| `TabController` | RadioButton (tab 0) | Preview tab identification. x:Name kept from v2/v3, header text is now "Preview" |
 | `MappingsTab` | RadioButton (tab 2) | Mappings tab identification |
 | `HMaestroProfileCombo` | ComboBox | HIDMaestro profile selection (Xbox / PlayStation / Extended slots) |
 | `ExtendedStickCountBox` | TextBox | Extended slot thumbstick count override |
@@ -432,7 +451,7 @@ Inline `ComboBox` bound to `MappedDevices` / `SelectedMappedDevice`. Each item s
 | `DeviceAxisIndexPicker_DropDownOpened` | ComboBox.DropDownOpened | Populates ComboBox with axis-type DeviceObjects from selected device |
 | `OnPadVmPropertyChanged` | PadViewModel.PropertyChanged | Syncs tab strip on `SelectedConfigTab`, resyncs config bars on `OutputType` |
 
-### Controller Tab (Tab 0). Detailed
+### Preview Tab (Tab 0). Detailed
 
 ```
 Grid (3 rows)
@@ -443,9 +462,9 @@ Grid (3 rows)
 │   ├─ MidiPreviewView (MIDI, Collapsed)
 │   ├─ KBMPreviewView (KB+Mouse, Collapsed)
 │   └─ ViewModeToggle button (top-left, E8B9↔F158 icon)
-├─ Row 1 (Auto): Motor activity bars (MotorBarsGrid, 500px wide, centered)
-│   ├─ Col 0: Left Motor label + bar (NormToTriggerHeightConverter, param 240)
-│   └─ Col 1: Right Motor label + bar
+├─ Row 1 (Auto): Motor activity bars (MotorBarsGrid, 400px wide, centered)
+│   ├─ Col 0: Left Motor ProgressBar (MotorCapsuleTemplate) + label, clickable
+│   └─ Col 1: Right Motor ProgressBar + label, clickable
 └─ Row 2 (Auto): Map All controls
     ├─ "Map All" Button (MapAllCommand)
     ├─ "Stop" Button (visible when IsMapAllActive)
@@ -468,7 +487,7 @@ Grid (3 rows)
 
 **`BindActiveModelView()`**: Unbinds all five views, subscribes the active view's `ControllerElementRecordRequested` event, then calls `Bind(vm)`. All views fire `ControllerElementRecordRequested` with a PadSetting target name for click-to-record.
 
-**Motor Activity Bars**. Horizontal fill bars bound to `LeftMotorDisplay`/`RightMotorDisplay` (0-1 normalized), converted via `NormToTriggerHeightConverter` (param=240). Clickable for motor test. Hover dims to 0.7 opacity.
+**Motor Activity Bars**. Two `ProgressBar` capsules (`MotorBarsGrid`, `MotorCapsuleTemplate`, `Minimum=0`/`Maximum=1`) bound to `LeftMotorDisplay`/`RightMotorDisplay`. The template fills an ember gradient with a leading-edge glow that grows from zero width at 0%. Each capsule is wrapped in a clickable `Grid` for motor test. Hover dims to 0.7 opacity via `Motor_MouseEnter`/`Motor_MouseLeave`.
 
 ### Macros Tab (Tab 1). Detailed
 
@@ -482,7 +501,7 @@ Grid (3 columns)
     └─ StackPanel (DataContext=SelectedMacro)
         ├─ Name TextBox (UpdateSourceTrigger=PropertyChanged)
         ├─ Enabled CheckBox
-        ├─ Trigger Mode ComboBox (OnPress/OnRelease/WhileHeld/Always)
+        ├─ Trigger Mode ComboBox (OnPress/OnRelease/WhileHeld/Always/CustomExpression)
         ├─ Trigger Combination panel (hidden when Always mode)
         │   ├─ Trigger Source ComboBox (InputDevice/OutputController)
         │   ├─ Trigger display/recording text + Record button
@@ -491,12 +510,13 @@ Grid (3 columns)
         │   ├─ Axis direction ComboBox (Any/Positive/Negative, visible when UsesAxisTrigger)
         │   └─ Consume trigger buttons CheckBox
         ├─ Always mode description note
+        ├─ Custom Expression formula editor (CustomExpression mode): a-z variable chips (gated on VariableCount) plus operator / comparison / logic / function chips
         ├─ Separator
         └─ Action Sequence section
             ├─ Add Action / Remove buttons
             ├─ Actions ListBox (DisplayMemberPath="DisplayText")
             └─ Action editor Border (DataContext=SelectedAction)
-                ├─ Action Type ComboBox (12 types)
+                ├─ Action Type ComboBox (33 types)
                 └─ Type-specific panels (conditional visibility):
 ```
 
@@ -762,7 +782,7 @@ Grid (Margin="24,16")
     ├─ Col 0 (*): Device card ListBox
     │   └─ ListBoxItem with custom ControlTemplate (4px accent left bar on selection)
     │       └─ Card Border (CornerRadius=8, Padding="12,10")
-    │           ├─ Row 0, Col 0: Status dot + DeviceName (SemiBold, 13px)
+    │           ├─ Row 0, Col 0: LivenessFlame Path + DeviceName (SemiBold, 13px)
     │           ├─ Row 0-1, Col 1: Slot badges (WrapPanel of numbered badges) or "Unassigned"
     │           ├─ Row 0-1, Col 2: Remove device Button (E711 × icon)
     │           └─ Row 1: DeviceType + VID:PID + CapabilitiesSummary
@@ -826,7 +846,7 @@ Grid (Margin="24,16")
 
 | Binding | Description |
 |---------|-------------|
-| `IsOnline` | Status dot color (green/gray via `BoolToColorConverter`) |
+| `IsOnline` | Drives a `LivenessFlame` `Path` (fills `EmberBrush` with a glow when online, `LivenessFlameBase` outline stroke when offline). The device-name text also dims when offline. |
 | `DeviceName` | Bold device name |
 | `SlotBadges` | Collection of slot assignment badges |
 | `IsUnassigned` | Shows "Unassigned" badge when no slots assigned |
@@ -894,7 +914,7 @@ Device cards support drag via mouse events. Drag data is a `DataObject` with key
 
 **Files:** `KBMPreviewView.xaml`, `KBMPreviewView.xaml.cs`
 
-Keyboard and mouse preview for Keyboard+Mouse virtual controller slots, shown on the PadPage Controller tab.
+Keyboard and mouse preview for Keyboard+Mouse virtual controller slots, shown on the PadPage Preview tab.
 
 ### Layout
 
@@ -929,7 +949,7 @@ Pre-cached `static readonly` dark and light brush variants for key backgrounds, 
 
 **Files:** `MidiPreviewView.xaml`, `MidiPreviewView.xaml.cs`
 
-MIDI note and CC visualization for MIDI virtual controller slots, shown on the PadPage Controller tab.
+MIDI note and CC visualization for MIDI virtual controller slots, shown on the PadPage Preview tab.
 
 ### Layout
 
@@ -1004,7 +1024,8 @@ ScrollViewer (Padding="24,16")
       ├─ Appearance card
       │   ├─ Icon E790 + "Appearance" title + description
       │   ├─ "Theme" label
-      │   └─ ComboBox (System Default / Light / Dark, SelectedIndex=SelectedThemeIndex)
+      │   ├─ ComboBox (System Default / Light / Dark, SelectedIndex=SelectedThemeIndex)
+      │   └─ "Show Tour" Button (Settings_ShowTour, ShowTour_Click) → re-runs the first-run spotlight tour
       ├─ Input Engine card
       │   ├─ Icon E9F5 + title + description
       │   ├─ Auto-start toggle (AutoStartEngine)
@@ -1258,7 +1279,7 @@ ScrollViewer (Padding="24,16")
       │   └─ Tagline (12px)
       ├─ Description card (wrapping text, line height 22)
       ├─ "Built With" section header (E74C checkmark icon)
-      ├─ Technologies card (Grid, 140px label + description, 10 rows):
+      ├─ Technologies card (Grid, 164px label + description, 38 rows):
       │   ├─ .NET 10
       │   ├─ SDL3
       │   ├─ Raw Input
@@ -1268,9 +1289,12 @@ ScrollViewer (Padding="24,16")
       │   ├─ MIDI Services
       │   ├─ HelixToolkit
       │   ├─ WPF UI
-      │   └─ MVVM Toolkit
+      │   ├─ MVVM Toolkit
+      │   └─ ...28 more open-source attributions ($Q / GestureSign recognizers, Concentus, NAudio, BouncyCastle, BthPS3, DsHidMini, libusb, SDL_GameControllerDB, JoyShockMapper, Dolphin, DS4Windows, WiimoteLib, and others)
       ├─ "License" section header (E8D7 icon)
-      └─ License card (12px wrapping text, 0.75 opacity)
+      ├─ License card (12px wrapping text, secondary brush)
+      ├─ "Testimony" section header (E734 icon)
+      └─ Testimony card (Scripture + doxology, italic)
 ```
 
 ### Code-Behind
@@ -1313,26 +1337,29 @@ While open, the dialog subscribes to `NfcReaderService.TagDetected` (from `NfcRe
 
 ## Value Converters
 
-All converters in `PadForge.App/Converter/` (`PadForge.Converters` namespace), registered as `StaticResource` in `App.xaml`.
+All converters in `PadForge.App/Converter/` (`PadForge.Converters` namespace). All but one are registered as `StaticResource` in `App.xaml` (lines 760-777). `UppercaseConverter` (key `UpperConverter`) is registered in `ControllerIcons.xaml` instead.
 
 | Converter | Key | Input | Output | Description |
 |-----------|-----|-------|--------|-------------|
-| `AxisToPercentConverter` | `AxisToPercentConverter` | `ushort` (0-65535) | `double` (0-100) or `string` ("50.0%") | Axis to percentage. Returns formatted string when target is `string`. |
-| `BoolToColorConverter` | `BoolToColorConverter` | `bool` | `SolidColorBrush` | `true` = Green `#4CAF50`, `false` = Gray `#9E9E9E`. Frozen brushes. |
-| `BoolToInstallTextConverter` | `BoolToInstallTextConverter` | `bool` | `string` | "Installed"/"Not Installed". Parameter `"Action"`: "Uninstall"/"Install". |
-| `BoolToOpacityConverter` | `BoolToOpacityConverter` | `bool` | `double` | `true` = 1.0, `false` = 0.2. Parameter: `"falseVal"` or `"falseVal,trueVal"`. |
+| `DzShapeNameConverter` | `DzShapeNameConverter` | `int` (shape index) | `string` | Deadzone shape index to localized display name for the Sticks header subtitle. |
 | `BoolToVisibilityConverter` | `BoolToVisibilityConverter` | `bool` | `Visibility` | `true` = Visible, `false` = Collapsed. Parameter `"Invert"` reverses. Supports `ConvertBack`. |
-| `NormToCanvasConverter` | `NormToCanvasConverter` | `double` (0-1) | `double` | Canvas position. Parameter: `"canvasDim"` or `"canvasDim,dotSize"` (default 14px). |
-| `NormToTriggerHeightConverter` | `NormToTriggerHeightConverter` | `double` (0-1) | `double` | Pixel height. Parameter = max size (default 40). For trigger/motor bars. |
-| `NormToTriggerSlideConverter` | `NormToTriggerSlideConverter` | `double` (0-1) | `double` | Canvas.Top for sliding bar. Parameter: `"containerH,barH"`. 0 = bottom, 1 = top. |
+| `HexToBrushConverter` | `HexToBrushConverter` | `string` (ARGB/RGB hex) | `SolidColorBrush` | Parses `#FF8E44AD` / `#8E44AD` to a brush. Empty/invalid falls back to muted gray `#555555` (frozen). Used by the shift-layer tab colored dots. |
+| `NormToCanvasConverter` | `NormToCanvasConverter` | `double` (0-1) | `double` | Canvas position, dot-centered. Parameter: `"canvasDim"` or `"canvasDim,dotSize"` (default dot 14). |
+| `SignedNormToCanvasConverter` | `SignedNormToCanvasConverter` | `double` (-1..+1) | `double` | Signed canvas position: -1 = left/top edge, 0 = center, +1 = right/bottom. For the Constant Force grid. |
+| `PercentToSizeConverter` | `PercentToSizeConverter` | `int`/`double` (0-100) | `double` | Percentage to pixel size. Parameter = max (sign preserved for offsets). For the deadzone ring. |
+| `CrossGeometryConverter` | `CrossGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Cross-shaped path for the axial deadzone overlay. |
+| `SlopedWedgeGeometryConverter` | `SlopedWedgeGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Triangular wedge paths for the sloped deadzone overlay. |
 | `NullToCollapsedConverter` | `NullToCollapsedConverter` | `object` | `Visibility` | Non-null = Visible, null = Collapsed. |
-| `PercentToSizeConverter` | `PercentToSizeConverter` | `int`/`double` (0-100) | `double` | Percentage to pixel size. Parameter = max. For deadzone ring. |
-| `PovToAngleConverter` | `PovToAngleConverter` | `int` (centidegrees) | `double` (degrees) | 0-35999 to 0-359.99 degrees. `NaN` for -1 (centered). |
-| `StatusToColorConverter` | `StatusToColorConverter` | `string` | `SolidColorBrush` | "Running"/"Online"/"Connected" = Green, "Stopped"/"Offline"/"Error" = Red, "Warning" = Orange, else Gray. |
-| `StringToGeometryConverter` | `StringToGeometry` | `string` | `Geometry` | SVG path data to `Geometry` via `Geometry.Parse()`. |
 | `StringToVisibilityConverter` | `StringToVisibility` | `string` | `Visibility` | Non-null/non-empty = Visible, else Collapsed. |
-| `CrossGeometryConverter` | `CrossGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | Cross-shaped path for axial deadzone overlay. |
-| `SlopedWedgeGeometryConverter` | `SlopedWedgeGeometryConverter` | `MultiBinding(DeadZoneX, DeadZoneY)` | `Geometry` | 4 triangular wedge paths for sloped deadzone overlay. |
+| `EnumIndexConverter` | `EnumIndexConverter` | `enum` | `int` | Bridges an enum property and `ComboBox.SelectedIndex` (enum values assumed sequential 0..N). Supports `ConvertBack`. |
+| `EnumEqualityVisibilityConverter` | `EnumEqualityVisibilityConverter` | `enum` | `Visibility` | Visible when the enum name matches the parameter (case-insensitive, pipe-separated list allowed). Switches per-mode UI sections. |
+| `BoolToTriggerShapeKindConverter` | `BoolToTriggerShapeKindConverter` | `bool` (IconRightSide) | `LabeledShapeKind` | `false` = TriggerLeft, `true` = TriggerRight. |
+| `RgbToBrushConverter` | `RgbToBrushConverter` | `MultiBinding(R, G, B)` bytes | `SolidColorBrush` | Lightbar preview swatch on the Lighting tab. Falls back to black. |
+| `IndexToLetterConverter` | `IndexToLetterConverter` | `int` (0-25) | `string` | 0..25 maps to `a`..`z`. Index >= 26 falls back to `s[N]`. Macro formula chips. |
+| `IndexLessThanVisibilityConverter` | `IndexLessThanVisibilityConverter` | `int` (count), param `int` (index) | `Visibility` | Visible when `param < count`. Reveals a per-letter formula chip when its index is within the variable count. |
+| `OneBasedIndexConverter` | `OneBasedIndexConverter` | `int` (0-based) | `string` | Renders a 0-based index as its 1-based number. Touchpad-tab pad selector. |
+| `ExeIconConverter` | `ExeIconConverter` | `string` (exe path) | `ImageSource` | Extracts the exe's shell icon for profile cards (cached per path, frozen). Returns null when the path is empty/missing. |
+| `UppercaseConverter` | `UpperConverter` | `string` | `string` | Uppercases header strings for the ember eyebrow treatment. Registered in `ControllerIcons.xaml`, not `App.xaml`. |
 
 ---
 
@@ -1340,24 +1367,56 @@ All converters in `PadForge.App/Converter/` (`PadForge.Converters` namespace), r
 
 ### App.xaml Resources
 
+The #175 ember restyle grew `App.xaml` well past the old two-dictionary shell. Merged dictionaries (in order):
+
 ```xml
 <Application.Resources>
     <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ui:ThemesDictionary Theme="Dark"/>     <!-- WPF UI theme dictionary -->
+            <ui:ThemesDictionary Theme="Dark"/>     <!-- WPF UI theme, design-time default -->
             <ui:ControlsDictionary/>                <!-- WPF UI control styles -->
+            <ResourceDictionary>                    <!-- font families (#175 typography) -->
+                <FontFamily x:Key="TelemetryFontFamily">Cascadia Code, Consolas, Segoe UI</FontFamily>
+                <FontFamily x:Key="BodyFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
+                <FontFamily x:Key="DisplayFontFamily">Segoe UI Variable Display, Segoe UI</FontFamily>
+            </ResourceDictionary>
             <ResourceDictionary Source="/Resources/ControllerIcons.xaml"/>
-            <ResourceDictionary>
-                <SolidColorBrush x:Key="RangeSliderThumbFill" Color="#F0F0F0"/>
+            <ResourceDictionary>                    <!-- ember identity tokens (#175) -->
+                <!-- Ember*/Cold*/Steel* brushes, WaitBrush, EmberSegGradient,
+                     FlameOuterGeometry, LivenessFlameBase, MiniTypeButton styles -->
             </ResourceDictionary>
         </ResourceDictionary.MergedDictionaries>
 
-        <!-- ComboBox + DynamicScrollBar retemplates, then 14+ global converter registrations -->
+        <!-- App-level styles (all in the root dictionary): -->
+        <!-- implicit ComboBox / Button / CheckBox / TextBox / uictrl:TextBox /
+             ToolTip / uictrl:FluentWindow / uictrl:DynamicScrollBar restyles -->
+        <!-- keyed: EmberIconButton(+Hot), EmberAccentButton, EmberPrimaryButton,
+             EmberDestructiveButton, EmberSelectListItem, EmberSlider,
+             InstrumentBarRaw / InstrumentBarOut, EmberFocusVisual, EntranceFade -->
+        <!-- 18 global converter registrations (lines 760-777) -->
     </ResourceDictionary>
 </Application.Resources>
 ```
 
+Ember identity tokens (`ColdBrush`, `EmberBrush`, `SteelGroundBrush`, and their relatives) carry the #175 color language: cold = the physical side (devices, sources, telemetry), ember = the virtual side (outputs, anything live), steel = the ground the two sit on. Green/gold/red stay health-only (`WaitBrush` is the only sanctioned gold). `EmberThemeProbe` / `EmberTheme.ApplyAccent` swap the theme-scoped pairs on a light/dark flip.
+
 Theme is applied at runtime via `Wpf.Ui.Appearance.ApplicationThemeManager.Apply(...)` (Light / Dark) or `ApplySystemTheme()`. The `Theme="Dark"` attribute on `ThemesDictionary` is the design-time default.
+
+**App-level control styles (#175):**
+
+| Key (or implicit target) | What it does |
+|--------------------------|--------------|
+| implicit `ComboBox` / `Button` / `CheckBox` / `TextBox` / `uictrl:TextBox` | 30-32px grid metrics, ember text selection, faint neutral hover glow |
+| implicit `ToolTip` / `uictrl:FluentWindow` | Body font, left-aligned tooltip text, dialog font inheritance |
+| implicit `uictrl:DynamicScrollBar` | Always-visible track + thumb (stock template fades them in on hover) |
+| `EmberIconButton` / `EmberIconButtonHot` | 28x28 icon micro-buttons, cold ring for input actions, ember ring for output-writing actions |
+| `EmberAccentButton` / `EmberPrimaryButton` | Ember rim + text affirmative verb (plain `Button` / `uictrl:Button`) |
+| `EmberDestructiveButton` | Ember-deep rim + text for destructive confirms |
+| `EmberSelectListItem` | Retemplated `ListBoxItem`: ember-tint wash + `#66FF6B2C` rim on select |
+| `EmberSlider` | Retemplated single-thumb slider with an ember decrease-side fill |
+| `InstrumentBarRaw` / `InstrumentBarOut` | RAW (cold-deep flat) / OUT (ember gradient + glow) telemetry `ProgressBar` retemplates |
+| `EmberFocusVisual` (+ `DefaultControlFocusVisualStyle`, `FocusVisualStyleKey`) | Ember keyboard-focus ring app-wide |
+| `EntranceFade` | 150ms fade + 6px settle on `Loaded` for page/card roots |
 
 ### ControllerIcons.xaml
 
@@ -1370,18 +1429,27 @@ Theme is applied at runtime via `Wpf.Ui.Appearance.ApplicationThemeManager.Apply
 | `XboxControllerIcon` | svgrepo.com (32x32) | Xbox logo icon |
 | `DS4ControllerIcon` | svgrepo.com (32x32) | PlayStation logo icon |
 | `ExtendedControllerIcon` | svgrepo.com (24x24) | Joystick icon |
-| `MidiControllerIcon` | svgrepo.com | MIDI / music note icon |
 | `GenericControllerIcon` | svgrepo.com (512x512, scaled) | Generic gamepad with D-pad and face buttons |
+| `KeyboardMouseControllerIcon` | placeholder path | Placeholder so resource lookup succeeds. KB+M actually renders via an MDL2 glyph in code-behind. There is no `MidiControllerIcon`. MIDI uses the `E8D6` MDL2 glyph directly. |
 
-All icons use `DynamicResource SystemControlForegroundBaseHighBrush` for theme adaptation.
+Fills use `DynamicResource TextFillColorPrimaryBrush`. The `GenericControllerIcon` cutouts (D-pad, face buttons) use `SolidBackgroundFillColorSecondaryBrush`.
 
-**Shared card styles:**
+**Hover-glow effects** (frozen `DropShadowEffect`, shared by every hover trigger and code-behind site): `EmberHoverGlow`, `EmberHoverGlowSmall`, `ColdHoverGlow`, `NeutralHoverGlow`. Static Effect setters only, never animated (Effect animation from style triggers crashes at startup).
+
+**PadPage tab-icon geometries** (Sticks/Triggers tab headers, derived from Zacksly Xbox Series icons, CC BY 3.0): `ZackslyStickOuterRingGeometry`, `ZackslyStickInnerDiscGeometry`, `ZackslyTriggerOuterBodyGeometry`, `ZackslyTriggerOuterBodyRightGeometry`, plus `TouchpadStickIconGeometry` (Segoe Fluent Icons F108 silhouette).
+
+**Shared card and section styles:**
 
 | Key | TargetType | Properties |
 |-----|------------|------------|
-| `CardBorder` | `Border` | `ChromeMediumLow` background, 8px corner radius, 16px padding, 12px bottom margin |
-| `CardTitle` | `TextBlock` | 14px font, SemiBold weight |
-| `CardDescription` | `TextBlock` | 12px font, 0.6 opacity, wrap enabled |
+| `CardBorder` | `Border` | `CardBackgroundFillColorDefaultBrush` background, 8px corner radius, 16px padding, 12px bottom margin, 1px `#253049` stroke that heats to steel-lift on hover (theme-scoped via `EmberThemeProbe`) |
+| `CardTitle` | `TextBlock` | 15px Display face, SemiBold |
+| `CardSectionTitle` | `TextBlock` | `CardTitle` + 8px bottom margin (divider-separated section title inside a card) |
+| `CardSubsectionTitle` | `TextBlock` | SemiBold at body size, 6px bottom margin (one rank below `CardTitle`) |
+| `CardDescription` | `TextBlock` | 12px Body face, `TextFillColorSecondaryBrush`, wrap enabled, 8px bottom margin |
+| `SectionGlyph` | `TextBlock` | Ember MDL2 glyph, 13px, for page section headers |
+| `SectionTitle` | `TextBlock` | 10px Telemetry mono eyebrow, SemiBold, tertiary |
+| `ChipCold` / `ChipEmber` / `ChipGhost` | `Border` | Artifact chips: cold = physical fact, ember = virtual fact, ghost = neutral |
 
 ### Theme Switching
 
@@ -1392,13 +1460,18 @@ All icons use `DynamicResource SystemControlForegroundBaseHighBrush` for theme a
 
 Applied via `Wpf.Ui.Appearance.ApplicationThemeManager.Apply(ApplicationTheme.Light|Dark)` or `ApplySystemTheme()` in `OnThemeChanged`. Code subscribes to `ApplicationThemeManager.Changed` to rebuild theme-aware brush caches in the visualization views (KBM, MIDI, Mouse, schematic).
 
-### Custom Per-Theme Brushes
+### Ember Identity Brushes
 
-Defined inline in `App.xaml`:
+Defined inline in the App.xaml ember-tokens dictionary. Values below are the dark defaults. `EmberTheme.ApplyAccent` swaps the theme-paired ones on a light/dark flip.
 
 | Brush Key | Color | Usage |
 |-----------|-------|-------|
-| `RangeSliderThumbFill` | `#F0F0F0` | RangeSlider custom thumb fill |
+| `EmberBrush` / `EmberHotBrush` / `EmberDeepBrush` | `#FF6B2C` / `#FFA24D` / `#C43D0C` | Virtual side: outputs, live state, accent verbs |
+| `ColdBrush` / `ColdDeepBrush` / `ColdMutedBrush` | `#58B6E4` / `#2E6A8F` / `#9E58B6E4` | Physical side: devices, sources, telemetry |
+| `SteelGroundBrush` / `SteelCardBrush` / `SteelRaisedBrush` / `SteelLineBrush` | `#0B0E14` / `#111623` / `#1B2333` / `#253049` | Ground, card, raised, hairline |
+| `WaitBrush` | `#E8B434` | The only sanctioned gold: cooling flames, awaiting-devices |
+
+The `RangeSliderThumbFill` brush from the v3 layout no longer exists.
 
 ---
 
@@ -1422,15 +1495,31 @@ Settings and driver pages use this card pattern:
 </Border>
 ```
 
-### Status Indicator Dots
+### Liveness Flame Indicator
 
-Used for online/offline and installed/not-installed states:
+Online/offline state renders as a flame `Path`, not a colored dot. The `LivenessFlameBase` style (App.xaml) draws an outline-only flame at rest. Each site adds one `DataTrigger` on `IsOnline` that fills it ember with a glow:
 
 ```xml
-<Ellipse Width="8" Height="8"
-         Fill="{Binding SomeBool, Converter={StaticResource BoolToColorConverter}}"
-         VerticalAlignment="Center" Margin="0,0,8,0"/>
+<Path>
+    <Path.Style>
+        <Style TargetType="Path" BasedOn="{StaticResource LivenessFlameBase}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource EmberBrush}"/>
+                    <Setter Property="Stroke" Value="{x:Null}"/>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect Color="#FF6B2C" BlurRadius="8" ShadowDepth="0" Opacity="0.5"/>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Path.Style>
+</Path>
 ```
+
+The engine-state indicator in the status bar uses the same flame with DataTriggers on `EngineStateKey` instead (ember when Running, gold when Idle/Stopping).
 
 ### Segoe MDL2 Asset Icons
 
@@ -1440,7 +1529,7 @@ Used for online/offline and installed/not-installed states:
 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="20"/>
 ```
 
-Codes used: `E713` settings, `E790` personalization, `E9F5` processing, `E737` star, `ED1A` shield, `E7FC` gamepad, `E8A5` save, `E9D9` bug, `E8F1` group, `E8B9` photo, `F158` 3D, `E946` info, `E772` devices, `E7E8` power, `E710` add, `E711` close, `E72C` undo, `E76C` right arrow, `E8D6` music, `E961` keyboard, `EC05` broadcast, `E774` globe, `ED5D` driver, `F2B7` language, `E8D7` document, `E74C` checkmark, `F404` home, `E7BA` warning.
+Codes used: `E713` settings, `E790` personalization, `E9F5` processing, `E737` star, `ED1A` shield, `E7FC` gamepad, `E8A5` save, `E9D9` bug, `E8F1` group, `E8B9` photo, `F158` 3D, `E946` info, `E772` devices, `E7E8` power, `E710` add, `E711` close, `E72C` undo, `E700` global nav (hamburger), `E8D6` music, `E961` keyboard, `EC05` broadcast, `E774` globe, `ED5D` driver, `F2B7` language, `E8D7` document, `E74C` checkmark, `F404` home, `E7BA` warning.
 
 ### WPF UI NumberBox
 
@@ -1581,3 +1670,7 @@ private void CustomizeToggle_Changed(object sender, RoutedEventArgs e)
 - [[Settings and Serialization]]: `PadSetting` descriptors driving mapping grid UI
 - [[Virtual Controllers]]: Output type selection UI for Xbox, PlayStation, Extended, MIDI, KB+M (all HM-backed types are produced by `HMaestroVirtualController`)
 - [[Driver Installation Internals]]: HidHide and Windows MIDI Services install/uninstall triggered from `SettingsPage` (HIDMaestro is embedded. OpenXInput is unpacked next to `PadForge.exe` from the single-file bundle)
+
+---
+
+*Last updated for PadForge 4.0.0.*

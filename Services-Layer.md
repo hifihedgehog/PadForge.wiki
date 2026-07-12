@@ -139,7 +139,7 @@ graph TB
 | Direction | Mechanism | Frequency |
 |-----------|-----------|-----------|
 | Engine -> UI | InputService reads `CombinedOutputStates[]`, `VibrationStates[]`, `CombinedExtendedRawStates[]`, `CombinedMidiRawStates[]`, `CombinedKbmRawStates[]` | 30 Hz (UI timer) |
-| UI -> Engine | InputService writes `SlotControllerTypes[]`, `SlotExtendedConfigs[]`, `MacroSnapshots[]`, `_midiConfigs[]` | 30 Hz (SyncViewModelToPadSettings) |
+| UI -> Engine | InputService writes `SlotControllerTypes[]`, `MacroSnapshots[]`, `_midiConfigs[]`, `_kbmConfigs[]` (KBM SOCD #205), plus per-slot Extended config via `SyncExtendedConfigToSlot()` | 30 Hz (SyncViewModelToPadSettings) |
 | UI -> PadSetting | InputService pushes deadzone, force feedback, mapping values to PadSetting objects | 30 Hz (SyncViewModelToPadSettings) |
 | Engine event -> UI | `DevicesUpdated`, `FrequencyUpdated`, `ErrorOccurred` marshalled via `Dispatcher.BeginInvoke` | On engine event |
 | Settings file -> Memory | SettingsService deserializes XML into SettingsManager collections | On load |
@@ -429,7 +429,7 @@ Applies with cross-layout translation (e.g., Xbox to Extended mapping key conver
 
 #### `BuildPerDeviceSettingsSnapshot(int sourcePadIndex, VirtualControllerType layoutType, bool layoutIsExtended)` (public static)
 
-Snapshots every assigned device's full PadSetting on the source slot into a `PerDeviceSettingsEntry[]`. Each entry carries the device's `InstanceGuid`, `ProductGuid`, `ProductName`, and a nested `PadSettingJson` produced by `PadSetting.ToJson()` after clearing the outer-only slot-level payloads (`SlotPlayStationConfigsJson`, `SlotExtendedConfigJson`, `SlotMidiConfigJson`, `SlotPerDeviceSettingsJson`, `SlotMultiSourceRows`, `DeviceScopedMultiSourceRows`) so the nesting doesn't recurse. Returns null when the source slot has zero UserSettings. The clipboard JSON path serializes the returned array as `__SlotPerDeviceSettings` on the wrapping PadSetting.
+Snapshots every assigned device's full PadSetting on the source slot into a `PerDeviceSettingsEntry[]`. Each entry carries the device's `InstanceGuid`, `ProductGuid`, `ProductName`, and a nested `PadSettingJson` produced by `PadSetting.ToJson()` after clearing the outer-only slot-level payloads (`SlotDeviceConfigsJson`, `SlotExtendedConfigJson`, `SlotMidiConfigJson`, `SlotKbmConfigJson`, `SlotPerDeviceSettingsJson`, `SlotMultiSourceRows`, `DeviceScopedMultiSourceRows`) so the nesting doesn't recurse. Returns null when the source slot has zero UserSettings. The clipboard JSON path serializes the returned array as `__SlotPerDeviceSettings` on the wrapping PadSetting.
 
 #### `ApplyPerDeviceSettingsToSlot(int targetPadIndex, PerDeviceSettingsEntry[] entries, VirtualControllerType sourceLayoutType, bool sourceLayoutIsExtended, VirtualControllerType targetLayoutType, bool targetLayoutIsExtended)` (public)
 
@@ -567,8 +567,8 @@ Captures current runtime state:
 #### `ApplyProfile(ProfileData profile)` (public)
 
 Restores a profile:
-1. **Topology**. Sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`, `ProfileId` (per-slot HM profile slug), and unassigns devices from destroyed slots. The HM slug update gates Step 5's per-slot diff at `InputManager.Step5.VirtualDevices.cs:599-614`. Slots whose new slug matches the live `HMaestroVirtualController.ProfileId` stay live untouched. Slots whose slug differs are destroyed and recreated with the new identity.
-2. **Device assignments (single-pass transition)**. Builds the desired final assignment map from `profile.Entries` first, then transitions each `UserSetting` directly old → new `MapTo` (or → -1 for entries dropped from the new profile). The "find UserSetting" gate is "not yet consumed by a prior entry in this same apply pass," not the previous reset-MapTo-to-negative gate. This avoids the reset window where the polling thread could observe `HasAnyDeviceMapped == false` for surviving slots and fall into the immediate-destroy path at `InputManager.Step5.VirtualDevices.cs:680-700`. Slots whose mapping is unchanged across profiles transition with zero teardown.
+1. **Topology**. Sets `SlotCreated[]`, `SlotEnabled[]`, `OutputType`, `ProfileId` (per-slot HM profile slug), and unassigns devices from destroyed slots. The HM slug update gates Step 5's per-slot diff at `InputManager.Step5.VirtualDevices.cs:620-633`. Slots whose new slug matches the live `HMaestroVirtualController.ProfileId` stay live untouched. Slots whose slug differs are destroyed and recreated with the new identity.
+2. **Device assignments (single-pass transition)**. Builds the desired final assignment map from `profile.Entries` first, then transitions each `UserSetting` directly old → new `MapTo` (or → -1 for entries dropped from the new profile). The "find UserSetting" gate is "not yet consumed by a prior entry in this same apply pass," not the previous reset-MapTo-to-negative gate. This avoids the reset window where the polling thread could observe `HasAnyDeviceMapped == false` for surviving slots and fall into the immediate-destroy path at `InputManager.Step5.VirtualDevices.cs:676-689`. Slots whose mapping is unchanged across profiles transition with zero teardown.
 3. **Extended/MIDI configs**. Restores per-slot Extended config (`Customize` toggle, axis/trigger/POV/button counts, OEM-name override, product string) and MIDI config (channel, CC/note ranges, velocity).
 4. **Server settings**. Sets DSU and web controller enable/port.
 5. **Macros**. When `profile.Macros` is non-null, replaces the live macro set via `LoadMacros(profile.Macros)`. A null value leaves the current macros in place (pre-macro-era profile).
@@ -628,22 +628,32 @@ Non-HM group types are rejected at the entry. Cross-group moves do not route thr
 
 This replaced the v2-era `ShouldRebuildKernelOrder` predicate and the live-subsequence walk that destroyed every live VC at and below the lowest changed position. Reorders now make per-position reuse decisions, so a same-profile rotation involves zero VC destroys.
 
-#### `EnsureTypeGroupOrder(bool silent = false)` (public) -> `bool`
+#### `MoveSlotToGroupTail(int padIndex)` (public)
 
-Groups slots by type order: Xbox, PlayStation, Extended, KB+M, MIDI. Within a group, drag-and-drop reorder is honored via `SettingsManager.SlotOrders`. Uses bubble sort with `SwapSlotData` (data-only, no VC destruction). Returns true if reordering occurred.
+Moves a slot to the tail of its type group. Changes `SlotControllerTypes[padIndex]`, which the reorder engine's Pass 1 detects as a type change and destroys the old-group VC. The new group's ordinary creation logic spins up the VC at the tail.
+
+#### `OnSlotDeleted(int padIndex, VirtualControllerType deletedType, int oldGroupPosition, bool deletedSlotHadActiveVc = true)` (public)
+
+Runs the bubble-down cascade after `DeviceService.DeleteSlot` removes a slot. Surviving HM VCs at higher visual positions in the same group drop to the lowest free kernel slot, matching the disconnect/reconnect shape an external observer sees. Takes the pre-removal group position captured by `DeleteSlot` (returned in its `SlotDeletionInfo`).
 
 ### Test Rumble
 
 #### `SendTestRumble(int padIndex, Guid? deviceGuid)` (public)
 
-Sets vibration to 32768 on left/right motors. Optional device GUID filter. Clears after 500 ms via a one-shot `DispatcherTimer`.
+Sets both main motors to 65535 (full-scale). Optional device GUID filter. Clears after 500 ms via a one-shot `DispatcherTimer`. The two-argument overload delegates to the four-argument form with `left: true, right: true`.
 
 ```csharp
 // Overload for selective motors
 public void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)
 ```
 
+For Extended slots the four-argument form also emits a directional constant-force effect (East for left, West for right) so wheels and joysticks push the correct way instead of only rattling. The scalar motors are still set for rumble-only devices sharing the slot.
+
 When `deviceGuid` is non-null, the call also stores the GUID in `_inputManager.TestRumbleTargetGuid[padIndex]`. The `UserEffectsDispatcher.TestRumbleTargetGuidProvider` callback (wired in `Start()`) reads that value so per-device effects on Impulse Triggers / Force Feedback / Adaptive Triggers / Lighting tabs only fire on the selected pad. The gate is `target == Guid.Empty || ud.InstanceGuid == target`. See `feedback_per_device_test_isolation.md` in project memory.
+
+#### `SendTestImpulseTrigger(int padIndex, Guid? deviceGuid, bool left, bool right)` (public)
+
+Trigger-motor sibling for Xbox One+ impulse triggers (#155). Sets `VibrationStates[padIndex].LeftTriggerMotorSpeed` / `RightTriggerMotorSpeed` to 65535 and lets the Step-2 `ApplyForceFeedback` path forward them via `SDL_RumbleGamepadTriggers`. Same device-GUID filter and 500 ms clear as `SendTestRumble`.
 
 ### Bulk Virtual Controller toggle (3.2, Issue #91)
 
@@ -666,8 +676,9 @@ When `deviceGuid` is non-null, the call also stores the GUID in `_inputManager.T
 | `UpdatePadDeviceInfo` | `void UpdatePadDeviceInfo()` | Refreshes PadViewModel device info for all pads |
 | `ApplyDeviceHiding` | `void ApplyDeviceHiding()` | Applies HidHide + input hooks based on settings |
 | `RemoveDeviceHiding` | `void RemoveDeviceHiding()` | Removes all device hiding |
-| `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid)` | Sends brief test rumble |
+| `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid)` | Sends brief test rumble (both motors 65535) |
 | `SendTestRumble` | `void SendTestRumble(int padIndex, Guid? deviceGuid, bool left, bool right)` | Sends selective test rumble |
+| `SendTestImpulseTrigger` | `void SendTestImpulseTrigger(int padIndex, Guid? deviceGuid, bool left, bool right)` | Test pulse on the impulse-trigger motors (#155) |
 | `ApplyPadSettingToCurrentDevice` | `void ApplyPadSettingToCurrentDevice(int padIndex, PadSetting source)` | Applies copied PadSetting |
 | `ApplyPadSettingToCurrentDeviceTranslated` | `void ApplyPadSettingToCurrentDeviceTranslated(int padIndex, PadSetting source, VirtualControllerType sourceType, bool sourceIsCustomExtended, VirtualControllerType targetType, bool targetIsCustomExtended)` | Applies with cross-layout translation |
 | `FlushAllPadViewModels` | `void FlushAllPadViewModels()` | Saves all ViewModel state to PadSettings |
@@ -682,11 +693,43 @@ When `deviceGuid` is non-null, the call also stores the GUID in `_inputManager.T
 | `RefreshProfileTopology` | `void RefreshProfileTopology()` | Refreshes active profile topology label |
 | `SwapSlots` | `void SwapSlots(int padIndexA, int padIndexB)` | Swaps two controller slots |
 | `MoveSlot` | `void MoveSlot(int sourcePadIndex, int targetVisualPosition)` | Moves slot to visual position |
-| `EnsureTypeGroupOrder` | `bool EnsureTypeGroupOrder(bool silent = false)` | Groups slots by type |
+| `MoveSlotToGroupTail` | `void MoveSlotToGroupTail(int padIndex)` | Moves a slot to the tail of its type group |
+| `OnSlotDeleted` | `void OnSlotDeleted(int padIndex, VirtualControllerType deletedType, int oldGroupPosition, bool deletedSlotHadActiveVc = true)` | Bubble-down cascade after `DeviceService.DeleteSlot` |
+| `OnSlotInactivityTimedOut` | `void OnSlotInactivityTimedOut(int padIndex)` | Tears down the VC after the engine's HM inactivity timeout, runs the cascade (#206) |
+| `ReseedPlayerIdentities` | `void ReseedPlayerIdentities(bool applySonyDispatchers = true)` | Re-seeds every assigned device's player number (#191) |
+| `CreateEmptyProfile` | `ProfileData CreateEmptyProfile(string name, string pipeSeparatedExePaths)` | Creates a new empty profile |
+| `CreateSnapshotProfile` | `ProfileData CreateSnapshotProfile(string name, string pipeSeparatedExePaths)` | Snapshots current runtime state into a named profile |
+| `DeleteProfile` | `bool DeleteProfile(string profileId)` | Deletes a profile. Returns true if the active profile reverted to default |
+| `EditProfile` | `ProfileData EditProfile(string profileId, string newName, string newPipeSeparatedExePaths)` | Renames a profile and updates its exe paths |
+| `LoadProfile` | `void LoadProfile(string profileId)` | Activates a profile, saving outgoing state first |
+| `RevertToDefaultProfile` | `void RevertToDefaultProfile()` | Reverts to the default profile |
+| `AddCustomTouchpadGesture` | `void AddCustomTouchpadGesture(TouchpadCustomGesture gesture)` | Adds a recorded gesture to the active profile's library |
+| `DeleteCustomTouchpadGesture` | `void DeleteCustomTouchpadGesture(string name)` | Removes a custom gesture by name |
+| `SetTouchpadRecordingTarget` | `void SetTouchpadRecordingTarget(Guid deviceGuid, int padIdx, Action<TouchpadInputState> onTick)` | Routes live touchpad frames to a gesture recorder |
+| `ClearTouchpadRecordingTarget` | `void ClearTouchpadRecordingTarget()` | Stops touchpad-frame routing |
+| `StartExpressionVariableRecording` | `void StartExpressionVariableRecording(MacroExpressionVariable variable, int padIndex)` | Records one input binding for a macro custom-expression variable |
+| `StopExpressionVariableRecording` | `void StopExpressionVariableRecording()` | Stops a per-variable recording session |
+| `RefreshAvailableInputsForSlot` | `void RefreshAvailableInputsForSlot(PadViewModel padVm)` | Rebuilds a slot's mapping input choices after an assignment change |
+| `SetBalanceTare` | `void SetBalanceTare(Guid deviceGuid)` | Captures the Wii Balance Board's current weight as the tare zero (#146) |
+| `PanicQuiesceOutputs` | `void PanicQuiesceOutputs()` | Zeros rumble and stops haptic tones on abnormal exit |
+| `PurgeStaleHidHideCloaks` | `void PurgeStaleHidHideCloaks()` | Clears every HidHide blacklist entry (Reset to Defaults) |
+| `ClearGyroAutoCalibLatch` | `void ClearGyroAutoCalibLatch(Guid instanceGuid, int slot)` | Re-arms auto-calibration for a (device, slot) pair |
+| `IsHmVcAt` | `bool IsHmVcAt(int padIndex)` | Whether the slot currently has an HM virtual controller |
+| `NoteManualProfileSwitch` | `void NoteManualProfileSwitch()` | Records a manual switch so auto-switching won't re-trigger it |
+| `ShutdownMidiInputs` | `void ShutdownMidiInputs()` | Tears down MIDI inputs before uninstalling Windows MIDI Services |
+| `PumpSdlEvents` | `void PumpSdlEvents()` | Pumps SDL's event queue on the UI thread for hot-plug (#116) |
+| `RescanWiiControllers` | `void RescanWiiControllers()` | Re-opens SDL's Wii hidapi devices after a pairing (#116) |
+
+The profile-CRUD, touchpad-gesture, and expression-variable methods are the domain logic behind MainWindow's UI handlers.
 
 ### InputService All Events
 
-InputService exposes no custom events. All UI updates flow through ViewModel properties and InputManager's marshalled events.
+| Event | Signature | Description |
+|-------|-----------|-------------|
+| `AutoProfileSwitchApplied` | `event Action AutoProfileSwitchApplied` | Raised on the UI thread after an auto (foreground-match) switch actually changes the active profile. Manual paths never raise it. The profile pills flare on it (#175) |
+| `SlotInactivityTimedOut` | `event EventHandler<int> SlotInactivityTimedOut` | Raised (marshalled to the UI thread) after the engine reports an HM VC's inactivity timeout. MainWindow calls `OnSlotInactivityTimedOut` in response (#206). Argument is the pad index |
+
+Beyond these two, UI updates flow through ViewModel properties and InputManager's marshalled events.
 
 **Properties used as communication channels:**
 
@@ -697,6 +740,7 @@ InputService exposes no custom events. All UI updates flow through ViewModel pro
 | `IsPadPageVisible` | `bool` (get/set) | Gates mapping live value updates |
 | `SettingsService` | `SettingsService` (set-only) | For triggering saves on cache updates |
 | `ToggleMainWindow` | `Action` (get/set) | Callback to show/hide the main window. Set by MainWindow at startup. |
+| `ToggleVCsDisabled` | `Action` (get/set) | Callback to bulk-toggle all created VC slots enabled/disabled (#91). Set by MainWindow. See [Bulk Virtual Controller toggle](#bulk-virtual-controller-toggle-32-issue-91). |
 
 ### Window Toggle via Global Macro
 
@@ -873,6 +917,13 @@ Counts Xbox/PlayStation/Extended/MIDI/KBM slots and sets topology label (e.g., "
 | `MarkDirty` | `void MarkDirty()` | Marks dirty, schedules 250ms autosave |
 | `Reload` | `void Reload()` | Reloads from disk |
 | `ResetToDefaults` | `void ResetToDefaults()` | Resets all settings to defaults |
+| `ApplyDeviceSlotConfigsToSlot` | `void ApplyDeviceSlotConfigsToSlot(int slotIndex, DeviceSlotConfigData[] configs)` | Applies per-device slot config (lighting, adaptive triggers, audio) to a slot |
+| `ApplyKbmConfigToSlot` | `void ApplyKbmConfigToSlot(int slotIndex, KbmSlotConfigData cfg)` | Applies the KB+M slot config (SOCD #205) |
+| `ApplyExtendedConfigToSlot` | `void ApplyExtendedConfigToSlot(int slotIndex, ExtendedSlotConfigData cfg)` | Applies the Extended custom-layout config |
+| `ApplyMidiConfigToSlot` | `void ApplyMidiConfigToSlot(int slotIndex, MidiSlotConfigData cfg)` | Applies the MIDI slot config |
+| `CopySlotConfigsAcrossSlots` | `void CopySlotConfigsAcrossSlots(int srcSlot, int dstSlot)` | Copies per-slot configs that live on PadViewModel between two slots |
+| `RemoveUserProfile` | `void RemoveUserProfile(string id)` | Removes a saved user profile |
+| `ExportUserProfile` | `void ExportUserProfile(string id, string filePath)` | Exports a saved profile to a file |
 
 ### SettingsService All Events
 
@@ -948,12 +999,12 @@ Removes all slot assignments for a device.
 
 Creates the next available slot:
 1. Sets `OutputType` before `SlotCreated` (order matters for sidebar rebuild).
-2. Sets `ProfileId = GetDefaultProfileId(type)` so the profile picker shows a selection immediately. For Xbox slots the default comes from `XboxProfiles.DefaultXboxProfileId`. For Extended this is the Custom "PadForge Game Controller" profile.
+2. Sets `ProfileId = GetDefaultProfileId(type)` so the profile picker shows a selection immediately. For Xbox slots the default comes from `InputManager.DefaultXboxProfileId`. For Extended this is the Custom "PadForge Game Controller" profile.
 3. Returns slot index (0–15) or -1 if full.
 
-#### `DeleteSlot(int slotIndex)` (public)
+#### `DeleteSlot(int slotIndex)` (public) -> `SlotDeletionInfo`
 
-Clears `SlotCreated[slotIndex]`, calls `padVm.ResetAllSettings()` to prevent stale leaks, removes all UserSettings mapped to this slot.
+Clears `SlotCreated[slotIndex]`, calls `padVm.ResetAllSettings()` to prevent stale leaks, removes all UserSettings mapped to this slot. Returns a `SlotDeletionInfo` record struct (`VirtualControllerType Type`, `int OldGroupPosition`) carrying the deleted slot's type and its pre-removal index in the matching group's order list. Both are captured before `SlotOrders.Remove` mutates the list so `InputService.OnSlotDeleted` can drive the bubble-down cascade without re-querying. `OldGroupPosition` is -1 when the slot wasn't in any order list.
 
 #### `SetSlotEnabled(int slotIndex, bool enabled)` (public)
 
@@ -986,7 +1037,7 @@ Sets default hiding for newly assigned devices. Gamepads: auto-enables HidHide (
 | `AssignDeviceToSlot` | `void AssignDeviceToSlot(Guid instanceGuid, int slotIndex)` | Public assignment for drag-and-drop |
 | `UnassignDevice` | `void UnassignDevice(Guid instanceGuid)` | Removes all slot assignments |
 | `CreateSlot` | `int CreateSlot(VirtualControllerType type = Xbox)` | Creates next available slot |
-| `DeleteSlot` | `void DeleteSlot(int slotIndex)` | Deletes a slot and unassigns devices |
+| `DeleteSlot` | `SlotDeletionInfo DeleteSlot(int slotIndex)` | Deletes a slot, unassigns devices, returns deleted type + pre-removal group position |
 | `SetSlotEnabled` | `void SetSlotEnabled(int slotIndex, bool enabled)` | Enables/disables a slot |
 
 ### DeviceService All Events
@@ -1084,7 +1135,10 @@ Stops the timer, clears all recording state, sets `IsRecording = false`.
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `StartRecording` | `void StartRecording(MappingItem mapping, int padIndex, Guid deviceGuid, bool neutralizeBaseline = false, bool negRecording = false)` | Starts input recording |
+| `StartRecording` | `void StartRecording(MappingItem mapping, int padIndex, Guid deviceGuid, bool neutralizeBaseline = false, bool negRecording = false)` | Starts input recording for a mapping row's primary source |
+| `StartRecordingExtraSource` | `void StartRecordingExtraSource(MappingItem parent, MappingSourceItem extraSource, int padIndex, bool neutralizeBaseline = false, bool negRecording = false)` | Cross-device recording for a multi-source ExtraSource row. First device to fire wins |
+| `StartRecordingExtraSourceParam` | `void StartRecordingExtraSourceParam(MappingItem parent, MappingSourceItem extraSource, int padIndex, ParamTarget target)` | Records a button descriptor into an ExtraSource's Up / Down / Modifier param field |
+| `StartRecordingFreeform` | `void StartRecordingFreeform(int padIndex, Action<string, string> onComplete)` | Recording that delivers `(deviceGuid, descriptor)` to a callback without writing a MappingItem (shift activator dialog) |
 | `CancelRecording` | `void CancelRecording()` | Cancels without assigning |
 | `Dispose` | `void Dispose()` | Cancels recording, disposes resources |
 
@@ -1101,7 +1155,7 @@ Stops the timer, clears all recording state, sets `IsRecording = false`.
 | `RecordingCompleted` | `event EventHandler<RecordingResult> RecordingCompleted` | Raised on successful detection |
 | `RecordingTimedOut` | `event EventHandler RecordingTimedOut` | Raised after 10 second timeout |
 
-**RecordingResult fields:** `Mapping`, `PadIndex`, `Descriptor`, `Type`, `Index`, `PovDirection`.
+**RecordingResult fields:** `Mapping` (`MappingItem`), `ExtraSource` (`MappingSourceItem`, non-null when the recording targeted an extra source), `Descriptor` (`string`), `Type` (`MapType`), `IsParamRecording` (`bool`, true when only an Up / Down / Modifier param field was updated).
 
 ---
 
@@ -1128,6 +1182,15 @@ Called at 30 Hz by `UiTimer_Tick`:
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `CheckForegroundWindow` | `void CheckForegroundWindow()` | Polls foreground window and fires event on profile change |
+| `SetManualOverride` | `void SetManualOverride(string currentProfileId)` | Sets the manual-override flag so auto-switching won't re-trigger the profile the user just overrode |
+
+**Properties:**
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `ManualOverrideActive` | `bool` (get) | True while a manual override suppresses re-triggering the overridden profile |
+| `LastForegroundExePath` | `string` (get) | Last foreground exe path observed. Read-only UI feed (#175), tracked only while auto-switching is enabled |
+| `LastMatchedProfileId` | `string` (get) | Profile id the last foreground exe matched, or null |
 
 ### ForegroundMonitorService All Events
 
@@ -1153,7 +1216,7 @@ Turns macro sounds into HD-haptic tones on controllers whose haptics are LRAs (i
 
 Structurally the Valve/Nintendo analogue of the Sony speaker path: a controller assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService`, so a macro `PlaySound` fans out to it with no macro-layer change. Family detection (`FamilyOf`) mirrors the bundled SDL's `controller_list.h` VID/PID table rather than a hand-picked PID list. Switch 2 is deliberately excluded (no reference plays an audible tone on its actuator).
 
-Reconciled from `InputService`: `EnsureStarted()` (~line 1064) starts a 3 s self-healing reconcile timer that builds and tears down sinks off the current slot assignments. `InputService.Start()` also calls `Reconcile()` once (~line 1057) to resume any persisted mirror toggle on launch. Also carries a Remote Link lane (#138 x #147): `ApplyRemoteTone()` drives a device's tone from a paired peer's shipped `(freq, amp)` frame.
+Reconciled from `InputService`: `EnsureStarted()` (~line 1423) starts a 3 s self-healing reconcile timer that builds and tears down sinks off the current slot assignments. `InputService.Start()` also calls `Reconcile()` once (~line 1416) to resume any persisted mirror toggle on launch. Also carries a Remote Link lane (#138 x #147): `ApplyRemoteTone()` drives a device's tone from a paired peer's shipped `(freq, amp)` frame.
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
@@ -1173,7 +1236,7 @@ Reconciled from `InputService`: `EnsureStarted()` (~line 1064) starts a 3 s self
 
 Plays macro sounds through a Wii Remote's built-in speaker as low-rate PCM (issue #146, sub-feature 2). The 48 kHz macro mix is resampled to signed 8-bit PCM at 2000 Hz mono and written as one `0x18` speaker report (20 samples) per 10 ms tick. PCM is used over 4-bit ADPCM because it is memoryless: a dropped or late report on the SDL-shared Bluetooth link is a single click, not a cascading decoder desync. The wire protocol (I2C register map, `0x14`/`0x16`/`0x18`/`0x19` reports) is grounded in dolphin's `Speaker.cpp`. Write path is chosen per device by a `BuildSink` probe: overlapped `WriteFile` when the BT stack accepts it, else synchronous `HidD_SetOutputReport`.
 
-Same sink shape as `HapticToneService`: a Wii Remote assigned to a slot exposes its `MacroMixer` to `SoundMacroService`, and a per-slot system-audio loopback mirror is available (same option DualSense exposes). Wired from `InputService`: `EnsureStarted()` (~line 1062) starts the 3 s reconcile timer, and `Start()` calls `Reconcile()` once (~line 1056) to resume a persisted mirror on launch.
+Same sink shape as `HapticToneService`: a Wii Remote assigned to a slot exposes its `MacroMixer` to `SoundMacroService`, and a per-slot system-audio loopback mirror is available (same option DualSense exposes). Wired from `InputService`: `EnsureStarted()` (~line 1421) starts the 3 s reconcile timer, and `Start()` calls `Reconcile()` once (~line 1415) to resume a persisted mirror on launch.
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
@@ -1233,7 +1296,7 @@ Per-family Bluetooth disconnect / power-off (issue #162). `TryDisconnectDevice()
 | Valve | Steam `0x9F` (`ID_TURN_OFF_CONTROLLER`) feature report on the device's own HID handle |
 | Switch 2 | SDL fork effect passthrough (`SDL_SendGamepadEffect`), with a direct GATT write fallback |
 
-`IsDisconnectTarget()` gates the four #162 UI surfaces (macro candidates, idle countdown, Devices-page control, Specific-device picker) so all four agree. The device-aware overload excludes `peer://` (Remote Link) devices and adds the Switch 2 family, which the SDL BLE driver leaves without a `DevicePath` or serial. Powers the idle-disconnect countdown and the Disconnect Controller macro action. `ReEnablePendingDevNodes()` is called from `InputService` shutdown (~line 1251) to re-enable any devnode still inside its 30 s disable window.
+`IsDisconnectTarget()` gates the four #162 UI surfaces (macro candidates, idle countdown, Devices-page control, Specific-device picker) so all four agree. The device-aware overload excludes `peer://` (Remote Link) devices and adds the Switch 2 family, which the SDL BLE driver leaves without a `DevicePath` or serial. Powers the idle-disconnect countdown and the Disconnect Controller macro action. `ReEnablePendingDevNodes()` is called from `InputService` shutdown (~line 1634) to re-enable any devnode still inside its 30 s disable window.
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
@@ -1363,3 +1426,7 @@ User clicks Record button
 - [[XAML Views]]: `MainWindow.xaml.cs` wires services to ViewModels
 - [[Engine Library]]: `Gamepad`, `CustomInputState`, `UserDevice`, `UserSetting`
 - [[DSU Protocol Implementation]]: `DsuMotionServer` lifecycle managed by `InputService`
+
+---
+
+_Last updated for PadForge 4.0.0._

@@ -136,7 +136,7 @@ Adds `group` to `ButtonMap[padSettingName]` (creates list if needed) and sets `C
 protected virtual void DrawAccentHighlights()
 ```
 
-Creates accent-colored `DiffuseMaterial` for all children using the app's `AccentButtonBackground` resource (ModernWpfUI). Falls back to `#2196F3` blue. Called at the end of each subclass constructor.
+Creates accent-colored `DiffuseMaterial` for all children. Reads the `SystemAccentColorPrimary` resource (a WPF-UI theme `Color`) and wraps it in a `SolidColorBrush`. Falls back to `#FF6B2C` ember orange. The brush stays solid because `GradientHighlight()` lerps its `Color`. `AccentButtonBackground` became an ember gradient in #175, so the highlight now derives from the accent `Color` instead. Called at the end of each subclass constructor.
 
 ### Embedded Resource Loading
 
@@ -269,6 +269,10 @@ Calls `base("DS4")`.
 
 DS4 loads separate symbol meshes (`B1-Symbol.obj` through `B4-Symbol.obj`) via `TryLoadModel()`. Each symbol shares its `ButtonMap` entry with the base button mesh for joint highlighting. Symbol meshes get PlayStation-specific colors. Base meshes default to black.
 
+### Touchpad Mapping
+
+The DS4 exposes `Screen.obj` (the touchpad surface) as `Touchpad` and registers `ClickMap[Screen] = "TouchpadClick"`, so the surface is a click-to-record hit target. `Touchpad` is the base-class property the view reads for the touchpad click highlight and finger-sphere preview. DS4 does not override the touchpad inset fractions, so the view uses the defaults (`TouchpadXInsetFrac = 0.03`, `TouchpadZTopInsetFrac = 0.12`, `TouchpadZBottomInsetFrac = 0.12`).
+
 ### Rotation Points
 
 | Parameter | Value |
@@ -309,8 +313,8 @@ Calls `base("XBOXONE")`. Used by Xbox One, Xbox Elite, Xbox Series, and Xbox Ada
 | `ShareButtonSymbol` | `ShareButtonSymbol.obj` | Share-button glyph |
 | `USBPortInner` / `USBPortOuter` | `USBPortInner.obj`, `USBPortOuter.obj` | USB-C port |
 | `B1Button`–`B4Button` | `B1-Button.obj`–`B4-Button.obj` | Translucent face-button caps |
-| `B1Interior`–`B4Interior` | `B1-Interior.obj`–`B4-Interior.obj` | Colored face-button interiors |
-| `B1Interior2`–`B4Interior2` | `B1-Interior2.obj`–`B4-Interior2.obj` | Inner face-button cores |
+| `B1Interior`–`B4Interior` | `B1-Interior.obj`–`B4-Interior.obj` | Face-button interior shells (painted black) |
+| `B1Interior2`–`B4Interior2` | `B1-Interior2.obj`–`B4-Interior2.obj` | Inner face-button cores (painted black) |
 
 ### Share Button Wiring
 
@@ -322,10 +326,10 @@ The constructor takes a `bool enableShare` argument. `true` is passed only when 
 |------|-----|-------|
 | `ColorPlasticBlack` | `#26272C` | Shoulders, triggers, stick clicks, dpad, guide, USB outer, button-interior shells, symbols |
 | `ColorPlasticWhite` | `#D8D7DC` | Main shell, share button face, view/menu faces, default fallback |
-| `ColorPlasticGreen` | `#76BA58` | A button interior |
-| `ColorPlasticRed` | `#FA3D45` | B button interior |
-| `ColorPlasticBlue` | `#119AE5` | X button interior |
-| `ColorPlasticYellow` | `#E4D70E` | Y button interior |
+| `ColorPlasticGreen` | `#76BA58` | A button (base `B1.obj`) |
+| `ColorPlasticRed` | `#FA3D45` | B button (base `B2.obj`) |
+| `ColorPlasticBlue` | `#119AE5` | X button (base `B3.obj`) |
+| `ColorPlasticYellow` | `#E4D70E` | Y button (base `B4.obj`) |
 | `ColorPlasticTransparent` | `#232323` α=50 | Translucent face-button caps over the colored interior |
 
 ### Rotation Points
@@ -341,11 +345,11 @@ The constructor takes a `bool enableShare` argument. `true` is passed only when 
 
 ### Material Assignment Order
 
-1. Load Xbox One-specific meshes. Register `ButtonShare` if `enableShare`.
-2. Paint face-button interiors green / red / blue / yellow (A / B / X / Y).
-3. Paint View, Menu, and Share faces white.
+1. Load Xbox One-specific meshes. Register `ButtonShare` (the `ShareButton` body mesh) if `enableShare`.
+2. Paint the base face buttons green / red / blue / yellow via `ButtonMap["ButtonA".."ButtonY"]`. These map to `B1.obj`–`B4.obj`, not the `Interior` meshes.
+3. Paint View and Menu faces white.
 4. Paint shoulders, triggers, stick clicks, guide, and dpad black.
-5. Generic pass: USB outer, button-interior shells, stick rings, shoulder triggers, and glyph meshes go black.
+5. Generic pass: USB outer, `B1Interior`–`B4Interior`, the `Interior2` cores, stick rings, shoulder triggers, and glyph meshes (`ShareButtonSymbol`, `StartSymbol`, `BackSymbol`) go black.
 6. Face-button caps get the translucent material.
 7. Everything else defaults to white plastic.
 8. `DrawAccentHighlights()` called last.
@@ -503,7 +507,7 @@ PadForge.App/3DModels/
     DPadUp.obj, DPadDown.obj,                (D-pad directions)
       DPadLeft.obj, DPadRight.obj
     LeftStickClick.obj, RightStickClick.obj  (stick click caps)
-  DualSense/       (48 meshes)
+  DualSense/       (49 meshes)
     MainBody.obj                             (body, minus the touchpad area)
     MainBodyBack.obj, MainBodyFront.obj      (back shell, front face plate)
     Touchpad.obj                             (split-out central touch surface)
@@ -545,34 +549,74 @@ All OBJ files are embedded as `EmbeddedResource` in the project file:
 
 **File:** `PadForge.App/Views/ControllerModelView.xaml`, `ControllerModelView.xaml.cs`
 
-WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization (~1438 lines code-behind).
+WPF `UserControl` hosting a `HelixViewport3D` for 3D controller visualization. The code-behind spans two partial files: `ControllerModelView.xaml.cs` (~1680 lines: rendering, input, hit testing, flash) and `ControllerModelView.Annotations.cs` (1037 lines: the annotation overlay, see below).
 
 ### XAML Structure
 
 ```xml
-<helix:HelixViewport3D
-    IsRotationEnabled="False" IsPanEnabled="False"
-    IsMoveEnabled="False" IsZoomEnabled="False"
-    ShowViewCube="False" Background="Transparent"
-    IsManipulationEnabled="False">
-    <helix:SunLight />
-    <helix:DirectionalHeadLight Brightness="0.35" />
-    <ModelVisual3D x:Name="ModelVisual3D" />
-    <PerspectiveCamera FieldOfView="55"
-        LookDirection="0,0.793,-0.609"
-        Position="0,-172,132" UpDirection="0,0,1" />
-</helix:HelixViewport3D>
+<Grid>
+    <helix:HelixViewport3D x:Name="ModelViewPort"
+        IsRotationEnabled="False" IsPanEnabled="False"
+        IsMoveEnabled="False" IsZoomEnabled="False"
+        ShowViewCube="False" ZoomExtentsWhenLoaded="False"
+        Background="Transparent" IsManipulationEnabled="False">
+
+        <helix:SunLight />
+        <helix:DirectionalHeadLight Brightness="0.35" />
+
+        <!-- Ember rim light (#175) -->
+        <ModelVisual3D>
+            <ModelVisual3D.Content>
+                <DirectionalLight Color="#5A321C" Direction="0,-0.7,0.7" />
+            </ModelVisual3D.Content>
+        </ModelVisual3D>
+
+        <ModelVisual3D x:Name="ModelVisual3D" />
+
+        <helix:HelixViewport3D.Camera>
+            <PerspectiveCamera FieldOfView="55"
+                LookDirection="0,0.793,-0.609"
+                Position="0,-172,132" UpDirection="0,0,1" />
+        </helix:HelixViewport3D.Camera>
+    </helix:HelixViewport3D>
+
+    <!-- Annotation overlay (#175): chips, leader lines, trigger bars.
+         No Background so empty space stays click-through to the viewport. -->
+    <Canvas x:Name="AnnotationCanvas" Visibility="Collapsed" ClipToBounds="True" />
+
+    <!-- Top-right controls: annotation toggle (Tag glyph E8EC) + Reset View -->
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                VerticalAlignment="Top" Margin="0,8,8,0">
+        <ui:Button x:Name="AnnotationToggleButton"
+                   Style="{StaticResource EmberIconButton}"
+                   Click="AnnotationToggle_Click">
+            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8EC;" />
+        </ui:Button>
+        <Button x:Name="ResetViewButton" Content="Reset View"
+                Click="ResetView_Click" />
+    </StackPanel>
+</Grid>
 ```
 
-All built-in HelixToolkit camera controls are disabled. Rotation, zoom, and pan are handled by custom event handlers to avoid conflicts with PadForge's click-to-map and touch gesture handling.
+The camera is wrapped in `<helix:HelixViewport3D.Camera>` rather than being a bare child. The viewport is named `ModelViewPort` (the code-behind reads it for hit testing and projection). The rim light is a third light source (see [Lighting](#lighting)). All built-in HelixToolkit camera controls are disabled. Rotation, zoom, and pan are handled by custom event handlers to avoid conflicts with PadForge's click-to-map and touch gesture handling.
 
 ### Events
 
 ```csharp
 public event EventHandler<string> ControllerElementRecordRequested;
+public event EventHandler<bool> AnnotationsToggled;
+public event EventHandler<string> AnnotationChipNavigateRequested;
+public bool AnnotationsEnabled { get; set; }
 ```
 
-Fired when the user clicks a mappable 3D element. The string argument is the PadSetting target name (e.g., `"ButtonA"`, `"LeftThumbAxisXNeg"`).
+| Member | Fires when | Payload |
+|--------|-----------|---------|
+| `ControllerElementRecordRequested` | User clicks a mappable 3D element | PadSetting target name (`"ButtonA"`, `"LeftThumbAxisXNeg"`) |
+| `AnnotationsToggled` | User clicks the annotation toggle button | New on/off state (`bool`) |
+| `AnnotationChipNavigateRequested` | User clicks an annotation chip | The chip row's `TargetSettingName` |
+| `AnnotationsEnabled` | (property, not event) | Session-only overlay on/off. The hosting page pushes the ViewModel state in on bind and writes it back on `AnnotationsToggled`. The setter raises nothing, so the write-back can't loop. |
+
+The last three drive the annotation overlay (see [Annotation Overlay](#annotation-overlay)).
 
 ### Private State
 
@@ -580,6 +624,7 @@ Fired when the user clicks a mappable 3D element. The string argument is the Pad
 |-------|------|-------------|
 | `_vm` | `PadViewModel` | Bound ViewModel |
 | `_currentModel` | `ControllerModelBase` | Active 3D model |
+| `_currentModelShareEnabled` | `bool` | Whether the live Xbox One mesh has Share wired. Forces a rebuild on an Xbox One ↔ Xbox Series profile swap within the same asset folder. |
 | `_dirty` | `bool` | Render-frame update flag |
 | `_triggerAngleLeft/Right` | `float` | Current trigger angles (change detection) |
 | `_flashTimer` | `DispatcherTimer` | Map All flash timer (400 ms) |
@@ -589,10 +634,10 @@ Fired when the user clicks a mappable 3D element. The string argument is the Pad
 | `_quadrantRingVisual` | `ModelVisual3D` | Stick ring quadrant highlight |
 | `_quadrantRingMaterial` | `DiffuseMaterial` | Quadrant ring material (alpha toggled for flash) |
 | `_hoverGroup` | `Model3DGroup` | Hovered button/trigger group |
-| `_hoverStickRing` | `Model3DGroup` | Hovered stick ring |
 | `_hoverQuadrant` | `string` | Hover quadrant axis string |
 | `_hoverQuadrantVisual` | `ModelVisual3D` | Quadrant wedge overlay for hover |
 | `_isLeftDragging` | `bool` | Left-drag active (rotation) |
+| `_leftMouseActive` | `bool` | True only while our handler captured the mouse (distinguishes a drag from a plain button click) |
 | `_leftDragStart` | `Point` | Left-button down position (drag threshold) |
 | `_isRightDragging` | `bool` | Right-drag active (panning) |
 | `_rightDragLast` | `Point` | Last mouse position during drag |
@@ -603,9 +648,16 @@ Fired when the user clicks a mappable 3D element. The string argument is the Pad
 | `_touchSecondLast` | `Point` | Last second-touch position |
 | `_pinchStartDist` | `double` | Inter-finger distance at pinch start |
 | `_pinchMidpoint` | `Point` | Two-finger midpoint for panning |
-| `_modelRotation` | `Transform3DGroup` | Persistent rotation on ModelVisual3D |
+| `_modelRotation` | `Transform3DGroup` | Persistent scale + rotation on `ModelVisual3D.Transform` |
 | `_yawRotation` | `AxisAngleRotation3D` | Yaw: axis (0,0,1) |
 | `_pitchRotation` | `AxisAngleRotation3D` | Pitch: axis (1,0,0) |
+| `_modelScaleTransform` | `ScaleTransform3D` | Per-model uniform scale, composed into `_modelRotation` (first child) so rotation and scale share one `Transform` assignment. Used for the DualSense down-scale. |
+| `_touchpadHighlightMaterial` | `DiffuseMaterial` | Accent-color material (alpha `0xC0`) shown on the touchpad surface while click is held |
+| `_touchpadCurrentlyHighlighted` | `bool` | Tracks the current touchpad material swap so it does not churn every frame |
+| `_touchpadFinger0Visual` / `_touchpadFinger1Visual` | `ModelVisual3D` | Finger-sphere visuals (orange, blue) parented under `ModelVisual3D` |
+| `_touchpadFinger0Transform` / `_touchpadFinger1Transform` | `TranslateTransform3D` | Per-finger position. Parked at `OffsetY = -10000` while the finger is up |
+
+Annotation-overlay fields live in the `ControllerModelView.Annotations.cs` partial and are covered in [Annotation Overlay](#annotation-overlay).
 
 ### ViewModel Binding
 
@@ -614,7 +666,7 @@ public void Bind(PadViewModel vm)
 public void Unbind()
 ```
 
-`Bind` subscribes to `PropertyChanged`, hooks `CompositionTarget.Rendering`, and calls `EnsureModel()`. `OutputType` changes trigger `EnsureModel()` to switch models. `CurrentRecordingTarget` changes trigger flash animation and arrow overlays. All other changes set `_dirty`.
+`Bind` subscribes to `PropertyChanged`, hooks `CompositionTarget.Rendering`, calls `EnsureModel()`, and rebuilds annotations. `OutputType` or `ProfileId` changes trigger `EnsureModel()` (the `ProfileId` path handles an Xbox One ↔ Xbox Series swap within the same `XBOXONE` asset folder, which must rebuild the mesh to flip Share between inert and live). `CurrentRecordingTarget` changes trigger flash animation and arrow overlays. All other changes set `_dirty`.
 
 ### Model Lifecycle
 
@@ -648,14 +700,18 @@ OnRendering()
     |
     +-> _dirty check (skip if clean)
     |
-    +-> HighlightButtons()       -- swap materials for 15 buttons
-    +-> UpdateJoystick() x2      -- tilt left/right stick meshes
-    +-> UpdateTrigger() x2       -- rotate left/right trigger meshes
+    +-> HighlightButtons()          -- swap materials for 16 buttons
+    +-> UpdateJoystick() x2         -- tilt left/right stick meshes
+    +-> UpdateTrigger() x2          -- rotate left/right trigger meshes
+    +-> UpdateTouchpadPreview3D()   -- touchpad highlight + finger spheres
+    +-> UpdateAnnotationLevelBars() -- trigger bar heights (no-op if overlay off)
 ```
+
+`UpdateTouchpadPreview3D()` runs every dirty frame but returns immediately when the current model has no `Touchpad`. `UpdateAnnotationLevelBars()` returns immediately when the overlay is off.
 
 #### HighlightButtons()
 
-Iterates the 15-element `ButtonProperties` array, reads each `PadViewModel` bool via `GetButtonState()`, and swaps between `DefaultMaterials` and `HighlightMaterials`:
+Iterates the 16-element `ButtonProperties` array, reads each `PadViewModel` bool via `GetButtonState()`, and swaps between `DefaultMaterials` and `HighlightMaterials`:
 
 ```csharp
 private static readonly string[] ButtonProperties =
@@ -663,10 +719,13 @@ private static readonly string[] ButtonProperties =
     "ButtonA", "ButtonB", "ButtonX", "ButtonY",
     "LeftShoulder", "RightShoulder",
     "ButtonBack", "ButtonStart", "ButtonGuide",
+    "ButtonShare",
     "DPadUp", "DPadDown", "DPadLeft", "DPadRight",
     "LeftThumbButton", "RightThumbButton"
 };
 ```
+
+`ButtonShare` only resolves to a mesh on Xbox Series profiles, where `enableShare` registered it in `ButtonMap`. On every other model `ButtonMap.TryGetValue` misses and the entry is skipped. `GetButtonState()` has a matching `"ButtonShare" => _vm.ButtonShare` case.
 
 For each button, iterates all `Model3DGroup` entries in `ButtonMap` (multi-mesh support). Only modifies `GeometryModel3D` children with `DiffuseMaterial`.
 
@@ -701,7 +760,7 @@ private void UpdateTrigger(
 #### GradientHighlight()
 
 ```csharp
-private static DiffuseMaterial GradientHighlight(Material default, Material highlight, float factor)
+private static DiffuseMaterial GradientHighlight(Material defaultMaterial, Material highlightMaterial, float factor)
 ```
 
 ARGB linear interpolation between default and highlight colors. Creates a new `DiffuseMaterial` per call (no caching; only called when values change).
@@ -737,7 +796,7 @@ Rotation is applied to `ModelVisual3D.Transform` (not the camera), keeping light
 ### Click-to-Record Hit Testing
 
 ```csharp
-private void Viewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+private void Viewport_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
 ```
 
 1. `Viewport3DHelper.FindHits()` at click position.
@@ -766,7 +825,7 @@ Uses hit position relative to joystick rotation center:
 
 ### Hover Highlighting
 
-`Viewport_MouseMove` hit-tests at the cursor on every move:
+`Viewport_PreviewMouseMove` hit-tests at the cursor on every move:
 
 - **Buttons/triggers**: `ApplyHoverHighlight()` sets highlight material. `RestoreHoverGroup()` restores default (skipped during flash animation).
 - **Stick rings**: `ShowHoverQuadrant()` creates a semi-transparent wedge overlay from the ring's mesh triangles, clipped to the target quadrant.
@@ -812,6 +871,77 @@ Builds a highlight overlay from the ring's mesh triangles:
 3. **Torus-outward offset**: `OffsetTorusOutward()` pushes vertices 0.8 mm outward along the tube's radial direction to prevent z-fighting (computes nearest point on torus center circle, offsets along tube normal).
 4. Triangulates clipped polygons as fans.
 
+### Touchpad Preview (PlayStation slots)
+
+The view renders a live touchpad preview for any model that exposes a `Touchpad` mesh (DualSense via the split-out `Touchpad.obj`, DS4 via `Screen.obj`).
+
+```csharp
+private void BuildTouchpadFingerVisuals()
+private static (ModelVisual3D, TranslateTransform3D) CreateFingerSphere(Color color)
+private void UpdateTouchpadPreview3D()
+private static void PositionFingerSphere(
+    TranslateTransform3D t, bool down, float normX, float normY, Rect3D bounds,
+    ControllerModelBase model)
+```
+
+- **Build** (`BuildTouchpadFingerVisuals`, called from `EnsureModel()`): tears down any prior finger visuals, then, if `_currentModel.Touchpad != null`, builds two finger spheres and the click-highlight material. Skipped for Xbox models (no `Touchpad`).
+- **Finger spheres** (`CreateFingerSphere`): a `MeshBuilder.AddSphere` of radius 2.5 (12 slices, 8 stacks). Finger 0 is orange `#FF6600`, finger 1 is blue `#0066FF` (both alpha `0xE6`), matching the 2D touchpad dots. Each sphere is a `ModelVisual3D` child of `ModelVisual3D`, so the model's uniform scale and rotation apply to it. Parked at `OffsetY = -10000` while its finger is up.
+- **Click highlight** (`UpdateTouchpadPreview3D`, called every dirty frame): while `TouchpadClickPressed` is true, the touchpad surface geometry's material swaps to `_touchpadHighlightMaterial` (the app accent color at alpha `0xC0`, from `ResolveAccentColor()` reading `AccentFillColorDefaultBrush`, fallback `#2196F3`). Restored to `DefaultMaterials[Touchpad]` on release. The swap is gated by `_touchpadCurrentlyHighlighted` so it does not churn every frame.
+- **Finger position** (`PositionFingerSphere`): maps the normalized `TouchpadFingerN(X,Y)` into the `Touchpad.Bounds` box. `normX 0..1` → model X left→right, `normY 0=top` → high model Z, and Y floats the sphere just in front of the surface (`bounds.Y - 1.5`). The touchpad mesh overshoots the real touch-sensitive area, so each model's `TouchpadXInsetFrac` / `TouchpadZTopInsetFrac` / `TouchpadZBottomInsetFrac` inset the mapped rectangle. DualSense overrides these (see [Touchpad Inset Region](#touchpad-inset-region)). DS4 uses the defaults `0.03 / 0.12 / 0.12`.
+
+---
+
+## Annotation Overlay
+
+**File:** `PadForge.App/Views/ControllerModelView.Annotations.cs` (partial class, #175)
+
+A 2D `Canvas` (`AnnotationCanvas`) layered over the viewport labels each mapped control with a chip at the canvas edge, a leader line to the control's projected position on the 3D model, and live input/output readouts. Off by default. State is session-only: the hosting page pushes the ViewModel value in on bind and writes it back on `AnnotationsToggled`, so nothing persists on its own.
+
+Design constraints baked in: no storyboards, no `Effect`s. Every live state change is a plain brush or property swap (the Atom Z8350 floor re-evaluates dozens of chips at 150 ms). Re-projection is timer-driven, never per-frame.
+
+### Constants
+
+| Constant | Value | Meaning |
+|----------|-------|---------|
+| `AnnotationChipHeight` | `20` | Chip height in DIPs |
+| `AnnotationChipGap` | `6` | Minimum vertical gap between stacked chips |
+| `AnnotationEdgeMargin` | `8` | Inset from the canvas edge |
+| `AnnotationBarHeight` | `36` | Trigger level-bar fill track height |
+| `AnnotationBarTrackWidth` | `12` | Trigger level-bar track width |
+| `AnnotationDetailMaxRows` | `12` | Wiring rows shown before a `+N` tail |
+
+### Toggle and state
+
+```csharp
+public bool AnnotationsEnabled { get; set; }
+private void AnnotationToggle_Click(object sender, RoutedEventArgs e)
+```
+
+The top-right toggle button (`AnnotationToggleButton`, Segoe MDL2 glyph `E8EC`) flips `AnnotationsEnabled` and raises `AnnotationsToggled`. Setting `AnnotationsEnabled` true starts the 150 ms `DispatcherTimer` and builds the overlay. Setting it false stops the timer, clears the canvas, and collapses it. The setter itself raises no event, so the owner's write-back cannot loop. While enabled the glyph and button border take `ColdBrush`.
+
+### Chips
+
+`RebuildAnnotations()` walks `_vm.Mappings`. For each row with a resolvable anchor (`ButtonMap` first, then the named stick/trigger groups via `ResolveAnnotationAnchor`) it subscribes to the row and, when the row `HasAnySource`, creates a chip. `HasAnySource` rather than `IsMapped` is used so a stateful primary (Ramp / Incremental), whose feeds live on the `PrimaryKindSource` keys, still gets a chip.
+
+Each chip is a steel `Border` holding the output name, a 1px cold `Line` leader to the projected anchor, and a 6px ember `Ellipse` output dot. The chip face shows only the output name. Clicking a chip raises `AnnotationChipNavigateRequested` with the row's `TargetSettingName`. Hovering a chip shows the detail strip.
+
+### Trigger level bars
+
+For each shoulder trigger present, `CreateTriggerBars()` builds a steel track holding two stacked `Rectangle`s: a cold bar (raw selected-device level, `_vm.DeviceLeftTrigger` / `DeviceRightTrigger`) and an ember bar (combined slot output, `_vm.LeftTrigger` / `RightTrigger`). `UpdateAnnotationLevelBars()` sets bar heights every dirty frame from `OnRendering`. The track shows only when both its anchor projects on-canvas and a level is above `0.02`, so an idle empty track never reads as a stray box on the trigger.
+
+### Detail strip and tooltips
+
+`BuildAnnotationDetailContent()` builds a fan-in wiring diagram shared by the chip tooltip and the bottom-docked hover strip: every source feeding the row stacks on the left (each tagged with its device name and class glyph), one arrow points into the ember output name on the right. It caps at `AnnotationDetailMaxRows` rows with a locale-neutral `+N` tail. Long names wrap, never truncate.
+
+### Re-projection cadence
+
+`ProjectAnnotationAnchor()` projects a group's centroid: local → world via the same `ModelVisual3D.Transform` the hit-test path inverts, world → 2D via `Viewport3DHelper.Point3DtoPoint2D`, with a behind-camera cull. `ReprojectAnnotations()` runs the full projection plus a two-pass column layout (downward greedy, then an upward overflow fix) that keeps chips from overlapping.
+
+The 150 ms `AnnotationTick` is the primary re-projection trigger. `CameraChanged` and `SizeChanged` also call `ReprojectAnnotations()`, but the direct `cam.Position` / rotation-angle writes this view uses bypass Helix's `CameraController`, so `CameraChanged` may never fire. The overlay hides during an active drag (`SetAnnotationsDragHidden`) and re-projects once when the drag ends. Only bar heights and ember dots update at render rate. Chip positions move only on re-projection.
+
+<!-- SCREENSHOT: 3d-model-annotation-overlay -->
+![3D controller model with the annotation overlay enabled: edge chips, leader lines, and trigger level bars](images/3d-model-annotation-overlay.png)
+
 ---
 
 ## Material System
@@ -821,7 +951,7 @@ All models use WPF `DiffuseMaterial` with `SolidColorBrush`. Three categories:
 | Category | Source | Storage | Usage |
 |----------|--------|---------|-------|
 | **Default** | Static `Color` fields per subclass (e.g., `ColorPlasticWhite`). Xbox 360 face overlays use `Alpha = 150`. | `DefaultMaterials[group]` | Restored after highlight/flash |
-| **Highlight** | `DrawAccentHighlights()` reads `AccentButtonBackground` (ModernWpfUI), falls back to `#2196F3`. | `HighlightMaterials[group]` | Applied on press or flash |
+| **Highlight** | `DrawAccentHighlights()` reads `SystemAccentColorPrimary` (WPF-UI theme), falls back to `#FF6B2C` ember. | `HighlightMaterials[group]` | Applied on press or flash |
 | **Gradient** | `GradientHighlight()` ARGB-interpolates default/highlight per call. | None (created per call) | Sticks and triggers (proportional) |
 
 Gradient materials are not cached. The dirty flag limits updates to one per render frame, WPF3D materials are lightweight, and gradients only update when values change.
@@ -869,9 +999,10 @@ Rotates around X axis at `ShoulderTriggerRotationPointCenter{Left/Right}Millimet
 
 ## Lighting
 
-Two light sources in XAML:
+Three light sources in XAML:
 - **`SunLight`**: HelixToolkit built-in (ambient + directional, world-space).
 - **`DirectionalHeadLight`**: Camera-relative at brightness 0.35, prevents dark spots during rotation.
+- **Ember rim `DirectionalLight`** (#175): dim warm rim, `Color="#5A321C"`, `Direction="0,-0.7,0.7"` (from behind and below), so the model catches a forge-glow edge. The RGB stays low to keep it a rim rather than a wash.
 
 ---
 
@@ -879,10 +1010,10 @@ Two light sources in XAML:
 
 | Technique | Detail |
 |-----------|--------|
-| **Dirty flag batching** | 15 buttons + 4 axes + 2 triggers coalesced into one render-frame update. |
+| **Dirty flag batching** | 16 buttons + 4 axes + 2 triggers + touchpad preview + annotation bars coalesced into one render-frame update. |
 | **Trigger change detection** | Skips rotation if angle delta < 0.01 degrees. |
 | **No gradient caching** | New `DiffuseMaterial` per call; acceptable since dirty flag limits frequency and WPF3D materials are lightweight. |
-| **One-time mesh loading** | OBJ meshes loaded in constructor; `EnsureModel()` only recreates on Xbox 360/DS4 switch. |
+| **One-time mesh loading** | OBJ meshes load in the constructor. `EnsureModel()` recreates only when the resolved model name changes or the Xbox One Share flag flips. |
 | **Preview events** | Tunneling events prevent double-processing by HelixToolkit and PadForge. |
 
 ---
@@ -895,3 +1026,7 @@ Two light sources in XAML:
 - [[Virtual Controllers]]: Output type determines which preview view is active
 - [[Engine Library]]: `Gamepad` struct providing button/axis state for 3D animation
 - [[Build and Publish]]: 3D OBJ meshes (`3DModels/`) included as `EmbeddedResource` items
+
+---
+
+*Last updated for PadForge 4.0.0*

@@ -2,6 +2,7 @@
 
 *PadForge broadcasts gyro and accelerometer data from your controller over UDP so emulators can use motion in Wii, Wii U, Switch, and 3DS games.*
 
+<!-- SCREENSHOT: dashboard -->
 ![The Motion Server controls on the Dashboard](images/dashboard.png)
 
 ---
@@ -18,7 +19,7 @@ PadForge accepts more than one subscriber at the same time. Run Cemu and Dolphin
 |---|---|---|
 | **Cemu** | Wii U | DSU1 / By Slot |
 | **Dolphin** | Wii / GameCube | DSUClient |
-| **Ryujinx** | Switch | CemuHook compatible motion |
+| **Ryujinx** (no longer maintained) | Switch | CemuHook compatible motion |
 | **Yuzu** (no longer maintained) | Switch | CemuHook motion server |
 | **Lime3DS** / **Citra** | 3DS | CemuHook motion server |
 
@@ -47,9 +48,10 @@ The [[Devices]] page shows live gyro and accelerometer values for any controller
 ## Turn it on
 
 1. Plug in a controller that reports motion.
-2. On the [[Dashboard]], tick **Enable DSU motion server (cemuhook)**. The status dot turns green and shows port **26760**.
-3. Start the input engine with the play button.
-4. Point your emulator at `127.0.0.1` port `26760` (see tables below).
+2. On the [[Dashboard]], tick **Enable DSU motion server (CemuHook Motion Provider protocol)**.
+3. Leave the **Port** box at **26760**, or type a different number. The reset button next to it returns the port to 26760.
+4. Start the input engine with the play button.
+5. The status indicator lights up orange and the line beside it reads **Listening on :26760**. Point your emulator at `127.0.0.1` port `26760` (see tables below).
 
 Motion data flows the moment both ends are running.
 
@@ -63,7 +65,7 @@ The Dashboard switch is the global on / off. There is no per-slot DSU enable tog
 
 ## Emulator setup
 
-All four guides assume the default port `26760`. Change the number on both ends if you move it.
+All four guides assume the default port `26760`. To move it, change the **Port** box on the Dashboard and the port in the emulator so both match.
 
 > `127.0.0.1` means "this computer." Use it when PadForge and the emulator run on the same PC.
 
@@ -81,7 +83,7 @@ All four guides assume the default port `26760`. Change the number on both ends 
 3. Under **Motion Simulation** or **Motion Input**, pick source **DSUClient**.
 4. Click **Configure** next to DSUClient. Enter `127.0.0.1:26760`.
 
-### Ryujinx (Switch)
+### Ryujinx (Switch, no longer maintained)
 
 1. **Options > Settings > Input**.
 2. Under **Motion**, tick **Use CemuHook compatible motion**.
@@ -110,17 +112,22 @@ The DSU format only carries 4 slots. PadForge supports 16. Slots 5-16 do not app
 
 Default UDP port: **26760**. Every emulator expects this number out of the box.
 
+The **Port** box sits under the DSU toggle on the Dashboard. It accepts 1024 to 65535. The button beside it resets the value to 26760.
+
+<!-- SCREENSHOT: dsu-port-box -->
+![The DSU Port box and reset button on the Dashboard](images/dsu-port-box.png)
+
 - The number has to match on both ends.
 - No other DSU server (BetterJoy, DS4Windows) can hold the same port.
 - PadForge binds to localhost only. No firewall rule needed when the emulator runs on the same PC.
 
-If the Dashboard shows "Port already in use," another DSU server is running. Stop it, or change PadForge's port (try `26761`) and update the emulator.
+If the status line reads **Port 26760 in use**, another DSU server holds the port. Stop it, or set a different number in the Port box (try `26761`) and update the emulator to match.
 
 ---
 
 ## Axis convention
 
-PadForge converts SDL3 motion data to the DSU / DualShock 4 axis convention. Tested with DualSense, DualShock 4, and Switch Pro Controller. No manual axis flipping needed.
+Motion axes are already oriented for emulators. Tested with DualSense, DualShock 4, and Switch Pro Controller. No manual axis flipping needed.
 
 ---
 
@@ -128,8 +135,8 @@ PadForge converts SDL3 motion data to the DSU / DualShock 4 axis convention. Tes
 
 | Problem | Fix |
 |---|---|
-| Emulator does not see motion | Check the Dashboard shows DSU "Running." Check the engine is running (play button). |
-| Port already in use | Stop BetterJoy or DS4Windows, or change PadForge's port and the emulator to match. |
+| Emulator does not see motion | Check the DSU status line reads **Listening on :26760**. Check the engine is running (play button). |
+| Status reads **Port 26760 in use** | Stop BetterJoy or DS4Windows, or set a different Port and change the emulator to match. |
 | Motion directions are wrong | Open an issue with the controller model and what's flipped. |
 | Only one controller has motion | DSU caps at 4 slots. Move the motion device to slots 1-4. |
 | Device has no motion sensors | Some controllers (Xbox) ship without a gyro. Check the [[Devices]] page. |
@@ -139,8 +146,12 @@ PadForge converts SDL3 motion data to the DSU / DualShock 4 axis convention. Tes
 
 ## Related pages
 
-- [[Dashboard]]: master DSU on/off and status dot.
+- [[Dashboard]]: master DSU on/off and status indicator.
 - [[Controller Slots]]: per-slot DSU broadcast and Gyro Aim mapping.
 - [[Devices]]: which controllers report motion.
 - [[Settings]]: language, polling, drivers.
 - [[Troubleshooting]]: more help.
+
+---
+
+*Last updated for PadForge 4.0.0*

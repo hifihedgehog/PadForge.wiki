@@ -38,7 +38,7 @@ It holds a `List<LinkPeerConnection>`, so one PC can be linked to many peers at 
 
 `LinkConnection` runs the handshake (initiator or responder) and then owns a `LinkSession`. `LinkSession` seals every datagram: a 14-byte authenticated header (message type and epoch, slot, a 32-bit sequence, a microsecond timestamp) plus ChaCha20-Poly1305 ciphertext and a 16-byte tag. The sequence doubles as the nonce counter, and the two directions use disjoint salts so both peers share one key without a nonce collision. Receive is verify-then-window: check the tag, then run `AntiReplayWindow`, so a forged sequence never advances the replay state. The session hard-stops before the 32-bit sequence wraps and forces a rekey.
 
-`LinkMessageType` values: `Input` (an absolute device-state frame, owner to consumer), `Keepalive`, `Output` (a tagged effect frame, consumer to owner), `Audio` (a speaker PCM block), and `DeviceList` (the owner's exposed-device set, resent on change and every two seconds for hot-plug sync). A legacy `Haptic` type is superseded by `Output` and unused. The initial device lists are also exchanged during the handshake under a separate control key. Each V1 device entry carries the stable slot, a stable id, the name, VID and PID, capability counts, a capability bitmask, and the input-device type. The capability bitmask now also carries `HasHaptic` (bit 5) so a remote device's HD-haptic pipeline runs, and `Online` (bit 6) so active/inactive propagates.
+`LinkMessageType` values: `Input` (an absolute device-state frame, owner to consumer), `Keepalive`, `Output` (a tagged effect frame, consumer to owner), `Audio` (a speaker PCM block), and `DeviceList` (the owner's exposed-device set, resent on change and every two seconds for hot-plug sync). A legacy `Haptic` type is superseded by `Output` and unused. The initial device lists are also exchanged during the handshake under a separate control key. Each V1 device entry carries the stable slot, a stable id, the name, VID and PID, capability counts, a capability bitmask, and the input-device type. The capability bitmask now also carries `HasHaptic` (bit 5) so a remote device's HD-haptic pipeline runs, `Online` (bit 6) so active/inactive propagates, and `HasAccelAux` (bit 7) so an aux/left-side accelerometer (Nunchuk, left Joy-Con, #199) exposes. Bit 7 (value 128) exhausts the caps byte. The next capability needs a wire-format extension, not another bit.
 
 ### Device-list metadata extension
 
@@ -47,6 +47,8 @@ After the V1 records, `EncodeDeviceList` appends a metadata extension marked by 
 The extension uses the same appended-tail compatibility as the input codec. An old decoder reads its `count` V1 records and never looks at the tail. A new decoder facing an old sender finds no magic byte. A malformed extension tail falls back to the V1 result: any parse failure resets every extension-carried field on every record, so a mid-record throw leaves no half-applied garbage, and the consumer synthesizes generic names as before.
 
 Objects are forwarded only for device types whose names the consumer cannot synthesize locally: Consumer Control and NFC. The push travels as one UDP datagram into a 4 KB receive buffer on old peers, so the encoder budgets the payload (a 3800-byte floor). Once it nears that floor the remaining devices get empty object sections and the consumer falls back to synthesized names for them, rather than the whole list becoming undeliverable.
+
+A second tail follows the `0xE2` extension, marked by its own magic byte (`DeviceListExtV2Magic`, `0xE3`): one clamped byte per device carrying `RawButtonCount`. It has its own magic and its own decode `try`/`catch`, and it decodes only once the V1 tail parsed cleanly. So an old peer that stops after the `0xE2` tail ignores it, and a malformed v2 tail costs only the button counts, never the already-decoded V1 metadata. The count lets the consumer offer the device's native buttons past the 22 standardized gamepad slots in its mapping picker. `RemotePeerDeviceInfo.RawButtonCount` and `RemotePeerDevice.SupportedButtonIndices` carry it through the pipeline.
 
 ---
 
@@ -79,11 +81,11 @@ Admission runs `PeerTrustStore.Decide(peerStaticKey)`. First contact prompts the
 
 On the owner, a stream timer running near 125 Hz calls `LinkServer.PushLocalFrame` per exposed device, which encodes the state through `CustomInputStateCodec` and seals an `Input` datagram. The codec is absolute: every frame is the full state through a present-block bitmask with neutral-omit, so packet loss self-heals and a centered idle pad is three bytes.
 
-On the consumer, the device list yields a `RemotePeerDevice` per exposed device. The link server's `DeviceConnected` event calls `InputManager.RegisterPeerDevice`, which runs it through `FindOrCreateUserDevice` and `LoadFromExternalDevice`. A `RemotePeerDevice` is an `ISdlInputDevice`, so it flows through the normal six-step pipeline like any local source. Inbound `Input` datagrams decode into a back buffer that swaps under a lock, newest-wins by timestamp. After a three-second stale window the device reads as offline and releases any held inputs. The device identity is salted by the peer fingerprint (`peer://{fingerprint}/{deviceId}`), so two peers sharing the same controller model never alias through the reconnect fallback.
+On the consumer, the device list yields a `RemotePeerDevice` per exposed device. The link server's `DeviceConnected` event calls `InputManager.RegisterPeerDevice`, which runs it through `FindOrCreateUserDevice` and `LoadFromExternalDevice`. A `RemotePeerDevice` is an `ISdlInputDevice`, so it flows through the normal six-step pipeline like any local source. Inbound `Input` datagrams decode into a back buffer that swaps under a lock, newest-wins by timestamp. After a three-second stale window the device reads as offline and releases any held inputs. The device identity is salted by the peer fingerprint, but not through the path. `DevicePath` uses an eight-character short form (`peer://{Short(fingerprint)}/{deviceId}`), which alone would collide across peers whose fingerprints share a first eight hex chars. The full fingerprint salts the collision-safe identity: `InstanceGuid` is an MD5 over `pflink-dev:{fingerprint}:{deviceId}` and `ProductGuid` an MD5 over `pflink-prod:{fingerprint}:{VID}:{PID}:{type}`. So two peers sharing the same controller model never alias through the non-peer-namespaced `ProductGuid` reconnect fallback.
 
 ### Present-block table
 
-A 16-bit present-block bitmask (`Block`, a `[Flags]` enum in `CustomInputStateCodec`) leads the payload. A block appears only when its data is non-neutral, and the decoder resets to neutral first and applies only the blocks the frame carries. Twelve blocks are defined:
+A 16-bit present-block bitmask (`Block`, a `[Flags]` enum in `CustomInputStateCodec`) leads the payload. A block appears only when its data is non-neutral, and the decoder resets to neutral first and applies only the blocks the frame carries. Fourteen blocks are defined:
 
 | Bit | Block | Carries |
 |---|---|---|
@@ -99,10 +101,12 @@ A 16-bit present-block bitmask (`Block`, a `[Flags]` enum in `CustomInputStateCo
 | 9 | `Ir` | Wii IR pointer X/Y (#146) |
 | 10 | `JoyConIr` | Joy-Con NIR intensity (#151) |
 | 11 | `JoyCon2Mouse` | Joy-Con 2 mouse deltas DX/DY (#154) |
+| 12 | `AccelAux` | Aux/left-side accel triple (Nunchuk, left Joy-Con) (#199) |
+| 13 | `MouseRaw` | Unclamped Raw Input mouse counts DX/DY (#200) |
 
 `Battery` sends when the percent is known or the pad reports charging, and always carries both the percent byte and the charging flag, so a "charging, percent unknown" pad keeps its flag on the wire. Battery crosses the link.
 
-Bits 9-11 are the post-3.5.0 additions, appended strictly after every older block. That ordering is what keeps mixed-version peers compatible without a `Version` bump: an old decoder reads its known blocks in order, never reaches the new bits, and its final `o <= payload.Length` check tolerates the trailing bytes. A new decoder facing an old sender simply finds those bits clear.
+Bits 9-13 are the post-3.5.0 additions, appended strictly after every older block. That ordering is what keeps mixed-version peers compatible without a `Version` bump: an old decoder reads its known blocks in order, never reaches the new bits, and its final `o <= payload.Length` check tolerates the trailing bytes. A new decoder facing an old sender simply finds those bits clear.
 
 ---
 
@@ -114,15 +118,16 @@ The consumer runs the full config-applied output pipeline for a `peer://` device
 - `ShipVibration` (Step 2) encodes the full `Vibration` (motors, impulse triggers, directional and condition force).
 - `ShipWheel` (Step 2) encodes a semantic wheel frame (force, condition, periodic, range, auto-center, RPM-LED mask).
 - `ShipHapticTone` encodes the HD haptic tone (#147): one (dominant frequency Hz, amplitude 0..1) pair per rumble tick, slot volume already applied.
+- `ShipPlayerIndex` encodes the consumer's winning 1-based player number (the smallest displayed number across the slots the pad feeds) for non-Sony shared pads (Nintendo, BT DS3, #191). A DualSense or DualShock 4 peer carries its player LED in the Sony effect body, so it never ships this kind.
 - `ShipAudio` (in `AudioPassthroughService`) ships the speaker PCM block on the `Audio` datagram.
 
-`OutputEffectCodec.Kind` has four values: `SonyEffect = 1`, `Vibration = 2`, `Wheel = 3`, `HapticTone = 4`.
+`OutputEffectCodec.Kind` has five values: `SonyEffect = 1`, `Vibration = 2`, `Wheel = 3`, `HapticTone = 4`, `PlayerIndex = 5`.
 
 The router maps the `peer://` path to a target (owner fingerprint and link slot, fixed at connect), dedups exact repeats per channel, and sends through `PushOutputEffect` or `PushAudio`.
 
-On the owner, `OutputReceived` decodes the frame, resolves the link slot to the physical source device, takes the sole-writer lease, and applies by kind: a Sony effect through `SDL_SendGamepadEffect`, a vibration through `ForceFeedbackState.SetDeviceForces` (a Fanatec pedal re-routes to its pedal-rumble writer), a wheel frame through `ApplyRemoteWheel` (which re-encodes with the owner's own vendor writers, see [[Wheel Force Feedback]]), a haptic tone (`HapticToneHz`/`HapticToneAmp`) re-encoded by the owner's own per-family writer (Joy-Con HD Rumble, Steam 0x8f, Triton 0x83, Deck), and audio through `AudioPassthroughService.FeedRemoteAudio` (see [[Controller Audio Internals]]). The owner synthesizes nothing here: for the wheel and the haptic tone it is a transport transcoder that re-frames the semantic payload with the writer that owns the real hardware.
+On the owner, the `OutputReceived` handler `OnRemoteOutputReceived` decodes the frame, resolves the link slot to the physical source device, takes the sole-writer lease (except for a `PlayerIndex` frame, see below), and applies by kind: a Sony effect through `SDL_SendGamepadEffect`, a vibration through `ForceFeedbackState.SetDeviceForces` (a Fanatec pedal re-routes to its pedal-rumble writer), a wheel frame through `ApplyRemoteWheel` (which re-encodes with the owner's own vendor writers, see [[Wheel Force Feedback Internals]]), a haptic tone (`HapticToneHz`/`HapticToneAmp`) re-encoded by the owner's own per-family writer (Joy-Con HD Rumble, Steam 0x8f, Triton 0x83, Deck), a player index through `SetPlayerIndex` (0-based) for a Nintendo pad (VID `0x057E`) or `Ds3DirectService.TrySetPlayerNumber` for a Bluetooth DS3 (`0x054C`/`0x0268`), and audio through `AudioPassthroughService.FeedRemoteAudio` (see [[Controller Audio Internals]]). The owner synthesizes nothing here: for the wheel and the haptic tone it is a transport transcoder that re-frames the semantic payload with the writer that owns the real hardware.
 
-**Sole-writer guard.** A device can be both shared out and mapped locally, and output cannot merge. An inbound relay frame stamps the local path with a three-second lease, and the owner's local chokepoints skip their own writes while the lease is fresh. A device that is only lent out (not also mapped locally) has no local writer, so there is no contention.
+**Sole-writer guard.** A device can be both shared out and mapped locally, and output cannot merge. An inbound relay frame stamps the local path with a three-second lease, and the owner's local chokepoints skip their own writes while the lease is fresh. A device that is only lent out (not also mapped locally) has no local writer, so there is no contention. A `PlayerIndex` frame is exempt from the lease: it is an LED-number update, not an effect claim, so it never blanks a locally-mapped device's rumble or lightbar for the lease window.
 
 ---
 
@@ -156,7 +161,11 @@ The auto-reconnect dial runs when a peer is discovered. It requires a trusted en
 
 - [[Remote Link]]: the user guide for this feature.
 - [[Input Pipeline]]: a `RemotePeerDevice` is an `ISdlInputDevice` and runs through the normal six steps.
-- [[Wheel Force Feedback]]: the owner re-encodes a relayed wheel frame with the vendor writers.
+- [[Wheel Force Feedback Internals]]: the owner re-encodes a relayed wheel frame with the vendor writers.
 - [[Controller Audio Internals]]: the relayed speaker audio path.
 - [[Services Layer]]: `InputService` wiring and the auto-reconnect dial.
 - [[Settings and Serialization]]: the persisted Remote Link fields.
+
+---
+
+*Last updated for PadForge 4.0.0*

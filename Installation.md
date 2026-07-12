@@ -9,12 +9,12 @@
 1. Download `PadForge-v{version}-win-x64.zip` from the [Releases page](https://github.com/hifihedgehog/PadForge/releases).
 2. Extract the zip to any folder (e.g. `C:\PadForge\`).
 3. Run `PadForge.exe`.
-4. On first launch the engine auto-installs HIDMaestro. The one startup UAC prompt covers it, and there's no button to click.
-5. Back on the [[Dashboard]], click **Add Controller** and pick a type (Xbox, PlayStation, Extended, MIDI, or Keyboard+Mouse).
+4. Approve the one UAC prompt at startup. PadForge needs administrator rights to run.
+5. Back on the [[Dashboard]], click **Add Controller** and pick a type (Xbox, PlayStation, Extended, Keyboard+Mouse, or MIDI). The first Xbox, PlayStation, or Extended controller you add installs HIDMaestro automatically. No button to click.
 6. Plug in a physical controller. It appears on the **[[Devices]]** page. Click the slot badge on its card to assign it.
 7. Done. Games now see a virtual controller.
 
-> **Upgrading from PadForge v2?** On first launch, v3 detects ViGEmBus and vJoy and offers to uninstall them. HIDMaestro replaces both.
+> **Upgrading from PadForge v2?** On first launch, PadForge detects ViGEmBus and vJoy and offers to uninstall them. HIDMaestro replaces both.
 
 ---
 
@@ -32,9 +32,9 @@ Settings live in `PadForge.xml` next to the executable. To move PadForge, move t
 
 ## First launch
 
-PadForge opens the [[Dashboard]] after first launch. The engine installs HIDMaestro automatically on start (one UAC prompt at app startup covers it). Set things up in this order.
+PadForge opens the [[Dashboard]] after first launch. It shows one UAC prompt at startup because it needs administrator rights. Set things up in this order.
 
-1. **Create a virtual controller.** On the Dashboard, click **Add Controller** and pick a type. Xbox, PlayStation, Extended (flight sticks, wheels, third-party gamepads, custom HID), MIDI, or Keyboard+Mouse.
+1. **Create a virtual controller.** On the Dashboard, click **Add Controller** and pick a type. Xbox, PlayStation, Extended (flight sticks, wheels, third-party gamepads, custom HID), Keyboard+Mouse, or MIDI. The first Xbox, PlayStation, or Extended controller you add installs HIDMaestro automatically.
 2. **Check devices.** Open **[[Devices]]**. PadForge auto-detects every connected gamepad, joystick, keyboard, and mouse.
 3. **Assign a device.** Click the slot badge on a device card to route that physical controller through the virtual one.
 
@@ -48,11 +48,11 @@ The **About** page, at the bottom of the sidebar, shows your version, the projec
 
 ## HIDMaestro
 
-HIDMaestro is the user-mode driver that creates the virtual controllers. PadForge needs it for every output type except Keyboard+Mouse.
+HIDMaestro is the user-mode driver that creates the virtual controllers. PadForge needs it for the Xbox, PlayStation, and Extended controller types. Keyboard+Mouse and MIDI use their own paths and do not need it.
 
-The driver ships embedded in `PadForge.exe`. The engine calls `HMContext.InstallDriver()` on first start, which registers the user-mode driver through `pnputil`. The one UAC prompt at app startup covers it. The Settings page shows a green status dot with the driver version once installation completes. After that, every controller you add on the Dashboard becomes a fresh HIDMaestro device. Delete the slot and the device disappears. Slots and devices stay 1:1.
+The driver ships embedded in `PadForge.exe`. It installs automatically the first time you add an Xbox, PlayStation, or Extended controller. There's no button to click, and the startup UAC prompt covers it. On the [[Settings]] page, the HIDMaestro card lights its status indicator and shows the version once installation completes. After that, every Xbox, PlayStation, or Extended controller you add on the Dashboard becomes a fresh HIDMaestro device. Delete the slot and the device disappears. Slots and devices stay 1:1.
 
-If you upgraded from PadForge v2, HIDMaestro replaces ViGEmBus and vJoy. The legacy driver cleanup dialog on first v3 launch handles uninstalling them.
+If you upgraded from PadForge v2, HIDMaestro replaces ViGEmBus and vJoy. The legacy driver cleanup dialog on first launch handles uninstalling them.
 
 See [[HIDMaestro Deep Dive]] for how PadForge talks to the driver under the hood.
 
@@ -60,7 +60,10 @@ See [[HIDMaestro Deep Dive]] for how PadForge talks to the driver under the hood
 
 ## Optional add-ons
 
-Two optional drivers install from **[[Settings]]**. HidHide is bundled. Windows MIDI Services downloads on demand.
+Two optional drivers install from **[[Settings]]**. HidHide is bundled. Windows MIDI Services downloads on demand. Each card lights its status indicator once the driver is installed and swaps its **Install** button for **Uninstall**.
+
+<!-- SCREENSHOT: settings-driver-cards -->
+![The Settings drivers section: HIDMaestro, HidHide, and Windows MIDI Services cards](images/settings-driver-cards.png)
 
 ### HidHide
 
@@ -76,13 +79,13 @@ Always on. Maps controller inputs to keyboard keys and mouse moves. No driver re
 
 ### OpenXInput
 
-PadForge ships an embedded fork of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) at `Resources/OpenXInput/x64/xinput1_4.dll`, bundled inside the single-file `PadForge.exe`. At launch, PadForge tells the Windows loader to resolve that copy first. PadForge's own XInput enumeration then skips the virtual controllers it just created. The system XInput stays untouched, so games and Steam see PadForge's virtuals normally. Nothing to install.
+PadForge bundles a build of [OpenXInput](https://github.com/hifihedgehog/OpenXinput) so it keeps its own virtual controllers out of its own view. Without it, PadForge would try to map a virtual controller through itself. Games and Steam still see the virtual controllers normally. Nothing to install.
 
 ---
 
 ## Administrator privileges
 
-PadForge declares `requireAdministrator` in its manifest and shows a UAC prompt at startup. HIDMaestro driver registration (first-launch only, with no in-app uninstall path), HidHide install / uninstall / whitelist edits, and Windows MIDI Services install / uninstall all need administrator access. The engine path that reads physical controllers needs it too. Declining the prompt means PadForge does not start.
+PadForge needs administrator rights and shows a UAC prompt at startup. HIDMaestro driver registration (automatic, with no in-app uninstall path), HidHide install / uninstall / whitelist edits, and Windows MIDI Services install / uninstall all need administrator access. Reading physical controllers needs it too. Declining the prompt means PadForge does not start.
 
 The UAC shield is on the EXE icon as a hint. PadForge prompts once per launch.
 
@@ -108,11 +111,11 @@ With all three on, PadForge runs in the background with only a tray icon.
 
 There is no installer, so removal is short.
 
-1. Open **[[Settings]]** and click **Uninstall** next to each installed driver (HIDMaestro, HidHide, Windows MIDI Services).
+1. Open **[[Settings]]** and click **Uninstall** next to HidHide and Windows MIDI Services if you installed them. HIDMaestro has no Uninstall button and stays registered.
 2. Close PadForge.
 3. Delete the PadForge folder.
 
-If you previously had ViGEmBus or vJoy installed from PadForge v2, the legacy driver cleanup dialog on first v3 launch removes them for you.
+If you previously had ViGEmBus or vJoy installed from PadForge v2, the legacy driver cleanup dialog on first launch removes them for you.
 
 ---
 
@@ -124,3 +127,7 @@ If you previously had ViGEmBus or vJoy installed from PadForge v2, the legacy dr
 - [[Controller Slots]]: create and configure virtual controllers.
 - [[Driver Management]]: detailed driver information.
 - [[HIDMaestro Deep Dive]]: how PadForge talks to HIDMaestro under the hood.
+
+---
+
+*Last updated for PadForge 4.0.0.*

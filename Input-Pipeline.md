@@ -12,32 +12,38 @@ graph TD
         SDL[SDL_UpdateJoysticks]
         S1[Step 1: UpdateDevices<br/>SDL enumerate + Raw Input<br/>HIDMaestro virtual filter substring list]
         S2[Step 2: UpdateInputStates<br/>SDL read axes/buttons/POV<br/>Force feedback + audio bass]
-        MS[UpdateMotionSnapshots<br/>Gyro/Accel to DSU coords]
+        RL[RemoteLinkPollTick<br/>#138 per-device delta accumulate]
+        ENG[Engage settles<br/>gyro / trigger-route / haptic-mirror #185]
+        MS[UpdateMotionSnapshots<br/>Gyro/Accel, native SDL sensor frame]
         DSU[BroadcastDsuMotion<br/>UDP port 26760]
         S3[Step 3: UpdateOutputStates<br/>MapInputToGamepad<br/>Deadzones + curves]
         S4[Step 4: CombineOutputStates<br/>Multi-device merge<br/>OR/MAX/magnitude rules]
         S4b[Step 4b: EvaluateMacros<br/>Trigger state machine<br/>Button/axis/volume/mouse]
-        S5[Step 5: UpdateVirtualDevices<br/>HIDMaestro lifecycle on thread pool<br/>Per-slot create/destroy/swap<br/>Inactivity timeout + bubble-up cascade]
+        S5[Step 5: UpdateVirtualDevices<br/>HIDMaestro lifecycle on thread pool<br/>Per-slot create/destroy/reorder<br/>Inactivity timeout + bubble-up cascade]
         S6[Step 6: RetrieveOutputStates<br/>Copy for UI display]
+        DS3[UpdateDs3PlayerNumber<br/>#191 bridged-DS3 player LED]
         WAIT[Drift-compensated<br/>hybrid sleep/spin-wait]
 
         SDL --> S1
         S1 -->|every 2s or first cycle| S2
         SDL -->|skip if not due| S2
-        S2 --> MS
+        S2 --> RL
+        RL --> ENG
+        ENG --> MS
         MS --> DSU
         DSU --> S3
         S3 --> S4
         S4 --> S4b
         S4b --> S5
         S5 --> S6
-        S6 --> WAIT
+        S6 --> DS3
+        DS3 --> WAIT
         WAIT -->|next cycle| SDL
     end
 
     subgraph "UI Thread (30Hz)"
         UI_READ[Read RetrievedOutputStates]
-        UI_WRITE[Write MacroSnapshots<br/>SlotControllerTypes<br/>SlotExtendedConfigs]
+        UI_WRITE[Write MacroSnapshots<br/>SlotControllerTypes<br/>SlotCustomLayouts + SlotExtended*]
     end
 
     subgraph "HIDMaestro Callback Thread"
@@ -58,15 +64,16 @@ graph TD
     style S6 fill:#e8f5e9
 ```
 
-The pipeline is a `partial class InputManager` split across nine files:
+The pipeline is a `partial class InputManager` split across ten files:
 
 | File | Step | Purpose |
 |---|---|---|
-| `InputManager.cs` | Main | Fields, Start/Stop, PollingLoop, motion snapshots, DSU broadcast |
+| `InputManager.cs` | Main | Fields, Start/Stop, PollingLoop, trigger-route settle, motion snapshots, DSU broadcast |
 | `InputManager.Step1.UpdateDevices.cs` | Step 1 | Device enumeration and lifecycle |
 | `InputManager.Step2.UpdateInputStates.cs` | Step 2 | Input state reading and force feedback |
 | `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Mapping engine (input -> Gamepad) |
 | `InputManager.Step3.MappingSetEval.cs` | Step 3 | MappingSet evaluator (multi-source row resolve, combine modes, formula eval, shift-layer dispatch) |
+| `InputManager.Step3.SteeringLockFeedback.cs` | Step 3 | Steering at-lock feedback (#94): AT-resistance ramp plus lock-entry lightbar / rumble / trigger-vibration pulses |
 | `InputManager.Step4.CombineOutputStates.cs` | Step 4 | Multi-device merge per slot |
 | `InputManager.Step4b.EvaluateMacros.cs` | Step 4b | Macro trigger/action state machine |
 | `InputManager.Step5.VirtualDevices.cs` | Step 5 | Virtual controller output |
@@ -168,7 +175,7 @@ public event EventHandler<InputExceptionEventArgs> ErrorOccurred;
 public InputManager()
 ```
 
-Initializes `VibrationStates[]` with `new Vibration()` for each slot.
+Initializes `VibrationStates[]`, `FinalVibrationStates[]`, and `SelectedDeviceVibrationStates[]` with a `new Vibration()` per slot.
 
 ### SDL Initialization
 
@@ -182,17 +189,23 @@ Sets SDL hints, then calls `SDL_Init` with flags:
 SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_VIDEO | SDL_INIT_HAPTIC
 ```
 
-Key hints:
+Key hints (not exhaustive):
 - `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS = "1"`. Receive input without window focus
 - `SDL_HINT_JOYSTICK_XINPUT = "1"`. Enable Xbox controller enumeration via XInput backend
 - `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2 = "1"`. Enable Switch 2 Pro Controller HIDAPI driver
+- `SDL_HINT_JOYSTICK_HIDAPI_WII = "1"`. Enable the Wii Remote / Nunchuk / Classic / Wii U Pro HIDAPI driver (#116). Relies on the fork's `HidD_SetOutputReport` fix
+- `SDL_HINT_JOYSTICK_BLE_SWITCH2 = "1"`. Enable the fork's Bluetooth-LE Switch 2 driver (Pro Controller 2, Joy-Con 2 L/R, NSO GameCube), which speak BLE GATT, not HID-over-Bluetooth
+- `SDL_HINT_JOYSTICK_HIDAPI_JOYCON_IR_SENSOR = "1"`. Post a standalone right Joy-Con's NIR MCU average-intensity byte on joystick axis 6 (#151)
+- `SDL_HINT_JOYSTICK_BLE_SWITCH2_MOUSE = "1"`. Post Joy-Con 2 optical-mouse 16-bit counters on joystick axes 6/7 (#154)
+- `SDL_HINT_JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER = "1"`. Claim a DS3 running DsHidMini SixaxisCompatible mode for motion, pressure axes, and accel/gyro (#194). Do **not** also set `SDL_HINT_JOYSTICK_HIDAPI_PS3`
 - `SDL_HINT_VIDEO_ALLOW_SCREENSAVER = "1"`. Do not block screensaver
 - **Never** set `SDL_HINT_JOYSTICK_RAWINPUT`. Conflicts with XInput enumeration and hides Xbox controllers
 
 Post-init:
-1. Loads PadForge community controller mappings from `gamecontrollerdb_padforge.txt` via `SDL_AddGamepadMappingsFromFile`
+1. Calls `LoadEmbeddedGamepadMappings()`. Reads the `gamecontrollerdb_padforge.txt` resource embedded in the single-file exe and applies each non-comment line via `SDL_AddGamepadMapping`. The file-path overload (`SDL_AddGamepadMappingsFromFile`) is unusable when the file ships inside the exe rather than as a loose file next to it. `EmbeddedMappingsLoaded` records the applied count for the About / Settings diagnostic
 2. Calls `SDL_EnableScreenSaver()`. SDL_INIT_VIDEO disables the screensaver by default
 3. Calls `SetThreadExecutionState(ES_CONTINUOUS)`. Clears execution-state flags so the PC can sleep
+4. Starts `Ds3DirectService` (Bluetooth DS3 behind BthPS3, no DsHidMini) so a raw-PDO DS3 surfaces as a virtual joystick to the normal pipeline
 
 **Error handling:** Catches `DllNotFoundException` (SDL3.dll missing) and generic exceptions. Raises `ErrorOccurred` but does not throw. `Start()` checks the return value and aborts on failure.
 
@@ -211,7 +224,9 @@ public void Start()
 1. Guards against double-start (`_running`) or disposed state
 2. Calls `InitializeSdl()`. Aborts on failure
 3. Calls `RawInputListener.Start()`. Starts hidden message-only window for keyboard/mouse enumeration
-4. Creates and starts the polling thread
+4. Calls `_ptpReader.Start()`. Precision-touchpad reader, always on so the Devices page can preview touchpad input
+5. Creates and starts the polling thread (`PollingLoop`, AboveNormal)
+6. Creates and starts the mouse-injector thread (`MouseInjectorLoop`, AboveNormal). It batches macro mouse-move `SendInput` off the 1000 Hz poll thread, because injected movement runs synchronously through every low-level mouse hook and a per-poll call would collapse the poll rate to ~200 Hz
 
 **Thread safety:** Safe to call from any thread. Subsequent calls are no-ops.
 
@@ -220,11 +235,16 @@ public void Stop()
 ```
 
 1. Sets `_running = false`
-2. Joins polling thread with 3-second timeout
-3. Stops `RawInputListener`
-4. Calls `StopAllForceFeedback()`. Best-effort stop on all devices
-5. Calls `DestroyAllVirtualControllers()`. Disconnects and disposes all VCs
-6. Calls `CloseAllDevices()`. Disposes all SDL handles and clears runtime state
+2. Calls `SoundMacroService.StopAll()`. Releases the macro-sound WASAPI clients
+3. Joins the polling thread with a 3-second timeout
+4. Joins the mouse-injector thread with a 1-second timeout
+5. Stops `RawInputListener`
+6. Stops and disposes `_ptpReader`
+7. Calls `StopAllForceFeedback()`. Best-effort stop on all devices
+8. Calls `AwaitPendingLifecycleTasks()`. Waits (bounded) for in-flight HM connect/dispose tasks so a late connect can't orphan a controller in the kernel device tree
+9. Calls `DestroyAllVirtualControllers()`. Disconnects and disposes all VCs
+10. Calls `DisposeHMaestroContextOnShutdown()`. Tears down the shared `HMContext`
+11. Calls `CloseAllDevices()`. Disposes all SDL handles and clears runtime state
 
 In v3 HIDMaestro takes a parameter-free `Disconnect()`. The v2 vJoy "preserve nodes" path is gone. HM creates and destroys virtual devices dynamically without leaving stale joy.cpl entries behind.
 
@@ -251,8 +271,12 @@ Step 1: UpdateDevices()       -- enumerate, open/close devices
 Step 2: UpdateInputStates()   -- read axes/buttons/POV from SDL, apply FFB
   |
   v
+RemoteLinkPollTick?.Invoke()  -- fold this poll's fresh snapshots into the #138 per-device delta accumulators
+  |
+  v
 UpdateGyroEngageStates()      -- settle per-slot gyro engage bits
 UpdateTriggerRouteEngageStates() -- settle per-slot trigger-route engage bits
+UpdateHapticMirrorEngageStates() -- settle per-slot haptic-mirror engage bits (#185)
   |
   v
 UpdateMotionSnapshots()       -- capture gyro/accel for DSU
@@ -274,6 +298,9 @@ Step 5: UpdateVirtualDevices()-- create/destroy VCs, submit reports
 Step 6: RetrieveOutputStates()-- copy combined output for UI consumption
   |
   v
+UpdateDs3PlayerNumber()       -- rate-limited player-LED refresh for the bridged Bluetooth DS3 (#191)
+  |
+  v
 Frequency measurement (~1/second)
   |
   v
@@ -282,7 +309,7 @@ Drift-compensated hybrid sleep/spin-wait
 
 **Poll-frame gate:**
 
-`SourceCoercion.BeginPollFrame()` (`SourceCoercion.cs` ~358) is called once per cycle, right after `SDL_UpdateJoysticks()` and before Step 1 (`InputManager.cs` ~977). It increments a shared `_pollFrameSeq` counter that gates every state-carrying evaluator cache in `SourceCoercion`: the dual-threshold gyro smoothing ring, the legacy gyro EMA, the IR pointer EMA, and the touchpad relative-delta trackers. Each cache compares its stored sequence against `_pollFrameSeq` and re-serves the frame's value on repeat reads, so it advances once per poll no matter how many mapping rows read the same source. Without the gate, two gyro rows would halve the smoothing window the Gyro tab promises, and a second relative-touchpad row would consume the first one's delta. The counter and the caches it gates are polling-thread only.
+`SourceCoercion.BeginPollFrame()` (`SourceCoercion.cs` line 427) is called once per cycle, right after `SDL_UpdateJoysticks()` and before Step 1 (`InputManager.cs` line 1192). It increments a shared `_pollFrameSeq` counter that gates every state-carrying evaluator cache in `SourceCoercion`: the dual-threshold gyro smoothing ring, the legacy gyro EMA, the IR pointer EMA, and the touchpad relative-delta trackers. Each cache compares its stored sequence against `_pollFrameSeq` and re-serves the frame's value on repeat reads, so it advances once per poll no matter how many mapping rows read the same source. Without the gate, two gyro rows would halve the smoothing window the Gyro tab promises, and a second relative-touchpad row would consume the first one's delta. The counter and the caches it gates are polling-thread only.
 
 **3-Tier Polling Sleep Strategy:**
 
@@ -336,27 +363,23 @@ When no VC slots exist (`IsIdle == true`), the loop enters low-power mode:
 
 **Sleep guard:** Every 5 seconds, calls `SetThreadExecutionState(ES_CONTINUOUS)` to clear execution-state flags SDL may re-assert, so the PC can still sleep.
 
-### Slot Swap
+### Slot Reorder
+
+Pad indices are data identity. A slot's mappings, profile, devices, and settings live at its pad index and never move. Visual position is the kernel-slot anchor: in an HM-backed group the VC at visual position V holds kernel slot V. There is no per-slot data-array shuffle. Nothing in `InputManager` swaps `SlotControllerTypes[]`, `VibrationStates[]`, or the `Combined*States` arrays between pad indices, and there is no `SwapSlots` / `SwapSlotData` method on `InputManager`.
+
+The UI-facing reorder verbs live on `InputService`: `SwapSlots(int, int)` (`InputService.cs` line 11227), `MoveSlot(int, int)` (line 11260), and `MoveSlotToGroupTail(int)` (line 11307). Each mutates `SettingsManager.SlotOrders` for the new visual order, then routes through `InputService.RebuildKernelOrderAfterReorder` to the sole `InputManager` reorder entry point:
 
 ```csharp
-public void SwapSlots(int slotA, int slotB)
+public void RerouteVirtualControllersForReorder(
+    VirtualControllerType groupType, IReadOnlyList<int> oldOrder, IReadOnlyList<int> newOrder)
 ```
 
-Same-type swaps keep VCs alive. Only input routing changes via MapTo swap in SettingsManager. All per-slot arrays are recomputed each frame from MapTo, so no array swapping is needed. Zero game disruption.
+`InputManager.Step5.VirtualDevices.cs` line 1766. Intra-group only, and only for the three HM-backed groups (Xbox / PlayStation / Extended); it early-returns for any other group and for null or length-mismatched orders. For each visual position V it decides per position:
 
-Cross-type swaps destroy both VCs so Step 5 recreates them in ascending slot order. Also swaps `SlotControllerTypes`, `SlotExtendedConfigs`, `SlotExtendedIsCustom`, `TestRumbleTargetGuid`, `MacroSnapshots`.
+- **Same profile at V**: reuse the kernel VC in place. The pad-index pointer in `_virtualControllers[]` moves so the new pad-at-position-V feeds V's kernel slot, and `FeedbackPadIndex` is updated on the surviving VC so the rumble callback writes the right `VibrationStates[]` entry. No teardown.
+- **Different profile at V**: destroy the old VC via the regular async-dispose path. Pass 2's visual-order gate plus `ApplyAscendingIndexPreemption` recreate it with the new pad's profile at the lowest free kernel slot, which is V because every surviving VC at positions below V keeps its slot.
 
-Intra-group reorders (drag within Xbox / PlayStation / Extended) take a different path. They mutate `SettingsManager.SlotOrders` for the visual order and call `InputManager.RerouteVirtualControllersForReorder(groupType, oldOrder, newOrder)`. The kernel VC at each visual position stays put. The pad-index pointer in `_virtualControllers[]` moves so the data at the new pad-at-position-V feeds into V's kernel slot. Same-profile positions reuse via pointer-only swap (zero teardown). Different-profile positions destroy the old VC and let Pass 2 recreate it with the new pad's profile. Cross-group / type-change reorders still go through Pass 1's destroy and Pass 2's recreate. See [[Services Layer#slot-reordering]].
-
-```csharp
-public void SwapSlotData(int slotA, int slotB)
-```
-
-Swaps all per-slot data arrays and VC instances between two slots. Used by `EnsureTypeGroupOrder` bubble sort on the UI thread. Unlike `SwapSlots`, this swap also moves `_slotInactiveCounter`, `_slotInitializing`, `VibrationStates`, all Combined*States arrays, and `_midiConfigs`, so Step 5 sees no type mismatch and avoids needless destroy/recreate cycles that would cause phantom Xbox controllers.
-
-After swapping, updates `FeedbackPadIndex` directly on each surviving `HMaestroVirtualController` so the rumble callback's `vibrationStates[]` write target follows the slot.
-
-**Thread safety:** Single-word writes for the type/enabled state are torn-write-safe on x64. Atomic array reference swaps happen before any pointer-array fix-up.
+Same-profile cycles collapse to a pure pointer rotation across `_virtualControllers[]` with zero kernel teardown. Cross-group moves go through `MoveSlotToGroupTail` and fall back to Pass 1 destroy / Pass 2 recreate. See [[Services Layer#slot-reordering]].
 
 ### Motion Snapshots
 
@@ -364,25 +387,33 @@ After swapping, updates `FeedbackPadIndex` directly on each surviving `HMaestroV
 private void UpdateMotionSnapshots()
 ```
 
-Called after Step 2. For each pad slot:
-1. Finds all UserSettings mapped to this slot via `FindByPadIndex`
-2. Looks up each online device and checks `HasGyro`/`HasAccel`
-3. Uses the **first** device with sensors (breaks after finding one)
-4. Converts SDL coordinates (m/s^2, rad/s) to DSU/DS4 convention:
+Called after Step 2 (`InputManager.cs` line 1215). Iterates all 16 pad slots. A slot with `!SlotCreated` clears any stale snapshot and skips. The same walk also runs the per-slot battery scan (first-online-with-data reading into `BatteryPercents` / `BatteryCharging`, plus an all-device change signature that kicks the Battery lightbar repaint), independent of motion.
+
+**Source resolution.** The gyro channel and the accel channel resolve **separately** from the slot's `MappingSet` rows. `ResolveMotionSource` (`InputManager.cs` ~2233-2261) walks the rows for a target name and returns the first source whose owning device is online and, for gyro, has gyro capability:
 
 ```csharp
-// SDL --> DSU axis mapping with sign corrections:
-AccelX  = -ax * MsToG    // MsToG = 1/9.80665
-AccelY  = -ay * MsToG
-AccelZ  = -az * MsToG
-GyroPitch = -gx * RadToDeg  // RadToDeg = 180/PI
-GyroYaw   = gy * RadToDeg   // Same sign (only one not inverted)
-GyroRoll  = -gz * RadToDeg
+var gyroSrc  = ResolveMotionSource(ms, MappingSetMigrator.MotionGyroTarget,  requireGyro: true);
+var accelSrc = ResolveMotionSource(ms, MappingSetMigrator.MotionAccelTarget, requireGyro: false);
 ```
 
-5. If no sensor device found, writes `HasMotion = false` snapshot
+The two sub-channels can land on different devices. Non-Sony slots have no motion rows, so both resolve to null and the snapshot is written `HasMotion = false`. The pre-v3.2.3 "first online device with sensors" walk is retired: the source now follows the mapping rows, and the per-tick walk hands off cleanly as devices come and go. A `"Motion Accel L"` source reads the aux (Nunchuk / left Joy-Con) accelerometer via `s.AccelAux` instead of the body IMU (#199 follow-up).
 
-Timestamp: `Stopwatch.GetTimestamp() * 1_000_000 / Stopwatch.Frequency` (microseconds).
+**No sign transform here.** The native SDL sensor frame is preserved. Accel is a raw scaled read. Gyro passes through the per-(device, slot) Gyro tab tuning chain first:
+
+```csharp
+// Accel — MsToG = 1/9.80665, no negation:
+ax = accel[0] * MsToG;   ay = accel[1] * MsToG;   az = accel[2] * MsToG;
+
+// Gyro — GetPassthroughGyro applies bias / deadzone / sensitivity /
+// smoothing / invert, then RadToDeg = 180/PI, no negation:
+SourceCoercion.GetPassthroughGyro(s, guid, padIndex,
+    out float tunedPitch, out float tunedYaw, out float tunedRoll);
+gx = tunedPitch * RadToDeg;   gy = tunedYaw * RadToDeg;   gz = tunedRoll * RadToDeg;
+```
+
+A per-row `Invert` on the mapping source flips all three axes of its channel uniformly, stacking on top of the Gyro tab's own invert (both set = no net flip). The DSU and Sony coordinate-frame flips are applied downstream in `DsuMotionServer.BuildPadDataPacket` and the Sony report packers, not here.
+
+Timestamp: microseconds, computed as `(long)(GetTimestamp() * (1_000_000.0 / Stopwatch.Frequency))`. The multiply runs in `double` because `GetTimestamp() * 1_000_000` overflows `Int64` once the machine has been up long enough (~10 days at a 10 MHz QPC).
 
 ```csharp
 private void BroadcastDsuMotion()
@@ -471,9 +502,9 @@ private void UpdateDevices()
 | `_openedConsumerHandles` | `HashSet<IntPtr>` | Raw Input handles for tracked Consumer Control collections (#168) |
 | `_rawInputEnumPending` | `volatile bool` | True when a background enumeration task has been dispatched |
 | `_rawInputEnumRunning` | `bool` | True while the background task is actively enumerating |
-| `_cachedKeyboards` | `List<RawInputDeviceInfo>` | Cached keyboard enumeration results from the background thread |
-| `_cachedMice` | `List<RawInputDeviceInfo>` | Cached mouse enumeration results from the background thread |
-| `_cachedConsumerControls` | `List<RawInputDeviceInfo>` | Cached Consumer Control enumeration results from the background thread |
+| `_cachedKeyboards` | `RawInputListener.DeviceInfo[]` | Cached keyboard enumeration results from the background thread |
+| `_cachedMice` | `RawInputListener.DeviceInfo[]` | Cached mouse enumeration results from the background thread |
+| `_cachedConsumerControls` | `RawInputListener.DeviceInfo[]` | Cached Consumer Control enumeration results from the background thread |
 | `_rawInputCacheLock` | `object` | Lock protecting `_cachedKeyboards`, `_cachedMice`, and `_cachedConsumerControls` reads/writes |
 
 ### Algorithm
@@ -510,7 +541,7 @@ Same pattern as keyboards using `SdlMouseWrapper`.
 
 **Enumerate Consumer Controls** via `EnumerateConsumerControls()`
 
-Consumer Control HID collections (media / browser keys, issue #168) enumerate on the same background Raw Input pass as keyboards and mice, cached in `_cachedConsumerControls` and consumed in `UpdateDevices` (`InputManager.Step1.UpdateDevices.cs` ~155, ~172). `EnumerateConsumerControls` (~713-751) mirrors `EnumerateKeyboards`: for each new handle not in `_openedConsumerHandles`, it opens a `ConsumerControlWrapper`, runs `FindOrCreateUserDevice`, calls `ud.LoadFromConsumerDevice(wrapper)`, and marks the device online. `DetectDisconnectedHandles(_openedConsumerHandles, ...)` marks removed collections offline.
+Consumer Control HID collections (media / browser keys, issue #168) enumerate on the same background Raw Input pass as keyboards and mice, cached in `_cachedConsumerControls` and consumed in `UpdateDevices` (`InputManager.Step1.UpdateDevices.cs` ~155, ~172). `EnumerateConsumerControls` (~765-803) mirrors `EnumerateKeyboards`: for each new handle not in `_openedConsumerHandles`, it opens a `ConsumerControlWrapper`, runs `FindOrCreateUserDevice`, calls `ud.LoadFromConsumerDevice(wrapper)`, and marks the device online. `DetectDisconnectedHandles(_openedConsumerHandles, ...)` marks removed collections offline.
 
 **Phase 1e: Enumerate MIDI inputs** via `UpdateMidiInputDevices()`
 
@@ -675,13 +706,13 @@ private void UpdateInputStates()
 
 **File:** `PadForge.Engine/Common/SdlDeviceWrapper.cs`
 
-The Wii IR pointer, right-Joy-Con NIR camera scalar, and Joy-Con 2 optical mouse ride dedicated raw joystick axes that SDL's gamepad mapping does not surface. `SdlDeviceWrapper.GetCurrentState` (~509-528) reads them joystick-direct after the gamepad-or-joystick state is built, each gated on a capability flag:
+The Wii IR pointer, right-Joy-Con NIR camera scalar, and Joy-Con 2 optical mouse ride dedicated raw joystick axes that SDL's gamepad mapping does not surface. `SdlDeviceWrapper.GetCurrentState` (~545-590) reads them joystick-direct after the gamepad-or-joystick state is built, each gated on a capability flag:
 
 | Source | Reader | Axes | Populates |
 |---|---|---|---|
-| Wii IR pointer (#146) | `ReadIrPointer` (~583-633) | 6-9 (two sensor-bar dots) | `CustomInputState.Ir` (~104-111): `Ir.X` / `Ir.Y` in `[-1, +1]`, `Ir.Detected` |
-| Right Joy-Con IR brightness (#151) | `ReadJoyConIr` (~570-574) | 6 (MCU average intensity) | `CustomInputState.JoyConIrIntensity` |
-| Joy-Con 2 mouse (#154) | `ReadJoyCon2Mouse` (~547-562) | 6/7 (16-bit position counters) | `CustomInputState.JoyCon2MouseDX` / `DY` (~121-129) |
+| Wii IR pointer (#146) | `ReadIrPointer` (~662-685) | 6-9 (two sensor-bar dots) | `CustomInputState.Ir` (~114-121): `Ir.X` / `Ir.Y` in `[-1, +1]`, `Ir.Detected` |
+| Right Joy-Con IR brightness (#151) | `ReadJoyConIr` (~649-653) | 6 (MCU average intensity) | `CustomInputState.JoyConIrIntensity` |
+| Joy-Con 2 mouse (#154) | `ReadJoyCon2Mouse` (~610-641) | 6/7 (16-bit position counters) | `CustomInputState.JoyCon2MouseDX` / `DY` (~131-139) |
 
 `ReadIrPointer` averages the two detected dots, mirrors X (not Y), and normalizes the 1024x768 camera frame to the stick range. Pointer-tab tuning (sensor-bar offset, smoothing) is applied later at the slot-scoped `SourceCoercion.ReadTunedIrPointer`, not here, because one remote can feed several slots. `ReadJoyCon2Mouse` turns the absolute 16-bit counters into signed per-poll deltas with wraparound, priming its previous value on the first poll so connect emits no spurious jump. All three fields are per device, so two remotes or Joy-Cons on one slot stay independent.
 
@@ -730,7 +761,7 @@ When `firstPadSetting.AudioRumbleEnabled == "1"` and `AudioBassDetector` is set:
 3. Scales `detector.MotorValue` by `AudioRumbleLeftMotor` / `AudioRumbleRightMotor` percentages
 4. Combines with game vibration via `max()`. Audio rumble fills gaps without overriding native game FFB
 
-**Output:** `ApplyForceFeedback(ud)` early-routes by source-pad VID/PID before any SDL call. Sony pads (DualShock 4 / DualSense) get skipped here entirely. `UserEffectsDispatcher` is the sole writer of Sony output packets (rumble + lightbar + adaptive triggers + mic LED) and runs on its own per-device tick. Xbox One+ pads (Xbox One / Elite / Series) are diverted to `XboxImpulseHidWriter.Write` which writes the raw HID output report (9-byte BT or 13-byte GIP) directly. SDL rumble is also skipped on this family. Logitech, Fanatec, and Thrustmaster wheels and pedals (gated by `IsLogitechWheel` / `IsFanatecWheel` / `IsThrustmasterWheel` / `IsFanatecPedal`) are diverted to their native vendor writers, which re-encode the decoded force into each vendor's own HID protocol and drive rotation range, auto-center, and RPM LEDs. See [[Wheel Force Feedback]].
+**Output:** `ApplyForceFeedback(ud)` early-routes by source-pad VID/PID before any SDL call. Sony pads (DualShock 4 / DualSense) get skipped here entirely. `UserEffectsDispatcher` is the sole writer of Sony output packets (rumble + lightbar + adaptive triggers + mic LED) and runs on its own per-device tick. Xbox One+ pads (Xbox One / Elite / Series) are diverted to `XboxImpulseHidWriter.Write` which writes the raw HID output report (9-byte BT or 13-byte GIP) directly. SDL rumble is also skipped on this family. Logitech, Fanatec, and Thrustmaster wheels and pedals (gated by `IsLogitechWheel` / `IsFanatecWheel` / `IsThrustmasterWheel` / `IsFanatecPedal`) are diverted to their native vendor writers, which re-encode the decoded force into each vendor's own HID protocol and drive rotation range, auto-center, and RPM LEDs. See [[Wheel Force Feedback Internals]].
 
 Everything else falls through to the standard scratch-vibration handoff:
 ```csharp
@@ -743,15 +774,15 @@ ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedV
 
 **File:** `PadForge.Engine/Common/IdleInputDetector.cs`
 
-Step 2 feeds the #162 idle-disconnect countdown. After reading each device's new state, `UpdateInputStates` calls `IdleInputDetector` (`InputManager.Step2.UpdateInputStates.cs` ~319-321) to decide whether the device counts as idle this poll:
+Step 2 feeds the #162 idle-disconnect countdown. After reading each device's new state, `UpdateInputStates` calls `IdleInputDetector` (`InputManager.Step2.UpdateInputStates.cs` ~324-326) to decide whether the device counts as idle this poll:
 
 ```csharp
 bool idle = ud.CapType == InputDeviceType.Gamepad
-    ? IdleInputDetector.IsGamepadIdle(state)
+    ? IdleInputDetector.IsGamepadIdle(state, ud.OldInputState)
     : IdleInputDetector.IsUnchanged(state, ud.OldInputState);
 ```
 
-`IsGamepadIdle` (~30) is an absolute test on the auto-map axis layout: no button pressed, no POV deflected, sticks (axes 0/1/3/4) inside a slop band around 32767, triggers (axes 2/5) near 0, no touchpad finger. `IsUnchanged` (~59) is a change-detection test for devices whose layout and rest positions are unknown (raw joysticks, wheels, remotes): idle means nothing moved since the previous poll within a small slop. Both ignore gyro/accel (idle hand tremor never settles) but count the post-3.5.0 pointer families as activity through `PointerOrMouseActive`, so aiming the Wii IR pointer (#146) or moving a Joy-Con 2 as a mouse (#154) does not read as idle. The countdown itself runs at ~1 Hz. A non-idle poll resets `ud.LastActiveTick`. The shape follows DS4Windows `isDS4Idle()`. See [[Services Layer]] for the disconnect action the countdown drives.
+`IsGamepadIdle` (~34) is an absolute test on the auto-map axis layout: no button pressed, no POV deflected, sticks (axes 0/1/3/4) inside a slop band around 32767, triggers (axes 2/5) near 0, no touchpad finger. Extra axes past 5 (#193 pressure) and sliders fall back to change-detection against `OldInputState`. `IsUnchanged` (~72) is a change-detection test for devices whose layout and rest positions are unknown (raw joysticks, wheels, remotes): idle means nothing moved since the previous poll within a small slop. Both ignore gyro/accel (idle hand tremor never settles) but count the post-3.5.0 pointer families as activity through `PointerOrMouseActive`, so aiming the Wii IR pointer (#146) or moving a Joy-Con 2 as a mouse (#154) does not read as idle. The countdown itself runs at ~1 Hz. A non-idle poll resets `ud.LastActiveTick`. The shape follows DS4Windows `isDS4Idle()`. See [[Services Layer]] for the disconnect action the countdown drives.
 
 ---
 
@@ -761,7 +792,7 @@ bool idle = ud.CapType == InputDeviceType.Gamepad
 
 Routing sits on the force-feedback write path, not the input-mapping path. It reads the same per-slot main-motor amplitudes Step 2's [Force Feedback](#force-feedback) already resolved and injects a derived value into the trigger output. The math lives in `InputManager.cs` (`UpdateTriggerRouteEngageStates`, `ParseRouteSource`, `RouteSideActive`, `ParseRouteScale`, `ApplyTriggerRouting`, `RouteMain`, `MarkRedirect`, `SettleRouteActivator`, `ApplyTriggerRoutingForSony`, `GetTriggerRouteMainRedirect`). The Xbox physical write applies it in `InputManager.Step2.UpdateInputStates.cs`. The Sony (DS4 / DualSense) write applies it through `InputService.SlotImpulseTriggerForDeviceProvider`, which feeds `UserEffectsDispatcher`.
 
-State settles once per poll. `PollingLoop()` calls `UpdateTriggerRouteEngageStates()` at line 988, right after `UpdateInputStates()` and `UpdateGyroEngageStates()`. Step 2's FFB write therefore consumes the engaged bits the previous poll settled. At 1000 Hz that is sub-millisecond staleness.
+State settles once per poll. `PollingLoop()` calls `UpdateTriggerRouteEngageStates()` at line 1213, right after `UpdateInputStates()` and `UpdateGyroEngageStates()`. Step 2's FFB write therefore consumes the engaged bits the previous poll settled. At 1000 Hz that is sub-millisecond staleness.
 
 ### Route Source
 
@@ -814,7 +845,7 @@ The per-trigger Scale slider is an integer percent string in `0..200`, parsed to
 private void UpdateTriggerRouteEngageStates()
 ```
 
-Runs once per poll across all 16 slots (`InputManager.cs` ~1215–1284). For each created slot:
+Runs once per poll across all 16 slots (`InputManager.cs` ~1587–1678). For each created slot:
 
 1. Under `UserSettings.SyncRoot`, pick the **first** UserSetting mapped to the slot whose left or right side passes `RouteSideActive`. A slot with no active route source clears `TriggerRouteEngagedLeft/Right[slot]`, the edge-detection scratch (`_prevTriggerRouteLeftDown/RightDown`), and `_routeSourceLeft/Right[slot]`, then continues.
 2. Resolve and cache the per-side source byte (`ParseRouteSource`, zeroed when that side fails `RouteSideActive`), scale (`ParseRouteScale` into `_routeScaleLeft/Right`), and Redirect flag.
@@ -846,7 +877,7 @@ private void ApplyTriggerRouting(int slot, ushort mainL, ushort mainR,
     out ushort routedLeft, out ushort routedRight, out bool zeroMainL, out bool zeroMainR)
 ```
 
-Given a slot's post-gain main-motor amplitudes, it emits the routed trigger amplitudes plus flags for which main motors to silence (`InputManager.cs` ~1312–1335). For each engaged side it calls `RouteMain(source, scale, mainL, mainR)` and, when Redirect is set, `MarkRedirect`:
+Given a slot's post-gain main-motor amplitudes, it emits the routed trigger amplitudes plus flags for which main motors to silence (`InputManager.cs` ~1708–1728). For each engaged side it calls `RouteMain(source, scale, mainL, mainR)` and, when Redirect is set, `MarkRedirect`:
 
 ```csharp
 private static ushort RouteMain(byte source, double scale, ushort mainL, ushort mainR)
@@ -883,7 +914,7 @@ if (macroRT > routedRight) routedRight = macroRT;
 
 ### Xbox Physical Write
 
-In Step 2's physical-write path (`InputManager.Step2.UpdateInputStates.cs` ~494–499), after the main and impulse amplitudes are scaled per device:
+In Step 2's physical-write path (`InputManager.Step2.UpdateInputStates.cs` ~511–519), after the main and impulse amplitudes are scaled per device:
 
 ```csharp
 ApplyTriggerRouting(padIndex, scaledL, scaledR,
@@ -896,7 +927,7 @@ if (routedLT > combinedLT) combinedLT = routedLT;   // routed layers onto the
 if (routedRT > combinedRT) combinedRT = routedRT;    // impulse-trigger output
 ```
 
-The routed amplitude layers onto the impulse-trigger output via `max()`, and the Redirect flags silence the physical main motors. A second call at ~1051–1054 mirrors the same math for the Force Feedback tab's motor meter, so the meter reflects what the Scale slider is being tuned against.
+The routed amplitude layers onto the impulse-trigger output via `max()`, and the Redirect flags silence the physical main motors. A second call at ~1072–1076 mirrors the same math for the Force Feedback tab's motor meter, so the meter reflects what the Scale slider is being tuned against.
 
 ### Sony Write
 
@@ -909,9 +940,9 @@ internal void ApplyTriggerRoutingForSony(int slot, PadSetting devicePs, Vibratio
 internal void GetTriggerRouteMainRedirect(int slot, out bool zeroMainL, out bool zeroMainR)
 ```
 
-`ApplyTriggerRoutingForSony` (`InputManager.cs` ~1367–1379) takes caller-owned scratch `Vibration` instances to stay off the input thread's buffers. It rebuilds the main-motor amplitude the same way the Sony main-rumble provider does (`MacroRumbleOverride.Merge` -> `ConstantForceEvaluator.Resolve` -> `ScaleRumbleForDevice`), runs `ApplyTriggerRouting`, and max-combines the routed amplitudes into the caller's `triggerL` / `triggerR`. `GetTriggerRouteMainRedirect` reports whether engaged Redirect routing should silence each physical DualSense main motor. The game-facing virtual-controller state is left untouched.
+`ApplyTriggerRoutingForSony` (`InputManager.cs` ~1763–1775) takes caller-owned scratch `Vibration` instances to stay off the input thread's buffers. It rebuilds the main-motor amplitude the same way the Sony main-rumble provider does (`MacroRumbleOverride.Merge` -> `ConstantForceEvaluator.Resolve` -> `ScaleRumbleForDevice`), runs `ApplyTriggerRouting`, and max-combines the routed amplitudes into the caller's `triggerL` / `triggerR`. `GetTriggerRouteMainRedirect` reports whether engaged Redirect routing should silence each physical DualSense main motor. The game-facing virtual-controller state is left untouched.
 
-The dispatcher reaches these through `InputService.SlotImpulseTriggerForDeviceProvider` (`InputService.cs` ~566–617). That provider deliberately carries **no output-VC gate**:
+The dispatcher reaches these through `InputService.SlotImpulseTriggerForDeviceProvider` (`InputService.cs` ~700–751). That provider deliberately carries **no output-VC gate**:
 
 ```csharp
 UserEffectsDispatcher.SlotImpulseTriggerForDeviceProvider = (padIndex, deviceGuid) =>
@@ -933,7 +964,7 @@ Game-written impulse triggers only ever arrive on Xbox-class VCs, so `raw.*Trigg
 
 ### PadSetting Fields
 
-Twelve string fields on `PadSetting` back the feature (`PadSetting.cs` ~384–425), all serialized as `[XmlElement]`, included in `ComputeChecksum`, and listed in the dirty-tracking allowlist:
+Twelve string fields on `PadSetting` back the feature (`PadSetting.cs` ~397–436), all serialized as `[XmlElement]`, included in `ComputeChecksum`, and listed in the dirty-tracking allowlist:
 
 | Field (Left / Right) | Default | Meaning |
 |---|---|---|
@@ -956,7 +987,7 @@ Both sides being persisted means a per-pad route survives only if it sits in bot
 
 Maps each device's `CustomInputState` to a `Gamepad` struct (and optionally `ExtendedRawState`, `MidiRawState`, or `KbmRawState`) via `PadSetting` mapping descriptors. Contains the mapping engine, deadzone processing, sensitivity curves, and center offset corrections.
 
-**Companion file (v3.2):** `InputManager.Step3.MappingSetEval.cs` runs ahead of the per-device pass on slots that carry a `MappingSet`. It resolves each row's multiple sources against the active shift layer, applies the selected combine mode (`Strongest`, `Combined`, `Average`, `Either`, `Both`, `Only one`, or a `Custom` formula), and writes a synthesized `PadSetting` snapshot that the per-device pass below then consumes through the same `MapInputToGamepad` path. Slots without a MappingSet skip the evaluator and fall straight into the per-device pass.
+**Companion file (v3.2):** `InputManager.Step3.MappingSetEval.cs` runs ahead of the per-device pass on slots that carry a `MappingSet`. It resolves each row's multiple sources against the active shift layer, applies the selected combine mode, and writes a synthesized `PadSetting` snapshot that the per-device pass below then consumes through the same `MapInputToGamepad` path. The mode is `row.CombineMode`, one of `MaxAbs` (UI label "Strongest"), `Sum` ("Combined"), `Average`, `OR` ("Either"), `AND` ("Both"), `XOR` ("Only one"), `StickTrim` ("Stick Trim", #155), or `Custom` (formula editor). Slots without a MappingSet skip the evaluator and fall straight into the per-device pass.
 
 ### Method Signature
 
@@ -1405,7 +1436,7 @@ The 3.6.0 device work added four `SourceType` values to `SourceCoercion.SourceTy
 | `JoyConIr` (#151) | `"IR Brightness"` | `CustomInputState.JoyConIrIntensity` (per device) | unipolar `[0, 1]` |
 | `JoyCon2Mouse` (#154) | `"Mouse Motion X"` / `"Mouse Motion Y"` | `CustomInputState.JoyCon2MouseDX` / `DY` (per device) | bipolar `[-1, +1]` per-poll velocity |
 
-`ClassifyDescriptor` (`SourceCoercion.cs` ~551-566) matches these prefixes in order after the `Mouse Position ` check: `Mouse Motion ` → `JoyCon2Mouse`, `IR Pointer ` → `IrPointer`, exact `IR Brightness` → `JoyConIr`, `Balance ` → `BalanceBoard`, then `Midi `. IR Pointer, IR Brightness, and Mouse Motion read per device, so two remotes or two Joy-Cons on one slot keep separate pointers / deltas. `IrPointer` is read through its own tuned, slot-scoped reader `ReadTunedIrPointer` (sensor-bar offset and smoothing are per-slot Pointer-tab settings), the same pattern as `ReadTunedMouseCursor` and `ReadTunedGyroRate`.
+`ClassifyDescriptor` (`SourceCoercion.cs` ~597-645) matches these prefixes in order after the `Mouse Position ` check: `Mouse Motion ` → `JoyCon2Mouse`, `IR Pointer ` → `IrPointer`, exact `IR Brightness` → `JoyConIr`, `Balance ` → `BalanceBoard`, then `Midi `. IR Pointer, IR Brightness, and Mouse Motion read per device, so two remotes or two Joy-Cons on one slot keep separate pointers / deltas. `IrPointer` is read through its own tuned, slot-scoped reader `ReadTunedIrPointer` (sensor-bar offset and smoothing are per-slot Pointer-tab settings), the same pattern as `ReadTunedMouseCursor` and `ReadTunedGyroRate`.
 
 ---
 
@@ -1658,22 +1689,51 @@ Repeat delay: after the action sequence completes, waits `macro.RepeatDelayMs` b
 ### Action Types
 
 ```csharp
+// APPEND-ONLY. The macro clipboard leg serializes this enum NUMERICALLY, so
+// a new member re-meanings every previously copied clipboard payload if
+// inserted mid-list. New members go at the end. The settings XML writes names
+// and is insertion-safe.
 public enum MacroActionType
 {
-    ButtonPress,        // OR button flags into Gamepad for DurationMs
-    ButtonRelease,      // AND-NOT button flags (clear immediately)
-    KeyPress,           // SendInput VK down, hold for DurationMs, then up
-    KeyRelease,         // SendInput VK up immediately
-    Delay,              // Wait for DurationMs (no output modification)
-    AxisSet,            // Set a specific axis to a specific value
-    SystemVolume,       // Map axis value to Windows system master volume (0-100%)
-    AppVolume,          // Map axis value to per-app volume in Windows audio mixer
-    MouseMove,          // Map source axis deflection to mouse cursor movement
-    MouseButtonPress,   // Press a mouse button via SendInput, hold for DurationMs
-    MouseButtonRelease, // Release a mouse button via SendInput immediately
-    MouseScroll         // Map source axis deflection to mouse scroll wheel
+    // Original sequential / continuous output set (0-11)
+    ButtonPress,           // OR button flags into Gamepad for DurationMs
+    ButtonRelease,         // AND-NOT button flags (clear immediately)
+    KeyPress,              // SendInput VK down, hold for DurationMs, then up
+    KeyRelease,            // SendInput VK up immediately
+    Delay,                 // Wait for DurationMs (no output modification)
+    AxisSet,               // Set a specific axis to a specific value
+    SystemVolume,          // Map axis value to Windows system master volume
+    AppVolume,             // Map axis value to per-app volume in the Windows mixer
+    MouseMove,             // Map source axis deflection to mouse cursor movement
+    MouseButtonPress,      // Press a mouse button via SendInput, hold for DurationMs
+    MouseButtonRelease,    // Release a mouse button via SendInput immediately
+    MouseScroll,           // Map source axis deflection to mouse scroll wheel
+    // Appended across v3.x / v4 (12-32)
+    ToggleTouchpadOverlay, // Toggle the touchpad overlay window
+    LightbarColor,         // Override the slot's PlayStation lightbar (Reactive / Sticky hold)
+    LightbarColorClear,    // Release an active lightbar override
+    LightbarModeSet,       // Set the slot's LightbarMode to a fixed value
+    LightbarModeCycle,     // Advance LightbarMode through a checked subset
+    SetGyroEngaged,        // Toggle / On / Off the slot's gyro engage bit
+    Rumble,                // Macro main-motor override (Reactive / Sticky, max-combined)
+    RumbleStop,            // Release an active main-motor override
+    RumbleTrigger,         // Macro trigger override (#102), trigger-channel sibling of Rumble
+    RumbleTriggerStop,     // Release an active macro trigger override
+    PlaySound,             // Play a sound file to the slot's audio device (#83)
+    SoundStop,             // Stop every macro sound on the slot
+    MouseRecenter,         // Snap the desktop cursor to primary-monitor center (#108)
+    MouseFixPosition,      // Toggle a sticky cursor pin (#109)
+    MouseLimitRegion,      // Toggle a cursor region clamp (#110)
+    DisconnectController,  // Disconnect a Bluetooth controller so it sleeps (#162)
+    RunProgram,            // Launch an external program / file (ShellExecute, fire-and-forget)
+    TextBlock,             // Type Unicode text via SendInput KEYEVENTF_UNICODE (#201)
+    PointerModeCycle,      // Advance the Wii pointer mode through a checked subset (#203)
+    PointerModeSet,        // Set the Wii pointer mode to a fixed mode (#203 follow-up)
+    GuideLedBrightness     // Set the Guide/Home LED brightness on capable pads (#209)
 }
 ```
+
+The three cursor actions, the rumble/trigger overrides, the sound actions, and the lightbar / pointer / gyro-engage actions each have their own execution path documented in the sections above and in [[Button and Axis Mappings]].
 
 ### Action Execution Architecture
 
@@ -1716,7 +1776,7 @@ The macro QOL work (#112) moved copy, paste, and duplicate onto a shared seriali
 
 #### Macro clipboard codec (#112)
 
-Copy and paste cross the Windows clipboard as JSON. The envelope is defined in `SettingsService.cs` (~3210):
+Copy and paste cross the Windows clipboard as JSON. The envelope is defined in `SettingsService.cs` (~3539):
 
 ```csharp
 public sealed class MacroClipboardEnvelope
@@ -1744,9 +1804,9 @@ Copy uses only the serialize half. Paste and Duplicate run the full roundtrip an
 
 | Path | Site | Flow |
 |---|---|---|
-| Copy | `OnCopyMacro` (`MainWindow.xaml.cs` ~4893) | `BuildMacroDataForMacro` -> `SerializeMacrosToClipboard` -> `Clipboard.SetText` |
-| Paste | `OnPasteMacro` (`MainWindow.xaml.cs` ~4909) | `TryParseMacroClipboard` -> per-`MacroData` `LoadMacroFromData(.., padVm.OutputType, padVm.ExtendedConfig?.ButtonCount)` -> set `PadIndex` -> add |
-| Duplicate | `_duplicateMacroCommand` (`PadViewModel.cs` ~3252) | `BuildMacroDataForMacro` -> `LoadMacroFromData` -> set `PadIndex` + copy name |
+| Copy | `OnCopyMacro` (`MainWindow.xaml.cs` ~6310) | `BuildMacroDataForMacro` -> `SerializeMacrosToClipboard` -> `Clipboard.SetText` |
+| Paste | `OnPasteMacro` (`MainWindow.xaml.cs` ~6326) | `TryParseMacroClipboard` -> per-`MacroData` `LoadMacroFromData(.., padVm.OutputType, padVm.ExtendedConfig?.ButtonCount)` -> set `PadIndex` -> add |
+| Duplicate | `_duplicateMacroCommand` (`PadViewModel.cs` ~3943) | `BuildMacroDataForMacro` -> `LoadMacroFromData` -> set `PadIndex` + copy name |
 
 Because `LoadMacroFromData` rebinds button naming and count to the destination, copying an Xbox-slot macro into an Extended slot relabels its button targets for that slot rather than carrying the source slot's layout.
 
@@ -1772,7 +1832,7 @@ Because the pin/clamp writes and the source sample run on this one thread in tha
 
 #### Slot device fire-guard (`FindSlotDeviceByInstanceGuid`)
 
-A macro must fire only from a device assigned to its own slot. `FindSlotDeviceByInstanceGuid(Guid instanceGuid, int slotIndex)` (`InputManager.Step4b.EvaluateMacros.cs:648`) enforces this with two checks before returning a device:
+A macro must fire only from a device assigned to its own slot. `FindSlotDeviceByInstanceGuid(Guid instanceGuid, int slotIndex)` (`InputManager.Step4b.EvaluateMacros.cs:653`) enforces this with two checks before returning a device:
 
 1. `SettingsManager.FindSettingByInstanceGuidAndSlot(instanceGuid, slotIndex)` must be non-null, confirming the device is assigned to this macro's slot.
 2. `FindOnlineDeviceByInstanceGuid(instanceGuid)` must resolve an online device, after which the trigger checks additionally require a live `InputState` with a `Buttons` / `Povs` array.
@@ -1873,7 +1933,7 @@ private void UpdateVirtualDevices()
 
 **Called by:** `PollingLoop()` (every active cycle)
 
-**Thread safety:** `SlotControllerTypes[]` written by UI at 30 Hz, read at ~1000 Hz. Single-word enum writes are torn-write-safe on x64. `SwapSlotData` reorders all per-slot arrays atomically as reference swaps before the polling thread can observe a type mismatch.
+**Thread safety:** `SlotControllerTypes[]` written by UI at 30 Hz, read at ~1000 Hz. Single-word enum writes are torn-write-safe on x64. Slot reorder never shuffles per-slot data arrays: pad indices are data identity, and `RerouteVirtualControllersForReorder` rotates the `_virtualControllers[]` pointers plus each surviving VC's `FeedbackPadIndex` so the rumble callback still targets the right slot. See [Slot Reorder](#slot-reorder).
 
 **Error handling:** Pass 3 (report submission) wraps each slot in try/catch. A submission failure for one slot is logged but does not abort the cycle for the remaining slots.
 
@@ -1891,7 +1951,7 @@ private void UpdateVirtualDevices()
 | `SlotExtendedFfbEnabled` | `bool[MaxPads]` | Per-slot toggle for the HID PID FFB descriptor block |
 | `_midiConfigs` | `MidiSlotConfig[MaxPads]` | Per-slot MIDI config snapshot |
 | `_slotInactiveCounter` | `int[MaxPads]` | Consecutive inactive cycles per slot |
-| `SlotDestroyGraceCycles` | `const int` | `10000` (~10 s at 1000 Hz before destroying an inactive HM virtual) |
+| `HmInactivityTimeoutSeconds` | `int` (property, on `InputManager`) | Consecutive-inactivity destroy timeout in seconds. Default `60`, `0` = never. Converted to cycles as `(seconds * 1000) / PollingIntervalMs`. One contract for every VC type. The former non-HM `SlotDestroyGraceCycles` (10 s) is retired. |
 | `_slotInitializing` | `bool[MaxPads]` | True while a VC is being created/reconfigured. UI reads for the flashing indicator. |
 | `_createFailed` | `bool[MaxPads]` | Sticky flag set when a slot's VC failed to create (e.g. driver missing). Cleared on retry. |
 | `_hmInactivityFired` | `bool[MaxPads]` | Tracks whether the slot's HM virtual has already been torn down by the inactivity grace timer, so the next cycle does not redundantly destroy it. |
@@ -1911,7 +1971,7 @@ For each slot:
 - **Slot deleted/disabled** (`!SlotCreated || !SlotEnabled`): Destroy immediately, zero vibration
 - **Slot active** (`IsSlotActive`): Reset inactive counter, flag `anyNeedsCreate` if no VC
 - **No devices mapped** (`!HasAnyDeviceMapped`): Destroy immediately
-- **Device mapped but offline** (transient disconnect): Increment `_slotInactiveCounter`. Destroy after `SlotDestroyGraceCycles` (10 s). Grace period preserves rumble through brief USB hiccups.
+- **Device mapped but offline** (transient disconnect): Increment `_slotInactiveCounter`. Destroy after `HmInactivityTimeoutSeconds` (default 60 s, `0` = never destroys). The grace period preserves rumble through brief USB hiccups. Non-HM (MIDI / KBM) and HM VCs both ride this one timeout. The HM path additionally latches `_hmInactivityFired` and runs the bubble-down cascade.
 
 **Pass 1b: Ensure HIDMaestro VC ordering across cycles**
 
@@ -2056,7 +2116,7 @@ Three concurrent threads:
 | Thread | Role | Writes | Reads |
 |---|---|---|---|
 | **Engine** (`PadForge.InputManager`, AboveNormal) | 6-step pipeline at ~1000 Hz | All `Combined*States`, `Retrieved*States`, `MotionSnapshots`, device InputState, VCs | `MacroSnapshots`, `SlotControllerTypes`, `VibrationStates`, `IsIdle`, `PollingIntervalMs` |
-| **UI** (WPF Dispatcher, 30 Hz timer) | Read output for display, write config | `MacroSnapshots`, `SlotControllerTypes`, `SlotExtendedConfigs`, `TestRumbleTargetGuid`, `IsIdle` | `Retrieved*States`, `CurrentFrequency`, device InputState |
+| **UI** (WPF Dispatcher, 30 Hz timer) | Read output for display, write config | `MacroSnapshots`, `SlotControllerTypes`, `SlotCustomLayouts`, `SlotExtended*`, `TestRumbleTargetGuid`, `IsIdle` | `Retrieved*States`, `CurrentFrequency`, device InputState |
 | **HIDMaestro callback** (Thread pool) | Game rumble feedback | `VibrationStates[padIndex].LeftMotorSpeed/RightMotorSpeed` | (none) |
 
 **Synchronization mechanisms:**
@@ -2135,6 +2195,10 @@ public struct Gamepad
     public short ThumbRX;
     public short ThumbRY;
 
+    // Xbox Series Share button. Outside the 16-bit Buttons mask because
+    // all 16 XInput-equivalent bits are taken. HM exposes it as HMButton.Share.
+    public bool Share;
+
     // Button flag constants
     public const ushort DPAD_UP        = 0x0001;
     public const ushort DPAD_DOWN      = 0x0002;
@@ -2147,6 +2211,7 @@ public struct Gamepad
     public const ushort LEFT_SHOULDER  = 0x0100;
     public const ushort RIGHT_SHOULDER = 0x0200;
     public const ushort GUIDE          = 0x0400;
+    public const ushort TOUCHPAD       = 0x0800;  // PlayStation slots only, used by macros
     public const ushort A              = 0x1000;
     public const ushort B              = 0x2000;
     public const ushort X              = 0x4000;
@@ -2213,13 +2278,18 @@ public interface IVirtualController : IDisposable
 ```csharp
 public enum VirtualControllerType
 {
-    Xbox360 = 0,       // HIDMaestro Xbox 360 (appears in XInput stack)
-    DualShock4 = 1,    // HIDMaestro DualShock 4 (appears in DirectInput)
-    Extended = 2,          // HIDMaestro Extended profile (DirectInput, appears in joy.cpl)
+    // XmlEnum preserves the v2 on-disk names ("Microsoft"/"Sony") so old
+    // PadForge.xml still deserializes. The in-code identifiers are Xbox /
+    // PlayStation to match the Xbox / PlayStation / Extended family naming.
+    [XmlEnum("Microsoft")] Xbox = 0,        // Xbox family (360, One, Series, Elite, Adaptive)
+    [XmlEnum("Sony")]      PlayStation = 1, // PlayStation family (DS3/DS4, DualSense, PS Move)
+    Extended = 2,      // Any other HIDMaestro profile, or a custom HID descriptor
     Midi = 3,          // Windows MIDI Services virtual endpoint
     KeyboardMouse = 4  // Win32 SendInput keyboard + mouse
 }
 ```
+
+The concrete device identity (Xbox 360 Wired, DualSense, Logitech G920, ...) is picked within each category by a per-slot preset config or, for Extended, a custom HID descriptor.
 
 ---
 
@@ -2233,3 +2303,7 @@ public enum VirtualControllerType
 - [[SDL3 Integration]]: SDL3 P/Invoke, `SdlDeviceWrapper`, sensor reading, haptic
 - [[Settings and Serialization]]: `SettingsManager` slot arrays, `PadSetting` mapping descriptors
 - [[DSU Protocol Implementation]]: `DsuMotionServer` broadcast called after Step 2
+
+---
+
+*Last updated for PadForge 4.0.0.*

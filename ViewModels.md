@@ -2,7 +2,7 @@
 
 *Every ViewModel class in PadForge: what it backs, what it exposes, and how state flows between the UI and the services layer.*
 
-> **v3 (2026-04-26):** Rewritten for v3. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
+> **v4 (2026-07-12):** Refreshed for v4. Remote Link (`DashboardViewModel` + `SettingsViewModel`, and the `RemoteLinkTrustedPeer` / `RemoteLinkNearbyPeer` rows), the per-(slot, device) `DeviceSlotConfig` (renamed from `PlayStationSlotConfig`), `KbmSlotConfig` (SOCD / Snap Tap), multi-source mapping rows (`MappingSourceItem`), the mouse-gesture partial, and the Ember dashboard vocabulary all landed since the v3 rewrite. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
 ---
 
@@ -65,6 +65,7 @@ Sidebar entry for one virtual controller. Shows controller type icon, slot numbe
 | `IconKey` | `string` | Resource key for controller type icon (e.g., `"XboxControllerIcon"`, `"DS4ControllerIcon"`, `"ExtendedControllerIcon"`, `"MidiControllerIcon"`, `"KeyboardMouseControllerIcon"`). |
 | `IsEnabled` | `bool` | Virtual controller enabled. |
 | `ConnectedDeviceCount` | `int` | Mapped physical devices connected. |
+| `MappedDeviceCount` | `int` | Physical devices assigned to this slot in config, connected or not. Lets the mini card split "assigned but awaiting" (idle) from "nothing assigned" (cold), the same split the Dashboard card makes. Added by commit `2006ac6b`. |
 | `IsInitializing` | `bool` | Virtual controller initializing. |
 | `IsVirtualControllerConnected` | `bool` | Live virtual controller is alive (created + reporting `IsConnected`). Drives the sidebar green-vs-yellow indicator so the slot stays green through the HM-inactivity grace window and only turns yellow once the timeout tears the VC down. |
 
@@ -105,8 +106,8 @@ Root ViewModel. Manages navigation state, 16 pad ViewModels, sidebar controller 
 | `StatusText` | `string` | `"Ready"` | Status bar text. |
 | `IsEngineRunning` | `bool` | `false` | Polling loop active. Calls `RefreshEngineStatus()`. |
 | `HasActiveSlots` | `bool` | `false` | Any virtual controller slots exist. Calls `RefreshEngineStatus()`. |
-| `EngineStatusText` | `string` | - | Computed: `"Running"` / `"Idle"` / `"Stopped"` based on engine and slot state. |
-| `EngineStatusBrush` | `Brush` | - | Computed: Red (#F44336) = Stopped, Amber (#FFB300) = Idle (engine running, no created slots), Green (#4CAF50) = Running with active slots. Frozen (thread-safe). |
+| `EngineStatusText` | `string` | - | Computed localized text: `Engine_Forging` (`"Forging"`, engine running with active slots) / `Common_Idle` (`"Idle"`, running with no created slots) / `Common_Stopped` (`"Stopped"`). Note: this is the localized display text. `DashboardViewModel.EngineStateKey` carries the non-localized `"Running"` / `"Idle"` / `"Stopped"` key for XAML DataTriggers. |
+| `EngineStatusBrush` | `Brush` | - | Computed: Red (#F44336) = Stopped, Amber (#FFB300) = Idle (engine running, no created slots), Green (#4CAF50) = running with active slots (the Forging state). Frozen (thread-safe). |
 | `PollingFrequency` | `double` | `0` | Current polling frequency in Hz. |
 | `ConnectedDeviceCount` | `int` | `0` | Connected input device count. |
 
@@ -185,6 +186,11 @@ HIDMaestro is bundled with PadForge as a managed SDK and ships with the executab
 | `EnableDsuMotionServer` | `bool` | `false` | DSU (cemuhook) motion server enabled. |
 | `DsuMotionServerPort` | `int` | `26760` | UDP port. Clamped to 1024–65535. |
 | `DsuServerStatus` | `string` | `"Stopped"` | DSU server status. |
+| `IsDsuServerRunning` | `bool` | `false` | Serving truth for the DSU card flame (#175): the actual server lifecycle, not the enable checkbox. Set by InputService at the same points that write `DsuServerStatus`. |
+
+| Command | Description |
+|---------|-------------|
+| `ResetDsuPortCommand` | Resets `DsuMotionServerPort` to 26760. |
 
 ### Web Controller Server
 
@@ -193,7 +199,35 @@ HIDMaestro is bundled with PadForge as a managed SDK and ships with the executab
 | `EnableWebController` | `bool` | `false` | Web controller server enabled. |
 | `WebControllerPort` | `int` | `8080` | HTTP/WebSocket port. Clamped to 1024–65535. |
 | `WebControllerStatus` | `string` | `"Stopped"` | Web controller server status. |
+| `IsWebControllerRunning` | `bool` | `false` | Serving truth for the Web Controller card flame (#175): actual server lifecycle, not the enable checkbox. Set by InputService alongside `WebControllerStatus`. |
 | `WebControllerClientCount` | `int` | `0` | Connected web controller clients. |
+
+| Command | Description |
+|---------|-------------|
+| `ResetWebPortCommand` | Resets `WebControllerPort` to 8080. |
+
+### Remote Link (#138)
+
+Peer-to-peer controller relay over the LAN. The Dashboard hosts the server toggles and the outbound-connect box. The paired-peer manager and identity-protection state live on `SettingsViewModel` and are surfaced here through the `RemoteLink` reference below.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `RemoteLink` | `SettingsViewModel` | - | The Settings VM, set once at startup. Holds `TrustedPeers`, `NearbyUnpaired`, and the identity-protection block so the Dashboard's Remote Link section can show paired peers, identity mode, and nearby PCs in one place. |
+| `EnableRemoteLink` | `bool` | `false` | Whether the Remote Link server is listening for paired peers. |
+| `AutoReconnect` | `bool` | `true` | When a paired PC appears on the LAN, establish the link without a click. |
+| `RemoteLinkPort` | `int` | `27500` | TCP control + UDP data port. Clamped to 1024–65535. |
+| `RemoteLinkStatus` | `string` | `"Stopped"` | Remote Link server status text. |
+| `IsRemoteLinkRunning` | `bool` | `false` | Serving truth for the Remote Link card flame (#175): true only while the link server object is live. The status text can carry identity-unlock errors while the server never started, so the flame keys on this, not the text or the enable checkbox. |
+| `RemoteLinkConnectHost` | `string` | `""` | Host (or host:port) the user types to initiate an outbound pairing. |
+
+| Command | Description |
+|---------|-------------|
+| `ResetRemoteLinkPortCommand` | Resets `RemoteLinkPort` to 27500. |
+| `ConnectToPeerCommand` | Raises `ConnectToPeerRequested` with the trimmed `RemoteLinkConnectHost` when non-empty. |
+
+| Event | Args | Description |
+|-------|------|-------------|
+| `ConnectToPeerRequested` | `string` | User asked to connect/pair with a typed host[:port]. |
 
 ### Touchpad Overlay (3.2)
 
@@ -237,17 +271,51 @@ Summary card for one virtual controller slot on the Dashboard.
 |----------|------|---------|-------------|
 | `PadIndex` | `int` | - | Zero-based slot index. Read-only. |
 | `SlotLabel` | `string` | - | Display label (e.g., `"Virtual Controller 1"`). |
+| `MappedDevices` | `ObservableCollection<PadViewModel.MappedDeviceInfo>` | `null` | Live reference to the pad's mapped-device list, so the crucible card renders a per-device roster with battery glyphs (#175). Set by InputService. Same-reference sets are no-ops. |
 | `DeviceName` | `string` | `"No device"` | Primary mapped device name. |
+| `BatteryText` | `string` | `""` | Battery of the first mapped device reporting one, e.g. `"78%"`. Empty otherwise (#175, issue #167 lane). |
 | `IsActive` | `bool` | `false` | Has at least one online mapped device. |
+| `IsSelected` | `bool` | `false` | Whether this slot's pad page is the one currently in focus. Drives the persistent selection glow on the card. Set by `DashboardViewModel.SetSelectedPad`, not the same as `IsActive`. |
 | `IsVirtualControllerConnected` | `bool` | `false` | Virtual controller connected. |
 | `IsInitializing` | `bool` | `false` | Virtual controller initializing. |
-| `MappedDeviceCount` | `int` | `0` | Devices mapped to this slot. |
+| `MappedDeviceCount` | `int` | `0` | Devices mapped to this slot. Notifies `HasMappedDevices` and `StatusText`. |
+| `HasMappedDevices` | `bool` | - | Computed: `MappedDeviceCount > 0`. Ember heat gating (#175): cards with zero mappings stay cold (no ember rim, no glow, steel seg tile) even when enabled. |
 | `ConnectedDeviceCount` | `int` | `0` | Mapped devices connected. |
-| `StatusText` | `string` | `"Idle"` | Status: `"Active"`, `"Idle"`, `"No mapping"`, or `"Disabled"`. |
+| `StatusText` | `string` | `"Idle"` | Ember status vocabulary (#175). The getter returns `Dashboard_StatusCold` (`"Cold"`) for an enabled, non-initializing slot with zero mappings. It returns `Main_AwaitingDevices` (`"Awaiting devices"`) for a mapped slot with nothing connected once the live VC is gone. While the VC survives the inactivity grace (60 s default), a device dropout must not flap the card to awaiting. Every other case passes through the engine-assigned setter value: `Main_Active` (`"Forging"`) when a device is online, `Common_Idle` (`"Idle"`), `Common_Disabled` (`"Disabled"`), or `Main_Initializing` (`"Initializing"`). The old `"No mapping"` string is intercepted by the Cold branch. |
 | `IsEnabled` | `bool` | `true` | Slot enabled for output. |
 | `SlotNumber` | `int` | `1` | 1-based controller number among active slots. |
 | `TypeInstanceLabel` | `string` | `"1"` | Per-type instance label. |
-| `OutputType` | `VirtualControllerType` | `Xbox` | Virtual controller output type. (XML on-disk name is `"Microsoft"` via `[XmlEnum]` for v2/early-v3 back-compat; in-code identifier is `Xbox`.) |
+| `OutputType` | `VirtualControllerType` | `Xbox` | Virtual controller output type. (XML on-disk name is `"Microsoft"` via `[XmlEnum]` for v2/early-v3 back-compat. In-code identifier is `Xbox`.) |
+| `StageLedger` | `ObservableCollection<SlotStageInfo>` | empty | Pipeline stage ledger (#175 item 10): one entry per configuration stage the slot's assigned devices actually have (sticks / triggers / gyro / lighting / touchpad / audio), in that order. Rebuilt by `InputService.RefreshSlotStageLedgers` on its 1 s slow lane. Entries mutate in place when membership is unchanged so the card doesn't re-template. |
+
+### SlotStageInfo
+
+**File:** `DashboardViewModel.cs`
+
+One stage entry in a slot card's pipeline heat ledger (#175 item 10).
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Kind` | `string` | Stable stage identity (`"Sticks"`..`"Audio"`). Membership comparisons key on this so in-place updates are possible. Read-only. |
+| `Glyph` | `string` | Segoe font glyph for the font stages (same characters as the matching tab page headers). Empty for shape stages. Read-only. |
+| `IsStickShape` | `bool` | True for the Sticks entry. Rendered with the Zacksly stick ring + disc geometries instead of a font glyph. Read-only. |
+| `IsTriggerShape` | `bool` | True for the Triggers entry. Rendered with the Zacksly trigger body geometry. Read-only. |
+| `IsHot` | `bool` | True when the stage carries a non-default configuration on any assigned device. Ember when hot, ashen steel when inert. |
+| `Summary` | `string` | Composite change key for the tooltip readout (all lines joined). Empty when inert, which disables the tooltip. Notifies `HasSummary`. |
+| `HasSummary` | `bool` | Computed: tooltip gate, no tooltip on inert stages. |
+| `SummaryLines` | `ObservableCollection<StageSummaryLine>` | Per-device readout lines for the hover tooltip, in binding order. Devices still at defaults read STOCK. |
+
+### StageSummaryLine
+
+**File:** `DashboardViewModel.cs`
+
+One tooltip line of a stage's readout: device-class glyph, device name, then mono value tokens.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `DeviceGlyph` | `string` | Device-class glyph. Empty for slot-level lines. |
+| `DeviceName` | `string` | Body-face device name, carrying its trailing `"  ·  "` separator. Empty for slot-level lines like the audio master volume. |
+| `Tokens` | `string` | Mono value tokens. |
 
 ---
 
@@ -279,6 +347,7 @@ Application-level settings: theme, language, drivers, profiles, and engine confi
 |--------|------|-------------|
 | `LanguageCode` | `string` | Persisted language code for serialization. |
 | `SetLanguageFromCode(string)` | method | Sets language from persisted code on startup without raising `CultureChanged`. |
+| `ResetLanguageToSystemDefault()` | method | Sets `SelectedLanguage` back to the OS UI culture (or English when unsupported). |
 
 ### Driver Status: HIDMaestro
 
@@ -383,13 +452,61 @@ HIDMaestro is shipped as an embedded managed SDK (`HIDMaestro.Core`, bundled at 
 |----------|------|---------|-------------|
 | `Use2DControllerView` | `bool` | `false` | Show 2D controller view instead of 3D. |
 
+### Remote Link Peer Manager (#138)
+
+The trusted-peer list and identity-protection mode live here. The Dashboard's Remote Link section binds them through `DashboardViewModel.RemoteLink`.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `TrustedPeers` | `ObservableCollection<RemoteLinkTrustedPeer>` | Trusted paired PCs, shown in the Settings peer manager. |
+| `NearbyUnpaired` | `ObservableCollection<RemoteLinkNearbyPeer>` | PadForge PCs discovered on the LAN that aren't paired yet. |
+| `HasNearbyUnpaired` | `bool` | Computed: `NearbyUnpaired.Count > 0`. |
+| `IdentityProtectionModes` | `IReadOnlyList<string>` | Dropdown options in index order: 0 Secure, 1 password-portable, 2 open-portable. |
+| `IdentityProtectionModeIndex` | `int` | Selected protection mode (0/1/2). User changes raise `IdentityProtectionModeChangeRequested`. Programmatic reverts use `SetIdentityProtectionModeSilently` so no event re-fires. Notifies `IdentityProtectionHint`. |
+| `IdentityProtectionHint` | `string` | Computed: one-line guidance under the dropdown for the selected mode. |
+
+| Command | Description |
+|---------|-------------|
+| `RevokeAllPeersCommand` | Raises `PeerRevokeAllRequested`. |
+
+| Event | Args | Description |
+|-------|------|-------------|
+| `PeerRevokeRequested` | `string` | Revoke one peer by fingerprint. |
+| `PeerRevokeAllRequested` | - | Revoke every peer. |
+| `PeerRenameRequested` | `string, string` | Rename a peer (fingerprint, new name), persisted. |
+| `PeerConnectRequested` | `string` | Connect to a paired-but-offline peer (host:port). |
+| `IdentityProtectionModeChangeRequested` | `int` | User picked a different protection mode (new index). |
+
+| Method | Description |
+|--------|-------------|
+| `RefreshTrustedPeers(IEnumerable<PeerTrust>, IReadOnlyCollection<string>)` | Rebuilds `TrustedPeers` from the trust store. Called on pair / revoke / rename, not for online refresh. |
+| `UpdatePeerOnlineStatus(IReadOnlyCollection<string>)` | Updates each peer's online dot in place from the live connection set. |
+| `UpdatePeerReachability(IReadOnlyDictionary<string,string>)` | Updates each paired peer's reachable host:port in place from LAN discovery. |
+| `SetNearbyUnpaired(IEnumerable<RemoteLinkNearbyPeer>)` | Replaces the nearby-unpaired list. |
+| `SetIdentityProtectionModeSilently(int)` | Sets the mode without raising the change request (init from settings, or revert a cancelled switch). |
+
+### First-Run, Window, and Foreground State
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `ForegroundExeName` | `string` | `"-"` | Foreground exe filename the auto-switch monitor last saw (#175 item 8). Runtime-only, fed at 1 Hz by InputService's UI timer, never persisted. |
+| `IsForegroundMatched` | `bool` | `false` | True while the foreground exe matches a profile. Runtime-only. |
+| `NoProfileHasExecutables` | `bool` | - | Computed: no profile carries an executable match rule (#175 item 8). |
+| `LegacyDriverCleanupOffered` | `bool` | `false` | True after the v3 first-run cleanup wizard has been shown. Persists so the dialog appears once. |
+| `FirstRunTourCompleted` | `bool` | `false` | True once the first-run welcome tour is completed or skipped. Replaces the pre-v4 beside-exe marker file. |
+| `MainWindowLeft` / `Top` | `double` | `-1` | Main window position (profile-independent). |
+| `MainWindowWidth` / `Height` | `double` | `1100` / `720` | Main window size. |
+| `MainWindowState` | `int` | `0` | Persisted window state (normal / maximized). |
+| `MainWindowFullScreen` | `bool` | `false` | Full-screen flag. |
+
 ### Profiles
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `EnableAutoProfileSwitching` | `bool` | `false` | Auto-profile switching enabled. |
 | `ProfileItems` | `ObservableCollection<ProfileListItem>` | empty | Profile entries for UI list. |
-| `SelectedProfile` | `ProfileListItem` | `null` | Selected profile. Refreshes delete/edit/load commands. |
+| `ProfileShortcuts` | `ObservableCollection<ProfileShortcutViewModel>` | empty | Profile-switch shortcut rows for the ProfilesPage shortcuts card. |
+| `SelectedProfile` | `ProfileListItem` | `null` | Selected profile. Refreshes delete/edit/load/export commands. |
 | `ActiveProfileInfo` | `string` | `"Default"` | Active profile display text. |
 
 | Command | CanExecute | Description |
@@ -399,6 +516,8 @@ HIDMaestro is shipped as an embedded managed SDK (`HIDMaestro.Core`, bundled at 
 | `DeleteProfileCommand` | `SelectedProfile != null && !IsDefault` | Raises `DeleteProfileRequested`. |
 | `EditProfileCommand` | `SelectedProfile != null && !IsDefault` | Raises `EditProfileRequested`. |
 | `LoadProfileCommand` | `SelectedProfile != null` | Raises `LoadProfileRequested` or `RevertToDefaultRequested` if default. |
+| `ExportProfileCommand` | `SelectedProfile != null` | Raises `ExportProfileRequested`. Exports the selected profile as a `.pfprofile`. The Default entry exports a snapshot of the current settings. |
+| `ImportProfileCommand` | always | Raises `ImportProfileRequested`. Imports a `.pfprofile`. |
 
 | Event | Description |
 |-------|-------------|
@@ -408,6 +527,8 @@ HIDMaestro is shipped as an embedded managed SDK (`HIDMaestro.Core`, bundled at 
 | `DeleteProfileRequested` | Delete selected profile. |
 | `EditProfileRequested` | Edit selected profile metadata. |
 | `LoadProfileRequested` | Load selected profile. |
+| `ExportProfileRequested` | Export selected profile to a `.pfprofile`. |
+| `ImportProfileRequested` | Import a `.pfprofile`. |
 
 | Method | Description |
 |--------|-------------|
@@ -424,8 +545,16 @@ Display item for a profile in the Settings list.
 | Property | Type | Description |
 |----------|------|-------------|
 | `Id` | `string` | Profile identifier. |
+| `IsActive` | `bool` | Whether this profile is the currently active one. Drives the lit flame in the Profiles list (#175). |
 | `Name` | `string` | Display name. |
-| `Executables` | `string` | Comma-separated exe names for auto-switch. |
+| `Executables` | `string` | Comma-separated exe names for auto-switch (display form). Notifies `HasExecutables`, `AutoSwitchRuleSummary`. |
+| `ExecutablePaths` | `string` | Pipe-separated full executable paths (the ForegroundMonitorService match source). Feeds the card's exe icon and mono exe line (#175). |
+| `FirstExecutablePath` | `string` | Computed: full path of the first executable, or null. The card's icon converter `File.Exists`-gates this. |
+| `FirstExecutableName` | `string` | Computed: file name of the first executable, or null. |
+| `SecondExecutableName` | `string` | Computed: file name of the second executable, or null. The card face shows up to two names before the `+N` marker. |
+| `ExtraExecutablesSuffix` | `string` | Computed: locale-neutral `"+N"` marker for rules beyond the two shown names, or null. |
+| `HasExecutables` | `bool` | Computed: the profile carries any executable match rule. Half of the auto-switch chip gate (#175). |
+| `AutoSwitchRuleSummary` | `string` | Computed: exe-match rule summary for the cold auto-switch chip, the display exe list under a localized prefix. |
 | `TopologyLabel` | `string` | Slot topology summary. |
 | `HasNoSlots` | `bool` | Computed: all type counts are zero. |
 | `XboxCount` | `int` | Number of Xbox slots in this profile. |
@@ -727,8 +856,7 @@ Battery indicator on the device row. Sourced from SDL by InputService's slow lan
 | Property | Type | Description |
 |----------|------|-------------|
 | `AssignedSlots` | `List<int>` | Assigned pad slot indices (0–15). Set via `SetAssignedSlots()`. |
-| `SlotBadges` | `ObservableCollection<SlotBadge>` | Slot badges for XAML (icon + number). Rebuilt by `SetAssignedSlots()`. |
-| `IsUnassigned` | `bool` | Computed: true if `AssignedSlots` is empty. |
+| `SlotBadges` | `ObservableCollection<SlotBadge>` | Slot badges for XAML (icon + number). Rebuilt by `SetAssignedSlots()`. Absence of badges encodes "unassigned". The old `IsUnassigned` flag and its gray fallback pill were removed in #175 (phase 2 item 9). |
 
 | Method | Description |
 |--------|-------------|
@@ -764,7 +892,7 @@ Battery indicator on the device row. Sourced from SDL by InputService's slow lan
 
 | Method | Description |
 |--------|-------------|
-| `NotifyDisplayChanged()` | Refreshes computed properties (`StatusText`, `IsUnassigned`, `CapabilitiesSummary`, hex IDs). |
+| `NotifyDisplayChanged()` | Refreshes computed properties (`StatusText`, `CapabilitiesSummary`, `VendorIdHex`, `ProductIdHex`, `HasVidPid`). |
 
 ### SlotBadge
 
@@ -781,7 +909,7 @@ Slot assignment badge (icon + number).
 
 ## PadViewModel
 
-**Files:** `PadViewModel.cs`, `PadViewModel.Touchpad.cs` (partial class added in v3.3 for Touchpad-tab properties)
+**Files:** `PadViewModel.cs`, `PadViewModel.Touchpad.cs` (partial added in v3.3 for Touchpad-tab properties), `PadViewModel.Mouse.cs` (partial added for the #200 mouse-gesture tab)
 **DataContext for:** Pad page (one per virtual controller slot)
 
 The largest ViewModel. One per virtual controller slot (16 total). Handles output type, multi-device selection, mapping grid, deadzone/sensitivity, macros, force feedback, Touchpad-tab settings, and live state display.
@@ -810,6 +938,27 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 |----------|------|-------------|
 | `MidiConfig` | `MidiSlotConfig` | Per-slot MIDI config (channel, CC/note mappings). Only meaningful when `OutputType == Midi`. |
 
+### Per-(Slot, Device) Lighting / Adaptive Trigger Configuration
+
+Drives the Adaptive Triggers and Lighting tabs. Keyed per physical device, so two devices on one slot each carry their own lighting/trigger config. See [DeviceSlotConfig](#deviceslotconfig).
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `DeviceConfig` | `DeviceSlotConfig` | The Adaptive Triggers / Lighting tab's currently-bound config, following `SelectedMappedDevice`. The setter re-attaches its `PropertyChanged` forwarder (`ActiveDeviceConfigPropertyChanged`) on swap. |
+| `PerDeviceSlotConfigs` | `IReadOnlyDictionary<Guid, DeviceSlotConfig>` | Per-device configs keyed by InstanceGuid. The empty-Guid key holds a fallback used before any device is mapped. |
+
+| Method | Description |
+|--------|-------------|
+| `GetOrCreateDeviceConfig(Guid)` | Returns the per-device config, creating a fresh default entry if none exists. Empty Guid returns the anchor config. |
+| `EnumerateDeviceSlotConfigs()` | Snapshot of every per-device config on the slot. Used by macro fan-out. |
+| `EnsureDeviceSlotConfigsForMappedDevices()` | Adds a default config entry for every currently-mapped device. |
+
+### Keyboard + Mouse Configuration (#205)
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `KbmConfig` | `KbmSlotConfig` | Per-slot SOCD / Snap Tap config. Always present, only meaningful when `OutputType == KeyboardMouse`. See [KbmSlotConfig](#kbmslotconfig). |
+
 ### Multi-Device Selection
 
 | Property | Type | Description |
@@ -831,8 +980,13 @@ The largest ViewModel. One per virtual controller slot (16 total). Handles outpu
 |----------|------|-------------|
 | `Name` | `string` | Device display name. |
 | `InstanceGuid` | `Guid` | Device instance GUID. |
-| `IsOnline` | `bool` | Device connected. |
+| `IsOnline` | `bool` | Device connected. Refreshed every dashboard tick so an offline roster line dims instead of rendering cold (#175 phase 2 item 14). |
 | `BatteryText` | `string` | `"78%"` while the device reports a battery, else empty (#167). Shown per item in the Pad-page device dropdown. |
+| `BatteryGlyph` | `string` | Segoe MDL2 battery glyph for the crucible card roster (#175). Same bucketing as `DeviceRowViewModel.BatteryGlyph`. Notifies `HasBattery`. |
+| `HasBattery` | `bool` | Computed: `BatteryGlyph` is non-empty. |
+| `TransportGlyph` | `string` | Segoe MDL2 transport glyph for the roster (#175): Bluetooth links carry `E702`, wired stays unmarked. Notifies `HasTransportGlyph`. |
+| `HasTransportGlyph` | `bool` | Computed: `TransportGlyph` is non-empty. |
+| `TypeGlyph` | `string` | Segoe MDL2 device-class glyph (#175), sourced from `DeviceTypeGlyph.For`. Defaults to the controller glyph (U+E7FC) until InputService resolves the device. |
 
 ### XInput Output State (Controller Visualizer)
 
@@ -913,6 +1067,27 @@ Combined slot output values, updated at 30 Hz by `UpdateFromEngineState()`. Boun
 | Method | Description |
 |--------|-------------|
 | `RebuildMappings()` | Rebuilds Mappings from `OutputType` and Extended config. Dispatches to type-specific initializers. |
+
+### Mouse Gestures (#200)
+
+**File:** `PadViewModel.Mouse.cs`
+
+Per-(slot, device) mouse-gesture settings. Twin of the Touchpad partial's Load/Sync/guard pattern. Persistence rides setter-time writes into the live PadSetting plus MainWindow's `PropertyChanged` hook. The 30 Hz VM flush does not carry these fields.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `MouseGesturesEnabled` | `bool` | `false` | Mouse-gesture recognizer armed for the active mouse device. |
+| `MouseGestureButtons` | `int` | `8` (`1 << 3`, X1) | Bitmask of buttons arming the recognizer: bit 0 Left, bit 1 Middle, bit 2 Right, bit 3 X1, bit 4 X2. Masked to `0x1F`. |
+| `MouseGestureButtonLeft` / `Middle` / `Right` / `X1` / `X2` | `bool` | - | Per-bit wrappers over `MouseGestureButtons` for the checkboxes. |
+| `MouseGestureFlickThreshold` | `int` | `150` | Flick distance threshold in mouse counts. Clamped 10–5000. |
+| `MouseGestureCooldownMs` | `int` | `100` | Minimum gap between recognized gestures (ms). Clamped 0–5000. |
+
+**Reset commands:** `ResetMouseGesturesEnabledCommand`, `ResetMouseGestureButtonCommand`, `ResetMouseGestureFlickThresholdCommand`, `ResetMouseGestureCooldownCommand`, `ResetMouseGesturesCardCommand`.
+
+| Method | Description |
+|--------|-------------|
+| `LoadMouseGestureSettingsForActiveDevice()` | Loads the active mouse device's gesture settings into the VM. Missing settings load as defaults, so Reset to Defaults resets this tab by construction. |
+| `SyncMouseGestureSettingsToActiveDevice()` | Writes the VM fields into the active mouse device's entry, creating it on first touch. No-op while loading. |
 
 ### Force Feedback / Rumble
 
@@ -1075,7 +1250,7 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `SelectedConfigTab` | `int` | `0` | Always-visible: 0=Controller, 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. Visibility-gated on the active source device's capability flags: 6=Adaptive Triggers (HasAdaptiveTriggers), 7=Lighting (HasLightbar), 8=Gyro (HasGyro), 9=Impulse Triggers (HasRumbleTriggers), 10=Touchpad (HasTouchpad), 11=Wheel, 12=Audio, 13=Pointer (IR-capable Wii Remote, #146). Tag values match the `RadioButton.Tag` strings on the PadPage tab strip. |
+| `SelectedConfigTab` | `int` | `0` | Always-visible: 0=Preview (the `TabController` RadioButton, `Tag="0"`, binds `Pad_Tab_Preview` = "Preview"), 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. Visibility-gated on the active source device's capability flags: 6=Adaptive Triggers (HasAdaptiveTriggers), 7=Lighting (HasLightbar), 8=Gyro (HasGyro), 9=Impulse Triggers (HasRumbleTriggers), 10=Touchpad (HasTouchpad), 11=Wheel, 12=Audio, 13=Pointer (IR-capable Wii Remote, #146). Tag values match the `RadioButton.Tag` strings on the PadPage tab strip. |
 
 ### Commands
 
@@ -1221,6 +1396,47 @@ Single mapping row linking a physical input to an output target in the Pad page 
 | `StartRecordingRequested` | Start recording. |
 | `StopRecordingRequested` | Recording should stop. |
 
+### Multi-Source Extras (#61)
+
+A row's primary source stays on `SourceDescriptor`. Additional sources live in `ExtraSources`, each a `MappingSourceItem`. `CombineMode` applies when the row has more than one source. The engine's `CombineHelper` / `MappingExpression` consumes it in Step 3.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `ExtraSources` | `ObservableCollection<MappingSourceItem>` | empty | Sources beyond the primary. |
+| `IsMultiSource` | `bool` | - | Computed: `ExtraSources.Count > 0` or the primary is not a trivial Direct source. |
+| `VariableCount` | `int` | - | Computed: source-variable count the combine formula can reference (`1 + ExtraSources.Count`). |
+| `CombineMode` | `string` | `""` | Per-row combine mode. Empty = per-target-type default (MaxAbs for axes, OR for buttons). Named modes: `MaxAbs`, `Sum`, `Average`, `OR`, `AND`, `XOR`, `StickTrim`, `Custom`. |
+| `CombineExpression` | `string` | `""` | Custom formula, only meaningful when `CombineMode == "Custom"`. |
+| `IsCustomCombine` | `bool` | - | Computed: `CombineMode == "Custom"`. |
+| `ShouldShowCustomExpression` | `bool` | - | Computed: `IsMultiSource && IsCustomCombine`. |
+| `IsBipolarAxisTarget` | `bool` | - | Computed: target is a bipolar stick axis (`LeftThumbAxisX/Y`, `RightThumbAxisX/Y`). Drives per-source direction-badge visibility. |
+| `IsTouchpadAxisTarget` | `bool` | - | Computed: target is a touchpad X/Y axis (`TouchpadX1/Y1/X2/Y2`). |
+| `PrimarySourceDeviceGuid` | `string` | `""` | DeviceGuid of the primary source on the per-VC MappingSet row. Empty = first available device on this VC. |
+| `PrimarySourceDeviceLabel` | `string` | `""` | Friendly device name for the primary source. |
+| `NoInherit` | `bool` | `false` | Shift-layer "do not inherit from Base" flag. Round-trips to `MappingRow.NoInherit`. Visible only when authoring a non-Base layer. |
+| `ShouldShowEmptyDirectionHint` | `bool` | - | Computed: a bipolar-axis row with exactly one non-inverted button-class primary source, nudging the user to map the opposite direction. |
+
+| Command | Description |
+|---------|-------------|
+| `AddExtraSourceCommand` | Appends a blank `MappingSourceItem`, seeding `CombineMode` to the per-target default. |
+| `RemoveExtraSourceCommand` | `RelayCommand<MappingSourceItem>`. Removes the passed source. |
+| `AddOppositeDirectionCommand` | Adds an extra source mirroring the primary descriptor with `Invert=true`, filling a single-button bipolar-axis row's negative direction in one click. |
+
+### Stick Trim (#155)
+
+Trigger-only combine mode that lets a "winding" stick axis trim a trigger output up/down.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `IsStickTrimCombine` | `bool` | - | Computed: `CombineMode == "StickTrim"`. |
+| `IsTriggerTarget` | `bool` | - | Computed: target is `LeftTrigger` / `RightTrigger` or an Extended axis created in the Triggers category. The only class the engine's StickTrim combine intercepts. |
+| `ShouldShowTrimSettings` | `bool` | - | Computed: `IsMultiSource && IsStickTrimCombine && IsTriggerTarget`. Gates the trim strip. |
+| `TrimDeadzone` | `int` | `25` | Trim-axis deflection below this percentage is ignored (steering wobble guard). Clamped 0–95. |
+| `TrimRate` | `int` | `100` | Full-deflection adjust speed, percent of the trigger range per second. Clamped 1–1000. |
+| `TrimResetOnRelease` | `bool` | `true` | Releasing the gate snaps the stored level back to 100% when true. False keeps it. |
+
+**Reset commands:** `ResetTrimDeadzoneCommand`, `ResetTrimRateCommand`, `ResetTrimResetOnReleaseCommand`.
+
 ### InputChoice
 
 **File:** `MappingItem.cs`
@@ -1235,6 +1451,106 @@ Input choice in the source dropdown.
 ### MappingCategory (enum)
 
 Values: `Buttons`, `DPad`, `Triggers`, `LeftStick`, `RightStick`.
+
+---
+
+## MappingSourceItem
+
+**File:** `MappingSourceItem.cs`
+
+One source row within a multi-source `MappingItem` (#61). Represents a single `Engine.Data.MappingSource`, bound by the RowDetailsTemplate inside the Mappings DataGrid.
+
+### Kind
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `Kind` | `string` | `"Direct"` | Source kind: `Direct`, `Incremental`, `InvertOnHold`, `Ramped`. Notifies the `Is*Kind` computed flags. |
+| `IsIncrementalKind` / `IsInvertOnHoldKind` / `IsRampedKind` | `bool` | - | Computed per-kind flags. |
+| `UsesUpDownKeys` | `bool` | - | Computed: Incremental or Ramped (authored via an Up/Down key pair). |
+| `IsKindDescriptorless` | `bool` | - | Computed: kinds where the main Descriptor/flags are unused (Incremental, InvertOnHold, Ramped). |
+| `HasAnyBoundFeed` | `bool` | - | Computed: whether any input feeds this source, per kind. Mirrors the engine's SourceEvaluator dispatch. |
+
+`KindOptions` (static) is the culture-cached list of `KindChoice { Value, Name }` for the Kind dropdown, keeping backend identifiers out of the UI.
+
+### Source
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `DeviceGuid` | `string` | `""` | Device this source reads from. |
+| `DeviceLabel` | `string` | `""` | Friendly device name, shown inline below the per-source picker. |
+| `Descriptor` | `string` | `""` | Input descriptor. Notifies the source-class flags below. |
+| `SelectedInput` | `InputChoice` | `null` | Cross-device picker selection. Setting it writes both `DeviceGuid` and `Descriptor` in one shot. |
+| `IsGyroSource` / `IsMouseCursorSource` / `IsIrPointerSource` / `IsMouseMotionSource` | `bool` | - | Computed from the descriptor prefix. Gate the matching per-source sensitivity sliders. |
+| `IsButtonClassDescriptor` | `bool` | - | Computed: descriptor is button / POV / touchpad-click (bool-yielding). |
+| `DirectionBadge` | `string` | - | Computed: `"→ +"` / `"← −"` for button-class sources, per `Invert`. Empty otherwise. |
+
+### Options and per-source deadzone
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `Invert` | `bool` | `false` | Axis / direction inverted. |
+| `HalfAxis` | `bool` | `false` | Upper half of the range only. |
+| `IsHalfAxisApplicable` | `bool` | - | Computed: Half applies to continuous-range sources (Axis, Slider, Touchpad X/Y/Pressure, Gyro, Mouse Motion). |
+| `Bidirectional` | `bool` | `false` | With `HalfAxis`, fires on absolute deflection past the deadzone (either side of center). |
+| `DeadZone` | `int` | `50` | Per-source axis-to-button threshold. Clamped 1–100 (0 is disallowed because it read as "unset"). |
+| `IsDeadZoneApplicable` | `bool` | - | Computed: the source is an axis/slider (or an engine-owned continuous family) AND the parent target is a discrete output. |
+| `ParentTargetIsDiscrete` | `bool` | `false` | Set by the parent `MappingItem` so `IsDeadZoneApplicable` knows the target class. |
+
+### Kind parameters
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `ParamUp` / `ParamDown` | `string` | `""` | Up / Down key descriptors for Incremental and Ramped. |
+| `ParamRate` | `double` | `0.5` | Incremental step rate. |
+| `ParamSticky` | `bool` | `true` | Incremental sticky hold. |
+| `ParamMin` / `ParamMax` | `double` | `0` / `1` | Incremental output bounds. |
+| `ParamModifier` | `string` | `""` | InvertOnHold modifier key descriptor. |
+| `ParamAttackTime` | `double` | `0.30` | Ramped attack seconds (#111). Clamped 0–5. |
+| `ParamReleaseTime` | `double` | `0.30` | Ramped release seconds (#111). Clamped 0–5. |
+| `ParamAutocenter` | `bool` | `true` | Ramped: release ramps back to zero (#111). |
+| `ParamReverseMultiplier` | `double` | `4.0` | Ramped reverse speed-up (#111). Clamped 1–10. |
+| `GyroSensitivity` | `double` | `1.0` | Per-source gyro multiplier (Gyro descriptors). Clamped 0.1–10. |
+| `MouseCursorSensitivity` | `double` | `1.0` | Per-source cursor sensitivity (#107, Mouse Position). Clamped 0.1–5. |
+| `IrPointerSensitivity` | `double` | `1.0` | Per-source Wii IR-pointer sensitivity (#146). Clamped 0.1–5. |
+
+### Per-source recording
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `IsRecording` | `bool` | `false` | Recording mode active. Notifies the record text/icon and the per-Param recording flags. |
+| `RecordButtonText` / `RecordButtonIcon` | `string` | - | Computed record-button label / Segoe MDL2 glyph. |
+| `IsRecordingParamUp` / `Down` / `Modifier` | `bool` | - | Computed: which Param field's record is armed, so only that button swaps to its Stop glyph. |
+
+| Command | Description |
+|---------|-------------|
+| `ToggleRecordCommand` | Toggles primary-source recording (raises `StartRecordingRequested` / `StopRecordingRequested`). |
+| `RecordParamUpCommand` / `RecordParamDownCommand` / `RecordParamModifierCommand` | Toggle recording for a specific Param field (raise `StartParamRecordingRequested` with a `ParamRecordTarget`). |
+| `ClearCommand` | Resets descriptor + flags + deadzone to defaults, keeping the row in `ExtraSources`. |
+| `ResetDeadZoneCommand`, `ResetGyroSensitivityCommand`, `ResetMouseCursorSensitivityCommand`, `ResetIrPointerSensitivityCommand` | Per-control resets. |
+
+| Method | Description |
+|--------|-------------|
+| `ToDomain()` | Builds a domain `Engine.Data.MappingSource` from the VM. |
+| `FromDomain(MappingSource)` | Static: populates a new VM from a domain source. |
+| `SyncSelectedInputFromState(IEnumerable<InputChoice>)` | Syncs the picker selection from the current `(DeviceGuid, Descriptor)` pair. |
+
+`ParamRecordTarget` (enum): `Up`, `Down`, `Modifier`.
+
+---
+
+## ShiftLayerInfo
+
+**File:** `ShiftLayerInfo.cs`
+
+VM wrapper around a single `Engine.Data.ShiftActivator`. Populates the nested tab strip on the Mappings tab (`PadViewModel.LayerTabs`) and the per-layer context-menu commands.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `LayerMask` | `string` | `"Base"` | Engine-side layer identity (matches `MappingRow.LayerMask`). |
+| `LayerName` | `string` | `"Base"` | User-visible display name. |
+| `Color` | `string` | `""` | v2 per-layer color hint, `"#AARRGGBB"` or empty. |
+| `IsActive` | `bool` | `false` | True when this layer's tab is selected (the one being authored). |
+| `IsBase` | `bool` | - | Computed: `LayerMask == "Base"`. The Base tab never shows delete / configure / rename. |
 
 ---
 
@@ -1459,7 +1775,7 @@ For `MacroActionType.DisconnectController`. The target is set on the action, not
 
 **MacroRepeatMode:** `Once`, `FixedCount`, `UntilRelease`
 
-**MacroActionType:** `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), `Rumble` / `RumbleStop` (v3.1+), `RumbleTrigger` / `RumbleTriggerStop` (#102), `PlaySound` / `SoundStop` (#83), `MouseRecenter` (#108), `MouseFixPosition` (#109), `MouseLimitRegion` (#110), `DisconnectController` (#162)
+**MacroActionType** (append-only, since the clipboard serializes these as ints, so members are never reordered): `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), `SetGyroEngaged` (#120), `Rumble` / `RumbleStop` (v3.1+), `RumbleTrigger` / `RumbleTriggerStop` (#102), `PlaySound` / `SoundStop` (#83), `MouseRecenter` (#108), `MouseFixPosition` (#109), `MouseLimitRegion` (#110), `DisconnectController` (#162), `RunProgram` (launch an external program/file), `TextBlock` (#201, Unicode text injection), `PointerModeCycle` / `PointerModeSet` (#203, Wii pointer mode), `GuideLedBrightness` (#209)
 
 **MacroDisconnectTarget** (#162): `TriggeringDevice` (0), `SpecificDevice` (1), `SlotDevices` (2), `AllDevices` (3). Picks the disconnect victim: the trigger's device(s), one picked device, every Bluetooth device on the pad's slot, or every Bluetooth device PadForge knows.
 
@@ -1670,6 +1986,30 @@ All percentage properties clamped to 0–100. Each has a `*Digit` companion for 
 |--------|-------------|
 | `StartCalibration()` | Samples RawX/RawY over ~0.5 s (15 frames at 33 ms). Sets CenterOffsetX/Y to negate drift. |
 
+### Boundary Calibration (#174)
+
+Measures the stick's real physical boundary by sweeping the rim, then reshapes it toward a circle at runtime (Step 3 warp). Offered only for the two primary physical thumbsticks the warp covers.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `BoundaryMap` | `string` | `""` | Serialized measured boundary (StickBoundary format). Empty = uncalibrated, no reshaping. The setter rebuilds the radar overlay and circularity readout. |
+| `HasBoundaryCalibration` | `bool` | - | Computed: `BoundaryMap` is non-empty. |
+| `SupportsBoundaryCalibration` | `bool` | - | Set at construction. True for the Xbox/PlayStation two-stick grid and Extended primary sticks 0/1. False for KBM pseudo-sticks and Extended custom sticks 2+. |
+| `IsCalibratingBoundary` | `bool` | `false` | A boundary sweep is in progress. Notifies `BoundaryButtonText`. |
+| `BoundarySectorsRemaining` | `int` | `0` | Live count of rim sectors still uncovered during a sweep. Notifies `BoundaryButtonText`. |
+| `BoundaryButtonText` | `string` | - | Computed button caption: Calibrate / Recalibrate idle prompt, the `"N sectors left"` countdown, or the second-lap prompt. |
+| `BoundaryPolygonPoints` | `PointCollection` | empty | Measured boundary as a convex polygon in the 200×200 radar plot. |
+| `BoundaryCircularityText` | `string` | `""` | Computed circularity readout for the plot. |
+
+| Command | Description |
+|---------|-------------|
+| `CalibrateBoundaryCommand` | Starts (or, if sweeping, commits) a boundary sweep. |
+| `ResetBoundaryCommand` | Cancels any sweep and clears `BoundaryMap`. |
+
+| Method | Description |
+|--------|-------------|
+| `StartBoundaryCalibration()` | Runs a coverage-driven ~60 Hz rim sweep off `HardwareRawX/Y`, auto-completing once every sector is covered and at least two full rotations have swept (30 s cap). Clicking again while sweeping commits early. |
+
 ### Live Preview
 
 | Property | Type | Default | Description |
@@ -1832,6 +2172,240 @@ Serializable DTO. All properties have `[XmlAttribute]`.
 
 ---
 
+## DeviceSlotConfig
+
+**File:** `DeviceSlotConfig.cs`
+
+Per-(slot, device) output configuration. Renamed from `PlayStationSlotConfig` in commit `3fd97c89`. It is not PlayStation-only. Drives the Adaptive Triggers and Lighting tabs. Held per physical device on a slot (`PadViewModel.PerDeviceSlotConfigs`), so two devices on one slot each carry their own config. Parallel to `ExtendedSlotConfig` and `MidiSlotConfig`: `ObservableObject` with a paired `[XmlAttribute]` data record.
+
+### Adaptive Triggers (per trigger)
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `LeftTriggerMode` / `RightTriggerMode` | `AdaptiveTriggerMode` | `Off` | Effect mode. Off reverts to the standard linear response. |
+| `LeftStartPosition` / `RightStartPosition` | `byte` | `0` | Start of the pull range the effect targets. |
+| `LeftEndPosition` / `RightEndPosition` | `byte` | `255` | End of the pull range (full travel). |
+| `LeftStrength` / `RightStrength` | `byte` | `200` | Effect force (0–255). |
+| `LeftFrequency` / `RightFrequency` | `byte` | `10` | Vibration frequency for the Vibration modes. |
+
+### Lightbar base color
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `LightbarRed` / `LightbarGreen` | `byte` | `0` | Base RGB red / green channel. |
+| `LightbarBlue` | `byte` | `0xFF` | Base blue channel. Fresh slot lights blue (Sony player-1 color). |
+| `LightbarEnabled` | `bool` | `false` | Master toggle for the user-configured base color. Off leaves whatever the game last wrote. |
+
+### Audio mirror / speaker passthrough (#83)
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `AudioPassthroughEnabled` | `bool` | `false` | Mirror the system audio to this pad's built-in speaker (per device). |
+| `AudioMirrorSourceId` | `string` | `""` | MMDevice ID of the render endpoint to capture. Empty = the system default. |
+
+### Haptic mirror engage gate (#185)
+
+Applies to haptic-tone sinks only (Joy-Con, Switch Pro, Steam family). Sony/Wii speaker mirrors stay ungated.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `AudioMirrorEngageMode` | `string` | `"Always"` | `Always`, `Input` (while an input is held), or `Rumble` (while game vibration is active). |
+| `AudioMirrorEngageDeviceGuid` | `string` | `""` | Device carrying the engage input for Input mode. |
+| `AudioMirrorEngageButton` | `string` | `""` | Input descriptor held to engage in Input mode. |
+| `AudioMirrorEngageReleaseMs` | `int` | `500` | How long the mirror keeps playing after the engage source drops (ms). |
+
+### High-tone filter (#202)
+
+Filters the single (pitch, amplitude) pair the haptic-tone sinks reduce everything to, upstream of every family encoder.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `AudioToneFilterMode` | `string` | `"Off"` | `Off`, `Cut` (silence above the limit), or `Fold` (octave-halve into the pass band). |
+| `AudioToneLimitHz` | `int` | `800` | Ceiling for Cut / Fold in Hz. |
+
+### Macro lightbar override (#63)
+
+Transient runtime state set by `MacroActionType.LightbarColor`. Not persisted (`[XmlIgnore]`).
+
+| Member | Type | Default | Description |
+|--------|------|---------|-------------|
+| `MacroOverrideR` / `G` / `B` | `byte` | `0` | Override RGB. |
+| `MacroOverrideStartUtc` / `HoldEndUtc` / `ExpiresAtUtc` | `DateTime` | `MinValue` | Hold window bounds. Full intensity over [Start, HoldEnd], linear fade to 0 over [HoldEnd, Expires]. |
+| `MacroOverrideHoldMode` | `MacroLightbarHoldMode` | `Reactive` | Reactive (decay-fade) or Sticky (held until cleared). |
+| `HasActiveMacroLightbarOverride` | `bool` | - | Computed: `UtcNow < ExpiresAtUtc`. |
+| `ComputeMacroOverrideIntensity()` | method | - | 0..1 scalar for the override RGB. 1.0 for Sticky. Ramps for Reactive. |
+| `ClearMacroOverride()` | method | - | Releases a Sticky override. |
+
+### Mic LED
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `MicLedMode` | `MicLedMode` | `Off` | Mic-mute LED state. Notifies `IsMicLedFollowDevice`. |
+| `MicLedFollowDeviceId` | `string` | `""` | CoreAudio endpoint id polled by `FollowDeviceMute`. |
+| `IsMicLedFollowDevice` | `bool` | - | Computed: mode is `FollowDeviceMute`. |
+| `MicLightOn` | `bool` | - | Legacy XML shim over `MicLedMode` (true = Solid, false = Off). |
+| `MicLedAvailableDevices` | `List<MicLedDeviceItem>` | - | Endpoints for the follow-device dropdown. `RefreshMicLedDevices()` re-enumerates. |
+
+### Player LEDs (#191)
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `PlayerLedMode` | `PlayerLedMode` | `PlayerNumber` | Bottom-row player pips. PlayerNumber idles on the virtual controller's number. |
+| `PlayerLedBrightness` | `PlayerLedBrightness` | `High` | Pip brightness (byte 42). |
+
+### Guide LED (#209)
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `GuideLedMode` | `GuideLedMode` | `DeviceDefault` | DeviceDefault never writes, Fixed holds `GuideLedBrightness`, Battery tracks battery percent. Xbox One+ pads take the GIP LED command over `\\.\XboxGIP` (USB only). The 2015 Steam Controller takes SDL's home-LED hint. Notifies `IsGuideLedFixed`. |
+| `IsGuideLedFixed` | `bool` | - | Computed: mode is `Fixed`. Gates the brightness slider. |
+| `GuideLedBrightness` | `int` | `100` | Fixed-mode brightness percent. Clamped 0–100. Writers scale it onto each device's range. |
+
+### Lightbar mode and animation
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `LightbarMode` | `LightbarMode` | `PlayerNumber` | Base lightbar effect. Idle modes (Off, Static) only work on config change. Animated modes run the dispatcher's ~30 Hz timer. |
+| `InputReactiveMode` | `InputReactiveMode` | `Off` | Per-press flash overlay on top of the base mode. Notifies `IsInputReactiveActive`, `ShowPaletteForBase`, `ShowPaletteForOverlay`, `IsInputReactiveFixed`. |
+| `InputReactiveR` / `G` / `B` | `byte` | `0xFF` | Per-press flash color for the Fixed overlay variant. |
+| `LightbarPeriodMs` | `int` | `3000` | Animation period for time-based modes. Clamped 250–10000. |
+| `LightbarColorCycleSmooth` | `bool` | `true` | ColorCycle blends between palette entries when true. |
+| `LightbarRainbowBrightness` | `int` | `100` | Rainbow output scale. Clamped 0–100. |
+| `LightbarBatteryLowR/G/B` | `byte` | red | Battery-mode 0% endpoint color (default red). |
+| `LightbarBatteryHighR/G/B` | `byte` | green | Battery-mode 100% endpoint color (default green). |
+| `LightbarInputHoldMs` | `int` | `0` | Input-reactive full-intensity hold before decay. |
+| `LightbarInputDecayMs` | `int` | `600` | Input-reactive decay length. |
+| `LightbarPalette` | `ObservableCollection<LightbarPaletteEntry>` | - | ColorCycle palette. Add / Remove / Reset commands. |
+| `LightbarInputReactivePalette` | `ObservableCollection<LightbarPaletteEntry>` | - | Dedicated palette for the InputReactive = Cycle overlay. |
+
+### Audio-to-lightbar (#55)
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `AudioLightbarEnabled` | `bool` | `false` | Legacy toggle (migrated into `LightbarMode` on load). |
+| `AudioLightbarSensitivity` | `double` | `4.0` | Pre-clamp gain on the audio peak. Clamped 1–20. |
+| `AudioLightbarMode` | `AudioLightbarMode` | `Pulse` | Pulse / Thresholds / Gradient / CrossFade behavior. |
+| `AudioLowR/G/B` | `byte` | green | Quiet-band color. |
+| `AudioMidR/G/B` | `byte` | yellow | Mid-band color. |
+| `AudioHighR/G/B` | `byte` | red | Loud-band color. |
+| `AudioLowToMidPercent` | `double` | `33` | Low→Mid threshold. Clamped 0–100. |
+| `AudioMidToHighPercent` | `double` | `66` | Mid→High threshold. Clamped 0–100. |
+| `AudioCrossFadePercent` | `double` | `5.0` | Half-width of the crossfade window around each threshold. Clamped 0–50. |
+
+Each control has a matching `Reset…Command` (mirroring the Sticks / Triggers per-row reset pattern), plus the palette add/remove commands `AddPaletteColorCommand`, `RemovePaletteColorCommand`, `AddInputReactivePaletteColorCommand`, `RemoveInputReactivePaletteColorCommand`, `ResetInputReactivePaletteCommand`, `ResetPaletteCommand`.
+
+### Enums and helper classes (DeviceSlotConfig.cs)
+
+**AdaptiveTriggerMode:** `Off`(0), `Feedback`(1), `Weapon`(2), `Vibration`(3), `MultiplePositionFeedback`(4), `SlopeFeedback`(5), `MultiplePositionVibration`(6). Sony's seven PS5 SDK effect modes.
+
+**MicLedMode:** `Off`(0), `Solid`(1), `Pulse`(2), `FollowDeviceMute`(3).
+
+**PlayerLedMode:** `Off`(0), `Player1`(1), `Player2`(2), `Player3`(3), `Player4`(4), `All`(5), `PlayerNumber`(6, default). Sequential to map 1:1 with the dropdown.
+
+**PlayerLedBrightness:** `High`(0), `Medium`(1), `Low`(2).
+
+**GuideLedMode** (#209): `DeviceDefault`(0), `Fixed`(1), `Battery`(2).
+
+**LightbarMode:** `Off`(0), `Static`(1), `Breathing`(2), `Rainbow`(3), `ColorCycle`(4), `AudioPulse`(5), `AudioPulseRandom`(6), `AudioPulseRainbow`(7), `AudioThresholds`(8), `AudioGradient`(9), `AudioCrossFade`(10), `InputReactive`(11, legacy), `InputReactiveCycle`(12, legacy), `InputReactiveFixed`(13, legacy), `Battery`(14), `Strobe`(15), `PlayerNumber`(16, default). Legacy 11–13 stay in the enum for XML round-trip and are migrated to `InputReactiveMode` on load.
+
+**InputReactiveMode:** `Off`(0), `Random`(1), `Cycle`(2), `Fixed`(3).
+
+**AudioLightbarMode:** `Pulse`(0), `Thresholds`(1), `Gradient`(2), `CrossFade`(3).
+
+**MicLedDeviceItem:** `Id` (CoreAudio endpoint string), `Display` (label, prefixed `[In]` / `[Out]`).
+
+**LightbarPaletteEntry** (`ObservableObject`): `R`, `G`, `B` (byte), `Hex` (two-way `"RRGGBB"` shim, `[XmlIgnore]`).
+
+### DeviceSlotConfigData
+
+Serializable DTO. All scalar properties are `[XmlAttribute]`. The two palettes are `[XmlArray]`. Key defaults: `LeftEndPosition`/`RightEndPosition` = 255, `LeftStrength`/`RightStrength` = 200, `LeftFrequency`/`RightFrequency` = 10, `LightbarBlue` = 0xFF, `AudioMirrorEngageMode` = "Always", `AudioMirrorEngageReleaseMs` = 500, `AudioToneFilterMode` = "Off", `AudioToneLimitHz` = 800, `GuideLedMode` = DeviceDefault, `GuideLedBrightness` = 100, `LightbarMode` = Off (the DTO default, migrated to PlayerNumber via `LightingRev`), `PlayerLedMode` = Off (likewise). It also carries a `DeviceGuid` (per-device key, empty = a legacy slot-level entry the loader fans out) and `LightingRev` (schema revision: 0 predates the PlayerNumber default and triggers the Off→PlayerNumber lift on load). `LightbarPaletteEntryData` is the palette element (`R`, `G`, `B` byte attributes).
+
+---
+
+## KbmSlotConfig
+
+**File:** `KbmSlotConfig.cs`
+
+Per-slot keyboard + mouse output config (discussion #205, SOCD / Snap Tap). Same per-slot lane as `MidiSlotConfig`: lives on `PadViewModel.KbmConfig`, referenced into the engine by InputService, persisted as `KbmSlotConfigData`.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `SocdMode` | `string` | `"Off"` | Resolution mode: `Off`, `LastWins`, `Neutral`, `FirstWins`. Stored locale-stable. |
+| `SocdPairs` | `string` | `"87:83\|65:68\|38:40\|37:39"` | Pipe-separated `"vkA:vkB"` decimal pairs (the `DefaultSocdPairs` constant: W/S, A/D, Up/Down, Left/Right). |
+| `SocdPairItems` | `ObservableCollection<SocdPairItem>` | - | Editable projection of `SocdPairs` for the pair editor. |
+| `AvailableSocdModes` | `IReadOnlyList<SocdModeOption>` | - | Culture-cached dropdown items. |
+
+| Constant | Value |
+|----------|-------|
+| `DefaultSocdPairs` | `"87:83\|65:68\|38:40\|37:39"` |
+
+| Command | Description |
+|---------|-------------|
+| `AddSocdPairCommand` | Appends a fresh W/S pair. |
+| `RemoveSocdPairCommand` | `RelayCommand<SocdPairItem>`. Removes the passed pair. |
+| `ResetSocdCommand` | Resets `SocdMode` to Off and `SocdPairs` to `DefaultSocdPairs` in place. |
+
+| Static Method | Description |
+|---------------|-------------|
+| `GetKeyOptions()` | Culture-cached `SocdKeyOption` list, the same key set and labels as the KBM mapping targets. |
+
+**Companion classes:**
+- `SocdModeOption` carries `Value` (engine-stable), `Name`, and `Description`. Localized dropdown entry.
+- `SocdKeyOption` carries `Vk` (int) and `Label`. One pickable key.
+- `SocdPairItem` (`ObservableObject`) carries `VkA` and `VkB`. Edits reserialize the owner's `SocdPairs`. `KeyOptions` returns `GetKeyOptions()`.
+- `KbmSlotConfigData` is the DTO with `[XmlAttribute]` `SlotIndex`, `SocdMode` (default "Off"), and `SocdPairs` (default `DefaultSocdPairs`).
+
+---
+
+## RemoteLinkTrustedPeer
+
+**File:** `RemoteLinkTrustedPeer.cs`
+
+One trusted peer in the Settings paired-peer manager (#138). The name is editable (committed on focus loss, persisted to the trust store). The online dot refreshes in place so editing isn't disrupted.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Name` | `string` | Friendly name. Setting it persists the rename via the callback. Empty falls back to the host name. |
+| `HostName` | `string` | The peer's machine name. `HasHostName` gates showing it. |
+| `IsOnline` | `bool` | Live-session state. Notifies `OnlineText`, `CanConnect`. |
+| `OnlineText` | `string` | Computed localized "Online" / "Offline". |
+| `ReachableHostPort` | `string` | Where the peer is reachable now (host:port from discovery), or null. Notifies `CanConnect`. |
+| `CanConnect` | `bool` | Computed: on the LAN but not connected. Shows the Connect button. |
+| `FingerprintHex` | `string` | Full key fingerprint. |
+| `FingerprintDisplay` | `string` | Computed: short grouped fingerprint, with a gamepad-only suffix when applicable. |
+| `PairedUtc` | `string` | Pairing timestamp. |
+| `GamepadOnly` | `bool` | Whether the peer is restricted to gamepad input. |
+
+| Command | Description |
+|---------|-------------|
+| `ConnectCommand` | Reconnect to this known peer (no SAS prompt). |
+| `RevokeCommand` | Revoke trust (raises the revoke callback with the fingerprint). |
+
+---
+
+## RemoteLinkNearbyPeer
+
+**File:** `RemoteLinkNearbyPeer.cs`
+
+One PadForge PC discovered on the LAN (#138), shown in the "Nearby PCs" list. Immutable. Clicking Pair initiates pairing without IP typing.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Name` | `string` | Discovered machine name. |
+| `HostPort` | `string` | Host:port to pair against. |
+| `FingerprintHex` | `string` | The peer's key fingerprint. |
+| `IsPaired` | `bool` | Already in the trust store. |
+| `IsConnected` | `bool` | A live session already exists. |
+| `DisplayName` | `string` | Computed: name with a Connected / Paired state suffix. |
+| `ButtonLabel` | `string` | Computed: Connected (disabled) / Connect (paired) / Pair (new). |
+| `CanPair` | `bool` | Computed: the action button is enabled unless already connected. |
+
+| Command | Description |
+|---------|-------------|
+| `PairCommand` | Initiates pairing with `HostPort`. |
+
+---
+
 ## See Also
 
 - [[Architecture Overview]]: MVVM design philosophy, `CommunityToolkit.Mvvm` usage
@@ -1842,3 +2416,7 @@ Serializable DTO. All properties have `[XmlAttribute]`.
 - [[Input Pipeline]]: `InputManager` state reflected in `PadViewModel` output snapshots
 - [[2D Overlay System]]: `ControllerModel2DView`, `ControllerSchematicView` bound to `PadViewModel`
 - [[3D Model System]]: `ControllerModelView` bound to `PadViewModel`
+
+---
+
+*Last updated for PadForge 4.0.0.*

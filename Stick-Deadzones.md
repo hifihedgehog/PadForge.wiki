@@ -4,7 +4,7 @@
 
 ![Stick deadzone settings with circular preview and sliders](images/pad-sticks.png)
 
-The Sticks tab runs each thumbstick through six processing stages. Every slider has a row reset, and every section has a Reset All. Each stick keeps its own values.
+The Sticks tab runs each thumbstick through a fixed chain of processing stages. Every slider has a row reset, and every section has a Reset All. Each stick keeps its own values.
 
 ---
 
@@ -18,16 +18,18 @@ The Sticks tab runs each thumbstick through six processing stages. Every slider 
 | Deadzone Shape | Dropdown | Geometric shape of the ignored region. |
 | Sensitivity X / Y | Preset or Custom | Per-axis curve applied after the deadzone. |
 | Center Offset X / Y | -100–100% | Shifts the deadzone center to the stick's real resting spot. Applied first. |
-| Max Range X / Y | 1–100% | Physical position that counts as full output. Per direction. |
+| Range caps | 1–100% | Physical push that counts as full output. Four caps: left, right, down, up. |
+| Boundary calibration | Tool | Measures the stick's reachable edge and rescales it to a circle. |
 
 ## Processing order
 
 1. **Center offset.** Cancels out hardware drift at rest.
-2. **Deadzone.** Zeroes input inside the deadzone shape.
-3. **Max range.** Caps the input ceiling.
-4. **Sensitivity curve.** Reshapes the response.
-5. **Anti-deadzone.** Adds a minimum output floor.
-6. **Linear.** Blends the curve toward a straight line.
+2. **Boundary reshape.** When the stick is boundary-calibrated, warps the measured edge onto a circle. Skipped when the stick has no calibration.
+3. **Deadzone.** Zeroes input inside the deadzone shape.
+4. **Range caps.** Cap the input ceiling per direction.
+5. **Sensitivity curve.** Reshapes the response.
+6. **Anti-deadzone.** Adds a minimum output floor.
+7. **Linear.** Blends the curve toward a straight line.
 
 ---
 
@@ -100,7 +102,7 @@ Some games have a built-in deadzone you cannot turn off. Anti-Deadzone gives the
 | Full deflection | 100% |
 | In between | Spread across 20–100% |
 
-Formula: `output = antiDeadZone + (stickInput * (1 - antiDeadZone))`
+The rest of your stick range squeezes into the space above the anti-deadzone floor. A higher floor leaves less room for fine control near the edge.
 
 ### Picking a value
 
@@ -196,62 +198,58 @@ Each axis has a Center Offset slider from -100% to +100%.
 
 ---
 
-## Max range
+## Range
 
-Max Range sets how far you must push the stick to reach 100% output.
+The Range section sets how far you push a stick to reach full output. It has a boundary calibration tool and four directional caps.
 
-Most controllers cannot physically reach 100% deflection in the corners, and sticks lose range as they wear. Lower the max range and PadForge treats a smaller physical push as full output.
+### Calibrate Boundary (recommended)
 
-| Max Range | Effect |
-|---|---|
-| 100% | Default. Full physical range required. |
-| 85% | Full output at 85% deflection. Good for sticks that cannot reach the corners. |
-| 70% | Full output at 70%. Limited travel or short-throw preference. |
-| 50% | Full output at half deflection. Very sensitive. |
+<!-- SCREENSHOT: pad-sticks-boundary-calibration -->
+![Boundary calibration button with a circularity readout and the measured edge drawn on the stick preview](images/pad-sticks-boundary-calibration.png)
 
-### Tuning steps
+No stick reaches a perfect circle. The corners fall short, and worn sticks lose reach unevenly. Boundary calibration measures the exact edge your stick can physically reach, then rescales every position so your full motion maps onto a clean circle. Nothing gets clipped, at any angle.
 
-1. Push the stick to its physical limit in each direction.
-2. Note the highest raw percentage the readout shows.
-3. Set Max Range to that value. If the stick reaches 87%, set 87%.
-4. A full push now sends 100% to the game.
+This is the recommended way to true up a stick. The four sliders below only cap the cardinal directions. Use them to limit range on purpose, not to correct it.
 
----
+1. Click **Calibrate Boundary** for the stick.
+2. Sweep the stick slowly around its outer rim. The button counts down the sectors still left to cover.
+3. Once every sector is covered, the button asks for one more lap to sharpen the measurement. Keep sweeping.
+4. The button commits on its own once the rim is fully mapped. Clicking it again mid-sweep commits early.
 
-## Per-direction max range
+As you sweep, the measured edge draws on the preview as an outline, and a circularity percentage shows next to the button. Higher means rounder. Once calibrated the button reads **Recalibrate Boundary**. The reset button beside it clears the calibration.
 
-Each axis carries an independent max range for each direction. Asymmetric sticks can push 95% right but only 82% left.
+### Directional range caps
+
+Each direction has its own cap. Lower a cap and a smaller physical push in that direction counts as full output.
 
 | Control | Direction |
 |---|---|
-| Min Range X | Leftward deflection |
-| Max Range X | Rightward deflection |
-| Min Range Y | Downward deflection |
-| Max Range Y | Upward deflection |
+| Min Range X (Left) | Leftward deflection |
+| Max Range X (Right) | Rightward deflection |
+| Min Range Y (Down) | Downward deflection |
+| Max Range Y (Up) | Upward deflection |
 
-All four values go from 1% to 100% and default to 100%.
+All four go from 1% to 100% and default to 100%.
 
-### When to use it
+| Cap | Effect |
+|---|---|
+| 100% | Default. Full physical push required. |
+| 85% | Full output at 85% deflection. |
+| 70% | Full output at 70%. Short-throw feel. |
+| 50% | Full output at half deflection. Very sensitive. |
 
-- Worn controllers where one side has less spring than the other.
-- Asymmetric hardware from manufacturing tolerances on third-party pads.
-- Physical obstructions where the shell or grip limits travel in one direction.
-
-### Setup
-
-1. Push the stick fully in each direction, one at a time.
-2. Note the raw percentage you reach for each direction.
-3. Set each direction's max range to that number.
-4. Confirm the preview dot reaches the edge in all four directions.
+Use the caps to shorten the throw on a direction deliberately. To fix a stick that reaches unevenly or falls short in the corners, run Calibrate Boundary instead.
 
 ---
 
 ## Live preview
 
-A circular preview next to the sliders shows processed stick output in real time.
+A circular preview next to the sliders shows the stick in real time.
 
+- **RAW dot.** The stick's position before any processing, in cold blue.
+- **OUT dot.** The fully processed position, in ember. The gap between RAW and OUT is what your settings do.
 - **Deadzone region.** Shaded shape in the center matching the selected geometry (circle, cross, or wedges).
-- **Output dot.** Fully processed position after all six stages.
+- **Measured boundary.** After you run Calibrate Boundary, the mapped edge draws as an outline. The gap between it and the outer ring is what the reshape corrects.
 
 ### What the preview tells you
 
@@ -260,7 +258,7 @@ A circular preview next to the sliders shows processed stick output in real time
 | Testing drift | Release the stick. Dot off-center? Raise deadzone or calibrate center offset. |
 | Testing shape | Push slowly outward in different directions. The dot starts moving at the deadzone edge. |
 | Testing sensitivity | Push from center to edge. Watch how fast the dot accelerates. |
-| Testing max range | Push to the physical limit. Dot not reaching the edge? Lower max range. |
+| Testing range | Push to the physical limit. OUT dot not reaching the edge? Run Calibrate Boundary or lower a range cap. |
 
 ---
 
@@ -270,7 +268,7 @@ Every slider has 0.1% precision. Three ways to set a value:
 
 - Drag the slider for quick adjustment.
 - Type a percentage into the number field.
-- Type a raw digit value (0–32768) for hardware-level precision.
+- Type a raw hardware value into the digit field for finer precision. Offset fields accept negative values.
 
 Changes apply immediately.
 
@@ -295,7 +293,7 @@ Starting points only. Use the preview and in-game testing to fine-tune.
 | Linear | 50–75% | 25–50% |
 | Shape | Scaled Radial | Hybrid or Scaled Radial |
 | Sensitivity | Linear or Smooth | S-Curve or Smooth |
-| Max Range | Calibrate to stick | Calibrate to stick |
+| Range | Calibrate boundary | Calibrate boundary |
 
 Movement sticks are forgiving. Aim sticks need the tightest deadzone for micro-adjustments. Anti-deadzone on the aim stick defeats the game's internal deadzone. S-Curve gives precision near center and fast turns at the edge. Hybrid helps hold pure horizontal tracking.
 
@@ -308,7 +306,7 @@ Movement sticks are forgiving. Aim sticks need the tightest deadzone for micro-a
 | Linear | 0–25% | 50% |
 | Shape | Sloped Scaled Axial or Scaled Radial | Scaled Radial |
 | Sensitivity | Smooth or Delay | Linear |
-| Max Range | Calibrate to stick | 100% |
+| Range | Calibrate boundary | 100% |
 
 Zero anti-deadzone avoids sudden jumps. Smooth or Delay curves add precision near center for gentle corrections. Sloped Scaled Axial locks pure left and right without vertical wobble.
 
@@ -321,7 +319,7 @@ Zero anti-deadzone avoids sudden jumps. Smooth or Delay curves add precision nea
 | Linear | 0–25% | 25–50% |
 | Shape | Scaled Radial | Scaled Radial or Axial |
 | Sensitivity | Smooth or Delay | Smooth |
-| Max Range | Calibrate to stick | Calibrate to stick |
+| Range | Calibrate boundary | Calibrate boundary |
 
 Flight controls run on small corrections most of the time. Low deadzones keep the full analog range. Smooth or Delay curves widen the precision zone near center.
 
@@ -334,7 +332,7 @@ Flight controls run on small corrections most of the time. Low deadzones keep th
 | Linear | 50–75% | 50% |
 | Shape | Scaled Radial or Axial | Scaled Radial |
 | Sensitivity | Linear or Aggressive | Linear |
-| Max Range | 100% | 100% |
+| Range | 100% | 100% |
 
 Platformers need instant response. Higher anti-deadzone and Aggressive sensitivity feel snappy. Axial works well for 2D platformers that need strict horizontal and vertical control without diagonal bleed.
 
@@ -347,7 +345,7 @@ Platformers need instant response. Higher anti-deadzone and Aggressive sensitivi
 | Linear | 75–100% |
 | Shape | Axial |
 | Sensitivity | Linear |
-| Max Range | 100% |
+| Range | 100% |
 
 Axial isolates each axis for clean cardinal movement without diagonals. Higher deadzone prevents accidental inputs. Linear keeps cursor speed predictable.
 
@@ -355,9 +353,9 @@ Axial isolates each axis for clean cardinal movement without diagonals. Higher d
 
 ## Custom DirectInput sticks
 
-When a slot uses Extended output with the **Customize** toggle on, the Sticks tab adapts to **ThumbstickCount**:
+When a slot uses Extended output with the **Customize** toggle on, the Sticks tab adapts to the number of sticks the layout is set to:
 
-| Thumbstick count | Behavior |
+| Number of sticks | Behavior |
 |---|---|
 | 0 | Sticks tab is empty |
 | 1 | Controls for Stick 1 only |
@@ -375,3 +373,7 @@ Every stick gets its own deadzone, anti-deadzone, linear setting, and preview.
 - [[Trigger Deadzones]]: same shape of settings for triggers.
 - [[Force Feedback]]: rumble and haptic settings on the same tab row.
 - [[3D and 2D Visualization]]: watch the stick move on the controller model.
+
+---
+
+*Last updated for PadForge 4.0.0.*

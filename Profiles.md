@@ -2,7 +2,8 @@
 
 *A full snapshot of your PadForge setup. Switch profiles and the slots, mappings, deadzones, macros, and feedback settings all change at once.*
 
-![Profiles page with profile list and executable matching](images/profiles.png)
+<!-- SCREENSHOT: profiles -->
+![Profiles page with the profile card grid and executable matching](images/profiles.png)
 
 Profiles can switch on their own when a game gains focus, or from a controller-button combo you record.
 
@@ -50,6 +51,15 @@ The outgoing profile's state saves before the new one loads. The virtual control
 
 Turn it on from the **Profiles** page. Check **Auto-switch profiles based on foreground application**.
 
+### Live foreground readout
+
+With auto-switch on, a **FOREGROUND** line appears under the checkbox. It shows the executable name of whatever app is in front right now. The name lights up with a flame and ember color while that executable matches a profile, so you can confirm matching works without launching the game blind.
+
+If auto-switch is on but no profile carries an executable rule yet, the line reads **No profile has an executable yet**. Nothing can auto-switch until you add an executable to a profile.
+
+<!-- SCREENSHOT: profiles-foreground-readout -->
+![The FOREGROUND readout showing a matched executable](images/profiles-foreground-readout.png)
+
 ---
 
 ## Make a profile
@@ -81,19 +91,22 @@ Each profile can list one or more executables. When the foreground process match
 - Case-insensitive. `EldenRing.exe` matches `eldenring.exe`.
 - Click **Remove** to drop an executable from the list.
 
-### Storage format
-
-PadForge.xml stores the executable list as full paths joined by `|`:
-
-`C:\Games\game1.exe|D:\Steam\game2.exe|E:\Epic\game3.exe`
-
-Each path is compared against the foreground process path with a case-insensitive full-path match.
-
 ---
 
-## Topology badges
+## Profile cards
 
-Each profile row shows badges for the slot count by type:
+The profile grid shows one card per profile. Each card carries:
+
+- The profile name.
+- An icon pulled from the game's executable, when the stored path still resolves.
+- Up to two executable names, then a `+N` marker for the rest. The full list rides the tooltip.
+- A strip of slot-count badges, one per slot type.
+- An **Auto-switch** rule chip, shown when auto-switch is on and the profile has at least one executable.
+- A **Built-in** chip on the Default card.
+
+The active profile's card carries a lit flame and an ember-tinted edge, so you can tell at a glance which one is driving your controllers.
+
+### Slot-count badges
 
 | Badge | Counts |
 |---|---|
@@ -103,7 +116,7 @@ Each profile row shows badges for the slot count by type:
 | MIDI | MIDI slots. |
 | KB+M | Keyboard+Mouse slots. |
 
-The badges give you a quick read of the profile's shape without loading it.
+A badge hides when its count is zero. The strip gives you a quick read of the profile's shape without loading it.
 
 ---
 
@@ -113,9 +126,35 @@ The badges give you a quick read of the profile's shape without loading it.
 |---|---|
 | **New** | Empty profile with no slots. |
 | **Save As** | Clones the current setup into a new profile. |
-| **Edit** | Rename and edit the executable list. |
 | **Load** | Apply the selected profile. Double-click also loads. |
+| **Edit** | Rename and edit the executable list. |
+| **Export...** | Write the selected profile to a shareable `.pfprofile` file. |
+| **Import...** | Read a `.pfprofile` file back in. |
 | **Delete** | Remove the selected profile. Default cannot be deleted. |
+
+---
+
+## Share and back up profiles
+
+Export writes a profile to a `.pfprofile` file. That file is one archive holding the profile plus any sound packages its macros use, so a profile with custom macro sounds travels complete. Send it to someone else, or keep it as a backup.
+
+1. Select a profile in the grid.
+2. Click **Export...**.
+3. Pick a location and save. The file is named after the profile.
+
+You can export the **Default** profile too. It writes a snapshot of your current settings.
+
+Import reads a `.pfprofile` back in.
+
+1. Click **Import...**.
+2. Pick the `.pfprofile` file.
+3. The profile joins the grid, and any bundled sound packages install alongside it. If the name already exists, PadForge adds a number.
+
+Import does not activate the profile. Load it, or let auto-switch pick it up.
+
+### Drag and drop
+
+Drag a `.pfprofile` file from Explorer and drop it onto the profile grid to import it. A dashed **Drop to Import Profile** overlay appears while a valid file is over the grid.
 
 ---
 
@@ -127,11 +166,11 @@ Record a controller button combo and have it switch profiles, toggle the window,
 
 | Mode | What it does |
 |---|---|
-| **Next** | Move forward one step in the profile list. |
-| **Previous** | Move backward one step. |
+| **Next Profile** | Move forward one step in the profile list. |
+| **Previous Profile** | Move backward one step. |
 | **Specific Profile** | Jump straight to a named profile. |
 | **Toggle Window** | Minimize PadForge when it is in front. Restore and raise it when it is minimized, hidden, or in the background. Honors the "Minimize to tray" setting and fullscreen. |
-| **Toggle Virtual Controllers Disabled** | Turn every created controller on or off with one combo. If any slot is enabled, the combo disables all of them. If every slot is already disabled, the combo enables them all. A bottom-of-screen flyout confirms the new state. New in 3.2. |
+| **Toggle Virtual Controllers Disabled** | Turn every created controller on or off with one combo. If any slot is enabled, the combo disables all of them. If every slot is already disabled, the combo enables them all. A bottom-of-screen flyout confirms the new state. |
 
 ### Add a shortcut
 
@@ -185,7 +224,7 @@ The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled o
 - Test auto-switch by Alt+Tabbing between your game and another app. Watch the active-profile flyout.
 - Macros save per profile. Per-game macros only run when their game is in front.
 - Physical device connections stay open across switches. Only the virtual side changes.
-- Back up PadForge.xml to keep your profiles safe.
+- Export profiles to `.pfprofile` files to back them up or share them.
 - Controller shortcuts beat Alt+Tabbing for mid-game profile changes.
 
 ---
@@ -206,3 +245,7 @@ The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled o
 - [[Settings]]: turn auto-switch on or off globally.
 - [[Button and Axis Mappings]]: stored per profile.
 - [[Macros]]: stored per profile.
+
+---
+
+*Last updated for PadForge 4.0.0*

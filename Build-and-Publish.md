@@ -34,7 +34,7 @@ PadForge.sln
 └── tools/
     ├── DsuDiag/              DSU/Cemuhook diagnostic client
     ├── Ds4InputDump/         DS4 raw HID input dump (Sony Report 0x01 passthrough debug)
-    ├── vJoy/                 Legacy v2 vJoy SDK / test utilities (kept for reference, unused by v3)
+    ├── vJoy/                 Legacy v2 vJoy SDK / test utilities (kept for reference, unused by v4)
     ├── deploy.ps1            Build + deploy to C:\PadForge
     ├── deploy_and_restart.ps1  Deploy + restart running instance
     ├── capture_*.ps1         Wiki screenshot capture (~20 scripts, one per surface)
@@ -88,10 +88,12 @@ Output: `PadForge.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/publish/`
 
 | File | Description |
 |------|-------------|
-| `PadForge.exe` | ~102 MB, single-file self-contained |
+| `PadForge.exe` | ~110 MB, single-file self-contained |
 | `SDL3.dll` | SDL3 native library (content item) |
 | `libusb-1.0.dll` | WinUSB for Switch 2 Pro Controller (content item) |
-| `gamecontrollerdb_padforge.txt` | Custom SDL gamepad mappings (content item) |
+| `xinput1_4.dll` | OpenXInput-derived shim, SDL's XInput backend (content item) |
+
+The custom gamepad mapping database ships embedded in the assembly, not as a loose file. See [gamecontrollerdb_padforge.txt](#gamecontrollerdb_padforgetxt) under Embedded Resources.
 
 > **Critical:** Always use `dotnet publish` for deployment, never `dotnet build`. The project is configured for single-file self-contained publish. `dotnet build` produces non-functional multi-file output.
 
@@ -191,7 +193,7 @@ App and Engine share one version via `SharedVersion.cs` at the repo root. Both c
 
 `SharedVersion.cs` carries `AssemblyVersion` and `AssemblyFileVersion`. The two assemblies cannot drift apart because they compile against the same file. `Properties/AssemblyInfo.cs` in each project carries the other assembly metadata (title, copyright, COM GUID, theme info) and explicitly does **not** carry version attributes. Both projects set `<GenerateAssemblyInfo>false</GenerateAssemblyInfo>` so the build does not regenerate either file.
 
-**Important:** Edit `SharedVersion.cs` to bump the version. Never re-introduce `AssemblyVersion` to `Properties/AssemblyInfo.cs`. It would override the shared version on whichever assembly carries it and the drift guard breaks. GitHub Releases use git tag names (e.g., `v3.3.0`) as the user-facing version, but the binary's `AssemblyVersion` should match.
+**Important:** Edit `SharedVersion.cs` to bump the version. Never re-introduce `AssemblyVersion` to `Properties/AssemblyInfo.cs`. It would override the shared version on whichever assembly carries it and the drift guard breaks. GitHub Releases use git tag names (e.g., `v4.0.0`) as the user-facing version, but the binary's `AssemblyVersion` should match. The current shared version is `4.0.0.0`.
 
 ## NuGet Dependencies
 
@@ -204,6 +206,7 @@ App and Engine share one version via `SharedVersion.cs` at the repo root. Both c
 | **CommunityToolkit.Mvvm** | 8.2.2 | nuget.org | MVVM: `ObservableObject`, `RelayCommand`, `[ObservableProperty]` |
 | **Concentus** | 2.2.2 | nuget.org | Pure-C# Opus encoder for the DualSense Bluetooth speaker stream |
 | **NAudio.Wasapi** | 2.2.1 | nuget.org | WASAPI loopback audio capture for bass-driven rumble detection |
+| **Nefarius.Utilities.DeviceManagement** | 5.2.0 | nuget.org | Driver-store install, class filters, and USB CyclePort for the DualShock 3 Bluetooth stack (same library BthPS3's own installer uses) |
 | **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | **nuget-local/** | Windows MIDI Services SDK for virtual MIDI device creation |
 
 `HIDMaestro.Core` (the virtual Xbox / PlayStation controller client) is a project `<Reference>` with a `HintPath` into `Resources/HIDMaestro/`, not a NuGet package. It is currently v1.3.17.
@@ -262,21 +265,34 @@ Declared as `<Content>` + `CopyToOutputDirectory`, which puts them in `bin/.../p
 
 Source location: `PadForge.App/Resources/SDL3/x64/`
 
-### gamecontrollerdb_padforge.txt
+### xinput1_4.dll (OpenXInput shim)
 
 ```xml
-<Content Include="gamecontrollerdb_padforge.txt">
+<Content Include="Resources\OpenXInput\x64\xinput1_4.dll" Link="xinput1_4.dll"
+         Condition="Exists('Resources\OpenXInput\x64\xinput1_4.dll')">
   <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 </Content>
 ```
 
-Custom SDL gamepad mapping database with PadForge-specific entries (e.g., DualShock 3 via DsHidMini SDF). Loaded by SDL3 at runtime. Community mappings can be submitted via the GitHub issue template.
+- **OpenXInput-derived.** Forked from `Nemirtingas/OpenXInput` with a HIDMaestro classifier added to the enumeration step so HM virtuals are skipped during slot assignment.
+- **Replaces the system `xinput1_4.dll` via DLL search order.** The application directory is searched before `System32` for non-KnownDLLs, so when SDL3 calls `LoadLibrary("xinput1_4.dll")` this local copy resolves first and SDL's XInput backend uses it instead of Microsoft's.
+- **`devobj.dll` is deliberately not shipped alongside it.** A stub `devobj.dll` would pre-empt `System32\devobj.dll` for the whole process and crash `setupapi.dll` during HID class enumeration. `xinput1_4.dll`'s `devobj.dll` import resolves from `System32` unaided. See [[Driver Installation Internals]].
 
-Source location: `PadForge.App/gamecontrollerdb_padforge.txt`
+Source location: `PadForge.App/Resources/OpenXInput/x64/`
 
 ## Embedded Resources
 
 Compiled into the assembly. **Not** visible as separate files in the output.
+
+### gamecontrollerdb_padforge.txt
+
+```xml
+<EmbeddedResource Include="gamecontrollerdb_padforge.txt" />
+```
+
+Custom SDL gamepad mapping database with PadForge-specific entries (e.g., DualShock 3 via DsHidMini SDF). Embedded under the manifest name `PadForge.gamecontrollerdb_padforge.txt` and streamed to SDL from memory at startup by `InputManager.LoadEmbeddedGamepadMappings()`, one `SDL_AddGamepadMapping` call per line. It is no longer copied to the output folder. Community mappings can be submitted via the GitHub issue template.
+
+Source location: `PadForge.App/gamecontrollerdb_padforge.txt`
 
 ### Driver Installers (EmbeddedResource)
 
@@ -290,7 +306,23 @@ Compiled into the assembly. **Not** visible as separate files in the output.
 
 The HIDMaestro user-mode driver is **not** managed by `DriverInstaller`. The driver binaries, INF, profiles, and signing tools all ship inside `HIDMaestro.Core.dll` (referenced as a `<Reference>`, so it's bundled into the single-file EXE). The engine calls `HMContext.InstallDriver()` on first start, which registers the driver with Windows through `pnputil` from inside PadForge's already-elevated process. No separate installer EXE. The OpenXInput shim (`xinput1_4.dll` only) ships as `<Content>` and is bundled into the single-file EXE via `IncludeNativeLibrariesForSelfExtract`. `devobj.dll` is deliberately not shipped. See [[Driver Installation Internals]] for why a bundled stub would crash HID class enumeration. The Windows MIDI Services SDK is downloaded from the GitHub releases API on demand when the user clicks Install, then run with `/install /quiet /norestart`.
 
-PadForge v2's vJoy and ViGEmBus installers are no longer bundled. v3 detects either driver on first launch and offers to uninstall via the legacy driver cleanup dialog. See [[Driver Installation Internals]].
+PadForge v2's vJoy and ViGEmBus installers are no longer bundled. v4 detects either driver on first launch and offers to uninstall via the legacy driver cleanup dialog. See [[Driver Installation Internals]].
+
+### BthPS3 / DS3 Bluetooth Drivers (EmbeddedResource)
+
+```xml
+<EmbeddedResource Include="Resources\BthPS3\**\*.*">
+  <LogicalName>BthPS3.%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+</EmbeddedResource>
+```
+
+Microsoft-signed BthPS3 + BthPS3PSM drivers (nefarius release) and the DS3 WinUSB INF, embedded so the single-file app can install them at DualShock 3 pairing time with no MSI and no external installer. `Ds3DriverInstaller.ExtractDrivers()` walks every manifest resource whose name starts with `BthPS3.`, strips that prefix, and drops the files under `%TEMP%\PadForge\BthPS3Drivers\` before running `pnputil`. The explicit `LogicalName` preserves the subdirectory layout inside the manifest name.
+
+| Directory | Contents |
+|-----------|----------|
+| `Resources/BthPS3/BthPS3_x64/` | `BthPS3.inf`/`.sys`/`.cat` (profile driver) + `BthPS3_PDO_NULL_Device.inf`/`.cat` (raw PDO extension) |
+| `Resources/BthPS3/BthPS3PSM_x64/` | `BthPS3PSM.inf`/`.sys`/`.cat` (L2CAP PSM filter) |
+| `Resources/BthPS3/WinUSB/` | `ds3_winusb.inf`/`.cat` (DS3-over-USB WinUSB binding) |
 
 ### 3D Model Assets (EmbeddedResource)
 
@@ -306,7 +338,7 @@ OBJ mesh files for 3D controller visualization. Loaded at runtime via `Controlle
 | `3DModels/XBOX360/` | 31 OBJ files (Xbox 360 controller parts) |
 | `3DModels/XBOXONE/` | 46 OBJ files (Xbox One parts, shared with Elite / Series / Adaptive) |
 | `3DModels/DS4/` | 36 OBJ files (DualShock 4 controller parts) |
-| `3DModels/DualSense/` | 48 OBJ files (DualSense parts, Touchpad split for click-mapping) |
+| `3DModels/DualSense/` | 49 OBJ files (DualSense parts, Touchpad split for click-mapping) |
 
 ### Web Controller Assets (EmbeddedResource)
 
@@ -321,6 +353,7 @@ HTML/CSS/JS for the browser-based virtual controller. Served by the embedded Kes
 |------|---------|
 | `WebAssets/index.html` | Landing page |
 | `WebAssets/controller.html` | Virtual gamepad UI |
+| `WebAssets/touchpad.html` | Touchpad surface UI |
 | `WebAssets/css/controller.css` | Gamepad styling |
 | `WebAssets/js/controller_client.js` | WebSocket client logic |
 | `WebAssets/js/nipplejs.min.js` | Virtual joystick library |
@@ -363,15 +396,16 @@ PNG overlay images for 2D controller schematic view (`DS4/`, `DualSense/`, `XBOX
 ### Other Resources
 
 ```xml
-<Resource Include="Resources\Xbox Series Controller - Front.png" />
-<Resource Include="Resources\Xbox Series Controller - Top.png" />
-<Content Include="Resources\PadForge.ico" />
+<Resource Include="Resources\PadForge.ico" />
+<Resource Include="Resources\PadForge-logo.png" />
+<Resource Include="Resources\PadForge-icon.png" />
 ```
 
 | Resource | Purpose |
 |----------|---------|
-| Controller PNGs | Mapping UI images |
-| `PadForge.ico` | Application icon (via `<ApplicationIcon>` in csproj) |
+| `PadForge.ico` | Application icon. Declared as `<Resource>`. The taskbar/exe icon is wired separately via `<ApplicationIcon>Resources\PadForge.ico</ApplicationIcon>` in the main PropertyGroup |
+| `PadForge-logo.png` | Brand wordmark image (About page, headers) |
+| `PadForge-icon.png` | Brand app-icon image |
 | `Resources/ControllerIcons.xaml` | XAML vector icon definitions (resource dictionary) |
 
 ## CI/CD (GitHub Actions)
@@ -383,31 +417,33 @@ Workflow: `.github/workflows/build.yml`
 ```yaml
 on:
   push:
-    branches: [v3-dev]
+    branches: [v4-dev]
   pull_request:
-    branches: [v3-dev]
+    branches: [v4-dev]
   workflow_dispatch:
 ```
 
-Runs on every push/PR to `v3-dev` and on manual trigger.
+Runs on every push/PR to `v4-dev` and on manual trigger.
 
 ### Build Steps
 
-1. **Checkout**. `actions/checkout@v4`, `fetch-depth: 0` (full history for commit counting)
-2. **Setup .NET**. `actions/setup-dotnet@v4`, `dotnet-version: 10.x`
+1. **Checkout**. `actions/checkout@v5`, `fetch-depth: 0` (full history for commit counting)
+2. **Setup .NET**. `actions/setup-dotnet@v5`, `dotnet-version: 10.x`
 3. **Publish**. `dotnet publish PadForge.App/PadForge.App.csproj -c Release`
-4. **Upload artifact**. Publish directory as `PadForge_r{COMMIT_COUNT}@{COMMIT_SHORT}`
+4. **Upload artifact**. `actions/upload-artifact@v7`, publish directory as `PadForge_r{COMMIT_COUNT}@{COMMIT_SHORT}`
 
-### Automatic Releases (push to v3-dev only)
+### Automatic Releases (push to v4-dev only)
 
 On push (not PR), the workflow creates two GitHub releases keyed off the branch ref name:
 
 | Release | Behavior |
 |---------|----------|
-| **`archive-v3-dev`** | Accumulates every build as `PadForge_r{N}@{SHA}.zip`. Uses `--clobber` for latest upload. Preserves tag across builds. |
-| **`latest-v3-dev`** | Recreated on every push (old release deleted first). Contains `PadForge.zip` with the most recent build. The "always current" download link. |
+| **`archive-v4-dev`** | Accumulates every build as `PadForge_r{N}@{SHA}.zip`. Uses `--clobber` for the latest upload. Preserves the tag across builds. Rolls to a new part when full (see below). |
+| **`latest-v4-dev`** | Recreated on every push (old release deleted first). Contains `PadForge.zip` with the most recent build. The "always current" download link. |
 
 Both are marked `--prerelease` and cross-link to each other in their notes.
+
+**Rolling archive parts.** GitHub caps a release at 1000 assets. The workflow watches the active archive and, once it reaches 999 assets, creates the next numbered part (`archive-v4-dev-2`, `archive-v4-dev-3`, and so on) targeting the current commit. Each new part's notes link back to the previous part, and `latest-v4-dev` points at whichever part is currently active.
 
 ### Artifact Naming
 
@@ -423,7 +459,7 @@ env:
 
 ### Formal Releases
 
-Created manually via `gh release create` with a version tag (e.g., `v3.3.0`, `v3.3.0-beta1`). See [Release Workflow](#release-workflow) below.
+Created manually via `gh release create` with a version tag (e.g., `v4.0.0`, `v4.0.0-beta1`). See [Release Workflow](#release-workflow) below.
 
 ## Deployment
 
@@ -442,7 +478,9 @@ Required companion files (placed automatically by `dotnet publish`):
 |------|----------|---------|
 | `SDL3.dll` | Yes | SDL3 native library |
 | `libusb-1.0.dll` | Yes | WinUSB for Switch 2 Pro Controller |
-| `gamecontrollerdb_padforge.txt` | Optional | SDL3 gamepad mappings (enhances device recognition) |
+| `xinput1_4.dll` | Yes | OpenXInput-derived XInput shim |
+
+The gamepad mapping database is embedded in the assembly, so no `.txt` file sits alongside the exe. All three DLLs are folded into the single-file bundle on publish, so a single-file deploy is one `PadForge.exe`.
 
 ### Development Deploy Scripts
 
@@ -508,9 +546,9 @@ Standalone diagnostic utilities and development scripts.
 | Tool | Command | Framework | Dependencies | Purpose |
 |------|---------|-----------|--------------|---------|
 | **DsuDiag** | `cd tools/DsuDiag && dotnet run` | net8.0 | None | Real-time DSU/Cemuhook UDP client for verifying gyro/accel axis mapping |
-| **Ds4InputDump** | `cd tools/Ds4InputDump && dotnet run` | net8.0-windows | None (raw HID) | Dumps DS4 raw HID input frames. Used to validate Sony Report 0x01 passthrough on PlayStation virtual controllers |
+| **Ds4InputDump** | `cd tools/Ds4InputDump && dotnet run` | net10.0-windows | None (raw HID) | Dumps DS4 raw HID input frames. Used to validate Sony Report 0x01 passthrough on PlayStation virtual controllers |
 
-The v2 `vJoy/Test` and `vJoy/FfbTest` utilities are still in the repo under `tools/vJoy/` for historical reference. They target the deprecated vJoy stack and are not part of the v3 toolchain.
+The v2 `vJoy/Test` and `vJoy/FfbTest` utilities are still in the repo under `tools/vJoy/` for historical reference. They target the deprecated vJoy stack and are not part of the v4 toolchain.
 
 ### Development Scripts
 
@@ -531,7 +569,7 @@ A handful of `*vjoy*` scripts (`cleanup_vjoy.ps1`, `check_vjoy_state.ps1`, etc.)
 | Missing WPF types | Using `dotnet build` instead of `dotnet publish` for deployment | Always use `dotnet publish -c Release` for deployment |
 | `System.Drawing` ambiguity | WinForms implicit usings conflict with WPF | Ensure `<Using Remove="System.Drawing" />` is in csproj |
 | HelixToolkit errors | Package restore failed | Run `dotnet restore` first |
-| Large exe size (~102 MB) | Expected. Self-contained with bundled .NET runtime | `EnableCompressionInSingleFile` already enabled |
+| Large exe size (~110 MB) | Expected. Self-contained with bundled .NET runtime | `EnableCompressionInSingleFile` already enabled |
 | CI build fails | .NET 10 SDK not available in runner | Check `actions/setup-dotnet` version supports .NET 10 preview |
 | `HIDMaestro.Core` reference fails to resolve | `Resources/HIDMaestro/HIDMaestro.Core.dll` missing or wrong build | Drop a Release-build `HIDMaestro.Core.dll` from a tagged HIDMaestro release into `Resources/HIDMaestro/` |
 
@@ -546,3 +584,7 @@ A handful of `*vjoy*` scripts (`cleanup_vjoy.ps1`, `check_vjoy_state.ps1`, etc.)
 - [[Driver Installation Internals]]: Driver lifecycle (HIDMaestro, HidHide, MIDI Services) and legacy v2 cleanup
 - [[HIDMaestro Deep Dive]]: HM SDK surface, OpenXInput shim, four-surface filtering architecture
 - [[DSU Protocol Implementation]]: `DsuDiag` diagnostic tool in `tools/`
+
+---
+
+Last updated for PadForge 4.0.0

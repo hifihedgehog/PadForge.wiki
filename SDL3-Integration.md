@@ -1,6 +1,6 @@
 ﻿# SDL3 Integration
 
-PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, and the custom SDL3 fork (HIDMaestro filter, Switch 2 Pro Controller, 16-XInput, XInput Share, and Wii Bluetooth fixes).
+PadForge uses SDL3 as its sole input backend for all controller types, including Xbox/XInput. This page covers the P/Invoke layer, device enumeration, state reading, sensors, haptic force feedback, virtual joysticks, and the custom SDL3 fork (HIDMaestro filter, Switch 2 controllers over USB and BLE, Wii and Joy-Con support, DualShock 3 motion, 16-XInput, and XInput Share).
 
 ```mermaid
 flowchart TD
@@ -11,7 +11,7 @@ flowchart TD
     OPEN --> FORCERAW{ForceRawMode set<br/>for this device?}
     FORCERAW -->|Yes| RAW[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
     FORCERAW -->|No| GP_CHECK{SDL_IsGamepad?}
-    GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes · 11 buttons · 1 hat<br/>sensors · mapped button filtering]
+    GP_CHECK -->|Yes| GAMEPAD[SDL_OpenGamepad<br/>standardized 6 axes · 22 buttons · 1 hat<br/>sensors · mapped button filtering]
     GP_CHECK -->|No| JOYSTICK[SDL_OpenJoystick<br/>raw axes · raw buttons · raw hats]
     RAW --> TRACK[FindOrCreateUserDevice<br/>LoadFromSdlDevice · IsOnline = true<br/>add to _openedSdlInstanceIds]
     GAMEPAD --> TRACK
@@ -51,6 +51,7 @@ flowchart TD
 - [HID Product String Fallback](#hid-product-string-fallback)
 - [Rumble Implementation](#rumble-implementation)
 - [State Reading (Step 2)](#state-reading-step-2)
+- [SDL Virtual Joysticks (DualShock 3 Bridge)](#sdl-virtual-joysticks-dualshock-3-bridge)
 - [ISdlInputDevice Interface](#isdlinputdevice-interface)
 - [Keyboard and Mouse via Raw Input](#keyboard-and-mouse-via-raw-input)
 - [Custom Gamepad Mappings (gamecontrollerdb_padforge.txt)](#custom-gamepad-mappings-gamecontrollerdb_padforgetxt)
@@ -211,6 +212,33 @@ public static uint[] SDL_GetMice();
 
 // Power info
 public static int SDL_GetGamepadPowerInfo(IntPtr gamepad, out int percent);
+
+// Player LED (hidapi drivers with player LEDs light them, Windows backends no-op)
+public static bool SDL_SetJoystickPlayerIndex(IntPtr joystick, int player_index);
+
+// Trigger (impulse) rumble, Xbox One+ family
+public static bool SDL_RumbleGamepadTriggers(IntPtr gamepad, ushort left, ushort right, uint duration_ms);
+
+// Vendor effect output (DualSense adaptive triggers / lightbar / audio, PadForge owns the byte layout)
+public static bool SDL_SendGamepadEffect(IntPtr gamepad, byte[] data, int offset, int length);
+
+// Gamepad touchpad
+public static int SDL_GetNumGamepadTouchpads(IntPtr gamepad);
+public static int SDL_GetNumGamepadTouchpadFingers(IntPtr gamepad, int touchpad);
+public static bool SDL_GetGamepadTouchpadFinger(IntPtr gamepad, int touchpad, int finger,
+    out bool down, out float x, out float y, out float pressure);
+
+// String property (e.g. Wii Balance Board calibration blob)
+public static string SDL_GetStringProperty(uint props, string name, string defaultValue);
+
+// Virtual joystick (DS3 Bluetooth bridge surfaced through the normal pipeline)
+public static uint SDL_AttachVirtualJoystick(ref SDL_VirtualJoystickDesc desc);
+public static bool SDL_DetachVirtualJoystick(uint instance_id);
+public static bool SDL_SetJoystickVirtualAxis(IntPtr joystick, int axis, short value);
+public static bool SDL_SetJoystickVirtualButton(IntPtr joystick, int button, bool down);
+public static bool SDL_SetJoystickVirtualHat(IntPtr joystick, int hat, byte value);
+public static bool SDL_SendJoystickVirtualSensorData(IntPtr joystick, int type, ulong ts, float[] data, int num);
+public static bool SDL_IsJoystickVirtual(uint instance_id);
 ```
 
 ### SDL_HapticCondition
@@ -224,7 +252,8 @@ public struct SDL_HapticCondition
     public SDL_HapticDirection direction;
     public uint length;              // Duration in ms
     public ushort delay, button, interval;
-    private ushort _pad2;
+    // NO padding here: right_sat0 follows interval directly (offset 30). A stray
+    // pad shifts every condition parameter 2 bytes and SDL reads coeff/saturation as 0.
     // Per-axis arrays (3 axes max). Flattened as individual fields
     public ushort right_sat0, right_sat1, right_sat2;   // Positive saturation 0-65535
     public ushort left_sat0, left_sat1, left_sat2;      // Negative saturation 0-65535
@@ -318,12 +347,24 @@ A periodic sleep guard (`sleepGuardTimer`, every 5s) re-applies `SetThreadExecut
 
 ### Custom Gamepad Mappings
 
-After initialization, PadForge loads its custom mapping file to extend SDL's built-in gamecontrollerdb for unrecognized devices. See [Custom Gamepad Mappings](#custom-gamepad-mappings-gamecontrollerdb_padforgetxt) for format and entries.
+After initialization, PadForge loads its custom mappings to extend SDL's built-in gamecontrollerdb for unrecognized devices. The mappings ship as an embedded resource inside `PadForge.exe`, not as a loose file, so `LoadEmbeddedGamepadMappings()` streams the resource and applies each line via `SDL_AddGamepadMapping()`. The file-path overload (`SDL_AddGamepadMappingsFromFile`) is unusable when nothing but `PadForge.xml` and `crash.log` sits beside the single-file exe. See [Custom Gamepad Mappings](#custom-gamepad-mappings-gamecontrollerdb_padforgetxt) for format and entries.
 
 ```csharp
-string mappingsPath = Path.Combine(AppContext.BaseDirectory, "gamecontrollerdb_padforge.txt");
-if (File.Exists(mappingsPath))
-    SDL_AddGamepadMappingsFromFile(mappingsPath);
+private static void LoadEmbeddedGamepadMappings()
+{
+    var asm = typeof(InputManager).Assembly;
+    // Resource name is "<RootNamespace>.<filename>"; RootNamespace is "PadForge".
+    using var stream = asm.GetManifestResourceStream("PadForge.gamecontrollerdb_padforge.txt");
+    if (stream == null) return;
+    using var reader = new StreamReader(stream);
+    string line;
+    while ((line = reader.ReadLine()) != null)
+    {
+        string trimmed = line.Trim();
+        if (trimmed.Length == 0 || trimmed[0] == '#') continue;
+        SDL_AddGamepadMapping(trimmed);  // one P/Invoke per mapping line
+    }
+}
 ```
 
 ### SDL Hints (Complete Reference)
@@ -334,7 +375,12 @@ All hints are set before `SDL_Init()`. Order matters. SDL reads hints during sub
 |------|-------|-----------|
 | `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS` | `"1"` | **Required.** Without this, SDL stops reading input when PadForge loses focus. A remapper must read input while games have focus. |
 | `SDL_HINT_JOYSTICK_XINPUT` | `"1"` | Enables SDL's XInput backend for Xbox controller enumeration. Without this, Xbox controllers (USB or wireless adapter) do not appear in `SDL_GetJoysticks()`. Was `SDL_HINT_XINPUT_ENABLED` in SDL2. |
-| `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2` | `"1"` | Activates the HIDAPI driver for the Switch 2 Pro Controller (PadForge's custom fork). Gates `SDL_hidapi_switch2.c`. Without it, the controller is ignored even though the driver code is compiled in. |
+| `SDL_HINT_JOYSTICK_HIDAPI_SWITCH2` | `"1"` | Activates the HIDAPI driver for the wired Switch 2 Pro Controller (PadForge's custom fork). Gates `SDL_hidapi_switch2.c`. Without it, the controller is ignored even though the driver code is compiled in. |
+| `SDL_HINT_JOYSTICK_HIDAPI_WII` | `"1"` | Enables SDL's Wii HIDAPI driver (#116). Surfaces the Bluetooth-paired Wii Remote / Nunchuk / Classic / Wii U Pro and lights the player LED. Relies on the fork's `hid_write` fix (`hifihedgehog/SDL#2`). |
+| `SDL_HINT_JOYSTICK_BLE_SWITCH2` | `"1"` | Enables the fork's Bluetooth-LE Switch 2 driver (`hifihedgehog/SDL#5`, #153). Switch 2 controllers speak a custom BLE GATT service, not HID-over-Bluetooth, so hidapi can't see them. Runs a BLE advertisement scan while PadForge is open. |
+| `SDL_HINT_JOYSTICK_HIDAPI_JOYCON_IR_SENSOR` | `"1"` | Enables the fork's right Joy-Con NIR camera scalar (`hifihedgehog/SDL#7`, #151). A standalone right Joy-Con posts its MCU average-intensity byte on joystick axis 6 when sensors are enabled, read as an "IR Brightness" cover/proximity source. |
+| `SDL_HINT_JOYSTICK_BLE_SWITCH2_MOUSE` | `"1"` | Enables the fork's Joy-Con 2 optical-mouse axes (`hifihedgehog/SDL#8`, #154). The BLE driver posts absolute 16-bit mouse counters on joystick axes 6/7 (raw axis count 8), read as "Mouse Motion X/Y" sources. |
+| `SDL_HINT_JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER` | `"1"` | Enables SDL's Sony-sixaxis PS3 driver (#194). Claims a DualShock 3 in DsHidMini SXS mode, the only mode that serves motion, and reads its accelerometer, yaw gyro, and 10 pressure axes. Do **not** also set `SDL_HINT_JOYSTICK_HIDAPI_PS3` (the regular PS3 driver outranks sixaxis and writes at the device). |
 | `SDL_HINT_VIDEO_ALLOW_SCREENSAVER` | `"1"` | Counteracts `SDL_INIT_VIDEO`'s default screensaver suppression. PadForge only needs VIDEO for keyboard/mouse enumeration. |
 | `SDL_HINT_JOYSTICK_RAWINPUT` | **NOT SET** | **Must not be "1".** SDL3's raw input backend conflicts with XInput. Raw input claims Xbox controllers first, leaving XInput with no unclaimed devices. Discovered via Cemu comparison. Omitted (not "0" either) so SDL defaults to XInput for Xbox and HIDAPI for others. |
 
@@ -374,8 +420,11 @@ SDL_GetJoysticks() -> uint[] joystickIds
     |       |
     |       |   Populate: Name, VID, PID, Path, Serial, Type
     |       |   RawButtonCount = SDL_GetNumJoystickButtons(Joystick)
-    |       |   If gamepad: NumAxes=6, NumButtons=11 (+ Misc1, paddles, Touchpad, Misc2-6), NumHats=1
+    |       |   RawAxisCount   = SDL_GetNumJoystickAxes(Joystick)
+    |       |   If gamepad: NumAxes=6, NumButtons=22 (0-10 standard + 11-21 SDL extended), NumHats=1
     |       |               ParseMappedButtonIndices(GameController)
+    |       |               Detect v4 capabilities (rumble triggers, aux accel,
+    |       |               touchpads, Wii IR / Joy-Con cameras, extra generic axes)
     |       |   Else:       NumAxes/Buttons/Hats from raw joystick
     |       |   HID name fallback if Name is raw VID/PID
     |       |   Check rumble via SDL properties system
@@ -471,8 +520,9 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 | `GameController` | `IntPtr` | SDL Gamepad handle; `IntPtr.Zero` if not a gamepad |
 | `SdlInstanceId` | `uint` | SDL instance ID (unique per session); 0 = invalid |
 | `NumAxes` | `int` | 6 for gamepads, raw count for joysticks |
-| `NumButtons` | `int` | 11 for gamepads, raw count for joysticks |
+| `NumButtons` | `int` | 22 for gamepads (the standardized-range cap), raw count for joysticks |
 | `RawButtonCount` | `int` | Raw button count before gamepad remapping |
+| `RawAxisCount` | `int` | Raw joystick axis count before the gamepad layout caps `NumAxes` to 6 (#193) |
 | `NumHats` | `int` | 1 for gamepads, raw count for joysticks |
 | `HasRumble` | `bool` | Supports `SDL_RumbleJoystick` |
 | `Haptic` | `IntPtr` | SDL haptic handle; non-zero when FFB is open |
@@ -480,6 +530,19 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 | `HasHaptic` | `bool` | `Haptic != IntPtr.Zero` |
 | `HapticStrategy` | `HapticEffectStrategy` | Best strategy: LeftRight > Sine > Constant |
 | `HasGyro` / `HasAccel` | `bool` | Device has motion sensors |
+| `HasAccelAux` | `bool` | Auxiliary/left accelerometer (`SDL_SENSOR_ACCEL_L`): Nunchuk on a Nunchuk-attached remote, left half of a combined Joy-Con pair (#199) |
+| `HasRumbleTriggers` | `bool` | Xbox One+ impulse-trigger motors. SDL trigger-rumble cap OR the Xbox-impulse VID/PID list |
+| `HasTouchpad` | `bool` | Device has one or more touchpad surfaces |
+| `NumTouchpads` | `int` | Touchpad surface count (Steam Controller 2026 / Deck = 2, DualSense / DS4 = 1) |
+| `TouchpadFingerCounts` | `int[]` | Per-pad simultaneous-finger count from `SDL_GetNumGamepadTouchpadFingers` |
+| `HasIrCamera` | `bool` | Wii Remote IR camera surfaced as an "IR Pointer" source (#146) |
+| `IsBalanceBoard` | `bool` | Wii Balance Board (#146) |
+| `HasJoyConIr` | `bool` | Standalone right Joy-Con NIR camera surfaced as an "IR Brightness" source (#151) |
+| `HasJoyCon2Mouse` | `bool` | Joy-Con 2 L/R optical mouse surfaced as "Mouse Motion X/Y" sources (#154) |
+| `HasExtraGenericAxes` | `bool` | Raw axes beyond the standard six, surfaced as generic "Axis N" sources (#193) |
+| `SupportedButtonIndices` | `int[]` | Sparse list of button positions the device actually exposes (Devices preview gating) |
+| `GamepadHandle` | `IntPtr` | Alias of `GameController`, used by the DualSense passthrough dispatcher |
+| `SdlGuid` | `string` | SDL joystick GUID (32 hex) for gamecontrollerdb matching and virtual-joystick identity |
 | `Name` | `string` | Human-readable device name |
 | `VendorId` | `ushort` | USB Vendor ID |
 | `ProductId` | `ushort` | USB Product ID |
@@ -504,7 +567,7 @@ When SDL3's gamecontrollerdb mapping produces incorrect results, enable Force Ra
 |-------|-------------|----------------|
 | **Open** (`SdlDeviceWrapper.Open`) | `SDL_OpenGamepad()` if `SDL_IsGamepad()` | Same. Still opened as gamepad |
 | **Read** (`GetCurrentState(forceRaw)`) | `GetGamepadState()` | `GetJoystickState()` via `forceRaw = true` |
-| **UI** (Devices page) | Shows 11 gamepad buttons | Shows `RawButtonCount` buttons |
+| **UI** (Devices page) | Shows the standardized gamepad buttons (`SupportedButtonIndices` within the 22 slots) | Shows `RawButtonCount` buttons |
 | **Auto-mapping** | Standard gamepad mapping | Skipped. User must manually record |
 
 **Important:** Force Raw Mode only changes the read path, not how the device is opened. The device stays opened as a Gamepad (if recognized), with sensors enabled. Re-opening would require a close/open cycle that could cause input drops.
@@ -521,14 +584,15 @@ public bool Open(uint instanceId)
 
 1. **Try Gamepad first:** `SDL_IsGamepad()` -> `SDL_OpenGamepad()`, get joystick via `SDL_GetGamepadJoystick()`
 2. **Fall back to Joystick:** `SDL_OpenJoystick()` if not a gamepad or open failed
-3. **Populate properties:** name, VID, PID, path, serial, type from joystick handle
-4. **Capture raw button count** before gamepad override: `RawButtonCount = SDL_GetNumJoystickButtons()`
-5. **Gamepad layout override:** NumAxes=6, NumButtons=11, NumHats=1
+3. **Populate properties:** name, VID, PID, path, serial, type, `SdlGuid` from joystick handle
+4. **Capture raw counts** before the gamepad override: `RawButtonCount = SDL_GetNumJoystickButtons()`, `RawAxisCount = SDL_GetNumJoystickAxes()`
+5. **Gamepad layout override:** NumAxes=6, NumButtons=22, NumHats=1. Parse `_mappedRawButtonIndices` and compute `SupportedButtonIndices`
 6. **HID name fallback:** if Name is raw VID/PID (e.g., `"0x16c0/0x05e1"`), query `HidD_GetProductString`
-7. **Check rumble** via `SDL_GetJoystickProperties()` + `SDL_GetBooleanProperty()`
-8. **Enable sensors:** `SDL_GamepadHasSensor()` -> `SDL_SetGamepadSensorEnabled(true)` (gamepad only)
-9. **Open haptic:** `OpenHaptic()` for FFB devices
-10. **Build GUIDs:** `BuildProductGuid()` + `BuildInstanceGuid()`
+7. **Check rumble** via `SDL_GetJoystickProperties()` + `SDL_GetBooleanProperty()`. Set `HasRumbleTriggers` (SDL trigger-rumble cap OR the Xbox-impulse VID/PID list)
+8. **Enable sensors:** gyro, accel, and the aux accel (`SDL_SENSOR_ACCEL_L`, sets `HasAccelAux`) via `SDL_GamepadHasSensor()` -> `SDL_SetGamepadSensorEnabled(true)` (gamepad only)
+9. **Detect v4 capabilities:** touchpads (`HasTouchpad` / `NumTouchpads` / `TouchpadFingerCounts`), Wii IR camera and Balance Board (`HasIrCamera` / `IsBalanceBoard`, #146), right Joy-Con NIR (`HasJoyConIr`, #151), Joy-Con 2 optical mouse (`HasJoyCon2Mouse`, #154), and extra generic axes (`HasExtraGenericAxes`, #193), keyed off the raw joystick axis count
+10. **Open haptic:** `OpenHaptic()` for FFB devices
+11. **Build GUIDs:** `BuildProductGuid()` + `BuildInstanceGuid()`
 
 ### Close Order (Critical)
 
@@ -597,7 +661,7 @@ PadForge uses two SDL APIs depending on whether the device is in SDL's gamecontr
 
 | Condition | API Used | State Method | Axis/Button Counts |
 |-----------|----------|--------------|-------------------|
-| `SDL_IsGamepad()` true and `ForceRawMode` false | Gamepad API | `GetGamepadState()` | 6 axes, 11 buttons, 1 hat (standardized) |
+| `SDL_IsGamepad()` true and `ForceRawMode` false | Gamepad API | `GetGamepadState()` | 6 axes, 22 buttons, 1 hat (standardized) |
 | `SDL_IsGamepad()` false, or `ForceRawMode` true | Joystick API | `GetJoystickState()` | Raw counts from HID descriptor |
 
 `ForceRawMode` is a per-device setting (`UserDevice.ForceRawJoystickMode`), passed via `GetCurrentState(bool forceRaw)` in Step 2. When true, `GetJoystickState()` is called even if `GameController != IntPtr.Zero`.
@@ -663,13 +727,13 @@ Used for unrecognized devices (flight sticks, wheels, generic HID) or when Force
 
 - **Axes:** First `MaxAxis` (24) go to `Axis[]`, overflow to `Sliders[]`. Signed -> unsigned: `(ushort)(raw - short.MinValue)` maps -32768..32767 to 0..65535
 - **Hats:** SDL bitmask -> centidegrees via `HatToCentidegrees()`, stored in `Povs[]`
-- **Buttons:** Uses `RawButtonCount` (not `NumButtons`) to read all physical buttons. Critical for gamepad devices switched to ForceRawMode. `NumButtons` caps at 11, but `RawButtonCount` preserves the actual HID count. See [RawButtonCount vs NumButtons Fix](#rawbuttoncount-vs-numbuttons-fix)
+- **Buttons:** Uses `RawButtonCount` (not `NumButtons`) to read all physical buttons. Critical for gamepad devices switched to ForceRawMode. `NumButtons` caps at the 22 standardized slots, but `RawButtonCount` preserves the actual HID count. See [RawButtonCount vs NumButtons Fix](#rawbuttoncount-vs-numbuttons-fix)
 
 ### RawButtonCount vs NumButtons Fix
 
-**Problem:** Gamepad open sets `NumButtons = 11`. If the user enables ForceRawMode, `GetJoystickState()` would only read 11 buttons, silently dropping extras (e.g., DS3 via DsHidMini SDF has 17).
+**Problem:** Gamepad open pins `NumButtons` to the 22 standardized slots. A device with more than 22 physical buttons (arcade sticks, flight HOTAS) read through `GetJoystickState()` on `NumButtons` alone would stop at 22 and silently drop the extras.
 
-**Solution:** `RawButtonCount` is captured from `SDL_GetNumJoystickButtons()` **before** the gamepad override. `GetJoystickState()` uses it when available:
+**Solution:** `RawButtonCount` is captured from `SDL_GetNumJoystickButtons()` **before** the gamepad override. `GetJoystickState()` prefers it when available:
 
 ```csharp
 int btnCount = Math.Min(
@@ -681,9 +745,9 @@ All physical buttons are readable regardless of open mode.
 
 ### Mapped Button Filtering (`ParseMappedButtonIndices`)
 
-**Problem:** Extra raw buttons (11+) appended in `GetGamepadState()` may already be consumed by the gamepad mapping (e.g., DS3 SDF maps b11 -> RB, b12 -> Guide). Without filtering, these buttons are double-reported.
+**Problem:** After the 22 standardized positions, `GetGamepadState()` appends raw buttons (index 22+) as macro triggers. A high raw index may already be consumed by the gamepad mapping. Without filtering, such a button is double-reported, once as its mapped gamepad element and again as a generic raw button. Low raw indices like DS3 SDF's b11/b12, which SDL maps to R1/Guide, sit below 22, so the standardized 0-21 layer handles them and they never reach this passthrough.
 
-**Solution:** `ParseMappedButtonIndices()` parses the SDL mapping string to build a `HashSet<int>` of consumed raw indices:
+**Solution:** `ParseMappedButtonIndices()` parses the SDL mapping string once at `Open()` to build a `HashSet<int>` of every consumed raw index (all `bN` values):
 
 ```csharp
 private static HashSet<int> ParseMappedButtonIndices(IntPtr gameController)
@@ -705,7 +769,7 @@ private static HashSet<int> ParseMappedButtonIndices(IntPtr gameController)
 In the extra raw button loop, any index in `_mappedRawButtonIndices` is skipped:
 
 ```csharp
-for (int i = 11; i < rawCount && i < CustomInputState.MaxButtons; i++)
+for (int i = 22; i < rawCount && i < CustomInputState.MaxButtons; i++)
 {
     if (_mappedRawButtonIndices != null && _mappedRawButtonIndices.Contains(i))
         continue;  // Already mapped by gamepad API. Skip to avoid double-reporting
@@ -742,24 +806,41 @@ HasGyro = SDL_GamepadHasSensor(GameController, SDL_SENSOR_GYRO);
 HasAccel = SDL_GamepadHasSensor(GameController, SDL_SENSOR_ACCEL);
 if (HasGyro) SDL_SetGamepadSensorEnabled(GameController, SDL_SENSOR_GYRO, true);
 if (HasAccel) SDL_SetGamepadSensorEnabled(GameController, SDL_SENSOR_ACCEL, true);
+
+// Auxiliary (left-side) accelerometer, SDL_SENSOR_ACCEL_L (#199): the Nunchuk
+// on a Nunchuk-attached Wii Remote, or the left half of a combined Joy-Con pair.
+HasAccelAux = SDL_GamepadHasSensor(GameController, SDL_SENSOR_ACCEL_L);
+if (HasAccelAux) SDL_SetGamepadSensorEnabled(GameController, SDL_SENSOR_ACCEL_L, true);
 ```
 
-Sensors must be explicitly enabled before data can be read.
+Sensors must be explicitly enabled before data can be read. `GetGamepadState()` reads gyro into `state.Gyro`, accel into `state.Accel`, and the aux accel into `state.AccelAux`. The aux stream is what backs the "Motion Accel L" mapping target (#199), letting a slot source its single IMU feed from the Nunchuk or left Joy-Con instead of the body sensor.
 
-### DSU Motion Conversion
+### Motion Frame and the DSU Sign Transform
 
-In `InputManager.UpdateMotionSnapshots()`, SDL coordinates are converted to DSU/DS4 convention:
+`InputManager.UpdateMotionSnapshots()` keeps the snapshot in SDL's native sensor frame. It scales units (rad/s -> deg/s, m/s^2 -> g) and applies the per-row mapping-source Invert, but it does **not** flip axis signs. This keeps `MotionSnapshot` faithful to a real controller so the Sony HID report packers stay correct.
 
 ```csharp
 const float RadToDeg = 180f / MathF.PI;
 const float MsToG = 1f / 9.80665f;
 
-AccelX = -ax * MsToG;       // Inverted
-AccelY = -ay * MsToG;       // Inverted
-AccelZ = -az * MsToG;       // Inverted
-GyroPitch = -gx * RadToDeg; // Inverted
-GyroYaw   = gy * RadToDeg;  // Same sign
-GyroRoll  = -gz * RadToDeg; // Inverted
+// Native frame preserved. No DSU sign flip here.
+AccelX = ax * MsToG;
+AccelY = ay * MsToG;
+AccelZ = az * MsToG;
+GyroPitch = gx * RadToDeg;  // gx = tuned pitch (native)
+GyroYaw   = gy * RadToDeg;
+GyroRoll  = gz * RadToDeg;
+```
+
+The DSU/cemuhook convention negates accelerometer X/Y/Z and gyro pitch/roll relative to SDL's frame, leaving yaw unchanged. That transform is applied downstream, per DSU packet, in `DsuMotionServer.BuildPadDataPacket()`, so only DSU clients see it:
+
+```csharp
+WriteFloat(packet, o + 56, -snapshot.AccelX);   // Accel X inverted
+WriteFloat(packet, o + 60, -snapshot.AccelY);   // Accel Y inverted
+WriteFloat(packet, o + 64, -snapshot.AccelZ);   // Accel Z inverted
+WriteFloat(packet, o + 68, -snapshot.GyroPitch); // Pitch inverted
+WriteFloat(packet, o + 72,  snapshot.GyroYaw);   // Yaw unchanged
+WriteFloat(packet, o + 76, -snapshot.GyroRoll);  // Roll inverted
 ```
 
 Verified working with DualSense and Switch 2 Pro Controller. Derived from Switch Pro's BetterJoy-to-DSU mapping, translated through SDL standard coordinates.
@@ -780,14 +861,16 @@ public static Guid BuildProductGuid(ushort vid, ushort pid)
 
 ```csharp
 public static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid,
-    uint instanceId, string serial = null)
+    uint instanceId, string serial = null, string sdlGuid = null)
 ```
 
-Deterministic GUID from MD5 hash. Priority:
+Deterministic GUID from MD5 hash. Five tiers, in priority order:
 
 1. **VID+PID+Serial** (`serial:{VID}:{PID}:{serial}`). Best for Bluetooth devices, where the serial (BT MAC address) is stable across reboots
-2. **Device path**. Stable for wired/USB devices
-3. **VID+PID+SDL instance ID** (`sdl:{VID}:{PID}:{instanceId}`). Session-specific last resort
+2. **XInput path resolution.** When `devicePath` starts with `XInput#`, the slot-dependent SDL path and name-derived GUID are both unstable across slot reshuffles. `StableXInputInstance.FindAll(vid, pid)` resolves to the physical PnP instance (BT MAC / USB hub+port), keyed `pnp:{physicalPath}` (with `:slot{n}` appended when two same-model pads are paired). Falls back to `sdlguid:` then the path tier if no physical match is found
+3. **Device path** (`{devicePath}:{VID}:{PID}`). Stable for wired/USB devices. VID/PID is included so different hardware in the same path stays distinct
+4. **SDL GUID** (`sdlguid:{sdlGuid}`). For virtual joysticks with no path or serial (the DS3 BT bridge). SDL's joystick GUID is stable across reconnects, unlike the session instance ID
+5. **VID+PID+SDL instance ID** (`sdl:{VID}:{PID}:{instanceId}`). Session-specific last resort
 
 ### Device Objects Enumeration
 
@@ -805,7 +888,8 @@ Returns `DeviceObjectItem[]` describing each axis, hat, and button. The button c
 | 3 | `ObjectGuid.RxAxis` | "X Rotation" |
 | 4 | `ObjectGuid.RyAxis` | "Y Rotation" |
 | 5 | `ObjectGuid.RzAxis` | "Z Rotation" |
-| 6+ | `ObjectGuid.Slider` | "Slider N" |
+| 6-23 | `ObjectGuid.ZAxis` | "Axis N" |
+| 24+ | `ObjectGuid.Slider` | "Slider N" |
 
 For SDL-recognized gamepads the standard axis and button positions are capability-gated before they are emitted, so the table above is the maximum layout, not a guaranteed one. The next subsection covers the axis gate.
 
@@ -988,6 +1072,37 @@ Rumble from any mapped slot reaches the physical controller. Test rumble targeti
 
 ---
 
+## SDL Virtual Joysticks (DualShock 3 Bridge)
+
+**Files:** `PadForge.Engine/Common/SDL3Minimal.cs` (virtual joystick P/Invokes), `PadForge.App/Common/Input/InputManager.cs` (`Ds3DirectService` wiring)
+
+The fork build enables `SDL_JOYSTICK_VIRTUAL`. PadForge uses it to surface a device it reads natively as an ordinary SDL joystick, so the rest of the pipeline consumes it with no special-casing. The one current consumer is a Bluetooth DualShock 3 behind BthPS3 (no DsHidMini), read by `Ds3DirectService`.
+
+### Attach and feed
+
+`Ds3DirectService.Start()` polls the BthPS3 device interface. When a DS3 connects, it fills an `SDL_VirtualJoystickDesc` (axis/button/hat counts, VID/PID, sensor descriptors, and Cdecl callback pointers for Update / Rumble / SetLED / SetSensorsEnabled) and calls `SDL_AttachVirtualJoystick(ref desc)`. SDL returns an instance ID, and Step 1 opens it on the next enumeration like any real device.
+
+Each frame the service pushes decoded HID state into SDL:
+
+- `SDL_SetJoystickVirtualAxis` / `SDL_SetJoystickVirtualButton` / `SDL_SetJoystickVirtualHat` for sticks, buttons, and the D-pad
+- `SDL_SendJoystickVirtualSensorData` for the DS3's accelerometer and gyro
+- `SDL_LockJoysticks()` / `SDL_UnlockJoysticks()` batch a whole frame so the poll thread reads one atomic snapshot
+
+### Telling the two DS3 transports apart
+
+The BT bridge and a USB DS3 in DsHidMini SXS mode share VID/PID `054C:0268`. `SDL_IsJoystickVirtual(instanceId)` distinguishes them: the BT bridge is a virtual joystick owned by `Ds3DirectService`, the USB pad is a real hidapi device owned by SDL's sixaxis driver.
+
+### Filling in what a virtual joystick lacks
+
+A virtual joystick has no SDL device path and no SDL power channel. `SdlDeviceWrapper` falls back to two external providers the service registers so identity, transport display, and battery still resolve:
+
+- `ExternalDevicePathProvider = Ds3DirectService.GetDevicePath` supplies the real BthPS3 interface path for the Dossier view and USB/BT classification
+- `ExternalPowerInfoProvider = Ds3DirectService.GetPowerInfo` supplies battery when SDL reports unknown (#167)
+
+Because the bridge has no path or serial, `BuildInstanceGuid` keys it on the `sdlguid:` tier (tier 4 above), which is stable across reconnects.
+
+---
+
 ## ISdlInputDevice Interface
 
 **File:** `PadForge.Engine/Common/ISdlInputDevice.cs`
@@ -1002,11 +1117,20 @@ public interface ISdlInputDevice : IDisposable
     int NumAxes { get; }
     int NumButtons { get; }
     int RawButtonCount { get; }
+    int RawAxisCount { get; }              // default => NumAxes; SdlDeviceWrapper overrides (#193)
+    bool HasExtraGenericAxes { get; }      // extra raw axes as generic "Axis N" sources (#193)
     int NumHats { get; }
+    int[] SupportedButtonIndices { get; }  // sparse list of exposed button positions
+    IntPtr GamepadHandle { get; }          // SDL_Gamepad*, for SDL_SendGamepadEffect (passthrough)
     bool HasRumble { get; }
+    bool HasRumbleTriggers { get; }        // Xbox One+ impulse-trigger motors
     bool HasHaptic { get; }
     bool HasGyro { get; }
     bool HasAccel { get; }
+    bool HasAccelAux { get; }              // auxiliary/left accel, SDL_SENSOR_ACCEL_L (#199)
+    bool HasTouchpad { get; }
+    int NumTouchpads { get; }              // touchpad surface count
+    int[] TouchpadFingerCounts { get; }    // per-pad simultaneous-finger count
     HapticEffectStrategy HapticStrategy { get; }
     IntPtr HapticHandle { get; }
     uint HapticFeatures { get; }
@@ -1018,6 +1142,7 @@ public interface ISdlInputDevice : IDisposable
     Guid ProductGuid { get; }
     string DevicePath { get; }
     string SerialNumber { get; }
+    string SdlGuid { get; }                // SDL joystick GUID (gamecontrollerdb / virtual identity)
 
     CustomInputState GetCurrentState(bool forceRaw = false);
     DeviceObjectItem[] GetDeviceObjects();
@@ -1026,6 +1151,8 @@ public interface ISdlInputDevice : IDisposable
     bool StopRumble();
 }
 ```
+
+`RawAxisCount`, `HasExtraGenericAxes`, `HasAccelAux`, `NumTouchpads`, and `TouchpadFingerCounts` have default interface implementations (non-SDL wrappers such as keyboard, mouse, and the Remote Link peer inherit sensible defaults). `SdlDeviceWrapper` overrides them with live per-device values.
 
 ### Implementations
 
@@ -1052,9 +1179,9 @@ Keyboards and mice use Windows Raw Input (not SDL) for per-device tracking. SDL'
 
 ## Custom Gamepad Mappings (`gamecontrollerdb_padforge.txt`)
 
-**File:** `PadForge.App/gamecontrollerdb_padforge.txt` (deployed next to exe)
+**File:** `PadForge.App/gamecontrollerdb_padforge.txt` (an `<EmbeddedResource>` shipped inside `PadForge.exe`, not a loose file)
 
-SDL's Gamepad API looks up a device's SDL GUID in gamecontrollerdb and applies a mapping string to remap raw inputs to the standard layout. PadForge extends this with a custom file loaded via `SDL_AddGamepadMappingsFromFile()` after init.
+SDL's Gamepad API looks up a device's SDL GUID in gamecontrollerdb and applies a mapping string to remap raw inputs to the standard layout. PadForge extends this with a custom file, loaded per line via `SDL_AddGamepadMapping()` after init (`LoadEmbeddedGamepadMappings`, see [SDL3 Initialization and Hints](#sdl3-initialization-and-hints)).
 
 ### File Format
 
@@ -1157,7 +1284,7 @@ PadForge ships a custom SDL3 fork at [hifihedgehog/SDL](https://github.com/hifih
 
 ### Why a Fork
 
-The branch carries six commits that span four logical features:
+The branch began with six commits spanning four logical features. v4 consumes substantially more fork work on top. The original four are listed first, the v4 additions in the next subsection.
 
 | # | Feature | SDL3 commits | Paired non-SDL work |
 |---|---------|--------------|---------------------|
@@ -1166,7 +1293,23 @@ The branch carries six commits that span four logical features:
 | 3 | **16 XInput controllers**: bumps `XUSER_MAX_COUNT` from 4 to 16 so SDL3's XInput driver tracks all of PadForge's Xbox-category slots, not just the first four. | `ba25d3671` | [`hifihedgehog/OpenXinput`](https://github.com/hifihedgehog/OpenXinput) branch `OpenXinput1_4` commit `45c91b1` (CMake default bump) |
 | 4 | **XInput Share button**: reads OpenXInput's `XInputGetSystemButtons` ordinal 109 and exposes Share at raw button 11 + the gamepad-db `misc1` mapping. | `1b266767c` (loader + dispatch) + `3fbf1429f` (gamepad-db `misc1:b11` mapping) | Uses an existing OpenXInput export. No OpenXInput change needed. |
 
-The 2026 Steam Controller was originally a candidate fifth patch but Valve's upstream PR has since merged into `libsdl-org/SDL` mainline, so the fork just rebases against that work for the v3.2 release.
+The 2026 Steam Controller was originally a candidate fifth patch but Valve's upstream PR has since merged into `libsdl-org/SDL` mainline, so the fork just rebases against that work.
+
+### Additional v4 fork behaviors
+
+The hints in `InitializeSdl` and the axis readers in `SdlDeviceWrapper` depend on further fork work beyond the original four features. Grounded here in the PadForge code that consumes them (the fork repo is not cloned on disk, so the commit-level detail lives in the fork branch and project memory):
+
+| Fork ref | Behavior | Consumed by |
+|----------|----------|-------------|
+| `SDL#5` | Bluetooth-LE Switch 2 driver (Pro Controller 2, Joy-Con 2 L/R, NSO GameCube) over a custom BLE GATT service | `SDL_HINT_JOYSTICK_BLE_SWITCH2` (#153) |
+| `SDL#6` | Wii Remote IR dots on dedicated joystick axes 6-9 | `HasIrCamera`, `ReadIrPointer` (#146) |
+| `SDL#7` | Right Joy-Con NIR MCU intensity on joystick axis 6 | `SDL_HINT_JOYSTICK_HIDAPI_JOYCON_IR_SENSOR`, `HasJoyConIr`, `ReadJoyConIr` (#151) |
+| `SDL#8` | Joy-Con 2 optical-mouse counters on joystick axes 6/7 | `SDL_HINT_JOYSTICK_BLE_SWITCH2_MOUSE`, `HasJoyCon2Mouse`, `ReadJoyCon2Mouse` (#154) |
+| `SDL#9` | `SDL_SendGamepadEffect` output path for DualSense adaptive triggers / lightbar / audio | DualSense passthrough dispatcher |
+| DS3 SixAxis | Correct gyro and accel scaling for a DsHidMini DS3 in SXS mode | `SDL_HINT_JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER` (#194) |
+| `SDL#11` / `SDL#12` / `SDL#13` | Wii MotionPlus coexistence, identify dead-window, and presence-churn fixes | `hidapi_wii` driver (#198, #208, #210) |
+
+The three Wii Bluetooth fixes (`SDL#2` / `SDL#3` / `SDL#4`) are covered in the [Wii Controllers](#wii-controllers-hidapi_wii) subsection below.
 
 If you change HM's enumerator name, hardware ID, or `ContainerID`, the filter substring on `feat/hidmaestro-filter` (commit 2 above) plus the same substring in the OpenXInput fork, `XboxImpulseHidWriter`'s HID-interface enumeration, and `HidHideController.IsHidMaestroDevice` all have to be kept in sync. See `hidmaestro-fork-resync-recipe.md` in project memory.
 
@@ -1218,9 +1361,9 @@ PadForge needs no code change for the extension swap. `SdlDeviceWrapper.BuildIns
 
 #### SDL Hint: `SDL_HINT_JOYSTICK_HIDAPI_WII`
 
-Gates the `hidapi_wii` driver. `InputManager.InitializeSdl` sets it to `"1"` before `SDL_Init()` (`InputManager.cs:539`), next to the Switch 2 hint. The constant resolves to `"SDL_JOYSTICK_HIDAPI_WII"` (`SDL3Minimal.cs:49`). Enabling the driver also lights the player LED, which stops the remote's idle flashing.
+Gates the `hidapi_wii` driver. `InputManager.InitializeSdl` sets it to `"1"` before `SDL_Init()` (`InputManager.cs:601`), next to the Switch 2 hint. The constant resolves to `"SDL_JOYSTICK_HIDAPI_WII"` (`SDL3Minimal.cs:49`). Enabling the driver also lights the player LED, which stops the remote's idle flashing.
 
-`InputManager.RescanWiiControllers()` (`InputManager.cs:697`) re-uses the hint as a per-driver restart after a pair. The `BluetoothSetServiceState` change during pairing invalidates the handle SDL grabbed mid-pairing, leaving a stale device that normally only a full app restart clears. The method toggles the hint `"0"` then `"1"` eight times (200 ms off, 1200 ms on, about 11 s total) so `SDL_HIDAPIDriverHintChanged` tears down the dead handle and re-enumerates the now-stable device. `MainWindow` calls it after the `PairDeviceDialog` closes (`MainWindow.xaml.cs:653`).
+`InputManager.RescanWiiControllers()` (`InputManager.cs:906`) re-uses the hint as a per-driver restart after a pair. The `BluetoothSetServiceState` change during pairing invalidates the handle SDL grabbed mid-pairing, leaving a stale device that normally only a full app restart clears. The method toggles the hint `"0"` then `"1"` eight times (200 ms off, 1200 ms on, about 11 s total) so `SDL_HIDAPIDriverHintChanged` tears down the dead handle and re-enumerates the now-stable device. `MainWindow` calls it after the `PairDeviceDialog` closes (`MainWindow.xaml.cs:719`).
 
 ### Build Instructions
 
@@ -1245,3 +1388,7 @@ Copy the output `SDL3.dll` into `PadForge.App/Resources/SDL3/x64/` before publis
 - [[Input Pipeline]]: Step 1 (SDL enumeration), Step 2 (SDL state reading), force feedback
 - [[Build and Publish]]: `SDL3.dll` and `libusb-1.0.dll` content items, native DLL deployment
 - [[Virtual Controllers]]: HIDMaestro filtering in Step 1 to avoid re-opening virtual controllers
+
+---
+
+*Last updated for PadForge 4.0.0*

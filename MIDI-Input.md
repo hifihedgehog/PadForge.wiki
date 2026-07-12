@@ -33,6 +33,8 @@ The whole MIDI namespace is always available: all 128 notes, all 128 CC numbers,
 
 Select a MIDI device on the [[Devices]] page and PadForge shows a live preview: a piano that lights the notes you play and vertical sliders that follow the CC knobs and faders. Use it to find which CC number a knob sends before you map it.
 
+Turn an endless encoder and its CC bar flashes: green for a clockwise detent, orange for counter-clockwise. No flash means the encoder is in a relative mode PadForge does not decode (see below).
+
 ---
 
 ## Setup
@@ -59,3 +61,7 @@ PadForge's own MIDI virtual controllers show up in the MIDI input list on purpos
 - [[Controller Slots]]: the MIDI virtual controller type for the output direction.
 - [[Driver Management]]: install Windows MIDI Services.
 - [[Shift Layers]]: a MIDI button can hold a whole second mapping table.
+
+---
+
+*Last updated for PadForge 4.0.0*

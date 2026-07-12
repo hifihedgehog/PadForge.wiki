@@ -2,7 +2,7 @@
 
 High-level architecture: solution structure, project layout, design philosophy, threading model, data flow, dependencies, and build system.
 
-> **Note for v3:** This page describes the cross-cutting architecture and project layout. The day-to-day virtual-controller lifecycle (HIDMaestro thread-pool create/destroy, OpenXInput shim, bubble-up cascade, inactivity timeout) is documented in [[HIDMaestro Deep Dive]]. That's the canonical v3 source. Some implementation detail in the deeper subsections of this page still describes v2 mechanics under v3 names. Treat the diagrams and high-level flow as current, and cross-check specific class names against the source.
+> **Note:** This page describes the cross-cutting architecture and project layout. The day-to-day virtual-controller lifecycle (HIDMaestro thread-pool create/destroy, OpenXInput shim, bubble-up cascade, inactivity timeout) is documented in [[HIDMaestro Deep Dive]].
 
 ```mermaid
 graph TB
@@ -49,6 +49,7 @@ graph TB
         WASAPI[Windows Audio<br/>WASAPI Loopback]
         DSU_CLIENT[DSU Clients<br/>Cemu / Dolphin / Yuzu / Ryujinx]
         BROWSER[Web Browsers<br/>Phone / tablet]
+        PEER[Remote Link Peers<br/>Paired PadForge PCs over LAN]
     end
 
     UI --> VM
@@ -78,6 +79,7 @@ graph TB
     DS --> HH
     IM -.->|UDP 26760| DSU_CLIENT
     IM -.->|HTTP+WS| BROWSER
+    IM -.->|TCP+UDP, crypto-paired| PEER
 
     style UI fill:#e1f5fe
     style IM fill:#f3e5f5
@@ -98,6 +100,7 @@ Three-project .NET 10 solution (PadForge.App, PadForge.Engine, PadForge.Tests):
 |---|---|---|
 | **PadForge.App** | `net10.0-windows10.0.26100.0` (WPF, WinExe) | UI, input pipeline, virtual controllers, services |
 | **PadForge.Engine** | `net10.0-windows` (Class Library) | Shared data types, SDL3 P/Invoke, device wrappers, input state structures |
+| **PadForge.Tests** | `net10.0-windows10.0.26100.0` (xUnit) | Unit tests. References both App and Engine (`Microsoft.NET.Test.Sdk` + `xunit` + `coverlet.collector`) |
 
 `PadForge.App` references `PadForge.Engine`. The Engine has no WPF dependencies and is reusable. Both projects use `GenerateAssemblyInfo=false` and share `AssemblyVersion` / `AssemblyFileVersion` via the repo-root `SharedVersion.cs` linked into both csproj files (`<Compile Include="..\SharedVersion.cs" />`). Per-project `Properties/AssemblyInfo.cs` carries no version attributes.
 
@@ -130,6 +133,8 @@ PadForge.App/
       InputManager.cs                 # Core partial class: fields, Start/Stop, PollingLoop, IDisposable
       InputManager.Step1.UpdateDevices.cs       # Device enumeration (SDL3 + Raw Input)
       InputManager.Step2.UpdateInputStates.cs   # Input state reading + force feedback
+      InputManager.Step3.MappingSetEval.cs      # Per-VC MappingSet evaluation (rows, sources, combine modes, shift layers)
+      InputManager.Step3.SteeringLockFeedback.cs # At-lock steering feedback for winding-stick / 2D steering (#94)
       InputManager.Step3.UpdateOutputStates.cs  # Mapping engine (descriptor → OutputState)
       InputManager.Step4.CombineOutputStates.cs # Multi-device merge per slot
       InputManager.Step4b.EvaluateMacros.cs     # Macro trigger/action state machine
@@ -145,8 +150,9 @@ PadForge.App/
       DualSensePassthroughDispatcher.cs # Per-slot worker forwarding game-driven DS5 effect output reports (AT)
       Ds5EffectSynthesizer.cs         # Builds DS5 (DualSense) effect packets from PadSetting state
       Ds4EffectSynthesizer.cs         # Builds DS4 (DualShock 4) effect packets from PadSetting state
-      XboxImpulseHidWriter.cs         # Raw HID writer for Xbox One+ rumble + impulse triggers (sole writer; bypasses SDL)
-      AudioBassDetector.cs            # WASAPI loopback capture + low-pass filter for audio-driven rumble
+      XboxImpulseHidWriter.cs         # Raw HID writer for Xbox One+ rumble + impulse triggers (sole writer, bypasses SDL)
+      Ds3DirectService.cs             # Surfaces a BthPS3 RAW-PDO DualShock 3 (no DsHidMini) as an SDL virtual joystick
+      Ds4SbcEncoder.cs                # Clean-room SBC encoder for the DS4 Bluetooth audio stream (32 kHz stereo, bitpool 48)
       AudioMuteService.cs             # Tracks system default-output mute state for audio-rumble gating
       MidiVirtualController.cs        # IVirtualController for Windows MIDI Services
       KeyboardMouseVirtualController.cs # IVirtualController for Win32 SendInput (KB+Mouse)
@@ -160,21 +166,36 @@ PadForge.App/
     ForegroundMonitorService.cs       # Polls GetForegroundWindow at 30Hz for per-app profile switching
     RecorderService.cs                # Input mapping recorder (physical input → mapping descriptors)
     WebControllerServer.cs            # Embedded HTTP+WebSocket server for browser-based virtual controllers
+    CursorControlService.cs           # Samples the desktop cursor at 200 Hz for the Mouse Position X/Y sources (#107)
+    GyroCalibratorService.cs          # Averages held-still gyro readings into a per-(device, slot) at-rest bias
+    NfcReaderService.cs               # PC/SC context + monitor thread raising TagDetected on tag presence (#150)
+    WiiPairingService.cs              # In-app Bluetooth pairing ceremony for Wii controllers (#116)
+    Ds3PairingService.cs             # Guided USB pairing ceremony for the DualShock 3 (#116)
+    Ds3DriverInstaller.cs             # Installs/arms Nefarius BthPS3 + BthPS3PSM + DS3 WinUSB INF
 
   ViewModels/
     ViewModelBase.cs                  # Base class: INotifyPropertyChanged, OnCultureChanged hook
     MainViewModel.cs                  # Shell VM: navigation, sidebar items, profile list, Pads[] array
     DashboardViewModel.cs             # Per-slot status cards, virtual controller status
     PadViewModel.cs                   # Per-slot mapping/settings/deadzone/macro configuration
+    PadViewModel.Mouse.cs             # Mouse tab state: per-(slot, device) mouse-gesture settings (#200)
+    PadViewModel.Touchpad.cs          # Touchpad tab state: per-(slot, device, pad) gesture settings
     DevicesViewModel.cs               # Physical device list with live input visualization
     DeviceRowViewModel.cs             # Single device card in the Devices page
     SettingsViewModel.cs              # App-level settings (polling rate, driver status, etc.)
     MappingItem.cs                    # Single axis/button mapping row in PadPage
+    MappingSourceItem.cs              # One source row within a multi-source MappingItem (Engine.Data.MappingSource)
     MacroItem.cs                      # Macro definition: trigger, actions, repeat mode, state machine
+    ShiftLayerInfo.cs                 # VM wrapper around one ShiftActivator on a slot's MappingSet (#61)
     MidiSlotConfig.cs                 # Per-slot MIDI config: channel, velocity, CC/note counts
+    DeviceSlotConfig.cs               # Per-slot PlayStation output config (Adaptive Triggers + Lighting tabs)
+    KbmSlotConfig.cs                  # Per-slot keyboard+mouse output config (SOCD / Snap Tap, #205)
+    ExtendedSlotConfig.cs                 # Extended VC config: axis/button/POV/stick/trigger counts (HIDMaestro Extended profile)
     StickConfigItem.cs                # Thumbstick deadzone / anti-deadzone / linear config
     TriggerConfigItem.cs              # Trigger deadzone / anti-deadzone / max range config
-    ExtendedSlotConfig.cs                 # Extended VC config: axis/button/POV/stick/trigger counts (HIDMaestro Extended profile)
+    ProfileShortcutViewModel.cs       # Global button-combo → profile-switch shortcut row (GlobalMacroData)
+    RemoteLinkNearbyPeer.cs           # One PadForge PC discovered on the LAN, shown in Dashboard "Nearby PCs" (#138)
+    RemoteLinkTrustedPeer.cs          # One trusted peer row in the Settings paired-peer manager (#138)
 
   Views/
     DashboardPage.xaml(.cs)           # Card-based dashboard with per-slot status and 3D/2D preview
@@ -191,6 +212,8 @@ PadForge.App/
     MousePreviewControl.xaml(.cs)     # Read-only mouse graphic for Devices page detail pane
     CopyFromDialog.xaml(.cs)          # Copy mappings + every assigned device's tuning from another slot
     ProfileDialog.xaml(.cs)           # Save new profile (name + exe list)
+    RemoteLinkPairDialog.xaml(.cs)    # First-contact pairing approval: short authentication string + fingerprint (#138)
+    RemoteLinkPasswordDialog.xaml(.cs) # Set/enter the Remote Link portable-identity password (#138)
 
   Models3D/
     ControllerModelBase.cs            # Abstract base for 3D models (OBJ loading, part animation)
@@ -282,7 +305,7 @@ PadForge.Engine/
     DeviceObjectItem.cs         # Metadata for one axis/button/hat on a device
     ForceFeedbackState.cs       # Per-device rumble: change detection, haptic effect lifecycle
     GamepadTypes.cs             # Gamepad struct (XInput layout), ExtendedRawState, MidiRawState, KbmRawState, Vibration, MotionSnapshot
-    InputTypes.cs               # Enums: DeviceObjectTypeFlags, ObjectAspect, MapType, ObjectGuid, InputDeviceType
+    InputTypes.cs               # DeviceObjectTypeFlags + MapType enums, ObjectGuid + InputDeviceType constant classes
     VirtualControllerTypes.cs   # VirtualControllerType enum, IVirtualController interface
     InputHookManager.cs         # WH_KEYBOARD_LL / WH_MOUSE_LL hooks for mapped input suppression
     PrecisionTouchpadReader.cs  # Windows Precision Touchpad reader (Raw Input, HID descriptors, tip-switch, multi-report frame assembly, HID-contact-id-stable slot assignment)
@@ -298,7 +321,8 @@ PadForge.Engine/
     MappingSource.cs            # One physical input feeding a row: Kind, DeviceGuid, Descriptor, Invert, Half, …
     MappingTranslation.cs       # Cross-layout mapping translation (Xbox/PlayStation/Extended/MIDI/KBM equivalence)
     PadSetting.cs               # Per-slot tuning (deadzones, force feedback, lighting, AT, MIDI, etc.)
-    PerDeviceSettingsEntry.cs   # (v3.3) Clipboard payload — one per assigned device on Copy / Paste / Copy From, carrying a nested PadSettingJson
+    PassthroughCloneGenerator.cs # 1:1 passthrough clone of a physical device onto an Extended VC (#196)
+    PerDeviceSettingsEntry.cs   # (v3.3) Clipboard payload. One per assigned device on Copy / Paste / Copy From, carrying a nested PadSettingJson
     ShiftActivator.cs           # One activator on a MappingSet: input descriptor, Mode, Kind, LayerMask, color
     UserDevice.cs               # Physical device record: GUID, name, capabilities, runtime state
     UserSetting.cs              # Links a UserDevice (InstanceGuid) to a pad slot (MapTo) with a PadSetting
@@ -313,6 +337,23 @@ PadForge.Engine/
     TouchpadGestureContext.cs   # (v3.3) Per-(slot, device, padIdx) gesture state: finger paths, timestamps, FiredGesturesThisFrame, cooldown
     TouchpadGestureSettings.cs  # (v3.3) Per-(slot, device, padIdx) toggles + thresholds (every feature off by default)
     TouchpadSettingsEntry.cs    # (v3.3) Serialization wrapper that pairs TouchpadGestureSettings with its (DeviceGuid, TouchpadIndex) key inside PadSetting
+
+  RemoteLink/                   # Peer-to-peer controller sharing over LAN (issue #138). Off by default
+    LinkServer.cs               # TCP control listener (pairing handshake) + UDP input/feedback stream
+    LinkDiscovery.cs            # LAN discovery of nearby PadForge PCs (Dashboard "Nearby PCs")
+    LinkConnection.cs           # ILinkControlChannel: transport-agnostic duplex control channel
+    LinkHandshake.cs            # SAS pairing handshake, yields the 32-byte session key + trust material
+    LinkSession.cs              # AEAD seal/open of datagrams on the input/feedback channel
+    TcpControlChannel.cs        # ILinkControlChannel over TCP: u32-length-prefixed framing with a size cap
+    CustomInputStateCodec.cs    # Compact absolute-frame codec for CustomInputState datagrams
+    OutputEffectCodec.cs        # Codec for the reverse output relay (rumble / effect, consumer → owner)
+    PeerCrypto.cs               # Pinned suite: X25519, Ed25519, ChaCha20-Poly1305, HKDF-SHA256 (BouncyCastle)
+    PeerIdentity.cs             # This PC's long-lived Ed25519 identity, SHA-256 fingerprint
+    PeerTrust.cs                # One trusted-peer record (Ed25519 public key, serialized to PadForge.xml)
+    PeerTrustStore.cs           # Trust list + admission decision (FirstContact vs known key)
+    IdentityProtector.cs        # At-rest wrap of the private identity key (DPAPI or password)
+    AntiReplayWindow.cs         # IPsec-style sliding replay window over the datagram sequence (RFC 6479)
+    RemotePeerDevice.cs         # A peer-exposed device surfaced into the local pipeline (peer:// path)
 ```
 
 ### tools/
@@ -331,15 +372,42 @@ tools/
   (+ legacy vJoy diagnostic scripts from v2)
 ```
 
-### New in 3.6.0 (not yet folded into the trees above)
+### New since the initial trees (through 4.0.0)
 
-The trees above predate the 3.6.0 work. Files added since:
+The `Common/Input/`, `Services/`, `Engine/Data/`, and `Engine/RemoteLink/` trees above cover the core pipeline and the physical-device / Remote Link subsystems. Later feature work added these files, kept here so the core trees stay readable:
 
-- **App `Common/Input/`**: `HapticToneService.cs` (HD haptic tones #147), `MidiInputDevice.cs` (MIDI input #128), `NfcReaderDevice.cs` / `NfcTagRegistry.cs` / `WinScard.cs` (NFC #150), plus the earlier wheel writers and `AudioPassthroughService` / `WiiSpeakerService`.
-- **App `Services/`**: `NfcReaderService.cs` (NFC PC/SC service), `WiiPairingService.cs`, `CursorControlService.cs`, `GyroCalibratorService.cs`.
-- **Engine `Common/`**: `ConsumerControlWrapper.cs` + `ConsumerUsageTable.cs` (Consumer Control #168), `MidiInputState.cs`, `TouchpadInputState.cs`, `IdleInputDetector.cs`, and the `Common/Mapping/` subtree.
-- **Engine namespaces**: `Haptics/` (`HapticToneEncoder`, `HapticToneReducer`, `WiiSpeakerAdpcm`) and `RemoteLink/` (link server, sessions, peer crypto/identity, `RemotePeerDevice`).
-- New `InputDeviceType` values `Touchpad = 26`, `Midi = 27`, `Nfc = 28`, `ConsumerControl = 29`, so NFC readers, Consumer Control collections, MIDI devices, and Remote Link peers are all device sources.
+**App `Common/Input/`**
+
+- `SocdCleaner.cs`. SOCD / Snap Tap cleaner for the keyboard VC (#205)
+- `XboxGipGuideLedWriter.cs`. Guide-button LED brightness for Xbox One+ over the `\\.\XboxGIP` interface (#209)
+- `SteamHomeLedSetter.cs`. Home-button LED brightness for the 2015 Steam Controller via SDL's Steam HIDAPI hint (#209)
+- `PlayerIdentityDefaults.cs`. Console-style player color / DualSense pip idle-floor defaults (#191)
+- `RemoteLinkOutputRouter.cs`. Consumer-side hub for the reverse output relay (#138)
+- `FanatecRawHidWriter.cs` / `LogitechRawHidWriter.cs` / `ThrustmasterRawHidWriter.cs`. Per-vendor wheel/pedal FFB writers, over `RawHidOutput.cs` (shared overlapped raw-HID write)
+- `SincResamplingSampleProvider.cs`. Windowed-sinc resampler for the haptic-tone downmix (#147)
+- `SoundMacroService.cs`. Sound playback for macro actions (#83)
+- `BluetoothBatteryService.cs`. Bluetooth battery percent read from the device's own PnP battery property (#187)
+- `BluetoothLinkHelper.cs`. Host-side Bluetooth disconnect / power-off via `IOCTL_BTH_DISCONNECT_DEVICE` (#162)
+- `HapticToneService.cs` (HD haptic tones #147), `MidiInputDevice.cs` (MIDI input #128), `NfcReaderDevice.cs` / `NfcTagRegistry.cs` / `WinScard.cs` (NFC #150), `AudioPassthroughService.cs`, `WiiSpeakerService.cs`
+
+**Engine `Common/`**
+
+- `ConsumerControlWrapper.cs` + `ConsumerUsageTable.cs` (Consumer Control #168), `MidiInputState.cs`, `TouchpadInputState.cs`, `IdleInputDetector.cs`, and the `Common/Mapping/` subtree (`SourceCoercion`, `SourceEvaluator`, `CombineHelper`, `MappingExpression`, `TargetKind`, `SourceKindRuntime`)
+- `ConstantForceEvaluator.cs` / `ConstantTriggerForceEvaluator.cs`. Fill in the user-configured Constant Force / Constant Trigger Force override when game-driven rumble is silent
+- `CustomControllerLayout.cs`. Per-slot HID descriptor shape for the Extended VC path (replaces the v2 `ExtendedDeviceConfig` struct)
+- `MacroRumbleOverride.cs`. Per-slot ephemeral rumble override driven by the `MacroActionType.Rumble` action
+- `ShiftCycleStepper.cs`. Pure Next/Previous/wrap/Base stepping math for a Shift Cycle activator cursor (#119)
+- `GlobalHotkeyParser.cs`. Round-trips canonical keyboard-combo strings (e.g. `Ctrl+Alt+T`) to / from Win32 VK-code arrays for global hotkeys
+- `DeviceNameSanitizer.cs`. Cleans HID product-string device names (trailing NULs / fixed-size buffer junk)
+- `StableXInputInstance.cs`. Resolves a stable PnP instance ID for an XInput-backed Xbox pad when SDL reports a synthetic `XInput#N` path
+- `XboxControllerIdentity.cs`. Single source of truth for "is this an Xbox One+ pad that accepts the 9-byte impulse-trigger HID output report"
+- `SdlDiagLog.cs`. In-memory diagnostics ring (SDL DEBUG lines, poll-loop stall watchdogs, subsystem diagnostics). `crash.log` is the only sanctioned on-disk artifact
+
+**Engine namespaces**
+
+- `Haptics/` (`HapticToneEncoder`, `HapticToneReducer`, `WiiSpeakerAdpcm`). The `RemoteLink/` subtree is listed in full above.
+
+New `InputDeviceType` values `Touchpad = 26`, `Midi = 27`, `Nfc = 28`, `ConsumerControl = 29` (append-only, serialized as ints in `PadForge.xml`) make NFC readers, Consumer Control collections, and MIDI devices device sources. A Remote Link peer's shared controller surfaces through `RemotePeerDevice` (an `ISdlInputDevice`), carrying the peer's own device type.
 
 ---
 
@@ -357,7 +425,7 @@ The trees above predate the 3.6.0 work. Files added since:
 | Gamepad database | SDL's `gamecontrollerdb` + PadForge's `gamecontrollerdb_padforge.txt` auto-map hundreds of controllers |
 | HIDAPI backend | Reads exotic controllers (Switch 2 Pro via custom fork) that no Windows API supports natively |
 
-The native XInput P/Invoke (`xinput1_4.dll`) in Step 5 is used **only** for detecting which XInput slot (0–3) a new HIDMaestro Xbox virtual controller occupies. It never reads input.
+PadForge makes **no** XInput call to read controller input. XInput slot assignment (0–3) for a new HIDMaestro Xbox virtual controller is deterministic: Step 5 gates the driver's `CreateController` calls by visual position so `xinputhid` allocates kernel slots in creation order, and the SDL3 fork already drops HM-only slots from `SDL_XINPUT_JoystickDetect`. The only direct `xinput1_4.dll` P/Invoke anywhere is `XInputGetCapabilitiesEx` / `XInputPowerOff` (ordinals 108 / 103) in `BluetoothLinkHelper`, for host-side Bluetooth power-off (#162).
 
 Key SDL3 hints:
 
@@ -430,7 +498,7 @@ App.OnStartup()
 
 ### App Branding Bar
 
-The custom title bar was replaced with an **app branding bar**. A styled bar at the top of the window that uses `ExtendViewIntoTitleBar` to blend the hamburger menu button and application icon into the window chrome. The branding bar background is pixel-sampled from the current theme to stay consistent across light/dark mode switches.
+The custom title bar was replaced with an **app branding bar**. A styled bar at the top of the window that uses `ExtendsContentIntoTitleBar` to blend the hamburger menu button and application icon into the window chrome. The branding bar background is pixel-sampled from the current theme to stay consistent across light/dark mode switches.
 
 ---
 
@@ -491,7 +559,7 @@ The engine thread reads `SettingsManager` without referencing the WPF-dependent 
 
 ## Threading Model
 
-Up to seven threads:
+Up to ten concurrent execution contexts. Some run whenever the engine runs, the rest start on demand:
 
 ### 1. Engine Thread (InputManager, 1000 Hz)
 
@@ -585,12 +653,31 @@ Created only when "Consume mapped inputs" is enabled. Installs `WH_KEYBOARD_LL` 
 ```csharp
 _acceptThread = new Thread(AcceptLoop)
 {
-    Name = "WebControllerServer",
+    Name = "PadForge.WebServer",
     IsBackground = true
 };
 ```
 
 Created when the web controller server is enabled. Runs an `HttpListener` accept loop. WebSocket connections spawn async tasks per client. Each browser client creates a `WebControllerDevice` (implements `ISdlInputDevice`) visible in Step 1 enumeration. Also serves static assets and `/api/layout` JSON.
+
+### 9. Mouse Injector Thread (InputManager, ~500 Hz)
+
+```csharp
+_mouseInjectorThread = new Thread(MouseInjectorLoop)
+{
+    Name = "PadForge.MouseInjector",
+    IsBackground = true,
+    Priority = ThreadPriority.AboveNormal
+};
+```
+
+Started in `Start()` right after the polling thread, so it runs whenever the engine runs. The poll thread and the KBM virtual controller accumulate macro mouse-move deltas with `Interlocked.Add` into `_pendingMouseDx` / `_pendingMouseDy` (scroll into `_pendingScroll` / `_pendingScrollH`). This thread drains them with `Interlocked.Exchange` and issues one `SendInput` per tick, then `Thread.Sleep(2)` (~500 Hz cap, held near 2 ms by the poll loop's `timeBeginPeriod(1)`).
+
+Injected mouse movement is processed synchronously: it traverses every process's low-level mouse hook chain. A `SendInput` on the poll thread itself could collapse the 1000 Hz poll rate to ~200 Hz, which is why the syscall is offloaded here. Accumulated delta is batched, never dropped. On shutdown the loop drains one final flush.
+
+### 10. Remote Link Server (async loops, on demand)
+
+`LinkServer` (issue #138) is not a dedicated `Thread`. `Start(port)` opens a TCP listener and a UDP socket, then launches `AcceptLoopAsync` and `UdpLoopAsync` as fire-and-forget tasks on the thread pool, plus a 3-second `Timer` for keepalive and dead-connection reaping. TCP carries the pairing handshake, UDP carries the input/feedback datagram stream. Each paired peer's shared controller becomes a `RemotePeerDevice` visible in Step 1 enumeration. Off by default. Nothing listens until Remote Link is enabled, and the crypto identity gate runs before any peer input reaches the pipeline.
 
 ### Thread Safety Summary
 
@@ -609,6 +696,8 @@ Created when the web controller server is enabled. Runs an `HttpListener` accept
 | `InputHookManager` sets | UI thread | Hook callbacks | Volatile ref swap |
 | `WebControllerDevice.InputState` | WebSocket task | Engine (Step 2) | Atomic ref swap |
 | `AudioBassDetector._bassEnergy` | WASAPI callback | Engine (Step 2) | Volatile float |
+| `_pendingMouseDx` / `_pendingMouseDy` | Engine (Step 4b), KBM VC | Mouse Injector thread | `Interlocked.Add` / `Exchange` |
+| `RemotePeerDevice` state | Remote Link UDP loop | Engine (Step 2) | `_stateLock` (double-buffered) |
 
 ---
 
@@ -704,14 +793,17 @@ Step 2: ApplyForceFeedback() (engine thread)
 
 ## NuGet Dependencies
 
-| Package | Version | Purpose |
-|---|---|---|
-| **WPF-UI** | 4.3.0 | Fluent Design theme (Windows 11-style UI) |
-| **Concentus** | 2.2.2 | Pure-C# Opus encoder for the DualSense Bluetooth speaker |
-| **HelixToolkit.Core.Wpf** | 2.27.3 | 3D viewport for controller model visualization |
-| **CommunityToolkit.Mvvm** | 8.2.2 | MVVM: ObservableObject, RelayCommand, source generators |
-| **NAudio.Wasapi** | 2.2.1 | WASAPI loopback capture for bass-driven rumble |
-| **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | Windows MIDI Services SDK for virtual MIDI devices |
+| Package | Version | Project | Purpose |
+|---|---|---|---|
+| **WPF-UI** | 4.3.0 | App | Fluent Design theme (Windows 11-style UI) |
+| **Concentus** | 2.2.2 | App | Pure-C# Opus encoder for the DualSense Bluetooth speaker |
+| **HelixToolkit.Core.Wpf** | 2.27.3 | App | 3D viewport for controller model visualization |
+| **CommunityToolkit.Mvvm** | 8.2.2 | App | MVVM: ObservableObject, RelayCommand, source generators |
+| **NAudio.Wasapi** | 2.2.1 | App | WASAPI loopback capture for bass-driven rumble |
+| **Microsoft.Windows.Devices.Midi2** | 1.0.16-rc.3.7 | App | Windows MIDI Services SDK for virtual MIDI devices |
+| **Nefarius.Utilities.DeviceManagement** | 5.2.0 | App | Driver-store install, class filters, and USB CyclePort for the BthPS3 DualShock 3 stack (#116) |
+| **BouncyCastle.Cryptography** | 2.6.2 | Engine | Remote Link crypto: X25519, Ed25519, ChaCha20-Poly1305, HKDF-SHA256 (#138) |
+| **System.Security.Cryptography.ProtectedData** | 10.0.9 | Engine | DPAPI wrap of the Remote Link private identity key at rest (#138) |
 
 `HIDMaestro.Core.dll` is referenced as a project-local `<Reference>` (`Resources/HIDMaestro/HIDMaestro.Core.dll`), not a NuGet package. The DLL is copied from a tagged HIDMaestro release build to keep PadForge pinned to a known-good HIDMaestro snapshot. See [[HIDMaestro Deep Dive]].
 
@@ -884,3 +976,7 @@ Pad indices are data identity. A pad's mappings, profile, devices, and settings 
 - [[HIDMaestro Deep Dive]]: HM SDK surface, thread-pool lifecycle, OpenXInput shim, bubble-up cascade
 - [[SDL3 Integration]]: SDL3 P/Invoke, device enumeration, state reading, haptic
 - [[Build and Publish]]: Build commands, publish configuration, CI/CD
+
+---
+
+_Last updated for PadForge 4.0.0._

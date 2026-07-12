@@ -18,7 +18,7 @@ This is the developer-side companion to [[Controller Audio]] (the user guide) an
 | `PadForge.Engine/Haptics/HapticToneReducer.cs` | PCM-to-tone reduction: one (dominant frequency, amplitude) pair per rumble tick. |
 | `PadForge.Engine/Haptics/HapticToneEncoder.cs` | Per-family wire-byte encoders for the tone requests. |
 | `PadForge.App/Common/Input/UserEffectsDispatcher.cs` | Asserts the DualSense firmware speaker path and the master-volume byte on each output report. |
-| `PadForge.App/Common/Input/RemoteLinkOutputRouter.cs` | The `ShipAudio` producer side of the [[Remote Link Internals|Remote Link]] relay. |
+| `PadForge.App/Common/Input/RemoteLinkOutputRouter.cs` | The `ShipAudio` (speaker PCM) and `ShipHapticTone` (tone pair) producer side of the [[Remote Link|Remote Link Internals]] relay. |
 | `PadForge.App/Services/InputService.cs` | Wires the config provider and the `SendAudio` / `OnRemoteAudioReceived` delegates. |
 
 Dependencies: `Concentus` (pure-C# Opus) and `NAudio.Wasapi` (loopback capture, `WasapiOut`, mixers, Media Foundation decode).
@@ -100,7 +100,9 @@ Master volume is never scaled into the samples on the controller path. For the D
 
 *Playing macro sounds as tones through a controller's haptic actuators: the reduce step, the per-family encoders, and where the fidelity ceiling sits.*
 
-Some controllers have no speaker but do have haptic actuators: LRAs (linear resonant actuators) on the Nintendo pads, haptic transducers on the Steam pads. `HapticToneService` treats them as a tone generator. A Switch Joy-Con L/R, Switch Pro, Steam Controller 2015, Steam Deck, or Steam Controller 2026 (Triton) assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService` alongside the Sony and Wii sinks, so a macro Play Sound fans out to it with no macro-layer change. `FamilyOf` sorts the device by VID and PID against the SDL `controller_list.h` table, so every transport and revision of a family (wired, BLE, dongle) is caught rather than a hand-picked PID subset. Switch 2 is excluded: no reference plays an audible tone on its actuator, so it gets no Audio tab.
+Some controllers have no speaker but do have haptic actuators: LRAs (linear resonant actuators) on the Nintendo pads, haptic transducers on the Steam pads. `HapticToneService` treats them as a tone generator. A Switch Joy-Con L/R, a combined Joy-Con pair, Switch Pro, Steam Controller 2015, Steam Deck, or Steam Controller 2026 (Triton) assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService` alongside the Sony and Wii sinks, so a macro Play Sound fans out to it with no macro-layer change. `FamilyOf` sorts the device by VID and PID against the SDL `controller_list.h` table, so every transport and revision of a family (wired, BLE, dongle) is caught rather than a hand-picked PID subset. Switch 2 is excluded: no reference plays an audible tone on its actuator, so it gets no Audio tab.
+
+`FamilyOf` maps the paired-set PID `0x2008` to `Family.JoyConPair`, the id SDL reports when it combines two Joy-Cons by default (issue #184). That set has no HID path of its own to open: SDL's `nintendo_joycons_combined` is a synthetic placeholder, not a real `\\?\HID#...` path, so `CreateFileW` on it fails. `BuildSink` calls `ResolveJoyConChildPath` to find a real child path (Left `0x2006` preferred, then Right `0x2007`) and drives that one coil. Full dual-coil playback would need the second Joy-Con's path, which the one-handle sink does not carry.
 
 An LRA reproduces one frequency at a time: a tone with an amplitude envelope, not PCM. A pad with more than one actuator (a Pro or Joy-Con pair has two coils, the 2015 Steam Controller has two haptics, the Steam Controller 2026 has four LRAs, two trackpads and two grips) still plays that single mono tone. The extra actuators do not buy stereo or fidelity. Beeps, alerts, and melodic cues land. Speech and music do not. Each tick the service collapses the macro mix to one tone:
 
@@ -111,13 +113,26 @@ The encoders differ by family:
 
 | Family | Wire form | Notes |
 |---|---|---|
-| Joy-Con L/R, Pro | `0x10` HD Rumble payload, 4-byte group | `EncodeJoyConRumble`: closed-form log2 frequency and two-segment log amplitude. Frequency folded into the `[41, 626]` Hz LF band. |
+| Joy-Con L/R, Pro, combined pair | `0x10` HD Rumble payload, 4-byte group | `EncodeJoyConRumble`: closed-form log2 frequency and two-segment log amplitude. Frequency folded into the `[41, 626]` Hz LF band. The combined pair fills both halves of the same packet but its single handle reaches only the resolved child coil. |
 | Steam Controller 2015, Steam Deck | `0x8F` square-wave feature blob, 64 bytes | `EncodeSteamClassic`: period and repeat from the note frequency. Pitch-only, no gain byte. The Deck reuses the 2015 encoder. |
 | Steam Controller 2026 (Triton) | `0x83` LFO-tone OUTPUT report, 10 bytes | `EncodeTritonTone`: frequency `u16` LE plus a signed `gain_db` byte (0 dB unity, floored at -40). Never the 2015 `0x8F` feature report. Grips are driven through a per-note map so they match trackpad pitch. |
 
 Why raw HID and not SDL rumble: the bundled SDL fork's Switch and Steam drivers hard-code the rumble carrier and vary only amplitude, so tone playback needs the same raw-HID writer pattern the Wii and Sony speaker paths use. The one exception is the 2015 Steam Controller, whose `0x8F` feature blob is forwarded through `SDL_SendGamepadEffect` (with a raw `HidD_SetFeature` fallback when SDL did not open it as a gamepad). The Joy-Con, Deck, and Triton tone lanes each write their own raw HID handle.
 
-Like the Sony sink, the Wii and haptic-tone sinks carry their own system-audio mirror. `WiiSpeakerService.ReconcileMirrors` and `HapticToneService.ReconcileMirrors` read the same `PassthroughConfigProvider` and add a `WasapiLoopbackCapture` onto the sink's `MacroMixer`, so a mirrored Windows output plays through the Wii speaker, or through a haptic pad reduced to a pitch-following tone, not just macro sounds.
+### High-tone cut and fold (#202)
+
+An LRA loses fidelity above its resonance, and a loud high pitch on a wrist-worn coil is unpleasant. `HapticToneService` filters the reduced pitch upstream of the family switch, so every encoder sees the same clamped pair. Three settings, held in `ToneFilterOff` / `ToneFilterCut` / `ToneFilterFold` (0, 1, 2): off passes everything, cut and fold act above a limit. The `(mode, limitHz)` pair is resolved per (slot, device) through `ToneFilterProvider` and re-read by each sink at about 4 Hz on its own stream thread.
+
+- **Cut** zeroes the amplitude above the limit. It re-emits the last passing pitch rather than the cut pitch. The pitch-only `0x8F` square (Steam 2015 and Deck) never reads amplitude, so a cut tick carrying the beep pitch would re-arm the square at the exact frequency the user cut.
+- **Fold** octave-halves the pitch into the pass band, keeping the pitch class.
+
+`ApplyToneFilter` clamps the user limit to `100..1300` Hz and carries a boundary-hysteresis latch (a Schmitt trigger). The reducer measures pitch on the integer-lag grid `ReduceRate / lag`, so a tone near the limit lands on one of two adjacent grid pitches, and per-tick noise flips which one wins. A bare `>` turns that flip into an octave flap at the tick rate. Once engaged, the tie's lower grid member stays engaged, so the pair folds together instead of alternating folded and unfolded. Disengage needs the measurement a full grid step below the limit. The filter runs on the Test button too, so the test never lies about the setting. Owner-side Remote Link frames are exempt, because the consumer applied its own filter before shipping.
+
+### System-audio mirror and engage gate (#185)
+
+Like the Sony sink, the Wii and haptic-tone sinks carry their own system-audio mirror. `WiiSpeakerService.ReconcileMirrors` and `HapticToneService.ReconcileMirrors` read the same `PassthroughConfigProvider` and add a `WasapiLoopbackCapture` onto the sink's `MacroMixer`, so a mirrored Windows output plays through the Wii speaker, or through a haptic pad reduced to a pitch-following tone.
+
+On the haptic path that mirror can gate. When `ReconcileMirrors` starts a mirror, `StartMirror` wraps only the mirror's sample provider in a `GatedMirrorSampleProvider` bound to a per-(slot, device) `EngageCell`. The gate has three modes: Always (default, the cell stays engaged), Input (engaged while a chosen descriptor is held, an empty descriptor reads as always-on), and Rumble (engaged while any of the slot's four vibration motors is nonzero). `InputManager.UpdateHapticMirrorEngageStates` settles every cell once per poll and applies a release-delay hold through `HoldEngaged`, clamped to `0..10000` ms, so the tone does not clip off the instant the source drops. The gate wraps the mirror input alone. Macro sounds and the Test button bypass it and always play.
 
 ---
 
@@ -135,6 +150,12 @@ On the receive (owner) side, `InputService` subscribes to the link server's audi
 
 On the produce (consumer) side, a `peer://` pad becomes a sink with no local transport. The Bluetooth thread's peer lane calls `ShipPeerAudioTick`, which pulls the same per-pad mix, converts to s16, and flushes exact 1024-byte blocks through `RemoteLinkOutputRouter.ShipAudio`. The PCM is shipped full-scale. The volume is the owner's firmware byte. See [[Remote Link Internals]] for the wire side.
 
+### Haptic-tone relay (#138 x #147)
+
+A haptic pad relays a tone pair, not PCM. On the consumer side a `peer://` haptic sink runs its mixer and reducer as usual, then the stream loop ships the reduced `(frequency, amplitude)` pair through `RemoteLinkOutputRouter.ShipHapticTone` instead of writing hardware. The wire form is `OutputEffectCodec.EncodeHapticTone`, a small tone frame, distinct from the s16 PCM block the speaker relay sends. Silent steady state is deduped. A playing tone ships every tick, because the owner's hangover expiry needs the refresh.
+
+On the owner side `InputService` hands each received frame to `HapticToneService.ApplyRemoteTone`, which sets the direct-drive override on the device's sink (the same idiom as the Test tone). When the owner maps that device to no local slot, `ApplyRemoteTone` builds a `RemoteDriven` sink on demand, queued off the UDP receive thread so the raw HID open never blocks, and `Reconcile` reaps it once frames stop arriving. The owner is a pure transcoder: it re-encodes to the device's wire bytes but does not re-apply the tone filter or the slot volume, since the consumer already did both.
+
 ---
 
 ## Related pages
@@ -145,3 +166,7 @@ On the produce (consumer) side, a `peer://` pad becomes a sink with no local tra
 - [[Remote Link Internals]]: the relay that carries this audio between two PCs.
 - [[Wii Controllers Internals]]: the Wii Remote speaker sink and its PCM protocol.
 - [[Macros]]: the Play Sound action that feeds the sink mixers.
+
+---
+
+*Last updated for PadForge 4.0.0*

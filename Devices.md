@@ -18,7 +18,16 @@
 
 ## Device card list
 
-Cards sort alphabetically by name, then by VID:PID.
+Physical devices sort first. Merged devices (All Keyboards, All Mice, All Touchpads) sort to the bottom. Within each group, cards sort alphabetically by name, then by Vendor ID, then by Product ID.
+
+### Type filter chips
+
+A row of chips sits above the card list: **ALL**, **GAMEPAD**, **JOYSTICK**, **WHEEL**, **KEYBOARD**, **MOUSE**, **OTHER**. Each chip carries a live count of the devices in that group. Click one to show only that type. Click **ALL** to clear the filter. The active chip lights up in the accent color, and the counts update as devices connect and drop.
+
+GAMEPAD covers standard pads. JOYSTICK covers joysticks and flight sticks. WHEEL covers racing wheels. OTHER holds everything else: touchpads, MIDI devices, NFC readers, and anything unclassified.
+
+<!-- SCREENSHOT: devices-facet-chips -->
+![Type filter chips above the device list, each with a live count](images/devices-facet-chips.png)
 
 ### Card layout
 
@@ -26,19 +35,19 @@ Top row:
 
 | Element | Description |
 |---------|-------------|
-| **Status dot** | Green for connected, gray for disconnected |
-| **Device name** | The name the hardware reports (e.g., "Xbox Wireless Controller"). Merged devices show "All Keyboards (Merged)" or "All Mice (Merged)". |
-| **Battery** | A battery glyph and percentage for a connected device that reports a battery level. The glyph switches to a charging variant while the device is charging. |
-| **Slot badges** | [Slot](Controller-Slots) numbers the device is assigned to. A dim "Unassigned" label appears if none. |
-| **Remove button** | X. Deletes the device and its settings. |
+| **Status dot** | Lit for connected, dim for disconnected |
+| **Device name** | The name the hardware reports (e.g., "Xbox Wireless Controller"). Merged devices show "All Keyboards (Merged)", "All Mice (Merged)", or "All Touchpads (Merged)". |
+| **Slot badges** | [Slot](Controller-Slots) numbers the device is assigned to, each with the slot's controller-type icon. No badge shows if the device is unassigned. |
+| **Remove button** | X. Deletes the device and its settings. Revealed on hover or keyboard focus. |
 
-Bottom row:
+Bottom row (one wrapping metadata line):
 
 | Element | Description |
 |---------|-------------|
 | **Type** | Gamepad, Joystick, Wheel, Flight Stick, Mouse, Keyboard, NFC Reader, Consumer Control, MIDI, etc. |
-| **VID:PID** | USB Vendor and Product ID in hex (`054C:0CE6` for DualSense) |
+| **VID:PID** | USB Vendor and Product ID in hex (`054C:0CE6` for DualSense). Omitted for merged and virtual sources that report no ID. |
 | **Capabilities** | Axis, button, and POV hat counts plus feature tags (Rumble, Gyro, Accel) |
+| **Battery** | A battery glyph and percentage for a connected device that reports a battery level. The glyph switches to a charging variant while the device is charging. |
 
 Wired devices, devices with no battery, and offline devices show no battery indicator. The same percentage appears again as a small suffix next to the device name in a slot's assigned-device list, so you can read a controller's charge without opening its card.
 
@@ -56,22 +65,33 @@ If the device is still plugged in, it comes back on the next scan as a fresh dev
 
 ## Device detail pane
 
-### Identity
+### Device name and dossier
 
-| Field | Description |
-|-------|-------------|
-| **Device name** | Large heading |
-| **Battery** | Glyph and percentage for a connected device that reports battery. Charging variant of the glyph while charging. Absent for wired, batteryless, and offline devices. |
-| **Product** | Product name from hardware |
-| **Type** | Device category |
-| **Capabilities** | Axis / button / POV counts and feature tags |
-| **GUID** | Instance GUID built from device path, VID:PID, and serial number. Marquee-scrolls if long. |
-| **Instance Path** | HID path used for HidHide blacklisting. Shown only for devices that report a resolvable HID path. Marquee-scrolls if long. |
+The detail pane opens with the device name as a large heading. Below it sits the **Device Dossier**, a recessed monospace card that gathers every identity field PadForge holds for the device into one place. A **Copy** button at the top-right of the card copies the whole dossier to the clipboard as text, handy when filing a bug report.
+
+Rows whose fact the device does not report collapse instead of showing a blank placeholder. A wired pad shows no LINK or SERIAL row. A device with no resolvable HID path shows no PATH row.
+
+<!-- SCREENSHOT: devices-dossier -->
+![Device Dossier card with labeled identity rows and a Copy button](images/devices-dossier.png)
+
+| Row | Description |
+|-----|-------------|
+| **PRODUCT** | Product name from hardware |
+| **TYPE** | Device category |
+| **CAPS** | Axis / button / POV counts and feature tags |
+| **APP GUID** | The identity string PadForge builds from device path, VID:PID, and serial number. It is what keeps a device's settings across reboots and re-plugs. Marquee-scrolls if long. |
+| **SDL GUID** | The 32-character hex string SDL uses to look up the device's mapping. Shown when the device reports one. Marquee-scrolls if long. |
+| **PATH** | HID path used for HidHide hiding. Shown for devices that report a resolvable path. A bridged device (such as a DualShock 3 over Bluetooth) shows its connection path here instead. |
 | **VID:PID** | Vendor and Product ID in hex |
+| **LINK** | Reads **BT** for a Bluetooth connection. Absent for wired and other links. |
+| **SERIAL** | The serial number the device reports (a Bluetooth MAC address on most wireless pads). Shown when reported. |
+| **BATT** | Battery glyph and percentage. Shown only when the device reports a battery. |
 
-### Submit Mapping button
+A row of capability icons sits at the bottom of the card: rumble, gyro, and touchpad marks light up for the devices that have them.
 
-Shows on the card for any joystick-class HID device PadForge does not already know as a standard gamepad. Hidden for known gamepads, keyboards, mice, and touchpads.
+### Submit Device Mapping button
+
+Shows in the detail pane for any joystick-class HID device PadForge does not already know as a standard gamepad. Hidden for known gamepads, keyboards, mice, and touchpads.
 
 Click it. Your browser opens a GitHub issue pre-filled with every field PadForge can read from the device:
 
@@ -85,7 +105,7 @@ Click it. Your browser opens a GitHub issue pre-filled with every field PadForge
 
 You fill in the per-input mapping by hand. Which raw axis index is Left Stick X. Which raw button index is A. Read those off the **raw input** section on this page while pressing each control.
 
-Once the issue is merged, the mapping ships in `gamecontrollerdb_padforge.txt` and auto-loads on every PadForge install. Future users with the same hardware get the device recognized without further setup.
+Once the issue is merged, the mapping ships in the app's built-in controller mapping database and auto-loads on every PadForge install. Future users with the same hardware get the device recognized without further setup.
 
 #### Why use the button over a blank template
 
@@ -213,6 +233,8 @@ Shows on devices with an accelerometer. Linear acceleration:
 | **Y** | Up / down (includes gravity, so ~1.0 or -1.0 when still) |
 | **Z** | Forward / backward |
 
+A second block, **Aux Accelerometer**, appears when a device carries a second sensor: the Nunchuk's own accelerometer, or the left Joy-Con of a combined pair. Same three axes. It maps as its own source.
+
 ---
 
 ## Touchpads
@@ -220,7 +242,9 @@ Shows on devices with an accelerometer. Linear acceleration:
 PadForge reads two kinds of touch surfaces on the Devices page.
 
 - **Gamepad touchpads.** The touch surfaces on DualShock 4, DualSense, Steam Controller, and Steam Deck. SDL3 reports them as part of the gamepad. They show up in the raw input view with contact position and finger count.
-- **Windows Precision Touchpad.** Laptop trackpads and external precision touchpads. PadForge reads them through the [precision-touchpad reader](Engine-Library#precisiontouchpadreader) and treats each one as its own device card with live touch preview. PTP devices have no physical click button, so the `TouchpadClick` descriptor is omitted from their picker entries and auto-map.
+- **Windows Precision Touchpad.** Laptop trackpads and external precision touchpads. PadForge treats each one as its own device card with a live touch preview. These trackpads have no physical click button, so no click input appears for them in the mapping picker or auto-map.
+
+A device with two touch surfaces (Steam Controller 2026, Steam Deck, original Steam Controller) shows a separate live preview for each pad, labeled **Touchpad 1** and **Touchpad 2** in the raw input view.
 
 A third and fourth source live elsewhere: [[Web Controller]] clients in touchpad-only or DS4-with-touchpad mode, and the on-screen [[Touchpad Overlay|Dashboard#touchpad-overlay]]. All four feed the same per-slot configuration on the [[Touchpad]] tab.
 
@@ -389,11 +413,11 @@ PadForge identifies devices with deterministic GUIDs so they survive reboots, re
 
 - **Bluetooth controllers** (DualSense, DualShock 4, Switch Pro). GUID stays the same across reboots and re-pairs. Settings stick.
 - **Wired USB controllers.** GUID stays the same on the same USB port. A different port makes a new GUID. The old settings stay on the offline (gray) card.
-- **[[Profiles]].** Uses a ProductGuid fallback. If a profile was saved with a device that now has a different InstanceGuid (port change, for example), PadForge matches by VID:PID so the profile still applies.
+- **[[Profiles]].** A profile falls back to VID:PID. If a profile was saved with a device that now has a different identity (a port change, for example), PadForge matches by VID:PID so the profile still applies.
 
 ### Offline device cards
 
-Disconnected devices stay in the list with a gray dot.
+Disconnected devices stay in the list with a dim status dot.
 
 - Every mapping, slot assignment, and setting is kept
 - Reconnect with the same GUID and everything comes back
@@ -435,13 +459,13 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 
 - Check the raw input section. Are axes, buttons, and POVs drawn?
 - If they show but never change, try **Force Raw Joystick Mode**
-- For Bluetooth devices, confirm a stable connection (green status dot)
+- For Bluetooth devices, confirm a stable connection (lit status dot)
 
 ### Buttons missing or mapped wrong
 
 - Turn on **Force Raw Joystick Mode** to skip SDL3's mapping
 - Compare PadForge's raw input view with joy.cpl
-- For an unmapped joystick-type device, click **Submit Mapping** to contribute a mapping
+- For an unmapped joystick-type device, click **Submit Device Mapping** to contribute a mapping
 
 ### Double input in games
 
@@ -482,3 +506,7 @@ Sets the maximum physical travel (0-100%) that maps to full output. If the stick
 - [[Settings]]: master device hiding toggle.
 - [[Driver Management]]: HIDMaestro and HidHide driver installation.
 - [[Troubleshooting]]: general troubleshooting guide.
+
+---
+
+*Last updated for PadForge 4.0.0*

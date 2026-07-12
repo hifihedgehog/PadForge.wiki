@@ -4,7 +4,7 @@
 
 ![The Pair a Controller dialog scanning for a Wii controller](images/wii-pair.png)
 
-The Windows pairing wizard can't pair a Wii controller on its own. The controller's Bluetooth PIN is six raw bytes, not a typed string, and the right bytes depend on which sync button you press. PadForge runs the whole handshake with a Win32 Bluetooth flow, so you pair from inside the app.
+The Windows pairing wizard can't pair a Wii controller on its own. The controller's Bluetooth PIN is six raw bytes, not a typed string, and the right bytes depend on which sync button you press. PadForge runs the whole handshake through the Windows Bluetooth system, so you pair from inside the app.
 
 ---
 
@@ -12,10 +12,11 @@ The Windows pairing wizard can't pair a Wii controller on its own. The controlle
 
 1. Open the [[Devices]] page.
 2. Click **Pair**, next to **Refresh**. The **Pair a Controller** dialog opens.
-3. Leave **Controller Family** on **Nintendo Wii** (the only entry today).
-4. Press the red **SYNC** button under the battery cover on the back of the controller.
-5. The controller appears in the found-controllers list while the progress ring spins. Select it and click **Pair**.
-6. On success, **Cancel** becomes **Done**. Click it to close.
+3. Leave **Controller Family** on **Nintendo Wii**. The other entry pairs a Sony DualShock 3.
+4. Click **Pair** in the dialog to start scanning. The **Pair** button dims and the progress ring spins.
+5. Press the red **SYNC** button under the battery cover on the back of the controller.
+6. The controller appears in the found list and pairs on its own. You don't select it.
+7. On success, the **Pair** button disappears and **Cancel** becomes **Done**. Click **Done** to close.
 
 Pressing SYNC bonds the controller. You pair once, and it reconnects on any button press afterward.
 
@@ -27,22 +28,28 @@ Check **Temporary Pairing (Hold 1 and 2)** before you scan, then hold the **1** 
 
 ## Supported controllers
 
-PadForge reads all four forms through SDL's `hidapi_wii` driver. Each maps as a normal pad on the [[Mappings|Button and Axis Mappings]] tab.
+PadForge reads all four forms. Each maps as a normal pad on the [[Mappings|Button and Axis Mappings]] tab.
 
 | Controller | Layout |
 |---|---|
-| **Wii Remote** / **Wii Remote Plus** | 11 buttons on the MISC slots (the remote has no face buttons): A, B, 1, 2, +, -, Home, and the four D-Pad directions. |
-| **Wii Remote + Nunchuk** | The same 11 MISC buttons, plus the Nunchuk stick on Left X/Y, the C button on Left Shoulder, and the Z button on Left Trigger. |
+| **Wii Remote** / **Wii Remote Plus** | Seven buttons: A, B, 1, 2, +, -, and Home. The D-Pad maps as a single POV (hat), not four separate buttons. The remote has no face-button cluster. |
+| **Wii Remote + Nunchuk** | The same buttons and D-Pad POV, plus the Nunchuk stick on Left X/Y, the C button on Left Shoulder, and the Z button on Left Trigger. |
 | **Classic Controller** | Standard gamepad layout. |
 | **Wii U Pro Controller** | Standard gamepad layout. |
 
 Attach or detach a Nunchuk while the remote stays connected and PadForge re-identifies the controller without a restart.
+
+### D-pad mapping
+
+Every Wii controller's D-pad maps as a single POV hat. Older builds also listed the four D-pad directions as separate raw rows in the picker. Those raw rows are gone. A mapping made against an old raw D-pad row no longer fires, so re-record it onto the POV hat.
 
 ---
 
 ## Motion
 
 The Wii Remote's accelerometer and the Wii Motion Plus gyro flow through the same sensor pipeline as any other motion pad. Gyro-to-mouse, gyro-to-stick, and motion mapping all work. See [[Gyro]] for calibration, sensitivity, and the engage controls.
+
+A Nunchuk carries its own accelerometer. When one is attached, two more sources appear in the picker: **Nunchuk Accelerometer** and **Nunchuk Lean**. They read the Nunchuk's own tilt, separate from the remote's motion, so you can map each hand independently.
 
 ---
 
@@ -52,7 +59,25 @@ The Wii Remote's IR camera can drive an on-screen pointer. Point the remote at t
 
 Map them to the right stick to aim, or to mouse motion to point the cursor at the screen.
 
-A **Pointer** tab appears when the assigned device has an IR camera. It holds:
+A **Pointer** tab appears when the assigned device has an IR camera. It holds two cards.
+
+### Pointer Mode
+
+The **Pointer Mode** card sets how the aim drives the OS cursor. Pick one of four modes:
+
+- **Mouse**: the cursor follows where you point, one-to-one.
+- **FPS Mouse**: the offset from screen center becomes cursor velocity, for first-person games. This mode adds an **FPS Speed** slider (5 to 100, default 35) that sets cursor speed at full aim.
+- **4:3 Border**: confines the cursor to a 4:3 region and pins it to the edge when you aim past it.
+- **16:9 Border**: the same, for a 16:9 region.
+
+The mode shapes the cursor only. **IR Pointer X** and **IR Pointer Y** mapped to a stick or button keep reading the raw aim.
+
+<!-- SCREENSHOT: wii-pointer-mode -->
+![The Pointer Mode card with the mode dropdown and the FPS Speed slider](images/wii-pointer-mode.png)
+
+### Pointer tuning
+
+The tuning card lines the pointer up with your screen:
 
 - **Sensor Bar Position**: **Centered**, **Above the Screen**, or **Below the Screen**. Set this to where your sensor bar actually sits so the pointer lines up.
 - **Vertical Offset**: shifts the pointer up or down to compensate for the bar's height.
@@ -80,7 +105,7 @@ The board's factory calibration is read automatically, so lean maps cleanly with
 
 ## Speaker
 
-A Wii Remote can play macro sounds through its built-in speaker. The speaker is low-rate audio, so it handles beeps and short cues rather than music. It appears on the [[Audio]] tab like other speaker-capable controllers.
+A Wii Remote can play macro sounds through its built-in speaker. The speaker is low-rate audio, so it handles beeps and short cues rather than music. It appears on the [[Audio|Controller Audio]] tab like other speaker-capable controllers.
 
 ---
 
@@ -105,7 +130,7 @@ A Nintendo Switch 2 Joy-Con has an optical mouse sensor on its face. Slide it ac
 Map them to:
 
 - A stick, for mouse-look.
-- A button, using the row's **Invert** direction, the **Half-axis** and **Either-direction** options, and a threshold.
+- A button, using the row's **Invert** direction, the **Half** and **Bidirectional** options, and a threshold.
 - Horizontal or vertical scroll.
 
 Each Mouse Motion row has a **Sensitivity** dial. This needs PadForge's bundled controller library build that exposes the sensor.
@@ -126,3 +151,7 @@ Each Mouse Motion row has a **Sensitivity** dial. This needs PadForge's bundled 
 - [[Devices]]: the Pair button and the paired controller's device card.
 - [[Gyro]]: tune the Wii Remote's motion sensors.
 - [[Driver Management]]: HIDMaestro and HidHide driver setup.
+
+---
+
+*Last updated for PadForge 4.0.0.*

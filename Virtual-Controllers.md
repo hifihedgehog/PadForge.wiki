@@ -1,6 +1,6 @@
 ﻿# Virtual Controllers
 
-Developer reference for the three `IVirtualController` implementations in v3: HIDMaestro-backed (one class for Xbox / PlayStation / Extended), KeyboardMouse, and MIDI. Covers state submission, axis/button mapping formulas, rumble/FFB, driver interaction, and type-specific quirks. The lifecycle layer that wraps these classes (off-polling-thread Connect/Disconnect, inactivity destroy, bubble-up cascade) lives on [[HIDMaestro Deep Dive]].
+Developer reference for the three `IVirtualController` implementations in v4: HIDMaestro-backed (one class for Xbox / PlayStation / Extended), KeyboardMouse, and MIDI. Covers state submission, axis/button mapping formulas, rumble/FFB, driver interaction, and type-specific quirks. The lifecycle layer that wraps these classes (off-polling-thread Connect/Disconnect, inactivity destroy, bubble-up cascade) lives on [[HIDMaestro Deep Dive]].
 
 ## Contents
 
@@ -49,7 +49,7 @@ graph TB
     KBM -->|"SendInput()<br/><i>per event</i>"| WIN
     MIDI -->|"SendSingleMessagePacket()<br/><i>per CC/note</i>"| WMS
 
-    HM -.->|"OutputReceived<br/>(motors / FFB)"| HMVC
+    HM -.->|"OutputDecoded (Sony motors / DS5 passthrough)<br/>OutputReceived (XInput / Xbox HID / PID FFB)"| HMVC
 
     style IVC fill:#fff3e0
     style VCT fill:#fff3e0
@@ -67,9 +67,9 @@ graph TB
 | **Backend** | HIDMaestro (UMDF2 user-mode driver) | Win32 SendInput (no driver) | Windows MIDI Services SDK |
 | **Required driver** | HIDMaestro | None | Windows MIDI Services (Win11 24H2+) |
 | **Submit methods** | `SubmitGamepadState(Gamepad)` for the three Xbox-shaped categories; `SubmitRawReport(byte[])` for Extended custom HID descriptors | `SubmitKbmState(KbmRawState)` | `SubmitMidiRawState(MidiRawState)` |
-| **Axis format at the SDK boundary** | `HMGamepadState` floats in [-1, 1] (XInput-style; Y inverted at the boundary so up is +Y) | short delta (mouse) | byte CC (0..127) |
-| **Button format** | `HMGamepadState` per-button bools | Per-VK `SendInput` | MIDI Note On/Off |
-| **Rumble/FFB** | `HMController.OutputReceived` event (rumble for Xbox/PlayStation, full PID FFB for Extended) | No | No |
+| **Axis format at the SDK boundary** | `HMGamepadState.Axes` = `Dictionary<HMAxis, float>` normalized to [0, 1] (0.5 = stick center, 0 = released trigger). Y flipped to HID convention (up = 0.0) | short delta (mouse) | byte CC (0..127) |
+| **Button format** | `HMButton` `[Flags]` enum (bits 0..12 named A..Share) | Per-VK `SendInput` | MIDI Note On/Off |
+| **Rumble/FFB** | `HMController.OutputDecoded` (Sony motors + DS5 effect passthrough) and `HMController.OutputReceived` (XInput / Xbox HID rumble, full PID FFB for Extended) | No | No |
 | **Change detection** | None. HM is consumer-driven and every poll forwards a fresh frame. Deduping risked dropping rapid press+release bursts between the game's HID reads. | XOR per 64-bit word in the keymask | Per CC/note value |
 | **Max instances** | 16 (across all three HM-backed categories combined, sharing the 16-slot total with KBM and MIDI) | 16 | 16 (limited by Windows MIDI Services) |
 | **Lifecycle** | HM `Connect()`/`Disconnect()` are off-polling-thread (wrapped in `Task.Run` by `Step5.VirtualDevices`); see [Lifecycle: Step 5 invariants](HIDMaestro-Deep-Dive#lifecycle-step-5-invariants) | Synchronous | Synchronous |
@@ -130,18 +130,19 @@ XInput-layout struct used as the universal input format for the Xbox / PlayStati
 | `ThumbRY` | `short` | -32768..32767 | Right stick Y (positive = up) |
 | `LeftTrigger` | `ushort` | 0..65535 | Left trigger (unsigned) |
 | `RightTrigger` | `ushort` | 0..65535 | Right trigger (unsigned) |
-| `Buttons` | `ushort` | Bitmask | 15 buttons (A/B/X/Y/LB/RB/Back/Start/LS/RS/Guide/DPad) |
+| `Buttons` | `ushort` | Bitmask | 16 bit-constants `0x0001`..`0x8000`: DPad (Up/Down/Left/Right), Start, Back, LS, RS, LB, RB, Guide, Touchpad (`0x0800`, PlayStation slots, used by macros), A, B, X, Y |
+| `Share` | `bool` | true/false | Xbox Series Share button. Separate field because all 16 `Buttons` bits are taken. HM exposes it as `HMButton.Share` (bit 12) on Xbox Series profiles |
 
 ### FeedbackPadIndex
 
-Tracks which slot this VC occupies for correct `VibrationStates[]` writes. Updated by `InputManager.RerouteVirtualControllersForReorder` (intra-group reorder) and `SwapSlotData` (cross-group / type-change swap). The callback captures the property reference (not a copy), so it always reads the current slot index after a reorder.
+Tracks which slot this VC occupies for correct `VibrationStates[]` writes. The two runtime writers are `RegisterFeedbackCallback` (sets the initial index) and `InputManager.RerouteVirtualControllersForReorder` (`InputManager.Step5.VirtualDevices.cs:1887`, on intra-group reorder). The feedback handler reads the property on every callback (not a captured copy), so it always resolves the current slot index after a reorder. (An older interface docstring names a `SwapSlotData` updater. No such method exists in the codebase.)
 
 ### Type-Specific Submit Methods
 
 All implementations have `SubmitGamepadState(Gamepad gp)` for interface compliance, but the non-gamepad outputs use alternative submit methods and leave it as a no-op:
 
-- **Xbox / PlayStation / Extended (preset profile):** `SubmitGamepadState(Gamepad gp)` (`HMaestroVirtualController.cs:312`). Standard XInput-shaped path. A second overload (`SubmitGamepadState(gp, in TouchpadState, in MotionSnapshot, byte batteryPercent, bool batteryCharging)` at line 359) carries the PlayStation sensor / battery payload alongside the gamepad state.
-- **Extended (Custom HID profile):** `SubmitExtendedRawState(ExtendedRawState raw, int sticks, int triggers)` (`HMaestroVirtualController.cs:500`). Up to 8 axes, 32-bit button mask, 1 hat. Covers Touchpad / Share / profile-specific bits the 11-button XInput bitmap can't represent.
+- **Xbox / PlayStation / Extended (preset profile):** `SubmitGamepadState(Gamepad gp)` (`HMaestroVirtualController.cs:312`). Standard XInput-shaped path. A second overload (`SubmitGamepadState(gp, in TouchpadState, in MotionSnapshot, byte batteryPercent, bool batteryCharging)` at line 397) carries the PlayStation sensor / battery payload alongside the gamepad state.
+- **Extended (Custom HID profile):** `SubmitExtendedRawState(ExtendedRawState raw, int sticks, int triggers)` (`HMaestroVirtualController.cs:500`). Up to 8 axes, 32-bit button mask, 1 hat. `MapButtons` covers the 13 named buttons (through Share). This path carries the profile-specific button bits beyond bit 12 and arbitrary per-profile axis layouts that the fixed `Gamepad` struct can't express.
 - **PlayStation (DS4 extended report):** `SubmitRawReport(ReadOnlySpan<byte> report)` (`HMaestroVirtualController.cs:292`). Sony Report 0x01 carrying touchpad / gyro / accel / battery. Called AFTER `SubmitGamepadState` in the same poll.
 - **KeyboardMouse:** `SubmitKbmState(KbmRawState raw)`. Keys, mouse, scroll.
 - **MIDI:** `SubmitMidiRawState(MidiRawState state)`. CC values and note on/off.
@@ -169,7 +170,15 @@ For lifecycle invariants that wrap this class (off-polling-thread Connect/Discon
 | `_type` | `VirtualControllerType` | Reported through `Type` so `SlotControllerTypes`-based counting keeps working. |
 | `_controller` | `HMController` | Live HM device returned by `_ctx.CreateController(_profile)`. Null until `Connect()`. |
 | `_ffbDecoder` | `HMaestroFfbDecoder` | Set when the active profile's HID descriptor contains a PID FFB block (`DescriptorHasPidFfbBlock(descriptorHex)` at `Connect()` time). Includes the synthetic Custom profile and any catalog profile whose FFB capability is wired via `HMProfileBuilder`. Null when the profile has no PID block. |
+| `_fbVibrationStates` | `Vibration[]` | Cached feedback array from `RegisterFeedbackCallback`, read by `TickFfb()` for the per-tick PID re-evaluation on the engine clock. |
+| `_ds5Dispatcher` | `DualSensePassthroughDispatcher` | Per-VC dispatcher forwarding DS5 effect messages (adaptive triggers, lightbar, audio, rumble) to the assigned physical DualSense. Created in `RegisterFeedbackCallback` only when `IsDualSenseVirtual`. Torn down first in `Disconnect()`. |
+| `_userEffectsDispatcher` | `UserEffectsDispatcher` | Synthesizes user-configured trigger / lightbar / audio effects from the attached `DeviceSlotConfig` and forwards them via `SDL_SendGamepadEffect`. Created by `AttachDeviceConfig`. Torn down in `Disconnect()`. |
+| `_axLeftStickX` .. `_axRightTrigger` | `HMAxis` | Cached wire-axis keys for the profile's first two sticks and two triggers, resolved once at construction from `_profile.AxisMap` so the 1 kHz hot path avoids re-walking `_profile.Sticks` / `_profile.Triggers`. `HMAxis.None` means the slot doesn't exist on the profile and the hot path skips it. |
+| `_axLeftTriggerField`, `_axRightTriggerField` | `HMAxis` | Secondary mirror targets for the trigger rows' own wire-field keys (X360 reads triggers from Vx/Vy while its canonical positions are Z/Rz). `HMAxis.None` when they coincide with the canonical key. Both positions are written so every HM SDK lane reads live trigger values (discussion #130). |
+| `_axesScratch` | `Dictionary<HMAxis, float>` | Reused per-call axes dict, allocated once and seeded at construction with every declared axis at rest (sticks 0.5, triggers 0), so the hot path stays allocation-free and never `Clear()`s away extra-axis seeds. |
 | `_disposed` | `bool` | Dispose guard. |
+
+`SonyVid` (`0x054C`), `DualSensePid` (`0x0CE6`), and `DualSenseEdgePid` (`0x0DF2`) are `const ushort` VID/PID gates. `IsDualSenseVirtual` returns true when `_profile` matches the Sony VID and either DualSense PID, and gates the DS5 passthrough dispatcher.
 
 ### Properties
 
@@ -190,7 +199,7 @@ public HMaestroVirtualController(HMContext ctx, HMProfile profile, VirtualContro
 
 Stores the three arguments. Throws `ArgumentNullException` on null `ctx` or `profile`. No driver work happens here. The actual virtual device is created in `Connect()`.
 
-`InputManager.CreateHMaestroController` is the only call site (`InputManager.Step5.VirtualDevices.cs:1471`). It resolves the profile, applies any per-slot overrides via `HMProfileBuilder.FromProfile` (`InputManager.Step5.VirtualDevices.cs:1500`), then constructs the wrapper.
+`InputManager.CreateHMaestroController` is the only call site (`InputManager.Step5.VirtualDevices.cs:1492`). It resolves the profile, applies any per-slot overrides via `new HMProfileBuilder().FromProfile(baseProfile)` (`InputManager.Step5.VirtualDevices.cs:1571`), then constructs the wrapper (`:1635`).
 
 ### Connect()
 
@@ -208,31 +217,47 @@ Stores the three arguments. Throws `ArgumentNullException` on null `ctx` or `pro
 `HMaestroVirtualController.cs:204`.
 
 1. Returns immediately if not connected.
-2. `_controller?.Dispose()`. Driver-side device goes away.
-3. Sets `_controller = null`, `IsConnected = false`.
+2. Disposes `_ds5Dispatcher` (best-effort, then nulled) BEFORE the controller, so its channel writer is rejecting enqueues by the time `_controller.Dispose()` fires its final `OutputReceived` close events.
+3. Disposes `_userEffectsDispatcher` (best-effort, then nulled). Its `Dispose` unsubscribes the `PropertyChanged` handler.
+4. `_controller?.Dispose()`. Driver-side device goes away.
+5. Sets `_controller = null`, `IsConnected = false`.
 
 ### Dispose()
 
 Guarded by `_disposed`. Calls `Disconnect()`. The FFB decoder, if present, is released by GC once the controller's `OutputReceived` subscription is gone.
 
+### AttachDeviceConfig(DeviceSlotConfig config)
+
+`HMaestroVirtualController.cs:253`. Attaches a per-slot `PadForge.ViewModels.DeviceSlotConfig` so user-configured adaptive-trigger / lightbar / audio effects synthesize and forward to the assigned physical DualSense via `SDL_SendGamepadEffect`. Step 5 calls it right after `RegisterFeedbackCallback` for every HM-backed slot. The dispatcher's runtime resolve returns no targets when the slot has no physical DualSense mapped, so attaching unconditionally is cheap. First call allocates `_userEffectsDispatcher` and runs `ApplyOnce()`. Later calls `Rebind(config)` on the existing dispatcher (idempotent).
+
+### ReApplyUserEffects()
+
+`HMaestroVirtualController.cs:274`. Re-runs `_userEffectsDispatcher.ApplyOnce()`. Called by `InputService` on every `InputManager.DevicesUpdated` tick so a freshly reconnected DualSense gets its configured lightbar / trigger / audio state re-pushed without the user touching a slider. No-op when no dispatcher is attached.
+
+### TickFfb()
+
+`HMaestroVirtualController.cs:304`. Re-evaluates PID effect state on the engine clock by calling `_ffbDecoder.Apply(_fbVibrationStates[FeedbackPadIndex])`. The `OutputReceived` handler only applies the decoder when the game sends a report, but effect durations expire on the DEVICE clock. Without this per-tick pass, the last computed vibration latches on the physical pad the moment a game goes quiet (discussion #125). Every per-tick submit path calls it first. No-op for non-PID profiles (`_ffbDecoder == null`) or when `_fbVibrationStates` is null.
+
 ### SubmitGamepadState(Gamepad gp)
 
-`HMaestroVirtualController.cs:312`. Hot path for Xbox / PlayStation slots and for Extended slots whose profile is a catalog entry (not the Custom profile). Builds an `HMGamepadState` and calls `_controller.SubmitState(state)`.
+`HMaestroVirtualController.cs:312`. Hot path for Xbox / PlayStation slots and for Extended slots whose profile is a catalog entry (not the Custom profile). Calls `TickFfb()`, overwrites the six canonical slots in `_axesScratch`, builds an `HMGamepadState { Axes = _axesScratch, Buttons = MapButtons(gp), Hat = MapHat(gp.Buttons) }`, and calls `_controller.SubmitState(state)`. It never `Clear()`s `_axesScratch`, so the constructor's rest-value seeds for extra axes survive frame to frame.
 
 **No deduping.** Step 5 already honors the user-configured polling interval (default 1 kHz). HIDMaestro is consumer-driven, so every call forwards a fresh frame. Deduping on unchanged state risks dropping rapid press+release bursts between the game's HID reads.
 
-**Axis normalization** (XInput signed short to HM normalized float, Y inverted at the boundary):
+**Axis normalization.** Values land in `_axesScratch` (a `Dictionary<HMAxis, float>`) keyed by the wire-axis resolved at construction, not by named `HMGamepadState` fields (those no longer exist as of HM v1.3.9). Everything normalizes to [0, 1] uniformly: sticks center at 0.5, triggers release at 0. A write is skipped when its cached key is `HMAxis.None`.
 
-| Gamepad field | HMGamepadState field | Formula |
+| Gamepad field | Scratch key | Formula |
 |---|---|---|
-| `ThumbLX` | `LeftStickX` | `gp.ThumbLX / 32767f` |
-| `ThumbLY` | `LeftStickY` | `-gp.ThumbLY / 32767f` (Y negated; XInput Y+ = up, HID Y+ = down) |
-| `ThumbRX` | `RightStickX` | `gp.ThumbRX / 32767f` |
-| `ThumbRY` | `RightStickY` | `-gp.ThumbRY / 32767f` |
-| `LeftTrigger` | `LeftTrigger` | `gp.LeftTrigger / 65535f` |
-| `RightTrigger` | `RightTrigger` | `gp.RightTrigger / 65535f` |
+| `ThumbLX` | `_axLeftStickX` | `(gp.ThumbLX + 32768f) / 65535f` |
+| `ThumbLY` | `_axLeftStickY` | `(32768f - gp.ThumbLY) / 65535f` (Y flipped: XInput Y+ = up, HID Y+ = down) |
+| `ThumbRX` | `_axRightStickX` | `(gp.ThumbRX + 32768f) / 65535f` |
+| `ThumbRY` | `_axRightStickY` | `(32768f - gp.ThumbRY) / 65535f` |
+| `LeftTrigger` | `_axLeftTrigger` (+ `_axLeftTriggerField`) | `gp.LeftTrigger / 65535f` |
+| `RightTrigger` | `_axRightTrigger` (+ `_axRightTriggerField`) | `gp.RightTrigger / 65535f` |
 
-**Buttons.** `MapButtons` (`HMaestroVirtualController.cs:823`) translates the 11 named XInput button bits to `HMButton` flags: A, B, X, Y, LeftBumper, RightBumper, Back, Start, LeftStick, RightStick, Guide.
+Trigger values are mirrored to both the canonical key and the trigger row's own wire-field key when they differ, so every HM SDK lane reads live values instead of the 0.5 seed (discussion #130).
+
+**Buttons.** `MapButtons` (`HMaestroVirtualController.cs:823`) translates 13 buttons to `HMButton` flags: A, B, X, Y, LeftBumper, RightBumper, Back, Start, LeftStick, RightStick, Guide (the 11 from `gp.Buttons`), plus Touchpad (`gp.Buttons & 0x0800`) and Share (the separate `gp.Share` bool). HM silently drops the Touchpad / Share bits on profiles whose descriptor doesn't declare those button positions.
 
 **Hat.** `MapHat` (`HMaestroVirtualController.cs:878`) collapses the four D-Pad bits into a single `HMHat` direction (`North`, `NorthEast`, `East`, `SouthEast`, `South`, `SouthWest`, `West`, `NorthWest`, `None`). Diagonals take priority over cardinals.
 
@@ -240,15 +265,17 @@ Guarded by `_disposed`. Calls `Disconnect()`. The FFB decoder, if present, is re
 
 `HMaestroVirtualController.cs:500`. Used by Step 5 only when an Extended slot's profile is the Custom profile (`SlotControllerTypes[i] == Extended && SlotExtendedCustomize[i]`). Submits up to 8 axes, up to 32 button bits (the named 13 plus profile-specific extras), and 1 hat from a single 8-way POV.
 
-**Why not just SubmitGamepadState:** the XInput-shaped `Gamepad` struct only models 11 named buttons, so Touchpad / Share and any profile-specific extras would be truncated by `MapButtons`.
+**Why not just SubmitGamepadState:** `MapButtons` covers the 13 named buttons (A..Share), but the XInput-shaped `Gamepad` struct can't express profile-specific button bits past bit 12 or a per-profile axis layout. Those extras would be truncated. This path passes the full 32-bit mask and drives `_profile.Sticks` / `_profile.Triggers` directly.
 
 **Axis layout:** computed by replicating `ExtendedSlotConfig.ComputeAxisLayout`. Sticks and triggers are interleaved in groups of `(stickX, stickY, trigger)` while both are available, then trailing sticks pack at `(prev, prev+1)` and trailing triggers pack one index at a time. Hardcoded `(3, 4)` for right-stick X/Y silently dropped Stick 2 Y on every 0-trigger or 1-trigger profile, hence the explicit interleave logic.
 
-**Trigger conversion** (signed short centered at 0 to 0..1 float):
+**Axis conversion** (raw signed short to HM [0, 1] float), applied to BOTH sticks and triggers. `raw.Axes` is already HID-convention (Y+ = down, per Step 3), so sticks pass through the same shift with no extra Y inversion. Sticks rest at signed 0, which `ToHmRange` maps to 0.5. Triggers rest at `short.MinValue`, which maps to 0.
 
 ```csharp
-float Trig(short v) => (v + 32768) / 65535f;
+float ToHmRange(short v) => (v + 32768f) / 65535f;
 ```
+
+Values write into `_axesScratch` keyed by `profileSticks[s].XAxis / .YAxis` and `profileTriggers[t].Axis`. This path DOES `Clear()` the scratch dict first (unlike the `SubmitGamepadState` overloads), then repopulates every axis the profile exposes.
 
 **Button mask:** all 32 bits of `ExtendedRawState.IsButtonPressed(i)` are passed through to `(HMButton)buttonMask`. `HidReportBuilder` iterates bits 0..31, so any bit beyond the named 13 surfaces at the descriptor's corresponding position (direct index, or via the profile's `ButtonMap` if declared). Profiles with 13+ buttons (Stadia, flight sticks, wheels) rely on this.
 
@@ -260,18 +287,24 @@ float Trig(short v) => (v + 32768) / 65535f;
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
-`HMaestroVirtualController.cs:611`. Stores `padIndex` in `FeedbackPadIndex`, then subscribes to `_controller.OutputReceived`. The handler dispatches by `pkt.Source` and `_profile.VendorId`:
+`HMaestroVirtualController.cs:611`. Stores `padIndex` in `FeedbackPadIndex`, caches `vibrationStates` in `_fbVibrationStates` for the per-tick `TickFfb()` pass, then (when `_controller != null`) subscribes to both `OutputDecoded` and `OutputReceived`.
 
-| Profile VID | `pkt.Source` | Length | Meaning | Motor write |
+**Setup work.**
+1. For DualSense virtuals (`IsDualSenseVirtual`), allocates a `DualSensePassthroughDispatcher(padIndex)` and calls `Start()`. Its lifetime matches the subscription.
+2. Subscribes to `_controller.OutputDecoded` (`:663`). This carries pre-decoded, transport-agnostic fields. When `leftMotor` / `rightMotor` bytes are present it writes `vibrationStates[idx].LeftMotorSpeed / RightMotorSpeed = byte * 257`. This is the sole Sony (DS4 / DualSense) rumble path now. There is no longer an `OutputReceived` Sony `HidOutput` branch reading Report 0x05. When the DualSense passthrough is active and an `effectPayload` byte[] is present, it enqueues that to `_ds5Dispatcher` (report `0x02`) and calls `UserEffectsDispatcher.NotifyExternalSubsystems(idx, effectPayload)`.
+3. Subscribes to `_controller.OutputReceived` (`:693`) for the XInput, Xbox HID, and PID FFB paths below.
+
+The `OutputReceived` handler dispatches by `pkt.Source`, `HMaestroProfileCatalog.IsXboxProfile(_profile)`, and `_ffbDecoder != null` (never by literal VID). A leading branch also forwards Sony vendor test commands (`HidFeature`, report `0x80`) to `_ds5Dispatcher.EnqueueFeature` and returns.
+
+| Gate | `pkt.Source` | Length | Meaning | Motor write |
 |---|---|---|---|---|
-| any | `XInput` | >= 5 | XUSB SET_STATE rumble: `data[2]` = L, `data[3]` = R | `* 257` to ushort |
-| `0x054C` (Sony) | `HidOutput` | >= 4 | DS4 / DualSense Output Report 0x05: `data[2]` = L, `data[3]` = R | `* 257` |
-| `0x045E` (Microsoft) | `HidOutput` | 4..7 | Xbox Series BT short rumble: `data[2]` = L, `data[3]` = R, magnitude 0..100 | `* 655` |
-| `0x045E` | `HidOutput` | >= 8 | Xbox wired / wireless-receiver long rumble: `data[5]` = L, `data[6]` = R | `* 257` |
-| `0xBEEF` (Custom) | `HidOutput` | any | HID PID FFB output report. Routes to `_ffbDecoder.OnHidOutput(reportId, data)`, then `_ffbDecoder.Apply(vibrationStates[idx])`. | written by decoder |
-| `0xBEEF` | `HidFeature` | any | HID PID FFB feature report (Create New Effect). Routes to `_ffbDecoder.OnHidFeature(reportId, data)`. | none directly |
+| any | `XInput` | >= 5 | XUSB SET_STATE rumble: `data[2]` = L, `data[3]` = R main motors. When `len >= 7`, `data[4]` / `data[5]` are the per-trigger impulse motors (`XINPUT_VIBRATION_EX`). Shorter packets zero the trigger motors. | `* 257` |
+| `IsXboxProfile` | `HidOutput` | 4..7 | Xbox Series BT short HID rumble: `data[0]` / `data[1]` = L/R trigger impulse motors, `data[2]` / `data[3]` = L/R main motors, magnitude 0..100 | `* 655` |
+| `IsXboxProfile` | `HidOutput` | >= 8 | Xbox wired / wireless-receiver long rumble: `data[5]` = L, `data[6]` = R | `* 257` |
+| `_ffbDecoder != null` | `HidOutput` | any | HID PID FFB output report. Routes to `_ffbDecoder.OnHidOutput(reportId, data)`, then `_ffbDecoder.Apply(vibrationStates[idx])`. Catalog profiles built with `AddPidFfbBlock` keep their original VID/PID here. | written by decoder |
+| `_ffbDecoder != null` | `HidFeature` | any | HID PID FFB feature report (Create New Effect). Routes to `_ffbDecoder.OnHidFeature(reportId, data)`. | none directly |
 
-The Xbox Series BT 0..100 magnitude scaled by 655 was verified against HM's own test app log of `xbox-series-xs-bt` plus `gamepad-tester.com`. Browser Gamepad API square-wave dual-rumble alternates `hi=127` / `hi=0`. The "off" phase is part of the duty cycle, not noise, so packets where both motor bytes are zero must still be forwarded.
+The Xbox Series BT 0..100 magnitude scaled by 655 was verified against HM's own test app log of `xbox-series-xs-bt` plus `gamepad-tester.com`. Browser Gamepad API square-wave dual-rumble alternates `hi=127` / `hi=0`. The "off" phase is part of the duty cycle, not noise, so packets where both motor bytes are zero must still be forwarded. The Xbox short-HID trigger bytes at `data[0]` / `data[1]` were confirmed from a 1518-capture Game Controller Tester impulse-trigger run (2026-05-19, all `len=7`).
 
 **Threading:** the callback runs on the HM SDK's output-dispatch thread. `Vibration` motor fields are `ushort` and aligned writes are atomic on x64. The polling thread reads these for rumble forwarding, dispatching to one of three writers depending on the source pad family: `UserEffectsDispatcher` for Sony pads (DualShock 4 / DualSense), `XboxImpulseHidWriter` raw HID for Xbox One+ pads (Xbox One / Elite / Series), or `SDL_RumbleJoystick` / SDL haptic effects for everything else. Per the architecture-invariant rules, each pad family has a single writer and SDL rumble is skipped on Sony and Xbox One+ pads.
 
@@ -475,7 +508,7 @@ public struct MidiRawState
 }
 ```
 
-Dynamic-sized state struct. `Create()` allocates arrays of the specified sizes with CC values initialized to 64 (center).
+Dynamic-sized state struct. `Create()` allocates zeroed arrays of the specified sizes. `Clear()` resets CC values to 64 (center) and notes to false. `Connect()` seeds the controller's own `_lastCcValues` to 64.
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
@@ -542,6 +575,10 @@ Translates `KbmRawState` into keyboard and mouse input via Win32 `SendInput`. Ma
 | `_padIndex` | `int` | Slot index (readonly) |
 | `_prevKeys0..3` | `ulong` | Previous key states for change detection (4 x 64 bits = 256 VK codes) |
 | `_prevMouseButtons` | `byte` | Previous mouse button state for change detection |
+| `_mxAccumulator`, `_myAccumulator` | `float` | Sub-pixel residue for mouse move. Fractional deltas (gyro-to-mouse) accumulate across frames instead of truncating to 0. |
+| `_scrollAccumulator`, `_scrollAccumulatorH` | `float` | Sub-line residue for vertical and horizontal scroll. |
+| `_socd` | `SocdCleaner` | SOCD cleaner (discussion #205, Snap Tap). Rewrites the logical key bitset before change detection. No-op while mode is Off. |
+| `_appliedSocdMode`, `_appliedSocdPairs` | `string` | Last-applied SOCD config strings. Reference-compared in `ApplySocdConfig` for a two-compare steady-state fast path. |
 
 ### Constants
 
@@ -568,13 +605,17 @@ Stores pad index. No resources acquired, no driver interaction.
 
 ### Connect()
 
-Returns early if connected. Sets `_connected = true` and resets all tracking to zero. Lightweight. No virtual device created.
+Returns early if connected. Sets `_connected = true`, resets key/button tracking to zero, and calls `_socd.Reset()`. Lightweight. No virtual device created.
 
 ### Disconnect()
 
-Returns early if not connected. Sets `_connected = false` then calls `ReleaseAll()`.
+Returns early if not connected. Sets `_connected = false`, calls `ReleaseAll()`, then zeroes the four move/scroll accumulators.
 
-**`ReleaseAll()`:** Sends key-up for all held keys and button-up for all held mouse buttons (XOR with 0 generates releases for every set bit). Resets tracking to zero. Prevents stuck keys/buttons on disconnect.
+**`ReleaseAll()`:** Sends key-up for all held keys and button-up for all held mouse buttons (a release-phase `ProcessKeyWord` pass with `current = 0` emits releases for every set bit). Resets tracking to zero. Prevents stuck keys/buttons on disconnect.
+
+### ApplySocdConfig(string mode, string pairs)
+
+`KeyboardMouseVirtualController.cs:76`. Applies the slot's SOCD (Snap Tap, discussion #205) config. Called from the poll loop before each submit. The UI thread swaps whole config strings atomically, so two `ReferenceEquals` compares detect an edit and keep the steady-state cost at two compares. On change it forwards `mode` / `pairs` to `_socd.Configure`.
 
 ### Dispose()
 
@@ -586,26 +627,26 @@ No-op. KBM uses `SubmitKbmState()` instead. Required by the `IVirtualController`
 
 ### SubmitKbmState(KbmRawState raw)
 
-Primary output method. Returns if not connected. Processes four input categories per frame:
+Primary output method. Returns if not connected. Processes SOCD cleaning, then five input categories per frame.
 
-**1. Keyboard keys (change detection via XOR):**
+**0. SOCD cleaning (Snap Tap, discussion #205):**
+
+`_socd.Apply(ref raw.Keys0, ref raw.Keys1, ref raw.Keys2, ref raw.Keys3)` rewrites the logical bitset before change detection and before the `_prevKeys` assignment, so a suppressed loser emits its key-up and a later release of the winner lets the still-held loser through as a fresh key-down. No-op while mode is Off.
+
+**1. Keyboard keys (two global phases, change detection via XOR):**
+
+`ProcessKeyWord(ulong current, ulong previous, int baseVk, bool releases)`. The frame runs a full release pass over all four VK words, then a full press pass:
 
 ```csharp
-private void ProcessKeyWord(ulong current, ulong previous, int baseVk)
-{
-    ulong changed = current ^ previous;
-    if (changed == 0) return;    // fast path: no changes in this 64-key block
-
-    for (int bit = 0; bit < 64; bit++)
-    {
-        if ((changed & (1UL << bit)) == 0) continue;
-        bool pressed = (current & (1UL << bit)) != 0;
-        SendKeyboard((ushort)(baseVk + bit), pressed);
-    }
-}
+ProcessKeyWord(raw.Keys0, _prevKeys0, 0,   releases: true);
+ProcessKeyWord(raw.Keys1, _prevKeys1, 64,  releases: true);
+ProcessKeyWord(raw.Keys2, _prevKeys2, 128, releases: true);
+ProcessKeyWord(raw.Keys3, _prevKeys3, 192, releases: true);
+ProcessKeyWord(raw.Keys0, _prevKeys0, 0,   releases: false);
+// ...press pass over words 1..3...
 ```
 
-Compares 4 ulong words (`raw.Keys0..3`) against previous frame via XOR. Only changed bits generate `SendInput` calls. Critical at 1000 Hz with 256 VK codes.
+Each phase XORs `current ^ previous` and, per bit, sends only the bits belonging to that phase (`changed & ~current` for releases, `changed & current` for presses). Release-before-press must be global across all four words, not per-word, or a cross-word SOCD pair (arrow + letter) still exposed both directions held between the two `SendInput` calls when the winner's word processed first. Only changed bits generate `SendInput` calls. Critical at 1000 Hz with 256 VK codes.
 
 **2. Mouse buttons (change detection):**
 
@@ -621,23 +662,33 @@ Compares `raw.MouseButtons` against `_prevMouseButtons` via XOR.
 
 XButton1/XButton2 use `mouseData` field to specify which extra button.
 
-**3. Mouse movement (continuous, no change detection):**
+**3. Mouse movement (continuous, routed through the injector thread):**
 
 ```csharp
-float mx = raw.MouseDeltaX / 32767.0f * MouseSensitivity;      // pixels
-float my = -(raw.MouseDeltaY / 32767.0f * MouseSensitivity);    // Y inverted
+_mxAccumulator += raw.MouseDeltaX / 32767.0f * MouseSensitivity;
+_myAccumulator += -(raw.MouseDeltaY / 32767.0f * MouseSensitivity);  // Y inverted
+int dx = (int)_mxAccumulator; int dy = (int)_myAccumulator;
+_mxAccumulator -= dx; _myAccumulator -= dy;
+if (dx != 0 || dy != 0) InputManager.AccumulateMouseMoveInput(dx, dy);
 ```
 
-Signed short deltas (-32767 to +32767) scaled and sent as relative pixels via `MOUSEEVENTF_MOVE`. Y negated (raw up = screen down). Only sends if non-zero. Deadzone already applied in Step 3.
+Never a `SendInput` on the poll thread. Injected mouse movement traverses every process's low-level mouse hook chain synchronously, and a stick at full deflection crosses the accumulator nearly every tick. The macro mouse path measured that exact per-poll-`SendInput` mechanism collapsing the loop to ~200 Hz, so this lane rides the same `InputManager` injector thread. The integer part goes to `AccumulateMouseMoveInput`, the fractional residue stays in the accumulator. Y negated (raw up = screen down). Deadzone already applied in Step 3.
 
-**4. Mouse scroll (continuous, no change detection):**
+**4. Absolute pointer (Wii IR pointing, issue #146):**
+
+When `raw.MouseAbsValid` and `CursorControlService.TryGetPrimarySize(out w, out h)`, the aim (`MouseAbsX` / `MouseAbsY`, normalized [-1..+1]) maps over the primary screen and positions the OS cursor via `SetCursorPos` (Touchmote `MouseSimulator` idiom). A mixed mapping (IR on one axis, a stick on the other) drives only one absolute coordinate. When `MouseAbsXValid != MouseAbsYValid`, the un-driven coordinate is read back from `GetCursorPos` so it keeps its integrated position instead of recentering. On sight loss the cursor holds its last position.
+
+**5. Mouse scroll (vertical, continuous, injector-routed):**
 
 ```csharp
-float scroll = raw.ScrollDelta / 32767.0f * ScrollSensitivity;
-SendMouseWheel((int)(scroll * 120));    // 120 = WHEEL_DELTA
+_scrollAccumulator += raw.ScrollDelta / 32767.0f * ScrollSensitivity;
+int scroll = (int)_scrollAccumulator; _scrollAccumulator -= scroll;
+if (scroll != 0) InputManager.AccumulateMouseScrollInput(scroll * 120);  // 120 = WHEEL_DELTA
 ```
 
-`raw.ScrollDelta` (signed short) is scaled and multiplied by 120 (`WHEEL_DELTA`) for `MOUSEEVENTF_WHEEL`. Only sends if non-zero.
+**6. Mouse scroll (horizontal, issue #154 tilt wheel):**
+
+Same accumulator idiom on `raw.ScrollDeltaH`, sent via `InputManager.AccumulateMouseScrollHInput(scrollH * 120)` (positive = scroll right, matching `MOUSEEVENTF_HWHEEL`).
 
 ### RegisterFeedbackCallback(int padIndex, Vibration[] vibrationStates)
 
@@ -656,6 +707,11 @@ public struct KbmRawState
     public short PreDzMouseDeltaX;               // Mouse X before deadzone (for UI preview only)
     public short PreDzMouseDeltaY;               // Mouse Y before deadzone (for UI preview only)
     public short PreDzScrollDelta;               // Scroll before deadzone (for UI preview only)
+    public short ScrollDeltaH;                   // Horizontal scroll, positive = right (issue #154)
+    public short PreDzScrollDeltaH;              // Horizontal scroll before deadzone (UI preview)
+    public float MouseAbsX, MouseAbsY;           // Absolute pointer aim, [-1..+1] (issue #146, Wii IR)
+    public bool MouseAbsValid;                   // True while the camera sees the sensor bar (any-axis OR)
+    public bool MouseAbsXValid, MouseAbsYValid;  // Per-axis validity for mixed absolute/delta mappings
 
     public bool GetKey(byte vk);                 // Read bit for VK code
     public void SetKey(byte vk, bool pressed);   // Set bit for VK code
@@ -676,7 +732,17 @@ private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
 [DllImport("user32.dll")]
 private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
+
+// Absolute cursor positioning for the Wii IR pointer (issue #146),
+// the same calls Touchmote's MouseSimulator uses.
+[DllImport("user32.dll")]
+private static extern bool SetCursorPos(int x, int y);
+
+[DllImport("user32.dll")]
+private static extern bool GetCursorPos(out POINT lpPoint);
 ```
+
+Note that mouse movement and scroll do NOT go through `SendInput` here. Those route through the `InputManager` injector thread (`AccumulateMouseMoveInput` / `AccumulateMouseScrollInput` / `AccumulateMouseScrollHInput`). `SendInput` in this class handles keyboard keys and mouse buttons only. `SetCursorPos` / `GetCursorPos` serve the absolute-pointer path.
 
 **Struct alignment (x64):** `INPUT` uses `LayoutKind.Sequential` with an inner `Explicit` union at `FieldOffset(0)`. On x64, `ULONG_PTR` fields need 8-byte alignment, so the union starts at offset 8. A flat `Explicit` layout with hardcoded offsets would break across architectures.
 
@@ -695,3 +761,7 @@ private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
 - [[Driver Installation Internals]]: HIDMaestro registration (no in-app uninstall) plus HidHide and Windows MIDI Services install / uninstall
 - [[Settings and Serialization]]: `VirtualControllerType` (`[XmlEnum("Microsoft")]` / `[XmlEnum("Sony")]` aliases) and per-slot HM profile persistence
 - [[Build and Publish]]: HIDMaestro and HidHide embedded resources
+
+---
+
+*Last updated for PadForge 4.0.0*

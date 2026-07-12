@@ -2,13 +2,14 @@
 
 *PadForge's home screen. Engine status, virtual controllers, motion server, web controller, and driver health on one page.*
 
+<!-- SCREENSHOT: dashboard -->
 ![Dashboard overview showing engine status, virtual controllers, and driver health](images/dashboard.png)
 
 ---
 
 ## Sections
 
-Six sections, stacked top to bottom.
+Seven sections, stacked top to bottom.
 
 | Section | Purpose |
 |---------|---------|
@@ -17,7 +18,8 @@ Six sections, stacked top to bottom.
 | **Motion Server** | [DSU/Cemuhook](DSU-Motion-Server) gyro broadcasting for emulators. |
 | **Web Controller** | [Browser-based controller](Web-Controller) for phones, tablets, and other PCs. |
 | **Remote Link** | [Share controllers](Remote-Link) with a paired PadForge on another PC. |
-| **Drivers** | Install status for [HIDMaestro, HidHide, and Windows MIDI Services](Driver-Management). |
+| **Touchpad Overlay** | On-screen touch surface that drives a PlayStation slot's touchpad. |
+| **Drivers** | Install status for [HidHide and Windows MIDI Services](Driver-Management). |
 
 Missing drivers, disconnected controllers, and a stopped engine all surface here.
 
@@ -29,20 +31,23 @@ The engine card sits at the top with four elements in a row.
 
 | Element | Description |
 |---------|-------------|
-| **Power button** | Starts and stops the engine. Color shows state (see below). |
-| **Status text** | "Running", "Stopped", or "Idle". |
+| **Power flame** | Starts and stops the engine. The flame's look shows state (see below). |
+| **Status text** | "Forging", "Idle", or "Stopped". |
 | **Polling frequency** | Live polling rate in Hz, e.g. `987.3 Hz`. Dash when stopped. |
 | **Device count** | Online vs. total, e.g. `2 / 3 devices online`. Online means plugged in right now. Total includes remembered devices. |
 
-### Power button colors
+### Power flame states
 
-| Color | Meaning |
-|-------|---------|
-| **Green** | Running and processing input. |
-| **Yellow** | Idle. The engine started but no slots exist. |
-| **Red** | Stopped. Virtual controllers inactive. |
+The power control is a flame. Its fill and glow show what the engine is doing.
 
-> **Tip:** Turn on **Auto-start engine on launch** in [[Settings]] to skip the manual power-button click each time.
+| State | Look |
+|-------|------|
+| **Forging** | Ember (orange) flame with a glow. Running and processing input. |
+| **Idle** | Gold flame. The engine started but no slots exist. |
+| **Stopping** | Gold flame, flashing while it winds down. |
+| **Stopped** | Hollow flame outline in steel. No fill. |
+
+> **Tip:** Turn on **Auto-start engine on launch** in [[Settings]] to skip the manual power click each time.
 
 ---
 
@@ -52,33 +57,40 @@ Each [[virtual controller slot|Controller Slots]] gets a card under the engine c
 
 ### Card layout
 
+<!-- SCREENSHOT: dashboard-slot-card -->
+![A virtual controller slot card showing the power flame, type track, device roster, status counts, and stage ledger](images/dashboard-slot-card.png)
+
 | Element | Location | Description |
 |---------|----------|-------------|
-| **Power icon** | Top-left | Slot status color (see below). Click to enable or disable. |
-| **Gamepad icon + slot number** | Next to the power icon | Global controller number (1, 2, 3, ...). |
-| **Type icons** | After the separator bar | Xbox, PlayStation, Extended, Keyboard+Mouse, MIDI. The active type is bright. Others are dimmed. Click a dimmed icon to switch type. Types without their driver installed show a no-entry cursor and a tooltip naming the missing driver. |
-| **Per-type instance number** | After the type icons | Position within the type, e.g. `2` for the second Xbox slot. |
-| **Device name** | Second row | Primary mapped device, or "No device". Long names scroll. |
-| **Status text** | Third row, left | "Active", "Idle", "No mapping", or "Disabled". |
-| **Mapped / Connected counts** | Third row, right | E.g. `2 mapped, 1 connected`. |
-| **Delete button (X)** | Upper-right | Removes the slot. |
+| **Power flame** | Top-left | Slot status, shown as a flame (see below). Click to enable or disable. |
+| **Slot number** | Next to the flame | Global controller number (1, 2, 3, ...). |
+| **Type track** | Second row | A recessed segmented strip of type icons: Xbox, PlayStation, Extended, Keyboard+Mouse, MIDI. The active type is lit ember. The others are dim. Click a dim icon to switch type. When Windows MIDI Services is missing, the MIDI icon alone shows a no-entry cursor and a tooltip saying it's required. The other types have no such gate. |
+| **Per-type instance number** | After the type track | Position within the type, e.g. `#2` for the second Xbox slot. |
+| **Device roster** | Third row | Every mapped device, each with a device-class icon, a Bluetooth icon on wireless links, and a battery icon plus percent when the device reports it. Offline devices dim. Hover for the full untruncated list, one device per line. Shows "No device mapped" when the slot is empty. |
+| **Status text + counts** | Fourth row | The slot state in words (see below), then `2 mapped, 1 connected`. |
+| **Stage ledger** | Fifth row | One small icon per pipeline stage the slot's devices have: sticks, triggers, gyro, lighting, touchpad, audio. An icon glows ember when that stage carries a non-default setup and stays steel when it is untouched. Hover an icon for a per-device readout. |
+| **Delete button (X)** | Upper-right | Removes the slot. Appears on hover. |
 
-### Power icon colors
+### Slot status
 
-| Color | Condition | Tooltip |
-|-------|-----------|---------|
-| **Green** | Enabled with at least one mapped device connected. Stays green during the HIDMaestro inactivity grace period (default 60 s). | "Active" |
-| **Yellow** | Enabled but blocked. No devices, engine stopped, driver missing, or the inactivity timer fired and the virtual controller has been torn down (slot config kept). | Shows the reason |
-| **Flashing green** | Initializing. | "Initializing" |
-| **Red** | Manually disabled. | "Disabled" |
+The power flame and the status text both track the slot's state. Hovering the flame shows the status word.
 
-Click anywhere on a card (except the delete or power button) to open the slot's configuration: [[Button and Axis Mappings]], [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], [[Adaptive Triggers]], [[Lighting]], and [[Macros]].
+| Status text | Flame | Meaning |
+|-------------|-------|---------|
+| **Forging** | Ember, with a glow | Enabled, a device is connected, output is live. Holds through the HIDMaestro inactivity grace period (default 60 s). |
+| **Idle** | Ember | A mapped device dropped offline. The controller is holding through its grace period. |
+| **Awaiting devices** | Gold | Enabled and mapped, but nothing is connected and the controller is down, or the engine is stopped. |
+| **Cold** | Steel outline | Enabled with no devices mapped. |
+| **Initializing** | Flashing ember | The controller is coming up. |
+| **Disabled** | Steel outline | Turned off with the power flame. |
+
+Click anywhere on a card (except the delete or power flame) to open the slot's configuration: [[Button and Axis Mappings]], [[Stick Deadzones]], [[Trigger Deadzones]], [[Force Feedback]], [[Adaptive Triggers]], [[Lighting]], and [[Macros]].
 
 ### Reordering slots
 
-Drag a card by its body to reorder slots inside the same type group. Xbox, PlayStation, Extended, Keyboard+Mouse, and MIDI each reorder on their own. Cross-type drops are ignored. The per-type instance number (the `2` on the second Xbox slot) updates as soon as you drop.
+Drag a card by its body to reorder slots inside the same type group. Xbox, PlayStation, Extended, Keyboard+Mouse, and MIDI each reorder on their own. Cross-type drops are ignored. The per-type instance number (the `#2` on the second Xbox slot) updates as soon as you drop.
 
-Same-profile reorders are a pointer swap. No kernel rebuild, no game disconnection. Different-profile reorders rebuild only the positions whose profile changed. See [[Controller Slots#what-rebuilds-on-reorder|Controller Slots]].
+Same-profile reorders are a pointer swap. No kernel rebuild, no game disconnection. Different-profile reorders rebuild only the positions whose profile changed. See [[Controller Slots|Controller Slots#what-happens-on-reorder]].
 
 ### Add Controller
 
@@ -94,7 +106,7 @@ Broadcasts gyroscope and accelerometer data over UDP using the DSU/Cemuhook prot
 |---------|-------------|
 | **Enable DSU motion server** | Starts and stops the server. |
 | **Port** | UDP port. Default `26760`. Change only on conflict. Range `1024-65535`. |
-| **Status indicator** | Green dot when running, red dot when stopped. |
+| **Status indicator** | A flame beside the status text. Ember when running, a steel outline when stopped. |
 
 The DSU protocol caps at 4 slots, so only the first 4 virtual controllers broadcast motion data.
 
@@ -110,7 +122,7 @@ A browser-based controller you can open from any device on the same network.
 |---------|-------------|
 | **Enable web controller** | Starts and stops the web server. |
 | **Port** | HTTP/WebSocket port. Default `8080`. Range `1024-65535`. |
-| **Status indicator** | Green dot when running. The local URL becomes clickable. Red dot when stopped. |
+| **Status indicator** | A flame beside the status text. Ember when running, steel outline when stopped. The text reads "Running on `<url>`". |
 
 See [[Web Controller]] for full details.
 
@@ -125,7 +137,7 @@ Shares controllers with a paired PadForge on another PC over your network. A dev
 | **Enable Remote Link server** | Starts and stops listening for peers. |
 | **Reconnect automatically** | Re-establishes known pairings when they come back online. |
 | **Port** | Link port with a reset button. Default `27500`. |
-| **Status indicator** | Green dot and "Listening on `<port>`" when running, red when stopped. |
+| **Status indicator** | A flame beside the status text: ember and "Listening on `<port>`" when running, steel outline when stopped. |
 
 ### Identity Protection
 
@@ -146,9 +158,9 @@ An on-screen, transparent touch surface you can pin to any monitor. Drives the t
 | Control | Description |
 |---------|-------------|
 | **Enable touchpad overlay** | Shows the transparent overlay window. |
-| **Opacity** | Slider plus percentage box, 0-100%. |
-| **Monitor** | Picks which display the overlay snaps to. |
-| **Reset position** | Snaps the overlay back to the default size and position on the current monitor. |
+| **Opacity** | Slider plus percentage box, 0-100%, with a reset button. |
+| **Reset position** | Recenters the overlay on its monitor. |
+| **Status indicator** | A flame: ember while the overlay is showing, steel outline when hidden. |
 
 The overlay tracks 1-2 finger contacts and forwards them to whichever PlayStation-output slot has a touchpad bound. Multi-touch is supported when the OS reports touch events. Mouse drag falls back to single-finger.
 
@@ -161,10 +173,9 @@ Install status for each driver. Name on the left, status on the right.
 | Driver / Service | Purpose | When to install |
 |-----------------|---------|-----------------|
 | **HidHide** | Hides physical controllers from games to prevent double input. | Games see both the physical and the virtual controller. |
-| **HIDMaestro** | Creates virtual Xbox, PlayStation, and Extended (DirectInput) controllers from one user-mode driver. 225+ device profiles. | Required for Xbox, PlayStation, or Extended slots. Replaces ViGEmBus and vJoy from PadForge v2. |
 | **Windows MIDI Services** | MIDI virtual controller output. Requires Windows 11 24H2 or later. | You want to send MIDI to DAWs, synths, or VJ tools. |
 
-If a driver is missing, the matching controller-type icons on the slot cards are greyed out. Install or remove drivers from [[Settings]].
+When Windows MIDI Services is missing, the MIDI type icon on a slot card shows a no-entry cursor and a tooltip saying it's required. Install or remove drivers from [[Settings]]. HIDMaestro and the full driver list live on the [[Driver Management]] page.
 
 ---
 
@@ -177,3 +188,7 @@ If a driver is missing, the matching controller-type icons on the slot cards are
 - [[Profiles]]: per-app profile switching.
 - [[DSU Motion Server]]: gyro streaming for emulators.
 - [[Web Controller]]: browser-based virtual controller.
+
+---
+
+*Last updated for PadForge 4.0.0*

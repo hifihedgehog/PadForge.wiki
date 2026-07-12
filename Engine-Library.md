@@ -2,7 +2,7 @@
 
 *The `PadForge.Engine` assembly: data types, interfaces, and enums shared by the input pipeline and the WPF UI. No UI dependencies. Targets `net10.0-windows`.*
 
-> **v3 (2026-04-26):** Rewritten for v3. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
+> **v4 (2026-07-12):** Updated for PadForge 4.0.0. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
 ---
 
@@ -68,9 +68,9 @@ graph TB
 
 | Namespace | Contents |
 |-----------|----------|
-| `PadForge.Engine` | Output state types, device wrappers, force-feedback types, common interfaces |
+| `PadForge.Engine` | Output state types, device wrappers, force-feedback types, common interfaces, `PrecisionTouchpadReader` |
 | `PadForge.Engine.Data` | XML-persisted data models (PadSetting, UserSetting, UserDevice, MappingSet, etc.) |
-| `PadForge.Engine.Common` | `InputHookManager` (LL hook host), `PrecisionTouchpadReader`, (v3.6) `ConsumerUsageTable`, `IdleInputDetector` |
+| `PadForge.Engine.Common` | `InputHookManager` (LL hook host), (v3.6) `ConsumerUsageTable`, `IdleInputDetector` |
 | `PadForge.Engine.Common.Mapping` | (v3.2) Multi-source mapping helpers: `CombineHelper`, `SourceEvaluator`, `SourceCoercion`, `SourceKindRuntime`, `TargetKind`, `MappingExpression` |
 | `PadForge.Engine.Haptics` | (v3.6) HD haptic tone path (#147): `HapticToneEncoder` (per-family wire bytes), `HapticToneReducer` (PCM to tone), `WiiSpeakerAdpcm` (Yamaha 4-bit ADPCM, off the live path) |
 | `PadForge.Engine.Touchpad` | (v3.3) Touchpad gesture pipeline: `GestureRecognizer` (Tier 1/2/3 detector), `ShapeRecognizer` (canonical $Q point-cloud matcher), `ShapeTemplate`, `AngularMarginRecognizer`, `InBoxShapeTemplates`, `TouchpadCustomGesture`, `TouchpadGestureContext`, `TouchpadGestureSettings` |
@@ -148,6 +148,7 @@ public struct Gamepad
     public short ThumbLY;        // -32768 to 32767
     public short ThumbRX;        // -32768 to 32767
     public short ThumbRY;        // -32768 to 32767
+    public bool Share;           // Xbox Series Share button, outside the Buttons mask (HM bit 12)
 
     // Methods
     public bool IsButtonPressed(ushort flag);
@@ -155,6 +156,8 @@ public struct Gamepad
     public void Clear();
 }
 ```
+
+`Share` is a standalone `bool`, not a `Buttons` bit. All 16 XInput-equivalent bits are used, so the Xbox Series Share button rides outside the mask. HIDMaestro exposes it as `HMButton.Share` (bit 12) on Xbox Series profiles.
 
 ### Button Flag Constants
 
@@ -183,7 +186,7 @@ public struct Gamepad
 |--------|-----------|-------------|
 | `IsButtonPressed` | `bool IsButtonPressed(ushort flag)` | `true` if the button flag bit is set in `Buttons` |
 | `SetButton` | `void SetButton(ushort flag, bool pressed)` | Sets or clears a button flag bit via bitwise OR/AND |
-| `Clear` | `void Clear()` | Resets all fields to zero |
+| `Clear` | `void Clear()` | Resets all fields to zero, including `Share` to false |
 
 ---
 
@@ -225,6 +228,7 @@ public struct ExtendedRawState
     public short[] Axes;      // Up to 8 axes (signed short range -32768..32767)
     public uint[] Buttons;    // Button state as 4 x 32-bit words = 128 buttons max
     public int[] Povs;        // Up to 4 POV hat switches (-1=centered, 0-35900=direction)
+    public short[] HardwareAxes; // Pre-tuning snapshot of Axes (#174). Runtime-only, null unless populated
 
     public static ExtendedRawState Create(int nAxes, int nButtons, int nPovs);
     public void SetButton(int index, bool pressed);
@@ -249,6 +253,10 @@ Buttons use a 128-bit bitmask stored as `uint[4]` (32 buttons per word).
 ### POV Values
 
 Hundredths of degrees: 0=N, 4500=NE, 9000=E, 13500=SE, 18000=S, 22500=SW, 27000=W, 31500=NW, `0xFFFFFFFF` (&minus;1) = centered.
+
+### HardwareAxes
+
+(v4) Pre-tuning snapshot of `Axes`, taken before center offset, boundary reshape, deadzone, and curve (#174 stick boundary calibration). The calibration capture and the preview's cold dot read the frame the samples were recorded in. Runtime-only and absent from every wire / persistence mirror. Null when the producer did not populate it, in which case consumers fall back to `Axes`.
 
 ---
 
@@ -303,6 +311,17 @@ public struct KbmRawState
     public short PreDzMouseDeltaY;  // Mouse Y before center offset + deadzone
     public short PreDzScrollDelta;  // Scroll before deadzone
 
+    // Horizontal tilt-wheel (#154)
+    public short ScrollDeltaH;      // Horizontal scroll (+ = right), sent as MOUSEEVENTF_HWHEEL
+    public short PreDzScrollDeltaH; // Horizontal scroll before deadzone
+
+    // Absolute pointer aim (#146 Wii IR)
+    public float MouseAbsX;         // Normalized [-1..+1] screen X
+    public float MouseAbsY;         // Normalized [-1..+1] screen Y
+    public bool  MouseAbsValid;     // Any-axis OR: true while the pointer is tracking
+    public bool  MouseAbsXValid;    // Per-axis validity (mixed IR/stick mappings)
+    public bool  MouseAbsYValid;
+
     // Methods
     public bool GetKey(byte vk);
     public void SetKey(byte vk, bool pressed);
@@ -321,8 +340,8 @@ public struct KbmRawState
 | `SetKey` | `void SetKey(byte vk, bool pressed)` | Sets or clears a VK code bit. |
 | `GetMouseButton` | `bool GetMouseButton(int index)` | `true` if mouse button bit is set (0=LMB, 1=RMB, 2=MMB, 3=X1, 4=X2). |
 | `SetMouseButton` | `void SetMouseButton(int index, bool pressed)` | Sets or clears a mouse button bit. |
-| `Clear` | `void Clear()` | Zeros all keys, mouse deltas, scroll, mouse buttons, and pre-deadzone fields. |
-| `Combine` | `static KbmRawState Combine(KbmRawState a, KbmRawState b)` | Merges two KBM states. Keys and mouse buttons OR'd. Deltas and scroll use largest absolute magnitude. |
+| `Clear` | `void Clear()` | Zeros all keys, mouse deltas, both scroll axes, mouse buttons, pre-deadzone fields, and the absolute-pointer fields. |
+| `Combine` | `static KbmRawState Combine(KbmRawState a, KbmRawState b)` | Merges two KBM states. Keys and mouse buttons OR'd. Deltas and both scroll axes take largest absolute magnitude. Absolute-pointer coordinates take the tracking side per axis, and the `MouseAbs*Valid` flags OR. |
 
 ---
 
@@ -441,6 +460,7 @@ public class CustomInputState
     public bool[] Buttons;        // true = pressed; index 16 = SDL_GAMEPAD_BUTTON_TOUCHPAD
     public float[] Gyro;          // [X, Y, Z] radians per second
     public float[] Accel;         // [X, Y, Z] meters per second squared
+    public float[] AccelAux;      // [X, Y, Z] m/s^2 aux/left accelerometer (#199 Nunchuk / left Joy-Con)
     public TouchpadInputState[] Touchpads; // per-pad contacts, replaced TouchpadFingers[6]/TouchpadDown[2] in v3.3 (multi-pad, e.g. Steam Controller)
     public MidiInputState Midi;     // MIDI note/CC state for MIDI-input devices (#128), null until a MIDI read
     public int BatteryPercent;      // 0..100 or -1 if unknown. Refreshed periodically, not per-frame.
@@ -452,9 +472,12 @@ public class CustomInputState
     public float JoyCon2MouseDX;    // Joy-Con 2 optical mouse X delta since last poll (#154)
     public float JoyCon2MouseDY;    // Joy-Con 2 optical mouse Y delta since last poll (#154)
 
-    // Constructors
+    // v4 mouse-gesture source (#200): unclamped Raw Input counts
+    public int MouseRawDX;          // Raw mouse X counts since last poll (before Axis[0] clamp)
+    public int MouseRawDY;          // Raw mouse Y counts since last poll (before Axis[1] clamp)
+
+    // Constructor
     public CustomInputState();
-    public CustomInputState(int[] axes, int[] sliders, int[] povs, bool[] buttons);
 
     // Methods
     public CustomInputState Clone();
@@ -463,18 +486,17 @@ public class CustomInputState
 }
 ```
 
-### Constructors
+### Constructor
 
 | Constructor | Description |
 |-------------|-------------|
-| `CustomInputState()` | Zeroed arrays at default sizes. POVs init to &minus;1 (centered). Gyro/Accel are `float[3]`. `Touchpads` and `Midi` start null and are allocated lazily on first read. `BatteryPercent` defaults to &minus;1 (unknown), `BatteryCharging` to false. |
-| `CustomInputState(int[], int[], int[], bool[])` | Copies arrays up to max lengths (snapshot isolation). POVs init to &minus;1 before copy. |
+| `CustomInputState()` | Zeroed arrays at default sizes. POVs init to &minus;1 (centered). Gyro/Accel/AccelAux are `float[3]`. `Touchpads` and `Midi` start null and are allocated lazily on first read. `BatteryPercent` defaults to &minus;1 (unknown), `BatteryCharging` to false. |
 
 ### Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays (Axis, Sliders, Povs, Buttons, Gyro, Accel, Touchpads) plus the Midi state and the scalar Battery fields. |
+| `Clone` | `CustomInputState Clone()` | Deep copy of all arrays (Axis, Sliders, Povs, Buttons, Gyro, Accel, AccelAux, Touchpads) plus the Midi state, the pointer / mouse fields (Ir, JoyConIrIntensity, JoyCon2MouseDX/DY, MouseRawDX/DY), and the scalar Battery fields. |
 | `GetAxisMask` | `static void GetAxisMask(DeviceObjectItem[], int, out int, out int, out int)` | Scans device objects to build axis and FFB actuator bitmasks. Bit N = axis/actuator N exists. |
 
 ### Value Conventions
@@ -487,6 +509,7 @@ public class CustomInputState
 | `Buttons` | bool | false | 256 max (covers full Windows VK range) |
 | `Gyro` | float[3] | 0.0 | Radians/s. Gyro-capable devices only |
 | `Accel` | float[3] | 0.0 | m/s&sup2;. Accelerometer-capable devices only |
+| `AccelAux` | float[3] | 0.0 | (v4) m/s&sup2; auxiliary/left accelerometer (#199). SDL_SENSOR_ACCEL_L: the Nunchuk's own sensor, or the left half of a combined Joy-Con pair. Zeroed without the sensor |
 | `Touchpads` | TouchpadInputState[] | null | Per-pad contacts. One entry per physical pad (Steam Controller reports more than one). Each carries per-finger X/Y (0.0–1.0) and contact state. Replaced `TouchpadFingers[6]` / `TouchpadDown[2]` in v3.3 |
 | `Midi` | MidiInputState | null | MIDI note / CC state for MIDI-input devices (#128). Allocated on the first MIDI read |
 | `BatteryPercent` | int | -1 | SDL3-reported charge level. 0-100 = percentage; -1 = unknown. Not refreshed every frame. |
@@ -495,6 +518,8 @@ public class CustomInputState
 | `JoyConIrIntensity` | float | 0.0 | (v3.6) Right Joy-Con NIR camera average intensity 0..1 (#151). Covered reads bright (high), uncovered dark (low). 0 when the camera is off. Excluded from the idle test. |
 | `JoyCon2MouseDX` | float | 0.0 | (v3.6) Joy-Con 2 optical mouse X delta since the previous poll (#154). +X = right. 0 when idle or absent. |
 | `JoyCon2MouseDY` | float | 0.0 | (v3.6) Joy-Con 2 optical mouse Y delta since the previous poll (#154). +Y = toward the user (down). 0 when idle or absent. |
+| `MouseRawDX` | int | 0 | (v4) Unclamped Raw Input mouse X counts since the previous poll (#200). Feeds the mouse-gesture recognizer, which needs the counts before `Axis[0]` clamps them to the stick range. 0 when idle or non-mouse. |
+| `MouseRawDY` | int | 0 | (v4) Unclamped Raw Input mouse Y counts since the previous poll (#200). 0 when idle or non-mouse. |
 
 ---
 
@@ -515,18 +540,28 @@ public interface ISdlInputDevice : IDisposable
     Guid ProductGuid { get; }
     string DevicePath { get; }
     string SerialNumber { get; }
+    string SdlGuid { get; }
     ushort VendorId { get; }
     ushort ProductId { get; }
 
     // Capabilities
     int NumAxes { get; }
+    int RawAxisCount => NumAxes;                        // default; SdlDeviceWrapper overrides (#193)
+    bool HasExtraGenericAxes => false;                  // raw axes beyond the standard six (#193)
     int NumButtons { get; }
     int RawButtonCount { get; }
+    int[] SupportedButtonIndices { get; }               // sparse list of exposed button positions
     int NumHats { get; }
+    IntPtr GamepadHandle { get; }                       // SDL_Gamepad pointer, Zero if not gamepad-opened
     bool HasRumble { get; }
+    bool HasRumbleTriggers { get; }                     // per-trigger impulse motors (Xbox One+)
     bool HasHaptic { get; }
     bool HasGyro { get; }
     bool HasAccel { get; }
+    bool HasAccelAux => false;                          // aux/left accelerometer (#199)
+    bool HasTouchpad { get; }
+    int NumTouchpads => HasTouchpad ? 1 : 0;            // per-device pad count (SDL wrapper overrides)
+    int[] TouchpadFingerCounts => Array.Empty<int>();   // per-pad finger counts
     bool IsAttached { get; }
 
     // Haptic
@@ -556,16 +591,26 @@ public interface ISdlInputDevice : IDisposable
 | `ProductGuid` | `Guid` | Product GUID from VID/PID for device family identification |
 | `DevicePath` | `string` | Device path (may be empty) |
 | `SerialNumber` | `string` | Serial number, e.g., Bluetooth MAC (may be empty) |
+| `SdlGuid` | `string` | SDL joystick GUID (32 hex chars) for gamecontrollerdb matching |
 | `VendorId` | `ushort` | USB Vendor ID |
 | `ProductId` | `ushort` | USB Product ID |
 | `NumAxes` | `int` | Axis count (6 for gamepads) |
+| `RawAxisCount` | `int` | Total raw joystick axes before the gamepad layout caps `NumAxes` to 6. Default-interface member returning `NumAxes`. Only `SdlDeviceWrapper` overrides it (#193) |
+| `HasExtraGenericAxes` | `bool` | True when raw axes beyond the standard six surface as "Axis N" sources (#193). Default-interface member, `false` for everything but `SdlDeviceWrapper` |
 | `NumButtons` | `int` | Button count (11 for gamepads) |
 | `RawButtonCount` | `int` | Raw joystick button count before gamepad remapping. May exceed `NumButtons` |
+| `SupportedButtonIndices` | `int[]` | Sparse list of button positions the device actually exposes. Lets the preview skip positions the device lacks (e.g., paddles) |
 | `NumHats` | `int` | POV hat count (1 for gamepads) |
+| `GamepadHandle` | `IntPtr` | Native `SDL_Gamepad` pointer, `IntPtr.Zero` if not opened as a Gamepad. Used by the DualSense passthrough dispatcher for `SDL_SendGamepadEffect` |
 | `HasRumble` | `bool` | Supports simple rumble |
+| `HasRumbleTriggers` | `bool` | Per-trigger ("impulse") rumble motors (Xbox One / Elite / Series). Driven by `SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN` |
 | `HasHaptic` | `bool` | Has an SDL haptic handle open |
 | `HasGyro` | `bool` | Has gyroscope sensor |
 | `HasAccel` | `bool` | Has accelerometer sensor |
+| `HasAccelAux` | `bool` | Has an auxiliary/left accelerometer (#199 Nunchuk / left Joy-Con, SDL_SENSOR_ACCEL_L). Default-interface member, `false` except on the SDL wrapper and the Remote Link peer mirror |
+| `HasTouchpad` | `bool` | Has at least one touchpad surface |
+| `NumTouchpads` | `int` | Distinct touchpad surfaces (Steam Controller 2026 / Deck = 2, DualSense / DS4 = 1). Default-interface member returning `HasTouchpad ? 1 : 0`. The SDL wrapper overrides with the real count |
+| `TouchpadFingerCounts` | `int[]` | Per-touchpad finger count from `SDL_GetNumGamepadTouchpadFingers`. Default-interface member returning empty. The SDL wrapper overrides |
 | `IsAttached` | `bool` | Handle still valid and connected |
 | `HapticStrategy` | `HapticEffectStrategy` | Best haptic strategy chosen at open time |
 | `HapticHandle` | `IntPtr` | SDL haptic handle (`IntPtr.Zero` if none) |
@@ -598,7 +643,6 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 | `Joystick` | `IntPtr` | `IntPtr.Zero` | Raw SDL joystick handle. Always valid when open. |
 | `GameController` | `IntPtr` | `IntPtr.Zero` | SDL Gamepad handle. Zero if not a gamepad. |
 | `Haptic` | `IntPtr` | `IntPtr.Zero` | SDL haptic handle. Non-zero when haptic FFB available. |
-| `ProductVersion` | `ushort` | 0 | USB Product Version |
 | `JoystickType` | `SDL_JoystickType` | `UNKNOWN` | SDL joystick type classification |
 | `IsGameController` | `bool` | (computed) | `true` if opened as an SDL Gamepad |
 | `HasIrCamera` | `bool` | (set at open) | Wii Remote IR camera present. Drives the IR Pointer joystick-direct read (#146). |
@@ -624,7 +668,7 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `BuildProductGuid` | `static Guid BuildProductGuid(ushort vid, ushort pid)` | Synthetic GUID from VID+PID. bytes[0–1]=VID LE, [2–3]=PID LE, [4–15]=0x00. |
-| `BuildInstanceGuid` | `static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid, uint instanceId, string serial = null)` | Deterministic GUID via MD5. Priority: VID+PID+Serial (stable), device path (wired), VID+PID+SDL ID (session-only). |
+| `BuildInstanceGuid` | `static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid, uint instanceId, string serial = null, string sdlGuid = null)` | Deterministic GUID via MD5. Priority: VID+PID+Serial (stable), device path (wired), VID+PID+SDL ID (session-only). |
 | `HatToCentidegrees` | `static int HatToCentidegrees(byte hat)` | SDL hat bitmask to centidegrees (&minus;1 for centered). |
 | `DpadToCentidegrees` | `static int DpadToCentidegrees(bool up, bool down, bool left, bool right)` | 4 D-pad booleans to centidegrees (supports 8-way diagonals). |
 
@@ -827,7 +871,7 @@ Virtual input device for a browser-connected gamepad. Implements `ISdlInputDevic
 |----------|-------|-------------|
 | `WebVendorId` | `0xBEEF` | Distinctive VID to avoid HIDMaestro filter false positives |
 | `WebProductId` | `0xCA7E` | Distinctive PID |
-| `WebProductGuid` | `{BEBC0000-...}` | Fixed ProductGuid for all web controller instances |
+| `WebProductGuidBase` | `{BEBC0000-0000-0000-0000-CAFEFACE0001}` | Base ProductGuid. The instance `ProductGuid` is this MD5-mixed with the layout key (`"xbox360"` / `"ds4"` / `"touchpad"`), so different layouts read as different products. |
 
 ### Fixed Capabilities
 
@@ -844,10 +888,10 @@ Virtual input device for a browser-connected gamepad. Implements `ISdlInputDevic
 ### Constructor
 
 ```csharp
-public WebControllerDevice(string clientId, string displayName)
+public WebControllerDevice(string clientId, string displayName, bool isTouchpad = false, string layoutKey = "xbox360")
 ```
 
-Creates a web controller. `clientId` is a unique browser localStorage identifier. `InstanceGuid` derived from client ID via MD5. `SdlInstanceId` is the client ID hash code. Stick axes init to center (32767), trigger axes to 0.
+Creates a web controller. `clientId` is a unique browser localStorage identifier. `InstanceGuid` derived from client ID via MD5. `SdlInstanceId` is the client ID hash code. Stick axes init to center (32767), trigger axes to 0. `isTouchpad` reports the device as a touchpad. `layoutKey` (`"xbox360"` / `"ds4"` / `"touchpad"`) is MD5-mixed into `ProductGuid` so different layouts read as different products.
 
 ### Events
 
@@ -909,11 +953,7 @@ public class DeviceObjectItem
     public int InputIndex { get; set; }                        // Default: 0
     public int Offset { get; set; }                            // Default: 0
 
-    // Aspect
-    public ObjectAspect Aspect { get; set; }                   // Default: Position
-
     // Computed helpers (read-only)
-    public bool IsForceActuator { get; }
     public bool IsAxis { get; }
     public bool IsButton { get; }
     public bool IsPov { get; }
@@ -932,13 +972,11 @@ public class DeviceObjectItem
 | `ObjectType` | `DeviceObjectTypeFlags` | `All` | Classification flags |
 | `InputIndex` | `int` | `0` | Zero-based index into `CustomInputState` arrays |
 | `Offset` | `int` | `0` | Byte offset (synthetic for SDL, mapping compatibility) |
-| `Aspect` | `ObjectAspect` | `Position` | Object aspect |
 
 ### Computed Properties
 
 | Property | Logic |
 |----------|-------|
-| `IsForceActuator` | `(ObjectType & ForceFeedbackActuator) != 0` |
 | `IsAxis` | `(ObjectType & Axis) != 0` |
 | `IsButton` | `(ObjectType & Button) != 0` |
 | `IsPov` | `(ObjectType & PointOfViewController) != 0` |
@@ -965,26 +1003,6 @@ public enum DeviceObjectTypeFlags : int
     Button = 12,
     PointOfViewController = 16,
     ForceFeedbackActuator = 0x01000000
-}
-```
-
-### ObjectAspect
-
-```csharp
-[Flags]
-public enum ObjectAspect : int
-{
-    Position = 0x100
-}
-```
-
-### EffectParameterFlags
-
-```csharp
-[Flags]
-public enum EffectParameterFlags : int
-{
-    None = 0
 }
 ```
 
@@ -1314,7 +1332,7 @@ public struct DeviceInfo
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `IsGamepadIdle` | `static bool IsGamepadIdle(CustomInputState s)` | Absolute test for gamepad-typed devices (auto-map axis convention: sticks on axes 0/1/3/4 centered at 32767, triggers on axes 2/5 at rest 0). Idle when no button is pressed, no POV is deflected, both sticks sit inside the stick slop band, both triggers sit under the trigger slop, no touchpad finger is down, and the IR pointer / Joy-Con 2 mouse are inactive. |
+| `IsGamepadIdle` | `static bool IsGamepadIdle(CustomInputState s, CustomInputState previous = null)` | Absolute test for gamepad-typed devices (auto-map axis convention: sticks on axes 0/1/3/4 centered at 32767, triggers on axes 2/5 at rest 0). Idle when no button is pressed, no POV is deflected, both sticks sit inside the stick slop band, both triggers sit under the trigger slop, no touchpad finger is down, and the IR pointer / Joy-Con 2 mouse / Raw Input mouse are inactive. When `previous` is supplied, extra axes past 5 (#193) and sliders also take the change-detection test. |
 | `IsUnchanged` | `static bool IsUnchanged(CustomInputState current, CustomInputState previous)` | Generic change-detection test for devices whose axis layout and rest positions are unknown (raw joysticks, wheels, remotes). Idle means "nothing moved since the previous poll" within a small slop. Known limit: an axis held rock-steady off-rest reads idle. |
 
 ### Constants
@@ -1325,7 +1343,7 @@ public struct DeviceInfo
 | `TriggerSlop` | 1024 | Trigger slop above 0 rest. Absorbs worn-pot jitter. |
 | `DeltaSlop` | 1024 | Axis / slider delta slop for the change-detection test. |
 
-Motion sensors (gyro / accel) are deliberately ignored, as DS4Windows ignores them: gyro noise never settles and would defeat the countdown forever. `JoyConIrIntensity` is excluded for the same reason (passive ambient-light scalar, never settles). The Wii IR pointer (`Ir.Detected`, #146) and the Joy-Con 2 mouse deltas (`JoyCon2MouseDX/DY`, #154) count as activity, so a user aiming or moving only those sources is not disconnected mid-use.
+Motion sensors (gyro / accel) are deliberately ignored, as DS4Windows ignores them: gyro noise never settles and would defeat the countdown forever. `JoyConIrIntensity` is excluded for the same reason (passive ambient-light scalar, never settles). The Wii IR pointer (`Ir.Detected`, #146), the Joy-Con 2 mouse deltas (`JoyCon2MouseDX/DY`, #154), and the Raw Input mouse counts (`MouseRawDX/DY`, #200) count as activity, so a user aiming or moving only those sources is not disconnected mid-use.
 
 ---
 
@@ -1466,7 +1484,7 @@ Detects ~40 Hz to ~1300 Hz over an ~83 ms ring. Near-silent or unvoiced windows 
 
 (v3.6, #146) Yamaha 4-bit ADPCM codec for the Wii Remote speaker. The expand-nibble math (DiffLookup / IndexScale / clip) is the public WiiBrew / Dolphin algorithm. Two samples pack per byte, **low nibble first** (the order real Wii speaker hardware consumes, hardware-verified via the ffmpeg `adpcm_yamaha` + WiimoteLib playback path).
 
-> **Off the live path.** The live `WiiSpeakerService` ships 8-bit PCM (memoryless, robust to the SDL-shared BT link), not this differential ADPCM. This codec is kept compiled and unit-tested (`HapticEncoderTests`) as the verified reference implementation only.
+> **Off the live path.** The live `WiiSpeakerService` ships 8-bit PCM (memoryless, tolerant of the SDL-shared BT link), not this differential ADPCM. This codec is kept compiled and unit-tested (`HapticEncoderTests`) as the verified reference implementation only.
 
 ```csharp
 public static class WiiSpeakerAdpcm
@@ -1604,6 +1622,20 @@ Stored separately from UserSettings, linked via `PadSettingChecksum`. Multiple U
 | `RightThumbCenterOffsetX` | `string` | `[XmlElement]` | `"0"` | |
 | `RightThumbCenterOffsetY` | `string` | `[XmlElement]` | `"0"` | |
 
+### Stick Boundary Calibration (#174)
+
+| Property | Type | Serialization | Default | Description |
+|----------|------|---------------|---------|-------------|
+| `LeftThumbBoundaryMap` | `string` | `[XmlElement]` | `""` | Measured left-stick boundary map: space-separated per-angle radii scaled by 100. Empty = uncalibrated, no reshaping. Reshaping runs before center offset, deadzone, and curve. |
+| `RightThumbBoundaryMap` | `string` | `[XmlElement]` | `""` | Measured right-stick boundary map. Empty = uncalibrated. |
+
+### Wii Pointer (#203)
+
+| Property | Type | Serialization | Default | Description |
+|----------|------|---------------|---------|-------------|
+| `PointerMode` | `string` | `[XmlElement]` | `"Mouse"` | Wii IR pointer cursor drive. `"Mouse"` = absolute aim, `"FpsMouse"` = center-offset velocity, `"Mouse43"` / `"Mouse169"` = cursor confined to an aspect region with border pin. Per (device, slot). Shapes the cursor drive only. The "IR Pointer X/Y" mapping sources read raw regardless. |
+| `PointerFpsSpeed` | `string` | `[XmlElement]` | `"35"` | FPS Mouse speed, pixels per 10 ms at full deflection. |
+
 ### Force Feedback Settings
 
 | Property | Type | Serialization | Default | Description |
@@ -1693,6 +1725,21 @@ Same pattern as Extended/MIDI/KBM mappings. Keys = target mapping names (e.g. `"
 |----------|------|---------------|-------------|
 | `HasAnyMapping` | `bool` | `[XmlIgnore]` | `true` if any mapping property has a non-empty descriptor. |
 
+### Clipboard-Only Payload Properties
+
+Opaque payloads the App-side Copy path fills and the Paste path consumes. `ToJson` / `FromJson` round-trip them verbatim so the Engine keeps no App ViewModel references. All are `[XmlIgnore]` + `[JsonIgnore]`, so none reach the on-disk XML.
+
+| Property | Type | ToJson key | Description |
+|----------|------|------------|-------------|
+| `SlotDeviceConfigsJson` | `string` | `__SlotDeviceConfigs` | Per-(slot, device) bag: lighting, adaptive triggers, Mic LED, Player LED, audio-reactive, palette, tone filter. Was `__SlotPlayStationConfigs` before the DeviceSlotConfig rename. |
+| `SlotExtendedConfigJson` | `string` | `__SlotExtendedConfig` | Extended custom layout snapshot (axis / trigger / POV / button counts, OEM / Product strings, FFB toggle). |
+| `SlotMidiConfigJson` | `string` | `__SlotMidiConfig` | MIDI slot layout snapshot (channel, velocity, CC + note ranges). |
+| `SlotKbmConfigJson` | `string` | `__SlotKbmConfig` | KBM slot config: SOCD mode + key pairs (#205). |
+| `SlotShiftActivatorsJson` | `string` | `__SlotShiftActivators` | Slot shift authoring: ShiftActivators + Base flyout appearance (#119). |
+| `SlotPerDeviceSettingsJson` | `string` | `__SlotPerDeviceSettings` | Every device's PadSetting on the source slot (`PerDeviceSettingsEntry[]`), so all devices' per-device tuning round-trips through Copy / Paste and Copy From. |
+| `DeviceScopedMultiSourceRows` | `List<MappingRow>` | `__MultiSourceRows` | This device's slice of the slot's multi-source rows (#61). |
+| `SlotMultiSourceRows` | `List<MappingRow>` | `__SlotRows` | Whole-slot snapshot of every multi-source row, source DeviceGuids preserved. |
+
 ### Methods
 
 | Method | Signature | Description |
@@ -1703,9 +1750,9 @@ Same pattern as Extended/MIDI/KBM mappings. Keys = target mapping names (e.g. `"
 | `UpdateChecksum` | `void UpdateChecksum()` | Computes and stores checksum in `PadSettingChecksum`. |
 | `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves deadzone and FFB settings. |
 | `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty mapping descriptor strings. |
-| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isExtended)` | JSON for clipboard. Embeds `__OutputType` / `__IsExtended` layout metadata, the mapping dicts (`__ExtendedMappings`, `__MidiMappings`, `__KbmMappings`, `__MappingDeadZones`), the typed touchpad sub-tree (`__TouchpadSettings`), and the clipboard-only per-slot payloads when set on the source (`__SlotPerDeviceSettings`, `__SlotPlayStationConfigs`, `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotMultiSourceRows`, `__DeviceScopedMultiSourceRows`). |
+| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isExtended)` | JSON for clipboard. Embeds `__OutputType` / `__IsExtended` layout metadata, the mapping dicts (`__ExtendedMappings`, `__MidiMappings`, `__KbmMappings`, `__MappingDeadZones`, `__MappingBidirectional`), the typed touchpad and mouse-gesture sub-trees (`__TouchpadSettings`, `__MouseGestureSettings`), and the clipboard-only per-slot payloads written only when set on the source: `__SlotDeviceConfigs` (was `__SlotPlayStationConfigs` before the DeviceSlotConfig rename), `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotKbmConfig` (#205 SOCD), `__SlotShiftActivators` (#119 shift authoring), `__SlotPerDeviceSettings`, `__MultiSourceRows` (device-scoped rows), and `__SlotRows` (whole-slot rows). |
 | `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON. Returns null on invalid input. |
-| `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also returns the source layout metadata so cross-layout paste can translate. Reattaches the typed `TouchpadSettings` and the clipboard-only payloads listed above when present. |
+| `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also returns the source layout metadata so cross-layout paste can translate. Reattaches the typed `TouchpadSettings` / `MouseGestureSettings` and the clipboard-only payloads listed above. Still accepts the legacy `__SlotPlayStationConfigs` key (mapped to `SlotDeviceConfigsJson`) for payloads copied by pre-v4 builds. `ToJson` no longer writes it. |
 | `CopyFrom` | `void CopyFrom(PadSetting source)` | Reflection copy of every `CopyablePropertyNames` entry. Deep-copies mapping arrays and the `TouchpadSettings` typed sub-tree. Invalidates cached dicts. |
 | `CopyFromTranslated` | `void CopyFromTranslated(PadSetting source, VirtualControllerType srcType, bool srcIsExtended, VirtualControllerType tgtType, bool tgtIsExtended)` | Cross-layout copy via `MappingTranslation`. Translates mapping properties by canonical position. |
 | `CloneDeep` | `PadSetting CloneDeep()` | Deep copy including checksum. |
@@ -1759,6 +1806,7 @@ Links a physical device to a virtual controller slot and mapping. One per device
 | `ExtendedRawOutputState` | `ExtendedRawState` | `[XmlIgnore]` | Mapped raw output for Extended slots. Forwarded to HIDMaestro via `HMaestroVirtualController.SubmitExtendedRawState`. |
 | `MidiRawOutputState` | `MidiRawState` | `[XmlIgnore]` | Mapped MIDI raw output for MIDI slots. |
 | `KbmRawOutputState` | `KbmRawState` | `[XmlIgnore]` | Mapped KBM raw output for KeyboardMouse slots. |
+| `TouchpadOutputState` | `TouchpadState` | `[XmlIgnore]` | PlayStation touchpad output for this device. Written by the background thread (Step 3), read by Step 4. |
 | `_cachedPadSetting` | `PadSetting` | `[XmlIgnore]` (internal) | Cached PadSetting reference set by SettingsManager. |
 
 ### Methods
@@ -1787,9 +1835,9 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `ProductName` | `string` | `[XmlElement]` | `""` | Product name |
 | `VendorId` | `ushort` | `[XmlElement]` | 0 | USB Vendor ID |
 | `ProdId` | `ushort` | `[XmlElement]` | 0 | USB Product ID |
-| `DevRevision` | `ushort` | `[XmlElement]` | 0 | USB Product Version / Revision |
 | `DevicePath` | `string` | `[XmlElement]` | `""` | Device file system path |
 | `SerialNumber` | `string` | `[XmlElement]` | `""` | Device serial number (e.g., Bluetooth MAC) |
+| `SdlGuid` | `string` | `[XmlElement]` | `""` | SDL joystick GUID (32 hex chars) for gamecontrollerdb matching |
 
 ### Serialized Capability Properties
 
@@ -1802,6 +1850,11 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `CapType` | `int` | `[XmlElement]` | 0 | `InputDeviceType` constant |
 | `HasGyro` | `bool` | `[XmlElement]` | `false` | Gyroscope support |
 | `HasAccel` | `bool` | `[XmlElement]` | `false` | Accelerometer support |
+| `HasAccelAux` | `bool` | `[XmlElement]` | `false` | Auxiliary/left accelerometer (#199 Nunchuk / left Joy-Con, SDL_SENSOR_ACCEL_L). Mirrors `ISdlInputDevice.HasAccelAux`. |
+| `HasTouchpad` | `bool` | `[XmlElement]` | `false` | At least one touchpad surface (DS4 / DualSense / Steam Deck) |
+| `CapTouchpadCount` | `int` | `[XmlElement]` | 0 | Touchpad surface count (Steam Controller 2026 / Deck = 2, DualSense / DS4 = 1). 0 on pre-field saves, callers fall back to `HasTouchpad`. |
+| `CapTouchpadFingerCounts` | `int[]` | (default) | `null` | Per-touchpad finger count. Index aligns with touchpad index. Null/empty on pre-field saves. |
+| `HasRumbleTriggers` | `bool` | `[XmlElement]` | `false` | Per-trigger ("impulse") rumble motors (Xbox One / Elite / Series) |
 
 ### Serialized Metadata
 
@@ -1815,6 +1868,7 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `HidHideEnabled` | `bool` | `[XmlElement]` | `false` | Hide device from games via HidHide when assigned |
 | `ConsumeInputEnabled` | `bool` | `[XmlElement]` | `false` | Suppress mapped KB/mouse inputs via hooks |
 | `ForceRawJoystickMode` | `bool` | `[XmlElement]` | `false` | Bypass SDL gamepad remapping |
+| `IdleDisconnectSeconds` | `int` | `[XmlElement]` | 0 | Idle-disconnect countdown (#162). When Bluetooth-connected and idle this long, the host radio drops the link so the pad sleeps. 0 disables. No effect over USB. No charging gate. |
 | `HidHideInstanceIds` | `List<string>` | `[XmlArray] [XmlArrayItem("Id")]` | `new()` | Cached HID instance IDs for HidHide (persisted for offline devices) |
 | `DeviceObjects` | `DeviceObjectItem[]` | `[XmlElement]` | `null` | Axis, hat, and button metadata. Populated in Step 1. Serialized for offline dropdown persistence so mapping UI can show source descriptors when the device is disconnected. |
 
@@ -1825,9 +1879,10 @@ Data model for a physical input device. Serializable properties (settings-persis
 | `Device` | `ISdlInputDevice` | `[XmlIgnore]` | Live device handle. Set in Step 1. |
 | `IsOnline` | `bool` | `[XmlIgnore]` | Connected and opened. |
 | `InputState` | `CustomInputState` | `[XmlIgnore]` | Current state snapshot (Step 2, atomic ref). |
-| `InputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `InputState`. |
 | `OldInputState` | `CustomInputState` | `[XmlIgnore]` | Previous state for change detection. |
-| `OldInputStateTime` | `DateTime` | `[XmlIgnore]` | Timestamp of `OldInputState`. |
+| `LastActiveTick` | `long` | `[XmlIgnore]` | Last `TickCount64` this device was non-idle, for the #162 idle countdown. Polling thread only. 0 = not tracked yet this connection. |
+| `IdleTrackedConnection` | `object` | `[XmlIgnore]` | Wrapper the idle countdown last stamped against. A mismatch marks a fresh connection and restarts the countdown. Polling thread only. |
+| `LastIdleCheckTick` | `long` | `[XmlIgnore]` | Last tick the #162 countdown ran, so it checks about once a second instead of at poll rate. Polling thread only. |
 | `ActuatorCount` | `int` | `[XmlIgnore]` | FFB actuator axis count. |
 | `ForceFeedbackState` | `ForceFeedbackState` | `[XmlIgnore]` | Per-device FFB state. |
 
@@ -1837,6 +1892,12 @@ Data model for a physical input device. Serializable properties (settings-persis
 |----------|------|---------------|-------------|
 | `IsMouse` | `bool` | `[XmlIgnore]` | `CapType == InputDeviceType.Mouse` |
 | `IsKeyboard` | `bool` | `[XmlIgnore]` | `CapType == InputDeviceType.Keyboard` |
+| `IsTouchpad` | `bool` | `[XmlIgnore]` | `CapType == InputDeviceType.Touchpad` |
+| `IsConsumerControl` | `bool` | `[XmlIgnore]` | `CapType == InputDeviceType.ConsumerControl` (#168) |
+| `HasIrCamera` | `bool` | `[XmlIgnore]` | Wii Remote IR camera. Identity-derived from VID `0x057E` + name prefix "Nintendo Wii Remote", correct online or offline (#146). Gates the "IR Pointer X/Y" sources. |
+| `IsBalanceBoard` | `bool` | `[XmlIgnore]` | Wii Balance Board. VID `0x057E` + name contains "Balance Board" (#146). Gates the corner-load sources. |
+| `HasJoyConIr` | `bool` | `[XmlIgnore]` | Standalone right Joy-Con NIR camera. VID `0x057E` + exact name "Nintendo Switch Joy-Con (R)" (#151). Gates the "IR Brightness" source. |
+| `HasJoyCon2Mouse` | `bool` | `[XmlIgnore]` | Joy-Con 2 (L or R) optical mouse. VID `0x057E` + exact match against the BLE driver's Joy-Con 2 names (#154). Gates the "Mouse Motion X/Y" sources. |
 | `HasForceFeedback` | `bool` | `[XmlIgnore]` | `ActuatorCount > 0 || Device.HasRumble || Device.HasHaptic` |
 | `ResolvedName` | `string` | `[XmlIgnore]` | DisplayName if set, then InstanceName, then ProductName, then "(Unknown Device)" |
 | `StatusText` | `string` | `[XmlIgnore]` | "Disabled", "Online", or "Offline" |
@@ -1847,10 +1908,13 @@ Data model for a physical input device. Serializable properties (settings-persis
 |--------|-----------|-------------|
 | `LoadInstance` | `void LoadInstance(...)` | Sets identity properties. |
 | `LoadCapabilities` | `void LoadCapabilities(...)` | Sets capability properties. |
-| `LoadFromSdlDevice` | `void LoadFromSdlDevice(SdlDeviceWrapper)` | Loads from SDL wrapper + `DevRevision`. |
+| `LoadFromSdlDevice` | `void LoadFromSdlDevice(SdlDeviceWrapper)` | Loads identity + capabilities from the SDL wrapper (delegates to the shared `LoadFromDevice`). |
 | `LoadFromKeyboardDevice` | `void LoadFromKeyboardDevice(SdlKeyboardWrapper)` | Loads from keyboard wrapper. |
+| `LoadFromConsumerDevice` | `void LoadFromConsumerDevice(ConsumerControlWrapper)` | Loads from a Consumer Control wrapper (#168), same delegation as keyboard. |
 | `LoadFromMouseDevice` | `void LoadFromMouseDevice(SdlMouseWrapper)` | Loads from mouse wrapper. |
 | `LoadFromWebDevice` | `void LoadFromWebDevice(WebControllerDevice)` | Loads from web controller. |
+| `LoadFromExternalDevice` | `void LoadFromExternalDevice(ISdlInputDevice)` | Loads from any App-registered `ISdlInputDevice` (MIDI endpoints, other non-SDL sources). |
+| `LoadFromOverlayDevice` | `void LoadFromOverlayDevice(TouchpadOverlayDevice)` | Loads from the on-screen touchpad overlay device. |
 | `ClearRuntimeState` | `void ClearRuntimeState()` | Clears runtime fields. Preserves serialized properties. |
 | `NotifyStateChanged` | `void NotifyStateChanged()` | Raises `PropertyChanged` for `IsOnline`, `StatusText`, `InputState`. |
 | `ToString` | `string` | Returns `"{ResolvedName} [{InstanceGuid:N}]"`. |
@@ -2418,3 +2482,7 @@ The runtime engine reads entries via `InputManager.TouchpadGestureSettingsProvid
 - [[Virtual Controllers]]: `IVirtualController` implementations consuming `Gamepad`, `ExtendedRawState`, `KbmRawState`, `MidiRawState`
 - [[Settings and Serialization]]: `PadSetting` XML persistence, `UserDevice`/`UserSetting` serialization, v3.2 `MappingSet` / `MappingRow` / `MappingSource` / `ShiftActivator` / `MappingSetMigrator` DTOs
 - [[HIDMaestro Deep Dive]]: `HMaestroVirtualController` lifecycle, FFB through HM PID descriptors, OpenXInput shim
+
+---
+
+*Last updated for PadForge 4.0.0.*

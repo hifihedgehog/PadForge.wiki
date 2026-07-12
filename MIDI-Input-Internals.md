@@ -44,12 +44,12 @@ It exposes zero gamepad surface: no axes, buttons, hats, or device objects. The 
 
 | Opcode | Becomes | State write |
 |---|---|---|
-| Note On (0x9) | A button, on while held | `SetNote(note, velocity != 0)` |
+| Note On (0x9) | A button, on while held | 1.0: `SetNote(note, velocity != 0)`, 2.0: `SetNote(note, true)` |
 | Note Off (0x8) | Button release | `SetNote(note, false)` |
 | Control Change (0xB) | An absolute 0-127 value | `SetCc(cc, value)` |
 | Pitch Bend (0xE) | A 14-bit (or 16-bit in MIDI 2.0) centered axis | `SetPitchBend(scaled)` |
 
-Velocity decides on versus off but is never stored as a value. Reads are channel-merged (omni). The channel nibble is never inspected, so a note or CC means the same thing on any channel. Channel pressure, polyphonic aftertouch, and program change have no case and are dropped.
+On the MIDI 1.0 path velocity decides on versus off (a Note On with velocity 0 is a Note Off), and velocity is never stored as a value. The MIDI 2.0 path is different. A Note On there writes `SetNote(note, true)` regardless of velocity, because a MIDI 2.0 Note On with velocity 0 is a valid note-on, so on the 2.0 branch only a Note Off (0x8) releases the note. Reads are channel-merged (omni). The channel nibble is never inspected, so a note or CC means the same thing on any channel. Two channel-mode CCs get extra handling in the CC path: All Sound Off (CC 120) and All Notes Off (CC 123) clear every note lane after their value is written, so a controller that ends a phrase with one of those instead of per-note Note Off does not leave mapped note-buttons latched on. Channel pressure, polyphonic aftertouch, and program change have no case and are dropped.
 
 A Control Change also drives the relative-encoder reader. Only the binary-offset style is decoded (center 0x40, 0x41 is one step up, 0x3F is one step down). A small positive delta queues an up pulse on lane `2*cc` and a small negative delta queues a down pulse on `2*cc+1`. Values outside the band read as an absolute fader and never pulse. The two's-complement and signed-bit encoder styles read as absolute jumps. The pulse machine presses each detent for 24 ms then gaps 12 ms, caps the backlog at four pending pulses (so a fast spin drops detents rather than lagging), and tops out near 28 detents per second. `MidiInputState` holds the note, CC, encoder up and down, and pitch-bend arrays plus a `Clone`, and is null on `CustomInputState` for non-MIDI devices.
 
@@ -84,3 +84,7 @@ A Control Change also drives the relative-encoder reader. Only the binary-offset
 - [[Devices]]: the device card and the live note and CC preview.
 - [[Button and Axis Mappings]]: how MIDI sources bind to outputs.
 - [[Driver Management]]: the Windows MIDI Services install.
+
+---
+
+*Last updated for PadForge 4.0.0*

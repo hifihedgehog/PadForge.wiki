@@ -16,6 +16,7 @@ Useful for an extra controller, a phone as a second pad, or touchscreen play on 
 
 1. On the [[Dashboard]], check the box in the **Web Controller** section.
 2. PadForge shows a URL (e.g., `http://192.168.1.100:8080`).
+3. The Dashboard shows the server status and how many browser tabs are connected.
 
 ### 2. Open the URL on your phone
 
@@ -28,7 +29,7 @@ Useful for an extra controller, a phone as a second pad, or touchscreen play on 
 Tap **Xbox 360**, **DualShock 4**, or **Touchpad**.
 
 - Xbox 360 and DualShock 4 send the same button and axis codes. The choice is visual.
-- Both gamepad layouts use the same 2D art the desktop view renders. Trigger silhouettes sit behind the body PNG and the press-fill draws on top when you pull a trigger.
+- Both gamepad layouts use the same 2D controller art the desktop app shows. A trigger fills in as you pull it.
 - Touchpad is a multi-touch surface that drives the DS4 touchpad on whichever PlayStation slot it is assigned to.
 
 ### 4. Assign the controller to a slot
@@ -43,7 +44,7 @@ Tap **Xbox 360**, **DualShock 4**, or **Touchpad**.
 
 ## Network requirements
 
-The phone or tablet and the PC must be on the **same local network** (the same Wi-Fi, usually).
+The web controller is built into PadForge. Nothing extra to install. The phone or tablet and the PC must be on the **same local network** (the same Wi-Fi, usually).
 
 | Requirement | Details |
 |-------------|---------|
@@ -57,21 +58,13 @@ The phone or tablet and the PC must be on the **same local network** (the same W
 - Confirm the firewall allows port 8080
 - Try a different port if 8080 is already in use
 
----
-
-## Server internals
-
-The web controller is built into PadForge. No extra service or app to install.
-
-- **HTTP** serves the landing page, layout pages, and PNG art on TCP 8080.
-- **WebSocket** carries live input and rumble updates over the same port.
-- Both run in-process. Stopping PadForge stops the server.
+Stopping PadForge stops the server.
 
 ---
 
 ## Controller layouts
 
-Both gamepad layouts use the same 2D artwork the desktop ControllerModel2DView renders. Trigger silhouettes sit behind the body PNG. The active press-fill draws on top.
+Both gamepad layouts draw the same 2D controller art the desktop app shows. Pull a trigger and it fills in.
 
 ### Xbox 360
 
@@ -79,9 +72,7 @@ Full layout: A / B / X / Y, LB / RB, Back / Start / Guide, 8-way D-pad, dual ana
 
 ### DualShock 4
 
-Full layout: Cross / Circle / Square / Triangle, L1 / R1, Share / Options / PS, 8-way D-pad, dual analog sticks with L3 / R3 click, L2 / R2 triggers, TouchpadClick.
-
-The DS4 layout sends TouchpadClick as `{type: "input", kind: "button", code: 16, value: 1}` (release sends `value: 0`). Every button / axis / POV event uses that wrapping shape. The top-level `type` is always `"input"` for input events. The `kind` field is `"button"`, `"axis"`, or `"pov"`. Code 16 is PadForge's internal `state.Buttons[]` slot for the touchpad-button signal, the same slot `SDL_GAMEPAD_BUTTON_TOUCHPAD` resolves to inside PadForge's reordered button layout (see `CustomInputState` in the engine library for the full 0-21 index reference). Standard face / shoulder / stick / system buttons use codes 0-10. Codes 11-15 carry MISC1 and the four paddles when the assigned slot's source pad exposes them.
+Full layout: Cross / Circle / Square / Triangle, L1 / R1, Share / Options / PS, 8-way D-pad, dual analog sticks with L3 / R3 click, L2 / R2 triggers, and a touchpad-click button.
 
 Both gamepad layouts send identical button and axis codes. Switch layouts at any time by going back to the landing page.
 
@@ -108,7 +99,7 @@ The same surface also drives every [[Touchpad]]-tab feature on the slot it's ass
 
 ## Connection and latency
 
-The web controller uses a **WebSocket** for low-latency, persistent two-way communication. Input updates send right away on touch events.
+The web controller stays connected for instant input. Updates send the moment you touch the screen.
 
 | Status | Meaning |
 |--------|---------|
@@ -123,15 +114,15 @@ The web controller uses a **WebSocket** for low-latency, persistent two-way comm
 
 ## Rumble feedback
 
-PadForge forwards vibration commands to the browser via the Vibration API. Works on phones and tablets with vibration motors. Chrome on Android handles it well. Safari on iOS does not.
+PadForge forwards vibration to the browser, which uses your device's built-in vibration support. Works on phones and tablets with vibration motors. Chrome on Android handles it well. Safari on iOS does not.
 
 ---
 
 ## Known limitation: iOS Safari
 
-iOS Safari has a bug where a WebSocket upgrade fails on the first page load if the page was reached through link navigation. The connection works after a reload.
+iOS Safari has a bug where the connection fails on the first page load if the page was reached by tapping a link. It works after a reload.
 
-The web controller pages include an auto-reload snippet that detects the first navigation and refreshes the page once, using `sessionStorage` to keep it from looping. You will see one quick refresh after tapping a layout link on iOS. That is expected. The controller works normally after it.
+On iOS you will see one quick refresh after tapping a layout. That is expected. The controller works normally after it.
 
 Chrome, Firefox, Edge, and Chrome on Android are not affected.
 
@@ -155,6 +146,9 @@ Chrome, Firefox, Edge, and Chrome on Android are not affected.
 - [[Dashboard]]: turn on and configure the web controller server.
 - [[Devices]]: see the web controller card and assign it to a slot.
 - [[Controller Slots]]: create a virtual controller for the web controller to feed.
-- [[Settings]]: configure the web controller port.
 - [[Troubleshooting]]: help with connection issues.
-- [[3D and 2D Visualization]]: the same PNG assets power both the web controller and the desktop 2D view.
+- [[3D and 2D Visualization]]: the same controller art powers both the web controller and the desktop 2D view.
+
+---
+
+*Last updated for PadForge 4.0.0*

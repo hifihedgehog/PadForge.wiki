@@ -4,7 +4,9 @@
 
 > **v3 (2026-04-26):** Rewritten for v3. The HIDMaestro SDK surface, OpenXInput shim, thread-pool lifecycle, and bubble-up cascade live on [[HIDMaestro Deep Dive]]. If anything here drifts from the live source, the live source wins.
 
-> **v3.4 additions.** `AppSettingsData` gains the Remote Link settings: the identity (protected private key, public key, protection mode), the paired-peer trust list (`RemoteLinkPeers`), `EnableRemoteLink`, `RemoteLinkAutoReconnect`, and `RemoteLinkPort`. `PadSetting` gains `RotationRange`, `AutoCenterStrength`, and `WheelRpmLeds` for the wheel tab (all in the checksum). The controller-audio mirror toggle and source persist on the per-device PlayStation slot config. A MIDI input device persists as an ordinary `UserDevice` record. See [[Remote Link Internals]], [[Wheel Force Feedback]], and [[Controller Audio Internals]] for how each field is consumed.
+> **v3.4 additions.** `AppSettingsData` gains the Remote Link settings: the identity (protected private key, public key, protection mode), the paired-peer trust list (`RemoteLinkPeers`), `EnableRemoteLink`, `RemoteLinkAutoReconnect`, and `RemoteLinkPort`. `PadSetting` gains `RotationRange`, `AutoCenterStrength`, and `WheelRpmLeds` for the wheel tab (all in the checksum). The controller-audio mirror toggle and source persist on the per-device slot config. A MIDI input device persists as an ordinary `UserDevice` record. See [[Remote Link Internals]], [[Wheel Force Feedback Internals]], and [[Controller Audio Internals]] for how each field is consumed.
+
+> **v4.0.0 additions.** The per-(slot, device) config bag was renamed from `PlayStationSlotConfigData` to `DeviceSlotConfigData`, and its on-disk element names changed to `<DeviceSlotConfigs><Config/>` (AppSettings) and `<ProfileDeviceSlotConfigs><Config/>` (Profiles). The old `PlayStationConfigs` / `ProfilePlayStationConfigs` spellings are read-only legacy aliases migrated forward on load (`ShouldSerialize` false), so one load-save cycle rewrites an old file. `AppSettingsData` and `ProfileData` gain the Keyboard+Mouse SOCD / Snap-Tap config (`KbmConfigs` of `KbmSlotConfigData`, #205), `SoundPackages` (#83), `SlotSoundVolumes`, the default-profile custom touchpad gestures, and `FirstRunTourCompleted` (which retires the `PadForge.firstrun` marker file). `PadSetting` gains the stick boundary-calibration pair (#174), the 12-field trigger rumble routing block (#102), and the Wii pointer-mode fields (#203), all in the checksum and clone list. `ShiftActivator` gains `AutoCancelMs` (Toggle-mode inactivity auto-cancel, #206). `MappingRow` gains the stick-trim trio (#155) and the `StickTrim` combine. `ActionData` grows the sound, rumble-detail, cursor, run-program, text-block, pointer-mode, and Guide-LED action fields.
 
 ---
 
@@ -460,7 +462,10 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `CapType` | `int` | `<CapType>` | `InputDeviceType` static-class constant (18=Mouse, 19=Keyboard, 20=Joystick, 21=Gamepad, 22=Driving, 23=Flight, 24=FirstPerson, 25=Supplemental, 26=Touchpad, 27=Midi, 28=Nfc, 29=ConsumerControl). 18–25 match DirectInput. 26–29 are PadForge extensions. |
 | `HasGyro` | `bool` | `<HasGyro>` | Has gyroscope (DualSense, Switch Pro, DS4, Switch 2 Pro, Steam Controller, Steam Deck). |
 | `HasAccel` | `bool` | `<HasAccel>` | Has accelerometer. |
+| `HasAccelAux` | `bool` | `<HasAccelAux>` | (#199) Has an auxiliary (left-side) accelerometer: the Nunchuk's own sensor, or the left half of a combined Joy-Con pair. Mirrors `ISdlInputDevice.HasAccelAux`. |
 | `HasTouchpad` | `bool` | `<HasTouchpad>` | Has SDL-visible touchpad (DS4, DualSense, Steam Controller, Steam Deck). |
+| `CapTouchpadCount` | `int` | `<CapTouchpadCount>` | Number of touchpad surfaces (Steam Controller 2026 / Steam Deck = 2, DualSense / DS4 = 1). Persisted so the picker offers every pad's descriptors offline. `0` on configs predating this field. Callers fall back to `HasTouchpad`. |
+| `CapTouchpadFingerCounts` | `int[]` | `<CapTouchpadFingerCounts>` | Per-touchpad simultaneous-contact count, index-aligned with the touchpad index. Persisted so the picker offers only the fingers each pad supports offline. Null/empty on older configs. Callers fall back to two fingers. |
 | `HasRumbleTriggers` | `bool` | `<HasRumbleTriggers>` | Has impulse-trigger motors (Xbox One / Elite / Series). Driven by `SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN`. |
 | `DeviceObjects` | `DeviceObjectItem[]` | `<DeviceObjects>` | Axis/button/hat metadata. Populated in Step 1 and persisted so mapping dropdowns remain populated when devices are offline. |
 
@@ -494,11 +499,10 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 | `IsOnline` | `bool` | Physically connected and opened. |
 | `InputState` | `CustomInputState` | Current state snapshot. Written by background thread (Step 2), read by UI. Atomic reference assignment. |
 | `OldInputState` | `CustomInputState` | Previous state for change detection. |
-| `OrgInputState` | `CustomInputState` | State at recording start (for recorder delta detection). |
-| `AxeMask` | `int` | Bitmask of present axes (bit N = axis N exists). |
-| `ActuatorMask` | `int` | Bitmask of FFB actuator axes. |
-| `ActuatorCount` | `int` | FFB actuator axis count. |
-| `SliderMask` | `int` | Bitmask of present sliders. |
+| `LastActiveTick` | `long` | (#162) `Environment.TickCount64` of the last non-idle input, for the idle-disconnect countdown. Polling thread only. `0` = not yet tracked this connection. |
+| `IdleTrackedConnection` | `object` | (#162) The wrapper instance the idle countdown last stamped against. A mismatch marks a fresh connection and restarts the countdown. Polling thread only. |
+| `LastIdleCheckTick` | `long` | (#162) Last tick the idle countdown was checked, so the check runs about once a second instead of at poll rate. Polling thread only. |
+| `ActuatorCount` | `int` | FFB actuator axis count. Computed from `DeviceObjects` in `LoadFromDevice`. |
 | `ForceFeedbackState` | `ForceFeedbackState` | FFB/haptic state tracker. Created for devices with rumble or haptic. |
 
 ### Convenience Properties (`[XmlIgnore]`)
@@ -522,12 +526,14 @@ Represents a physical input device. Contains serializable (XML-persisted) proper
 ```csharp
 public void LoadFromSdlDevice(SdlDeviceWrapper wrapper)
 public void LoadFromKeyboardDevice(SdlKeyboardWrapper wrapper)
+public void LoadFromConsumerDevice(ConsumerControlWrapper wrapper)   // #168
 public void LoadFromMouseDevice(SdlMouseWrapper wrapper)
 public void LoadFromWebDevice(WebControllerDevice wrapper)
+public void LoadFromExternalDevice(ISdlInputDevice wrapper)          // MIDI input + other non-SDL sources
 public void LoadFromOverlayDevice(TouchpadOverlayDevice wrapper)
 ```
 
-Entry points for each device family. All call into the shared `LoadFromDevice(ISdlInputDevice)` helper. The web-controller and touchpad-overlay entry points cover the v3.2 in-browser pad and on-screen touchpad surfaces respectively.
+Entry points for each device family. All call into the shared `LoadFromDevice(ISdlInputDevice)` helper. The web-controller and touchpad-overlay entry points cover the v3.2 in-browser pad and on-screen touchpad surfaces. `LoadFromConsumerDevice` covers HID Consumer Control collections (#168, media remotes / headset strips). `LoadFromExternalDevice` covers any `ISdlInputDevice` the App layer registers directly, such as a MIDI input endpoint.
 
 ```csharp
 private void LoadFromDevice(ISdlInputDevice wrapper)
@@ -535,14 +541,16 @@ private void LoadFromDevice(ISdlInputDevice wrapper)
 
 Shared logic:
 1. `LoadInstance()`. Identity (InstanceGuid, Name, ProductGuid)
-2. `LoadCapabilities()`. Axes, buttons, hats, type
-3. `RawButtonCount = Math.Max(wrapper.RawButtonCount, wrapper.NumButtons)`
-4. Sensor flags (`HasGyro`, `HasAccel`)
-5. `VendorId`, `ProdId`, `DevicePath`, `SerialNumber`
-6. Build `DeviceObjects` and `DeviceEffects`
-7. Compute `AxeMask`, `ActuatorMask`, `SliderMask`
-8. Create `ForceFeedbackState` if rumble/haptic supported
-9. Store wrapper as `Device`
+2. Compute the gated button count (sparse `SupportedButtonIndices`, falling back to `NumButtons`)
+3. Compute the effective axis count (#193: extra generic axes past the standard six)
+4. `LoadCapabilities()`. Axes, buttons, hats, type
+5. `RawButtonCount = Math.Max(wrapper.RawButtonCount, wrapper.NumButtons)`
+6. Sensor / touchpad caps: `HasGyro`, `HasAccel`, `HasAccelAux`, `HasTouchpad`, `CapTouchpadCount`, `CapTouchpadFingerCounts`, `HasRumbleTriggers`
+7. `VendorId`, `ProdId`, `DevicePath`, `SerialNumber`, `SdlGuid`
+8. `DeviceObjects = wrapper.GetDeviceObjects()`
+9. Compute `ActuatorCount` via `CustomInputState.GetAxisMask()`, keeping only the actuator count and discarding the axis/slider masks it also returns
+10. Create `ForceFeedbackState` if rumble/haptic supported
+11. Store wrapper as `Device`, disposing any prior wrapper first
 
 ```csharp
 public void ClearRuntimeState()
@@ -583,6 +591,7 @@ Links a physical device (`InstanceGuid`) to a virtual controller slot (`MapTo`) 
 | `ExtendedRawOutputState` | `ExtendedRawState` | Raw Extended (HIDMaestro custom-HID) output. Populated only for Extended slots whose layout is in the custom (non-gamepad) shape (`SlotExtendedIsCustom == true`). |
 | `MidiRawOutputState` | `MidiRawState` | Raw MIDI output. Populated only for MIDI slots. |
 | `KbmRawOutputState` | `KbmRawState` | Raw KB+M output. Populated only for KeyboardMouse slots. |
+| `TouchpadOutputState` | `TouchpadState` | Touchpad output state for this device. Written by the background thread (Step 3), read by Step 4. |
 | `_cachedPadSetting` | `PadSetting` (internal) | Cached PadSetting. Set during load, accessed via `GetPadSetting()`/`SetPadSetting()`. |
 
 ### Multi-Slot Assignment Design
@@ -624,22 +633,25 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 3. **Triggers** (8): LeftTrigger, RightTrigger, LeftTriggerDeadZone, RightTriggerDeadZone, LeftTriggerAntiDeadZone, RightTriggerAntiDeadZone, LeftTriggerMaxRange, RightTriggerMaxRange
 4. **Thumbstick axes** (8): LeftThumbAxisX, LeftThumbAxisY, RightThumbAxisX, RightThumbAxisY, LeftThumbAxisXNeg, LeftThumbAxisYNeg, RightThumbAxisXNeg, RightThumbAxisYNeg
 5. **Touchpad** (7): TouchpadX1, TouchpadY1, TouchpadX2, TouchpadY2, TouchpadContact1, TouchpadContact2, TouchpadClick
-6. **Deadzones and curves** (32): LeftThumbDeadZoneX/Y, RightThumbDeadZoneX/Y, LeftThumbDeadZoneShape, RightThumbDeadZoneShape, LeftThumbAntiDeadZone, RightThumbAntiDeadZone, LeftThumbAntiDeadZoneX/Y, RightThumbAntiDeadZoneX/Y, LeftThumbLinear, RightThumbLinear, all 6 sensitivity curves, all 8 max range properties, all 4 center offset properties
+6. **Deadzones and curves** (34): LeftThumbDeadZoneX/Y, RightThumbDeadZoneX/Y, LeftThumbDeadZoneShape, RightThumbDeadZoneShape, LeftThumbAntiDeadZone, RightThumbAntiDeadZone, LeftThumbAntiDeadZoneX/Y, RightThumbAntiDeadZoneX/Y, LeftThumbLinear, RightThumbLinear, all 6 sensitivity curves, all 8 max range properties, all 4 center offset properties, LeftThumbBoundaryMap, RightThumbBoundaryMap (the stick boundary-calibration pair, #174)
 7. **Force feedback** (18): ForceType, ForceOverall, RotationRange, AutoCenterStrength, WheelRpmLeds (wheel, #81), the 10 SteeringLock fields (#94: RumbleEnabled, TriggerVibEnabled, LightbarEnabled, ATResistanceEnabled, PulseMs, LightbarColor, LightbarColorSource, LightbarPaletteCsv, LightbarHoldMs, LightbarFadeMs), ForceSwapMotor, LeftMotorStrength, RightMotorStrength
 8. **Impulse triggers** (4, v3.2): ImpulseOverallGain, ImpulseLeftStrength, ImpulseRightStrength, ImpulseSwapTriggers
 9. **Constant trigger force** (3, v3.2): ConstantTriggerForceEnabled, ConstantTriggerForceLeft, ConstantTriggerForceRight
 10. **Audio bass trigger rumble** (5, v3.2): AudioRumbleTriggersEnabled, AudioRumbleTriggersSensitivity, AudioRumbleTriggersCutoffHz, AudioRumbleLeftTrigger, AudioRumbleRightTrigger
 11. **Audio bass rumble** (5): AudioRumbleEnabled, AudioRumbleSensitivity, AudioRumbleCutoffHz, AudioRumbleLeftMotor, AudioRumbleRightMotor
 12. **Constant force** (3): ConstantForceEnabled, ConstantForceX, ConstantForceY
-13. **Gyro tuning and IR pointer** (30, v3.2–v3.6): GyroSensitivityH/V, GyroDeadZoneDegPerSec, GyroSmoothingAlpha, GyroAcceleration, GyroOutputCurve, GyroSensitivityUnits, GyroEasyAimStickThreshold, GyroEngageStickSide (v3.6, #120), GyroEngageStickDirection (v3.6, #120), IrSensorBarPos (v3.6, #146/#151), IrSensorBarComp (v3.6, #146/#151), IrSmoothing (v3.6, #146/#151), GyroBiasPitch/Yaw/Roll, GyroCalibratedAtUtc, GyroSpace, GyroPlayerSpaceYawRelaxFactor, GyroWorldSpaceSideReductionThreshold, GyroTighteningThresholdDegPerSec, GyroSmoothingThresholdDegPerSec, GyroSmoothingWindowMs, GyroRealWorldCalibration, GyroAimEngageButton, GyroAimEngageDeviceGuid, GyroAimEngageMode, GyroInvertPitch, GyroInvertYawRoll (XML name kept as `GyroInvertYaw` for back-compat), GyroApplyTuningToPassthrough. The five v3.6 fields append between GyroEasyAimStickThreshold and GyroBiasPitch in checksum order.
-14. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
-15. **Threshold** (1): AxisToButtonThreshold
-16. **Motion passthrough markers** (2): MotionGyro, MotionAccel
-17. **Extended custom mappings**. Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
-18. **MIDI custom mappings**. Same sorted key=value format
-19. **KBM custom mappings**. Same sorted key=value format
-20. **Mapping deadzones**. Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
-21. **Touchpad per-(device, pad) settings** (v3.3, ~35 fields per entry). Keyed by `DeviceGuid@TouchpadIndex`, prefixed with `TPS:`, sorted by (DeviceGuid, TouchpadIndex) so the checksum is content-defined not array-order-defined. Each entry serializes the master Enable / Mode / CooldownMs, the gesture toggles + thresholds (swipes / radial zones / taps / longpress / two-finger / pinch / rotate / three- to five-finger / shape templates / match threshold), the Stick / D-Pad output knobs (EnableJoystickOutput / max radius / inner deadzone / DPadMode / activation threshold), and the Mouse output knobs (sensitivity X/Y / invert X/Y). Skipping this category lets two devices with identical mappings but different touchpad-tab settings collide on `SaveToFile`'s dedup-by-checksum, silently dropping one device's per-pad toggles.
+13. **Gyro tuning and IR pointer** (32, v3.2–v4): GyroSensitivityH/V, GyroDeadZoneDegPerSec, GyroSmoothingAlpha, GyroAcceleration, GyroOutputCurve, GyroSensitivityUnits, GyroEasyAimStickThreshold, GyroEngageStickSide (v3.6, #120), GyroEngageStickDirection (v3.6, #120), IrSensorBarPos (v3.6, #146/#151), IrSensorBarComp (v3.6, #146/#151), IrSmoothing (v3.6, #146/#151), PointerMode (v4, #203), PointerFpsSpeed (v4, #203), GyroBiasPitch/Yaw/Roll, GyroCalibratedAtUtc, GyroSpace, GyroPlayerSpaceYawRelaxFactor, GyroWorldSpaceSideReductionThreshold, GyroTighteningThresholdDegPerSec, GyroSmoothingThresholdDegPerSec, GyroSmoothingWindowMs, GyroRealWorldCalibration, GyroAimEngageButton, GyroAimEngageDeviceGuid, GyroAimEngageMode, GyroInvertPitch, GyroInvertYawRoll (XML name kept as `GyroInvertYaw` for back-compat), GyroApplyTuningToPassthrough. The seven fields from GyroEngageStickSide through PointerFpsSpeed append between GyroEasyAimStickThreshold and GyroBiasPitch in checksum order.
+14. **Trigger rumble routing** (12, v4, #102): LeftTriggerRouteSource, RightTriggerRouteSource, LeftTriggerRouteMode, RightTriggerRouteMode, LeftTriggerRouteScale, RightTriggerRouteScale, LeftTriggerRouteActivator, RightTriggerRouteActivator, LeftTriggerRouteActivatorDeviceGuid, RightTriggerRouteActivatorDeviceGuid, LeftTriggerRouteActivatorMode, RightTriggerRouteActivatorMode. Emitted inside the gyro region, between GyroAimEngageMode and GyroInvertPitch.
+15. **Axis inversion** (4): LeftThumbAxisXInvert, LeftThumbAxisYInvert, RightThumbAxisXInvert, RightThumbAxisYInvert
+16. **Threshold** (1): AxisToButtonThreshold
+17. **Motion passthrough markers** (2): MotionGyro, MotionAccel
+18. **Extended custom mappings**. Dictionary entries sorted by key (`StringComparer.Ordinal`), formatted as `key=value|`
+19. **MIDI custom mappings**. Same sorted key=value format
+20. **KBM custom mappings**. Same sorted key=value format
+21. **Mapping deadzones**. Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
+22. **Per-mapping bidirectional flags** (v4). Same sorted key=value format (from the `MappingBidirectional` dictionary), prefixed with `MBD:`. Without these, two devices identical except for a per-mapping Bidirectional flag collide on `SaveToFile`'s dedup and the dropped device inherits the survivor's flag.
+23. **Touchpad per-(device, pad) settings** (v3.3, ~36 fields per entry). Keyed by `DeviceGuid@TouchpadIndex`, prefixed with `TPS:`, sorted by (DeviceGuid, TouchpadIndex) so the checksum is content-defined not array-order-defined. Each entry serializes the master Enable / Mode / CooldownMs, the gesture toggles + thresholds (swipes / radial zones / touch spots (`EnableTouchSpots`) / taps / longpress / two-finger / pinch / rotate / three- to five-finger / shape templates / match threshold), the Stick / D-Pad output knobs (EnableJoystickOutput / max radius / inner deadzone / DPadMode / activation threshold), and the Mouse output knobs (sensitivity X/Y / invert X/Y). Skipping this category lets two devices with identical mappings but different touchpad-tab settings collide on `SaveToFile`'s dedup-by-checksum, silently dropping one device's per-pad toggles.
+24. **Per-device mouse-gesture settings** (v4, #200). Keyed by `DeviceGuid`, prefixed with `MGS:`, sorted by DeviceGuid. Each entry serializes Enabled, GestureButtons, FlickThresholdCounts, CooldownMs. Same dedup-collision guard as the touchpad block.
 
 The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
@@ -810,6 +822,13 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | `RightThumbMaxRangeXNeg` | (null) | Right stick X negative max range. Null = symmetric. |
 | `RightThumbMaxRangeYNeg` | (null) | Right stick Y negative max range. Null = symmetric. |
 
+#### Stick Boundary Calibration (#174)
+
+| Property | Default | Description |
+|---|---|---|
+| `LeftThumbBoundaryMap` | `""` | Left stick measured boundary map: space-separated per-angle radii scaled by 100. Empty = uncalibrated, no reshaping. |
+| `RightThumbBoundaryMap` | `""` | Right stick measured boundary map. Empty = uncalibrated. |
+
 #### Force Feedback Properties
 
 | Property | Default | Description |
@@ -819,6 +838,25 @@ Individual `DPadUp/Down/Left/Right` override the combined `DPad` property.
 | `ForceSwapMotor` | `"0"` | Swap left/right motors. 0 = no, 1 = yes. |
 | `LeftMotorStrength` | `"100"` | Left (low-freq) motor (0–100%). |
 | `RightMotorStrength` | `"100"` | Right (high-freq) motor (0–100%). |
+
+#### Trigger Rumble Routing Properties (#102)
+
+Routes constant-magnitude FFB (what a game writes through `XINPUT_VIBRATION`) into the trigger channel (Xbox impulse triggers and DualSense AT Vibration), gated per-trigger by an activator. Source `None` keeps impulse-only behavior. All `[XmlElement]`, all `string`.
+
+| Property | Default | Description |
+|---|---|---|
+| `LeftTriggerRouteSource` | `"None"` | `None` / `MainLeft` / `MainRight` / `MaxOfBoth` / `SumOfBoth`. `None` routes nothing. |
+| `RightTriggerRouteSource` | `"None"` | Right-trigger source. |
+| `LeftTriggerRouteMode` | `"Duplicate"` | `Duplicate` (keep the main motor spinning) or `Redirect` (silence the main motor on the physical device). Ignored when source is `None`. |
+| `RightTriggerRouteMode` | `"Duplicate"` | Right-trigger mode. |
+| `LeftTriggerRouteScale` | `"100"` | Routed-amplitude scale, 0–200% of the source main-motor amplitude. |
+| `RightTriggerRouteScale` | `"100"` | Right-trigger scale. |
+| `LeftTriggerRouteActivator` | `""` | Activator descriptor (same cross-device picker as Gyro Aim Engage). Empty = always engaged. |
+| `RightTriggerRouteActivator` | `""` | Right-trigger activator. |
+| `LeftTriggerRouteActivatorDeviceGuid` | `""` | Device GUID the left activator reads from. |
+| `RightTriggerRouteActivatorDeviceGuid` | `""` | Device GUID the right activator reads from. |
+| `LeftTriggerRouteActivatorMode` | `"Hold"` | `Hold` / `Toggle` / `AlwaysOn`. `AlwaysOn` and an empty activator ignore the descriptor. |
+| `RightTriggerRouteActivatorMode` | `"Hold"` | Right-trigger activator mode. |
 
 #### Audio Rumble Properties
 
@@ -851,6 +889,8 @@ All `[XmlElement]`, all `string`, all in `ComputeChecksum()` and `CopyableProper
 | `IrSensorBarPos` | `"0"` | (#146/#151) Wii IR pointer sensor-bar position relative to the screen. `0` = centered, `1` = above, `2` = below. |
 | `IrSensorBarComp` | `"0"` | (#146/#151) Wii IR pointer sensor-bar vertical compensation magnitude, `0..0.5` of the pointer range. Applied above / below per `IrSensorBarPos`. |
 | `IrSmoothing` | `"0"` | (#146/#151) Wii IR pointer smoothing, `0..1`. `0` = raw (no lag), higher = heavier low-pass on the camera. |
+| `PointerMode` | `"Mouse"` | (v4, #203) Wii pointer mode: `Mouse` (absolute aim, default), `FpsMouse` (aim offset from center drives cursor velocity), `Mouse43` / `Mouse169` (cursor confined to an aspect region with border pin). Shapes the cursor drive only. The "IR Pointer X/Y" mapping sources read raw regardless. Per (device, slot). |
+| `PointerFpsSpeed` | `"35"` | (v4, #203) FPS-Mouse speed knob, pixels per 10 ms at full deflection. |
 
 ### Dictionary-Based Mapping Systems
 
@@ -927,6 +967,24 @@ public ExtendedMappingEntry[] MappingDeadZoneEntries { get; set; }
 
 Lazily initialized from the array via `EnsureMappingDeadZoneDict()` (double-checked locking). JSON key: `__MappingDeadZones`.
 
+#### Mapping Bidirectional (v4)
+
+Per-mapping "fire on either side of center" flag, parallel to `MappingDeadZones` and keyed the same way (target setting names). The third independent axis-to-button flag, kept in its own dictionary so the descriptor string stays unchanged. Stored as `"1"` / `"0"` / `""` (missing = false). Prefixed with `MBD:` in the checksum.
+
+```csharp
+[XmlArray("MappingBidirectional")]
+[XmlArrayItem("Map")]
+public ExtendedMappingEntry[] MappingBidirectionalEntries { get; set; }
+```
+
+| Method | Description |
+|---|---|
+| `string GetMappingBidirectional(string key)` | Get the flag for a target. Returns `""` if not found. |
+| `void SetMappingBidirectional(string key, string value)` | Set the flag. `""` or `"0"` removes the entry. |
+| `void FlushMappingBidirectional()` | Flush dictionary to the serializable array. Must be called before serialization. |
+
+Lazily initialized via `EnsureMappingBidirectionalDict()` (double-checked locking). JSON key for clipboard round-trip: `__MappingBidirectional`.
+
 #### Shared Entry Type
 
 ```csharp
@@ -983,11 +1041,23 @@ The outer `<Settings>` is the `TouchpadSettingsEntry` wrapper that carries the `
 
 **Excluded from `CopyablePropertyNames`:** `TouchpadSettings` is deep-copied separately in `CopyFrom()` (a fresh array of `TouchpadSettingsEntry` clones) so reflection's reference copy doesn't share entries between profiles. JSON key for clipboard round-trip: `__TouchpadSettings`.
 
+### MouseGestureSettings (v4, #200)
+
+Per-device mouse-gesture settings, the twin of `TouchpadSettings` minus the pad index. Persisted as a typed sub-tree on `PadSetting`. Null or empty means every mouse uses `MouseGestureSettings.Default()` at runtime.
+
+```csharp
+[XmlArray("MouseGestureSettings")]
+[XmlArrayItem("Settings")]
+public PadForge.Engine.Mouse.MouseGestureSettingsEntry[] MouseGestureSettings { get; set; }
+```
+
+Each entry carries a `DeviceGuid` key and a `MouseGestureSettings` payload (Enabled, GestureButtons, FlickThresholdCounts, CooldownMs), serialized into the `MGS:` checksum block. **Excluded from `CopyablePropertyNames`:** deep-copied separately in `CopyFrom()` via `DeepCopyMouseGestureSettings`, and round-tripped through clipboard JSON under `__MouseGestureSettings`.
+
 ### CopyablePropertyNames
 
 Static array defining which properties participate in `CopyFrom()`, `ToJson()`, and `FromJson()`. Includes all user-facing configuration. Excludes identity and metadata.
 
-**Complete list (134 properties):**
+**Complete list (163 properties):**
 
 | Category | Properties |
 |---|---|
@@ -999,13 +1069,16 @@ Static array defining which properties participate in `CopyFrom()`, `ToJson()`, 
 | **Sensitivity curves** (6) | `LeftThumbSensitivityCurveX`, `LeftThumbSensitivityCurveY`, `RightThumbSensitivityCurveX`, `RightThumbSensitivityCurveY`, `LeftTriggerSensitivityCurve`, `RightTriggerSensitivityCurve` |
 | **Max range** (8) | `LeftThumbMaxRangeX`, `LeftThumbMaxRangeY`, `RightThumbMaxRangeX`, `RightThumbMaxRangeY`, `LeftThumbMaxRangeXNeg`, `LeftThumbMaxRangeYNeg`, `RightThumbMaxRangeXNeg`, `RightThumbMaxRangeYNeg` |
 | **Center offset** (4) | `LeftThumbCenterOffsetX`, `LeftThumbCenterOffsetY`, `RightThumbCenterOffsetX`, `RightThumbCenterOffsetY` |
-| **Force feedback** (5) | `ForceType`, `ForceOverall`, `ForceSwapMotor`, `LeftMotorStrength`, `RightMotorStrength` |
+| **Stick boundary** (2, #174) | `LeftThumbBoundaryMap`, `RightThumbBoundaryMap` |
+| **Force feedback / wheel** (8) | `ForceType`, `ForceOverall`, `ForceSwapMotor`, `LeftMotorStrength`, `RightMotorStrength`, `RotationRange`, `AutoCenterStrength`, `WheelRpmLeds` |
+| **Steering at-lock feedback** (10, #94) | `SteeringLockRumbleEnabled`, `SteeringLockTriggerVibEnabled`, `SteeringLockLightbarEnabled`, `SteeringLockATResistanceEnabled`, `SteeringLockPulseMs`, `SteeringLockLightbarColor`, `SteeringLockLightbarFadeMs`, `SteeringLockLightbarColorSource`, `SteeringLockLightbarPaletteCsv`, `SteeringLockLightbarHoldMs` |
 | **Impulse triggers** (4, v3.2) | `ImpulseOverallGain`, `ImpulseLeftStrength`, `ImpulseRightStrength`, `ImpulseSwapTriggers` |
 | **Constant trigger force** (3, v3.2) | `ConstantTriggerForceEnabled`, `ConstantTriggerForceLeft`, `ConstantTriggerForceRight` |
 | **Audio bass trigger rumble** (5, v3.2) | `AudioRumbleTriggersEnabled`, `AudioRumbleTriggersSensitivity`, `AudioRumbleTriggersCutoffHz`, `AudioRumbleLeftTrigger`, `AudioRumbleRightTrigger` |
+| **Trigger rumble routing** (12, #102) | `LeftTriggerRouteSource`, `RightTriggerRouteSource`, `LeftTriggerRouteMode`, `RightTriggerRouteMode`, `LeftTriggerRouteScale`, `RightTriggerRouteScale`, `LeftTriggerRouteActivator`, `RightTriggerRouteActivator`, `LeftTriggerRouteActivatorDeviceGuid`, `RightTriggerRouteActivatorDeviceGuid`, `LeftTriggerRouteActivatorMode`, `RightTriggerRouteActivatorMode` |
 | **Audio bass rumble** (5) | `AudioRumbleEnabled`, `AudioRumbleSensitivity`, `AudioRumbleCutoffHz`, `AudioRumbleLeftMotor`, `AudioRumbleRightMotor` |
 | **Constant force** (3) | `ConstantForceEnabled`, `ConstantForceX`, `ConstantForceY` |
-| **Gyro tuning and IR pointer** (30, v3.2–v3.6) | `GyroSensitivityH`, `GyroSensitivityV`, `GyroDeadZoneDegPerSec`, `GyroSmoothingAlpha`, `GyroAcceleration`, `GyroOutputCurve`, `GyroSensitivityUnits`, `GyroEasyAimStickThreshold`, `GyroEngageStickSide`, `GyroEngageStickDirection`, `IrSensorBarPos`, `IrSensorBarComp`, `IrSmoothing`, `GyroBiasPitch`, `GyroBiasYaw`, `GyroBiasRoll`, `GyroCalibratedAtUtc`, `GyroSpace`, `GyroPlayerSpaceYawRelaxFactor`, `GyroWorldSpaceSideReductionThreshold`, `GyroTighteningThresholdDegPerSec`, `GyroSmoothingThresholdDegPerSec`, `GyroSmoothingWindowMs`, `GyroRealWorldCalibration`, `GyroAimEngageButton`, `GyroAimEngageDeviceGuid`, `GyroAimEngageMode`, `GyroInvertPitch`, `GyroInvertYawRoll`, `GyroApplyTuningToPassthrough` |
+| **Gyro tuning and IR pointer** (32, v3.2–v4) | `GyroSensitivityH`, `GyroSensitivityV`, `GyroDeadZoneDegPerSec`, `GyroSmoothingAlpha`, `GyroAcceleration`, `GyroOutputCurve`, `GyroSensitivityUnits`, `GyroEasyAimStickThreshold`, `GyroEngageStickSide`, `GyroEngageStickDirection`, `IrSensorBarPos`, `IrSensorBarComp`, `IrSmoothing`, `PointerMode`, `PointerFpsSpeed`, `GyroBiasPitch`, `GyroBiasYaw`, `GyroBiasRoll`, `GyroCalibratedAtUtc`, `GyroSpace`, `GyroPlayerSpaceYawRelaxFactor`, `GyroWorldSpaceSideReductionThreshold`, `GyroTighteningThresholdDegPerSec`, `GyroSmoothingThresholdDegPerSec`, `GyroSmoothingWindowMs`, `GyroRealWorldCalibration`, `GyroAimEngageButton`, `GyroAimEngageDeviceGuid`, `GyroAimEngageMode`, `GyroInvertPitch`, `GyroInvertYawRoll`, `GyroApplyTuningToPassthrough` |
 | **Axis inversion** (4) | `LeftThumbAxisXInvert`, `LeftThumbAxisYInvert`, `RightThumbAxisXInvert`, `RightThumbAxisYInvert` |
 | **Threshold** (1) | `AxisToButtonThreshold` |
 | **Touchpad descriptors** (7) | `TouchpadX1`, `TouchpadY1`, `TouchpadX2`, `TouchpadY2`, `TouchpadContact1`, `TouchpadContact2`, `TouchpadClick` |
@@ -1015,14 +1088,15 @@ The `Gyro tuning` block carries a code comment flagging it as the historical clo
 
 **Excluded:**
 - `PadSettingChecksum`. Recomputed after copy.
-- `ExtendedMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries`. Deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()` / `FromJson()`.
-- `TouchpadSettings`. The v3.3 per-(device, padIdx) typed sub-tree. Deep-copied separately in `CopyFrom()`; serialized as `__TouchpadSettings` in `ToJson()` / `FromJson()`.
-- `SlotMultiSourceRows`, `DeviceScopedMultiSourceRows`, `SlotPerDeviceSettingsJson`, `SlotPlayStationConfigsJson`, `SlotExtendedConfigJson`, `SlotMidiConfigJson`. Clipboard-only payloads populated by the Copy path on the source side; `[XmlIgnore]` so they never reach the on-disk XML.
+- `ExtendedMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries`, `MappingBidirectionalEntries`. Deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()` / `FromJson()`.
+- `TouchpadSettings`. The v3.3 per-(device, padIdx) typed sub-tree. Deep-copied separately in `CopyFrom()`, serialized as `__TouchpadSettings` in `ToJson()` / `FromJson()`.
+- `MouseGestureSettings`. The v4 per-device typed sub-tree (#200). Deep-copied separately in `CopyFrom()`, serialized as `__MouseGestureSettings`.
+- `SlotMultiSourceRows`, `DeviceScopedMultiSourceRows`, `SlotPerDeviceSettingsJson`, `SlotDeviceConfigsJson`, `SlotExtendedConfigJson`, `SlotMidiConfigJson`, `SlotKbmConfigJson`, `SlotShiftActivatorsJson`. Clipboard-only payloads populated by the Copy path on the source side. `[XmlIgnore]` + `[JsonIgnore]` so they never reach the on-disk XML.
 
 **Usage:**
-- `CopyFrom()`. Copies all properties via reflection, deep-copies mapping arrays, deep-copies `TouchpadSettings`.
-- `ToJson()`. Serializes properties + `__ExtendedMappings` / `__MidiMappings` / `__KbmMappings` / `__MappingDeadZones` / `__TouchpadSettings` + layout metadata (`__OutputType`, `__IsCustomExtended`) + the clipboard-only payloads (`__SlotPerDeviceSettings`, `__SlotPlayStationConfigs`, `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotMultiSourceRows`, `__DeviceScopedMultiSourceRows`).
-- `FromJson()`. Deserializes JSON; extracts layout metadata for cross-layout paste; reattaches `TouchpadSettings` and the clipboard-only payloads if present.
+- `CopyFrom()`. Copies all properties via reflection, deep-copies mapping arrays (including `MappingBidirectionalEntries`), deep-copies `TouchpadSettings` and `MouseGestureSettings`.
+- `ToJson()`. Serializes properties + `__ExtendedMappings` / `__MidiMappings` / `__KbmMappings` / `__MappingDeadZones` / `__MappingBidirectional` / `__TouchpadSettings` / `__MouseGestureSettings` + layout metadata (`__OutputType`, `__IsExtended`) + the clipboard-only payloads (`__SlotPerDeviceSettings`, `__SlotDeviceConfigs`, `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotKbmConfig`, `__SlotShiftActivators`, `__MultiSourceRows` from `DeviceScopedMultiSourceRows`, `__SlotRows` from `SlotMultiSourceRows`).
+- `FromJson()`. Deserializes JSON, extracts layout metadata for cross-layout paste, reattaches the typed sub-trees and the clipboard-only payloads if present. Reads the pre-v4 `__SlotPlayStationConfigs` key into `SlotDeviceConfigsJson` for back-compat.
 
 ### Utility Methods
 
@@ -1067,9 +1141,12 @@ Last-engaged-wins resolves conflicts between simultaneously-active activators (t
 |---|---|---|---|
 | `Target` | `[XmlAttribute]` | `string` | Output target name (e.g. `"ButtonA"`, `"LeftThumbAxisX"`, `"LeftTrigger"`, `"DPadUp"`). Must match a `PadSetting` mapping field. |
 | `LayerMask` | `[XmlAttribute]` | `string` | Layer this row belongs to. `"Base"` (default) is always live; non-Base values (`"Shift"`, `"Shift1"`, etc.) only fire when their layer is active. |
-| `CombineMode` | `[XmlAttribute]` | `string` | How sources merge. `""` = per-target-type default (`MaxAbs` for axes, `OR` for buttons). Named: `"MaxAbs"`, `"Sum"`, `"Average"`, `"OR"`, `"AND"`, `"XOR"`, `"Custom"`. The UI labels these as Strongest / Combined / Average / Either / Both / Only one / Custom. |
+| `CombineMode` | `[XmlAttribute]` | `string` | How sources merge. `""` = per-target-type default (`MaxAbs` for axes, `OR` for buttons). Named: `"MaxAbs"`, `"Sum"`, `"Average"`, `"OR"`, `"AND"`, `"XOR"`, `"Custom"`, `"StickTrim"` (#155). The UI labels the first seven as Strongest / Combined / Average / Either / Both / Only one / Custom. `"StickTrim"` reads the `Trim*` fields below. |
 | `CombineExpression` | `[XmlAttribute]` | `string` | Custom-mode formula. Variables `a..z` bind to the first 26 sources. `s[i]` indexes the source list. Only meaningful when `CombineMode == "Custom"`. |
 | `NoInherit` | `[XmlAttribute]` | `bool` | When true on a non-Base row, suppresses Base fallthrough for this target on this layer even if the row has zero sources. |
+| `TrimDeadzone` | `[XmlAttribute]` | `int` (25) | (#155) Stick-trim: deflection below this percentage of the trim axis's range is ignored, so wobble never nudges the held level. Only read when `CombineMode == "StickTrim"`. |
+| `TrimRate` | `[XmlAttribute]` | `int` (100) | (#155) Stick-trim: full-deflection adjustment speed, percent of the range per second. 100 sweeps the whole range in one second. |
+| `TrimResetOnRelease` | `[XmlAttribute]` | `bool` (true) | (#155) Stick-trim: when true, releasing the gate resets the stored level to 100%. When false, the level persists across releases until trimmed again. |
 | `Sources` | `[XmlElement("Source")]` | `List<MappingSource>` | Physical inputs feeding this row. Letter-tagged a, b, c, ... in order. |
 
 ### MappingSource
@@ -1080,7 +1157,7 @@ Every field is an `[XmlAttribute]` (no child elements). Kind-specific fields are
 
 | Member | Type | Default | Description |
 |---|---|---|---|
-| `Kind` | `string` | `"Direct"` | One of `"Direct"`, `"Incremental"`, `"InvertOnHold"`. Unknown values treated as Direct. |
+| `Kind` | `string` | `"Direct"` | `"Direct"`, `"Incremental"`, `"InvertOnHold"`, `"Ramped"` (keyboard-to-axis time ramp, #111), or the steering kinds `"WindingStick"` / `"AngleToAxisX"` / `"AngleToAxisY"` / `"MotionLeanX"` (#94). Unknown values treated as Direct. Kind-specific fields persist across kind changes so flipping back keeps the settings. |
 | `DeviceGuid` | `string` | `""` | Physical device instance GUID. Empty = first available device on the VC. |
 | `Descriptor` | `string` | `""` | Input descriptor (`"Button N"`, `"Axis N"`, `"IHAxis N"`, `"POV N Dir"`, `"Slider N"`, `"Gyro Pitch"`, ...). For InvertOnHold, the inner source's input. Ignored for Incremental. |
 | `Invert` | `bool` | `false` | Flip per-source value sign before combine. |
@@ -1093,6 +1170,22 @@ Every field is an `[XmlAttribute]` (no child elements). Kind-specific fields are
 | `ParamSticky` | `bool` | `true` | Incremental kind: hold last value when both released (vs snap to `ParamMin`). |
 | `ParamMin` / `ParamMax` | `double` | `0` / `1` | Incremental kind: clamp range. |
 | `ParamModifier` | `string` | `""` | InvertOnHold kind: descriptor of the button that flips the inner source while held. |
+| `ParamAttackTime` | `double` | `0.30` | Ramped kind: seconds to travel 0 to ±1 while the matching-direction key is held. 0 = instant. |
+| `ParamReleaseTime` | `double` | `0.30` | Ramped kind: seconds to travel ±1 back to 0 after release. 0 = instant. |
+| `ParamAutocenter` | `bool` | `true` | Ramped kind: releasing both keys ramps back toward zero (vs holding the last value). Gates the reverse speed-up. |
+| `ParamReverseMultiplier` | `double` | `4.0` | Ramped kind: toward-zero step multiplier while the opposite key is held and the axis is still on the original side. `1.0` disables the speed-up. |
+| `MouseCursorSensitivity` | `double` | `1.0` | (#107) Per-source multiplier on the normalized cursor offset. Only affects descriptors starting with `"Mouse Position "`. |
+| `IrPointerSensitivity` | `double` | `1.0` | (#146) Per-source multiplier on the normalized IR pointer offset. Only affects descriptors starting with `"IR Pointer "`. |
+| `ParamYDescriptor` | `string` | `""` | Steering kinds: companion Y-axis descriptor (`Descriptor` reads the stick's X axis). |
+| `ParamStickDeadzone` | `double` | `0.15` | Steering kinds: radial inner deadzone (0..1) applied to the 2D stick before the steering math. |
+| `ParamWindRangeDeg` | `double` | `900` | WindingStick: total wind range in degrees. |
+| `ParamWindPower` | `double` | `1` | WindingStick: response power curve. |
+| `ParamWindUnwindRate` | `double` | `1800` | WindingStick: unwind rate, degrees per second. |
+| `ParamAngleInnerDz` | `double` | `0` | AngleToAxisX/Y: inner deadzone in degrees from the on-axis direction. |
+| `ParamAngleOuterDz` | `double` | `10` | AngleToAxisX/Y: outer deadzone in degrees from max. |
+| `ParamMotionInnerDz` | `double` | `15` | MotionLeanX: inner tilt deadzone in degrees. |
+| `ParamMotionOuterDz` | `double` | `135` | MotionLeanX: outer tilt deadzone in degrees. |
+| `ParamControllerOrientation` | `string` | `"Forward"` | MotionLeanX: `Forward` / `Left` / `Right` / `Backward`. |
 | `NoInherit` | `bool` | `false` | Reserved for per-source fall-through suppression. Current evaluator uses `MappingRow.NoInherit` at row granularity. |
 
 ### ShiftActivator
@@ -1115,8 +1208,13 @@ Every field is an `[XmlAttribute]` (no child elements).
 | `DelayMs` | `int` | `0` | Debounce. Milliseconds the activator must stay engaged before the layer change fires. |
 | `PostponeMapping` | `bool` | `false` | When true, the activator input also fires its own row alongside the layer change. When false (default), the input is consumed by the layer transition. |
 | `InheritUnmapped` | `bool` | `false` | When true, layer overlays Base (targets without a row fall through to Base). When false, layer replaces Base (targets without a row output zero). |
-| `CycleLayers` | `string` | `""` | Cycle-mode pipe-separated layer-mask list (e.g. `"Shift1\|Shift2\|Shift3"`). |
+| `CycleLayers` | `string` | `""` | Cycle-mode pipe-separated layer-mask list (e.g. `"Shift1\|Shift2\|Shift3"`). `Descriptor` steps forward, `CyclePrevDescriptor` steps back. |
+| `CyclePrevDeviceGuid` | `string` | `""` | (#119) Cycle-mode Previous button device. Cross-device allowed. Empty = no Previous button. |
+| `CyclePrevDescriptor` | `string` | `""` | (#119) Cycle-mode Previous button input descriptor. |
+| `CycleWrap` | `bool` | `true` | (#119) When true, stepping past an end wraps to the other end. When false, the cursor clamps. |
+| `CycleIncludeBase` | `bool` | `false` | (#119) When true, unshifted Base is a stop in the rotation. When false, Base is only the resting state before the first press. |
 | `JumpToLayer` | `string` | `""` | Custom-mode jump-target layer mask. |
+| `AutoCancelMs` | `int` | `0` | (v4, #206) Toggle mode only. While engaged, if none of the layer's own mapped inputs is active for this many ms, the toggle disengages by itself. `0` = never. The timer starts at engage and re-arms on layer-input activity. Not offered for Sticky/Latch. |
 
 ### MappingSetMigrator
 
@@ -1148,6 +1246,7 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `EnableAutoProfileSwitching` | `bool` | `[XmlElement]` | `false` | Foreground-based auto profile switching |
 | `ActiveProfileId` | `string` | `[XmlElement]` | `null` | Active named profile ID (null = default) |
 | `SlotControllerTypes` | `int[]` | `[XmlArray][XmlArrayItem("Type")]` | `null` | Per-slot `VirtualControllerType` (0=Xbox, 1=PlayStation, 2=Extended, 3=Midi, 4=KeyboardMouse). Numeric values preserved from v2 so existing files load. |
+| `SlotSoundVolumes` | `int[]` | `[XmlArray("SlotSoundVolumes")][XmlArrayItem("Volume")]` | `null` | (#83) Per-slot master volume for macro sounds (0–100). |
 | `SlotProfileIds` | `string[]` | `[XmlArray][XmlArrayItem("Id")]` | `null` | (v3.0) Per-slot HIDMaestro profile slug. Empty string falls back to a category default. |
 | `SlotCreated` | `bool[]` | `[XmlArray][XmlArrayItem("Created")]` | `null` | Which slots are created |
 | `SlotEnabled` | `bool[]` | `[XmlArray][XmlArrayItem("Enabled")]` | `null` | Which slots are enabled |
@@ -1160,6 +1259,7 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `EnableTouchpadOverlay` | `bool` | `[XmlElement]` | `false` | (v3.2) On-screen touchpad overlay window |
 | `TouchpadOverlayOpacity` | `double` | `[XmlElement]` | `0.25` | (v3.2) 0.0–1.0 |
 | `TouchpadOverlayMonitor` | `int` | `[XmlElement]` | `0` | (v3.2) Monitor index |
+| `TouchpadGestures` | `TouchpadCustomGesture[]` | `[XmlArray("DefaultProfileTouchpadGestures")][XmlArrayItem("Gesture")]` | `null` | (v3.3) The default profile's custom touchpad gestures. Named profiles store theirs under `ProfileData.TouchpadGestures`. This holds the active catalog when the default profile is active. |
 | `TouchpadOverlayLeft` / `Top` | `double` | `[XmlElement]` | `-1` | (v3.2) Overlay window position; `-1` = centered on the chosen monitor |
 | `TouchpadOverlayWidth` / `Height` | `double` | `[XmlElement]` | `500` / `250` | (v3.2) Overlay window size |
 | `MainWindowLeft` / `Top` | `double` | `[XmlElement]` | `-1` | Main window position; `-1` = centered |
@@ -1168,16 +1268,27 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `MainWindowFullScreen` | `bool` | `[XmlElement]` | `false` | Borderless full-screen mode |
 | `Use2DControllerView` | `bool` | `[XmlElement]` | `false` | 2D controller view (instead of 3D) |
 | `LegacyDriverCleanupOffered` | `bool` | `[XmlElement]` | `false` | True after the v3 first-run cleanup wizard has shown, regardless of outcome. v2 → v3 upgraders start false. Fresh v3 installs start true. |
+| `FirstRunTourCompleted` | `bool` | `[XmlElement]` | `false` | (v4) True once the first-run welcome tour is completed or skipped. Replaces the pre-v4 `PadForge.firstrun` marker file beside the exe. |
 | `EnableInputHiding` | `bool` | `[XmlElement]` | `true` | Master switch for HidHide + hooks. When false, no hiding occurs. |
 | `KeepHidHideCloaksBetweenLaunches` | `bool` | `[XmlElement]` | `false` | Leave cloaks asserted across shutdowns so Steam / other launchers still see physicals as hidden when PadForge isn't running. |
 | `HidHideWhitelistPaths` | `string[]` | `[XmlArray][XmlArrayItem("Path")]` | `null` | HidHide whitelisted app paths. Null = empty. |
 | `ExtendedConfigs` | `ExtendedSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot Extended config (Customize toggle, axis/trigger/POV/button counts, HIDMaestro OEM/product overrides) |
-| `PlayStationConfigs` | `PlayStationSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | (v3.1) Per-slot Adaptive Triggers + Lighting config |
+| `DeviceSlotConfigs` | `DeviceSlotConfigData[]` | `[XmlArray("DeviceSlotConfigs")][XmlArrayItem("Config")]` | `null` | Per-(slot, device) config (adaptive triggers, lighting, audio mirror, tone filter) for any hardware on any slot type. Renamed from `PlayStationConfigs` / `PlayStationSlotConfigData` in v4. |
+| `LegacyDeviceSlotConfigs` | `DeviceSlotConfigData[]` | `[XmlArray("PlayStationConfigs")][XmlArrayItem("Config")]` | `null` | Read-only pre-v4 spelling. `MigrateLegacySchema()` moves it into `DeviceSlotConfigs` on load. `ShouldSerializeLegacyDeviceSlotConfigs()` returns false so it never re-serializes. |
 | `UserProfiles` | `UserProfileData[]` | `[XmlArray][XmlArrayItem("Profile")]` | `null` | User-imported HIDMaestro profile JSONs (captured via HMDeviceExtractor). Appear in the Extended dropdown alongside the catalog. |
 | `MidiConfigs` | `MidiSlotConfigData[]` | `[XmlArray][XmlArrayItem("Config")]` | `null` | Per-slot MIDI config (channel, CC/note ranges, velocity) |
+| `KbmConfigs` | `KbmSlotConfigData[]` | `[XmlArray("KbmConfigs")][XmlArrayItem("Config")]` | `null` | (#205) Per-slot Keyboard+Mouse config (SOCD / Snap-Tap mode + key pairs). |
 | `DefaultProfileSnapshot` | `ProfileData` | `[XmlElement]` | `null` | Default profile snapshot. Populated only when a named profile is active. See [Default Profile Snapshot](#default-profile-snapshot-mechanism). |
 | `GlobalMacros` | `GlobalMacroData[]` | `[XmlArray][XmlArrayItem("GlobalMacro")]` | `null` | Profile-shortcut macros and other app-wide actions (e.g. v3.2's bulk virtual-controller toggle). |
 | `NfcTags` | `NfcTagData[]` | `[XmlArray("NfcTags")][XmlArrayItem("Tag")]` | `null` | (v3.6, #150) Registered NFC tag registry. Each entry maps a tag UID to a chosen name and a stable raw-button index, so the NFC reader device exposes each tag as a named, bindable button and saved macro bindings survive. See [NfcTagData](#nfctagdata). |
+| `SoundPackages` | `SoundPackageData[]` | `[XmlArray("SoundPackages")][XmlArrayItem("Package")]` | `null` | (#83) Registered sound packages: Name + stored path (exe-relative when the package sits in the application directory, for portable kits). |
+| `RemoteLinkIdentityPrivate` | `string` | `[XmlElement]` | `""` | (v3.4, #138) This instance's static identity private key, DPAPI-protected (base64). Empty until first Remote Link use mints one. |
+| `RemoteLinkIdentityPublic` | `string` | `[XmlElement]` | `""` | (v3.4, #138) This instance's static identity public key (base64). Not secret. |
+| `RemoteLinkIdentityProtection` | `string` | `[XmlElement]` | `"Secure"` | (v3.4, #138) How the private key is wrapped at rest: `Secure` (machine-bound), `PortablePassword`, or `PortableOpen`. |
+| `RemoteLinkPeers` | `PeerTrust[]` | `[XmlArray("RemoteLinkPeers")][XmlArrayItem("Peer")]` | `null` | (v3.4, #138) Trusted paired peers. Old files lack this element and load as null. |
+| `EnableRemoteLink` | `bool` | `[XmlElement]` | `false` | (v3.4, #138) Whether the Remote Link server listens. Global, not per-profile. |
+| `RemoteLinkAutoReconnect` | `bool` | `[XmlElement]` | `true` | (v3.4, #138) Establish the link without a click when a paired PC is seen on the LAN. |
+| `RemoteLinkPort` | `int` | `[XmlElement]` | `27500` | (v3.4, #138) Remote Link listen port. |
 
 ### Default Profile Snapshot Mechanism
 
@@ -1197,13 +1308,16 @@ Root-level `SlotCreated`/`SlotEnabled`/`SlotControllerTypes`/`ExtendedConfigs`/`
 public class ExtendedSlotConfigData
 {
     [XmlAttribute] public int SlotIndex { get; set; }
-    [XmlAttribute] public bool Customize { get; set; }
     [XmlAttribute] public int ThumbstickCount { get; set; } = 2;
     [XmlAttribute] public int TriggerCount { get; set; } = 2;
     [XmlAttribute] public int PovCount { get; set; } = 1;
     [XmlAttribute] public int ButtonCount { get; set; } = 11;
     [XmlAttribute] public bool OemNameOverride { get; set; }
     [XmlAttribute] public string ProductString { get; set; } = string.Empty;
+    // 0 = use the active profile's VID/PID (no override).
+    [XmlAttribute] public int VendorId { get; set; }
+    [XmlAttribute] public int ProductId { get; set; }
+    [XmlAttribute] public bool Customize { get; set; }
     // Default true so v3.0.0/v3.0.1/v3.0.2 PadForge.xml files (which never
     // wrote this attribute) deserialize with FFB enabled.
     [XmlAttribute] public bool ForceFeedbackEnabled { get; set; } = true;
@@ -1240,6 +1354,27 @@ public class MidiSlotConfigData
 | `NoteCount` | `11` | Note count (maps to buttons) |
 | `StartNote` | `60` | First note (Middle C) |
 | `Velocity` | `127` | Note-on velocity (0–127) |
+
+### KbmSlotConfigData (v4, #205)
+
+**File:** `PadForge.App/ViewModels/KbmSlotConfig.cs`
+
+Per-slot Keyboard+Mouse SOCD / Snap-Tap DTO. Stored in `<KbmConfigs>` (AppSettings) and `<ProfileKbmConfigs>` (Profiles).
+
+```csharp
+public class KbmSlotConfigData
+{
+    [XmlAttribute] public int SlotIndex { get; set; }
+    [XmlAttribute] public string SocdMode { get; set; } = "Off";
+    [XmlAttribute] public string SocdPairs { get; set; } = KbmSlotConfig.DefaultSocdPairs;
+}
+```
+
+| Property | Default | Description |
+|---|---|---|
+| `SlotIndex` | — | Zero-based pad slot index. |
+| `SocdMode` | `"Off"` | SOCD resolution mode. |
+| `SocdPairs` | `KbmSlotConfig.DefaultSocdPairs` | The opposing key pairs the SOCD / Snap-Tap logic resolves. |
 
 ### NfcTagData (v3.6)
 
@@ -1375,14 +1510,62 @@ public class ActionData
     [XmlElement] public LightbarMode LightbarTargetMode { get; set; } = LightbarMode.Static;
     [XmlElement] public string LightbarCycleModesCsv { get; set; } = "1,2,3,4,11,12,13";
 
+    // Wii pointer-mode actions (#203)
+    [XmlElement] public string PointerCycleModesCsv { get; set; } = "Mouse,FpsMouse,Mouse43,Mouse169";
+    [XmlElement] public string PointerSetMode { get; set; } = "Mouse";
+    // Guide/Home LED brightness action (#209)
+    [XmlElement] public int GuideLedPercent { get; set; } = 100;
+
+    // Sound actions (#83)
+    [XmlElement] public string SoundFilePath { get; set; }
+    [XmlElement] public int SoundVolume { get; set; } = 100;
+    [XmlElement] public bool SoundLoop { get; set; }
+
+    // SetGyroEngaged action
+    [XmlElement] public ViewModels.MacroSetGyroEngagedMode SetGyroEngagedMode { get; set; }
+        = ViewModels.MacroSetGyroEngagedMode.Toggle;
+
+    // Rumble / RumbleTrigger action detail (#102)
+    [XmlElement] public ViewModels.MacroRumbleHoldMode RumbleHoldMode { get; set; }
+        = ViewModels.MacroRumbleHoldMode.Reactive;
+    [XmlElement] public int RumbleStrengthLeft { get; set; } = 100;
+    [XmlElement] public int RumbleStrengthRight { get; set; } = 100;
+    [XmlElement] public int RumbleHoldMs { get; set; } = 100;
+    [XmlElement] public int RumbleFadeMs { get; set; } = 200;
+
+    // Cursor actions (#108 / #109 / #110)
+    [XmlElement] public ViewModels.CursorRecenterMode CursorRecenterMode { get; set; }
+        = ViewModels.CursorRecenterMode.XAndY;
+    [XmlElement] public ViewModels.CursorPinMode CursorPinMode { get; set; }
+        = ViewModels.CursorPinMode.XAndY;
+    [XmlElement] public int CursorPinX { get; set; }
+    [XmlElement] public int CursorPinY { get; set; }
+    [XmlElement] public ViewModels.CursorClampMode CursorClampMode { get; set; }
+        = ViewModels.CursorClampMode.XAndY;
+    [XmlElement] public int CursorClampInsetX { get; set; } = 50;
+    [XmlElement] public int CursorClampInsetY { get; set; } = 50;
+
     // v3.6 (#162): DisconnectController action target
     [XmlElement] public ViewModels.MacroDisconnectTarget DisconnectTarget { get; set; }
         = ViewModels.MacroDisconnectTarget.TriggeringDevice;
     [XmlElement] public string DisconnectDeviceGuid { get; set; }
+
+    // RunProgram action
+    [XmlElement] public string ProgramPath { get; set; }
+    [XmlElement] public string ProgramArgs { get; set; }
+    [XmlElement] public string ProgramWorkingDir { get; set; }
+
+    // TextBlock action (#201)
+    [XmlElement] public string TextContent { get; set; }
+    [XmlElement] public int TextPerCharDelayMs { get; set; }
 }
 ```
 
-`MacroActionType` covers the v3.x action set: `ButtonPress`, `ButtonRelease`, `KeyPress`, `KeyRelease`, `Delay`, `AxisSet`, `SystemVolume`, `AppVolume`, `MouseMove`, `MouseButtonPress`, `MouseButtonRelease`, `MouseScroll`, `ToggleTouchpadOverlay` (v3.2), `LightbarColor` / `LightbarColorClear` / `LightbarModeSet` / `LightbarModeCycle` (v3.1+), and `Rumble` / `RumbleStop` (v3.1+). The Rumble action's per-motor strength + hold/fade window fields (`RumbleStrengthLeft`, `RumbleStrengthRight`, `RumbleHoldMode`, `RumbleHoldMs`, `RumbleFadeMs`) live on the `MacroAction` VM and the runtime applies them via `MacroRumbleOverride.Fire*`. The `ActionData` DTO does not currently round-trip those fields, so a Rumble action restored from disk falls back to the VM's default strength / hold / fade values.
+**`MacroActionType`** is **APPEND-ONLY** (`PadForge.App/ViewModels/MacroItem.cs`): the macro clipboard leg writes the enum numerically via `System.Text.Json` defaults, so inserting a member re-meanings every previously copied clipboard payload. The settings XML writes names and is insertion-safe, the clipboard is not. New members go at the end. The full ordered set (index in parentheses):
+
+`ButtonPress` (0), `ButtonRelease` (1), `KeyPress` (2), `KeyRelease` (3), `Delay` (4), `AxisSet` (5), `SystemVolume` (6), `AppVolume` (7), `MouseMove` (8), `MouseButtonPress` (9), `MouseButtonRelease` (10), `MouseScroll` (11), `ToggleTouchpadOverlay` (12, v3.2), `LightbarColor` (13), `LightbarColorClear` (14), `LightbarModeSet` (15), `LightbarModeCycle` (16), `SetGyroEngaged` (17), `Rumble` (18), `RumbleStop` (19), `RumbleTrigger` (20, #102), `RumbleTriggerStop` (21, #102), `PlaySound` (22, #83), `SoundStop` (23, #83), `MouseRecenter` (24, #108), `MouseFixPosition` (25, #109), `MouseLimitRegion` (26, #110), `DisconnectController` (27, #162), `RunProgram` (28), `TextBlock` (29, #201), `PointerModeCycle` (30, #203), `PointerModeSet` (31, #203), `GuideLedBrightness` (32, #209).
+
+The Rumble / RumbleTrigger action's per-motor strength + hold/fade fields (`RumbleHoldMode`, `RumbleStrengthLeft`, `RumbleStrengthRight`, `RumbleHoldMs`, `RumbleFadeMs`) are `[XmlElement]` on `ActionData` and round-trip through disk. Both macro converters (`BuildActionData` save, `BuildMacroAction` load) carry them, and the runtime applies them via `MacroRumbleOverride.Fire*`.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
@@ -1413,6 +1596,30 @@ public class ActionData
 | `LightbarCycleModesCsv` | `string` | `"1,2,3,4,11,12,13"` | (v3.1) CSV of `LightbarMode` int values for `LightbarModeCycle` |
 | `DisconnectTarget` | `MacroDisconnectTarget` | `TriggeringDevice` | (v3.6, #162) Which device(s) a `DisconnectController` action targets. See enum below. |
 | `DisconnectDeviceGuid` | `string` | `null` | (v3.6, #162) Victim device GUID for `SpecificDevice` mode. Serialized as string, parsed to `Guid` on load. |
+| `PointerCycleModesCsv` | `string` | `"Mouse,FpsMouse,Mouse43,Mouse169"` | (#203) CSV of pointer-mode names for `PointerModeCycle`. |
+| `PointerSetMode` | `string` | `"Mouse"` | (#203) Target mode name for `PointerModeSet`. |
+| `GuideLedPercent` | `int` | `100` | (#209) Brightness percent for `GuideLedBrightness`. |
+| `SoundFilePath` | `string` | `null` | (#83) Sound file path for `PlaySound`. |
+| `SoundVolume` | `int` | `100` | (#83) Per-action sound volume percentage (1–100). |
+| `SoundLoop` | `bool` | `false` | (#83) Loop the sound until `SoundStop` / trigger release. |
+| `SetGyroEngagedMode` | `MacroSetGyroEngagedMode` | `Toggle` | Write mode for `SetGyroEngaged` (`Toggle` / `On` / `Off`). |
+| `RumbleHoldMode` | `MacroRumbleHoldMode` | `Reactive` | (#102) Reactive (pulse + decay) or Sticky hold for `Rumble` / `RumbleTrigger`. |
+| `RumbleStrengthLeft` | `int` | `100` | (#102) Left (heavy) motor strength 0–100. |
+| `RumbleStrengthRight` | `int` | `100` | (#102) Right (light) motor strength 0–100. |
+| `RumbleHoldMs` | `int` | `100` | (#102) Full-strength hold window for Reactive rumble, ms. |
+| `RumbleFadeMs` | `int` | `200` | (#102) Fade-out window for Reactive rumble, ms. |
+| `CursorRecenterMode` | `CursorRecenterMode` | `XAndY` | (#108) Which axes a `MouseRecenter` action snaps to center. |
+| `CursorPinMode` | `CursorPinMode` | `XAndY` | (#109) Which axes a `MouseFixPosition` action pins. |
+| `CursorPinX` | `int` | `0` | (#109) Pin target X in primary-monitor pixels. |
+| `CursorPinY` | `int` | `0` | (#109) Pin target Y in primary-monitor pixels. |
+| `CursorClampMode` | `CursorClampMode` | `XAndY` | (#110) Which axes a `MouseLimitRegion` action clamps. |
+| `CursorClampInsetX` | `int` | `50` | (#110) Per-edge X inset for the region clamp, pixels. |
+| `CursorClampInsetY` | `int` | `50` | (#110) Per-edge Y inset for the region clamp, pixels. |
+| `ProgramPath` | `string` | `null` | Program/file path for a `RunProgram` action. |
+| `ProgramArgs` | `string` | `null` | Command-line arguments for `RunProgram`. |
+| `ProgramWorkingDir` | `string` | `null` | Working folder for `RunProgram`. |
+| `TextContent` | `string` | `null` | (#201) Plain text a `TextBlock` action types out. Line endings normalized to LF, C0 controls stripped. |
+| `TextPerCharDelayMs` | `int` | `0` | (#201) Milliseconds between typed characters. `0` = one batched call. |
 
 **MacroDisconnectTarget enum** (`PadForge.App/ViewModels/MacroItem.cs`). The `DisconnectTarget` field serializes this enum and carries all four modes:
 
@@ -1473,9 +1680,20 @@ public class ProfileData
     public ExtendedSlotConfigData[] ExtendedConfigs { get; set; }
     [XmlArray("ProfileMidiConfigs")][XmlArrayItem("MidiConfig")]
     public MidiSlotConfigData[] MidiConfigs { get; set; }
-    // v3.1+: Adaptive Triggers + Lighting captured per slot
+    // v4 (#205): per-slot KB+M SOCD / Snap-Tap captured per slot
+    [XmlArray("ProfileKbmConfigs")][XmlArrayItem("KbmConfig")]
+    public KbmSlotConfigData[] KbmConfigs { get; set; }
+    // Per-(slot, device) config (adaptive triggers, lighting, audio, tone
+    // filter). Renamed from ProfilePlayStationConfigs in v4.
+    [XmlArray("ProfileDeviceSlotConfigs")][XmlArrayItem("Config")]
+    public DeviceSlotConfigData[] DeviceSlotConfigs { get; set; }
+    // Read-only pre-v4 spelling. Migrated forward on load, never serialized.
     [XmlArray("ProfilePlayStationConfigs")][XmlArrayItem("PlayStationConfig")]
-    public PlayStationSlotConfigData[] PlayStationConfigs { get; set; }
+    public DeviceSlotConfigData[] LegacyDeviceSlotConfigs { get; set; }
+    public bool ShouldSerializeLegacyDeviceSlotConfigs() => false;
+    // v3.3: per-profile custom touchpad gestures
+    [XmlArray("TouchpadGestures")][XmlArrayItem("Gesture")]
+    public TouchpadCustomGesture[] TouchpadGestures { get; set; }
 
     // Per-group visual slot order (XmlArray name kept as
     // "ProfileMicrosoftSlotOrder" for v2 back-compat)
@@ -1522,7 +1740,9 @@ public class ProfileData
 | `SlotProfileIds` | `string[]` | (v3.0) Per-slot HM profile slug. Null on profiles saved by v2.x. |
 | `ExtendedConfigs` | `ExtendedSlotConfigData[]` | Extended slot configs for this profile |
 | `MidiConfigs` | `MidiSlotConfigData[]` | MIDI configs for this profile |
-| `PlayStationConfigs` | `PlayStationSlotConfigData[]` | (v3.1) Per-slot Adaptive Triggers + Lighting state |
+| `DeviceSlotConfigs` | `DeviceSlotConfigData[]` | Per-(slot, device) config (adaptive triggers, lighting, audio, tone filter). XML `<ProfileDeviceSlotConfigs><Config/>`. Renamed from `ProfilePlayStationConfigs` in v4. The legacy spelling loads read-only via `LegacyDeviceSlotConfigs`. |
+| `KbmConfigs` | `KbmSlotConfigData[]` | (#205) Per-slot KB+M SOCD / Snap-Tap config. XML `<ProfileKbmConfigs><KbmConfig/>`. |
+| `TouchpadGestures` | `TouchpadCustomGesture[]` | (v3.3) Per-profile custom touchpad gestures. XML `<TouchpadGestures><Gesture/>`. Null on profiles predating v3.3. |
 | `XboxSlotOrder` / `PlayStationSlotOrder` / `ExtendedSlotOrder` / `KeyboardMouseSlotOrder` / `MidiSlotOrder` | `int[]` | Per-group visual slot order at profile-save time. Null on profiles predating per-group ordering. The Xbox array's XML name is `ProfileMicrosoftSlotOrder` for v2 back-compat. |
 | `EnableDsuMotionServer` | `bool` | DSU server state |
 | `DsuMotionServerPort` | `int` | DSU port (default: 26760) |
@@ -2029,3 +2249,7 @@ On load, `RemoveAll(us => us.MapTo < 0)` purges stale entries with `MapTo == -1`
 - [[Input Pipeline]]: How `SettingsManager` slot arrays and `PadSetting` drive the mapping engine
 - [[ViewModels]]: ViewModel properties synced from `SettingsManager` by `SettingsService`
 - [[Virtual Controllers]]: Per-slot `VirtualControllerType` and Extended/MIDI config serialization
+
+---
+
+*Last updated for PadForge 4.0.0.*

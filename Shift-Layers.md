@@ -12,15 +12,15 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 
 ## Concepts
 
-**Base layer.** Always active. Every slot starts with one Base layer holding the rows you bind on the **Mappings** tab. A **Configure Base** flyout sets the Base tab's name, color, and icon.
+**Base layer.** Always active. Every slot starts with one Base layer holding the rows you bind on the **Mappings** tab. A **Configure Base** dialog sets the Base tab's name, color, and icon.
 
 **Shift layer.** A second (third, fourth) mapping table on the same slot. Active only while its activator is engaged.
 
-**LayerMask.** Each mapping row carries a layer tag. Base rows are tagged `Base`. Shift rows are tagged with the layer's mask (`PitStop`, `Shift1`, etc.). You can have many rows for the same target across different layers.
+**Layer rows.** Each mapping row belongs to one layer. Base rows belong to Base. Shift rows belong to the layer you bound them on. The same target can have a different row on each layer, so one button does one thing on Base and another while a shift layer is engaged.
 
-**InheritUnmapped (per layer).** Off by default. The active shift layer **replaces** Base. Targets without a row on the active layer output zero. Turn it on and the layer **overlays** Base. Targets without a row fall through to Base.
+**Inherit Unmapped Targets From Base.** A checkbox in the activator dialog. Off by default. The active shift layer **replaces** Base. Targets without a row on the layer output zero. Turn it on and the layer **overlays** Base. Targets without a row fall through to Base.
 
-**NoInherit (per row).** Forces a single target to stay off on this layer even when InheritUnmapped is on. Useful when you want one specific button silenced while the rest of the layer falls through.
+**Do not inherit.** A per-row checkbox in the mapping grid. It appears on a row only when the active layer inherits. Check it to keep one target off on this layer while the rest of the layer falls through to Base. Useful when you want one specific button silenced.
 
 ---
 
@@ -29,7 +29,7 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 1. Open a slot. Open the **Mappings** tab.
 2. Click **+ Shift Layer**.
 3. The Shift Layer dialog opens. Fill in the fields below.
-4. Click **OK**. A new tab appears in the layer strip above the mapping grid.
+4. Click **Save**. A new tab appears in the layer strip above the mapping grid.
 5. Click the new tab and bind rows the same way you bind Base rows.
 
 ---
@@ -40,11 +40,12 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 |---|---|
 | **Layer Name** | The label on the tab and the engaged-layer flyout (e.g. `Pit Stop`). |
 | **Activator Input** | Cross-device picker with **Record** and **Clear**. The input that engages the layer. Can live on a different physical controller than the slot it shifts. Optional for **Cycle** and **No Button**, so you can wire a queue up incrementally. |
-| **Activator Kind** | Button, Chord, or Axis. See the table below. |
+| **Activator Kind** | Button, Chord (A + B), or Axis Past Threshold. See the table below. |
 | **Mode** | Hold, Toggle, Latch, Cycle, Sticky (one-shot), or No Button. See the table below. |
 | **Layer Color** | Full color picker. Tints the tab and the flyout. Reset to clear. |
 | **Emoji Icon** | Single grapheme shown on the flyout. Defaults to ⇧. |
-| **Delay (ms)** | Debounce. Milliseconds the activator must hold before the layer change fires. `0` is instant. |
+| **Delay (ms)** | Milliseconds the activator must stay held before the layer reacts. For **Hold**, a debounce. For **Toggle**, **Latch**, and **Sticky**, a long-press threshold: the layer flips once when the hold crosses this time, and a shorter tap does nothing. `0` reacts instantly. |
+| **Auto-Cancel After Inactivity (ms)** | **Toggle** mode only. While the layer is toggled on, it switches itself off after this many milliseconds with none of the layer's own mapped inputs active. The timer starts when the layer engages and restarts on every layer input. `0` keeps the layer on until you toggle it off yourself. |
 | **Also Fire Activator's Own Mapping** | Off by default. On lets the activator input drive its own row alongside the layer change. |
 | **Inherit Unmapped Targets From Base** | Off by default. On = overlay with fallthrough. Off = replace. |
 
@@ -55,8 +56,8 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 | Kind | Engages when |
 |---|---|
 | **Button** | One button (or POV direction) is pressed. Default. |
-| **Chord** | Two inputs are held at once. The second input has its own device picker, so chords can cross devices (left bumper on the wheel plus button 1 on the H-pattern shifter). |
-| **Axis** | An analog axis crosses the threshold. Default threshold is 0.5 of full deflection. Useful for clutch travel, paddle pulls, throttle past idle. |
+| **Chord (A + B)** | Two inputs are held at once. The second input has its own device picker, so chords can cross devices (left bumper on the wheel plus button 1 on the H-pattern shifter). |
+| **Axis Past Threshold** | An analog axis crosses the threshold. Default threshold is 0.5 of full deflection. Useful for clutch travel, paddle pulls, throttle past idle. |
 
 ---
 
@@ -65,7 +66,7 @@ Each slot has its own layers. Open a slot, open the **Mappings** tab, and click 
 | Mode | Behavior |
 |---|---|
 | **Hold** | Layer is active while the input is engaged. Release the input to drop back to Base. The keyboard-Shift model. |
-| **Toggle** | Each press flips engagement. Press once to engage. Press again to release. The Caps-Lock model. |
+| **Toggle** | Each press flips engagement. Press once to engage. Press again to release. The Caps-Lock model. Set **Auto-Cancel After Inactivity** to have the layer drop itself after a spell with no input of its own. |
 | **Latch** | Press to latch this layer's own mappings on. Press again to return to Base. Pressing a different Latch button switches straight to that layer. Renamed from **Custom**. |
 | **Cycle** | One control steps through a queue of layers. See [Cycle queue](#cycle-queue) for the Next and Previous buttons and the queue options. |
 | **Sticky (one-shot)** | One press engages. The next input that fires on the engaged layer auto-releases the layer. Tap-then-tap muscle memory without holding. |
@@ -96,9 +97,9 @@ Each tab carries the layer's color. The active tab is the layer you're editing, 
 Right-click a tab for per-layer operations:
 
 - **Configure activator…** Reopens the dialog above.
-- **Rename layer…** Edits the display name without breaking row links (the LayerMask stays the same).
+- **Rename layer…** Edits the display name without breaking the link between each row and its layer.
 - **Copy layer rows.** Copies every row on this layer to the clipboard.
-- **Paste rows into layer.** Pastes copied rows onto the current layer, retagging their LayerMask.
+- **Paste rows into layer.** Pastes copied rows onto the current layer, re-tagging them to it.
 - **Clear layer rows.** Removes every row on this layer. The layer itself stays.
 - **Delete layer.** Removes the layer and every row tagged to it. Confirms first.
 
@@ -132,7 +133,7 @@ Goal. Hold or toggle a side button on the wheel and the face buttons of the slot
 6. **Mode:** Toggle. One tap to open the menu, one tap to close.
 7. **Layer Color:** orange. **Emoji Icon:** 🔧.
 8. **Inherit Unmapped Targets From Base:** on. Steering, brakes, and clutch keep working while the menu is up.
-9. Click **OK**. The Pit Stop tab appears.
+9. Click **Save**. The Pit Stop tab appears.
 10. Click the Pit Stop tab. Bind A, B, X, Y to your sim's pit menu commands (tires, fuel, repair, leave).
 
 Tap the wheel button at the start of your pit lane. The flyout pops with the wrench. A/B/X/Y now drive the pit menu. Tap again on the way out. Pit Stop closes, face buttons return to the in-car HUD.
@@ -141,11 +142,9 @@ Tap the wheel button at the start of your pit lane. The flyout pops with the wre
 
 ## Where shift layers live
 
-Shift activators and shift rows save inside the per-VC MappingSet. The MappingSet is per-profile by construction, so each profile keeps its own layer set without copying anything between them.
+Shift layers save inside each profile. Every profile keeps its own set of layers and activators, so one game's layers never leak into another.
 
-`PadForge.xml` stores activators as `<ShiftActivator>` elements under each slot's MappingSet. Rows on a shift layer are normal `<Row>` elements with their `LayerMask` attribute set to the layer's mask string.
-
-Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Latch's and Cycle's current-layer pointer) lives on the InputManager. It resets on app launch, on profile switch, and on slot-index compaction.
+Engagement state does not survive a restart. Toggle's on/off flag, Sticky's one-shot latch, and Latch's and Cycle's current-layer pointer all reset to Base when you launch the app or switch profiles.
 
 ---
 
@@ -161,7 +160,7 @@ Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Latch'
 
 ## Limitations
 
-- A row's `CombineMode` is fixed per row. If you need a target to combine sources differently per layer, build separate rows on each layer.
+- A row's **Combine** setting is fixed per row. If you need a target to combine its sources differently per layer, build separate rows on each layer.
 - The engaged-layer flyout updates at the polling interval. At 1000 Hz it feels instant. At lower rates a fast activator press may briefly miss the flyout if it engages and releases inside one tick.
 - Latch stays on its layer until you press the same button again (back to Base) or press a different Latch button (switch to that layer). It does not release on its own.
 
@@ -172,4 +171,8 @@ Runtime engagement state (Toggle's engaged flag, Sticky's one-shot latch, Latch'
 - [[Button and Axis Mappings]]: the layer tab strip sits above the mapping grid. Base rows are bound there too.
 - [[Macros]]: Macros and shift layers stack. A macro can fire on a shift layer's input and the layer change still happens.
 - [[Profiles]]: shift layers save per profile, so each game can run its own layer set.
-- [[Controller Slots]]: every slot has its own MappingSet, so layers are per-slot.
+- [[Controller Slots]]: every slot keeps its own layers.
+
+---
+
+*Last updated for PadForge 4.0.0.*

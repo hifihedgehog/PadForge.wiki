@@ -13,9 +13,11 @@ Each slot has its own:
 - [[Stick Deadzones]] and [[Trigger Deadzones]]
 - [[Force Feedback]] / rumble settings, including audio bass rumble
 - [[Impulse Triggers]] (Xbox One / Elite / Series sources, routed to DualSense as AT Vibration)
-- [[Adaptive Triggers]] and [[Lighting]] (DualSense / DualSense Edge / DS4 sources)
+- [[Adaptive Triggers]] (DualSense / DualSense Edge)
+- [[Lighting]] (DualSense / DualSense Edge / DualShock 4 lightbar)
 - [[Gyro]] tuning, calibration, engage gates, and Motion Passthrough
 - [[Touchpad]] outputs (stick / D-pad / mouse) and gesture engine
+- [[Controller Audio]] (speaker passthrough, macro sounds, volume)
 - [[Macros]]
 - [[Shift Layers]]
 
@@ -46,10 +48,10 @@ Pick the type you want.
 
 ### Dimmed buttons
 
-A type button shows faded (opacity 0.35) when:
+A type button shows faded when:
 
-- **Driver missing.** The cursor turns into a "no" icon. The tooltip names the missing driver. See [[Driver Management]].
 - **Type at capacity.** The cursor turns into a "no" icon. The tooltip shows the cap.
+- **MIDI without Windows MIDI Services.** Only the MIDI button dims when its driver is missing. The tooltip says it needs Windows MIDI Services. The Xbox, PlayStation, and Extended buttons do not dim for a missing driver. See [[Driver Management]].
 
 The Add Controller card disappears when all 16 slots are in use or every type is at capacity.
 
@@ -73,13 +75,15 @@ HIDMaestro-backed. 2 sticks, 2 triggers, 1 D-Pad, 14 buttons. The slot ships as 
 
 A customizable virtual joystick. Up to 8 axes, 128 buttons, 4 POV hats. The slot's configuration bar sets how many of each the device exposes and picks one of HIDMaestro's 225+ device profiles (HOTAS, wheels, third-party gamepads). The DirectInput device name Windows reports comes from the active profile. A schematic view shows the live HID layout.
 
-Sim titles (DCS World, MSFS, X-Plane, iRacing) read DirectInput best. Extended slots also carry HID PID 1.0 [[force feedback|Force Feedback]] (constant, ramp, periodic, condition effects) through the HIDMaestro PID descriptor.
+Sim titles (DCS World, MSFS, X-Plane, iRacing) read DirectInput best. Extended slots also deliver [[force feedback|Force Feedback]] to sim titles that support it.
 
 ![Extended (HIDMaestro) Controller view: profile / customize bar at top, procedural schematic of the live HID layout below](images/pad-extended-configbar.png)
 
 ### Keyboard+Mouse
 
 No driver. Always available. Sends keyboard and mouse input to Windows instead of emulating a gamepad. Map buttons to keys, sticks to mouse movement, triggers to scroll. Good for older PC games without controller support, accessibility setups where a gamepad is easier to hold than a keyboard, and desktop or non-game use. An interactive keyboard-and-mouse preview lights up in real time as you press buttons.
+
+A SOCD / Snap Tap cleaning bar sits on Keyboard+Mouse slots. It decides what to send when two opposing keys (like left and right) are held at once: off, neutral, last input wins, or first input wins. Add your own key pairs to clean. This keeps fighting-game and platformer inputs legal on keyboard.
 
 ![Keyboard and mouse controller preview](images/pad-kbm-preview.png)
 
@@ -89,7 +93,7 @@ Backed by Windows MIDI Services. Axes send Control Change (CC) messages. Buttons
 
 ![MIDI controller configuration](images/pad-midi-configbar.png)
 
-> **Note:** MIDI slots cannot switch to other types, and vice versa. MIDI output is too different from gamepad output to share settings.
+> **Note:** You can switch any slot to MIDI and back to a gamepad type. Switching to MIDI needs Windows MIDI Services installed. Each switch re-runs auto-mapping for the new type.
 
 ---
 
@@ -152,7 +156,7 @@ Each slot has a **power button** (circle icon on the left of its [[Dashboard]] c
 
 | Color | Meaning |
 |:-----:|---------|
-| **Green** | Active and visible to games. Stays green during the HM-inactivity grace period (no inputs for `HmInactivityDestroyTimeoutSeconds`, default 60s, settable via [[Settings]], 0 disables the timeout). |
+| **Green** | Active and visible to games. Stays green during the inactivity grace period (no inputs for the inactivity timeout, default 60 seconds, set on the [[Settings]] page, 0 disables it). |
 | **Red** | Off. Games cannot see it. Settings are kept. |
 | **Yellow** | Enabled but blocked. No devices assigned, driver missing, engine stopped, or the inactivity timeout fired and the virtual controller has been torn down. The slot config itself is kept. Plugging a device back in rebuilds the virtual controller. |
 
@@ -185,15 +189,13 @@ Drag and drop controller cards on the [[Dashboard]] or sidebar entries to change
 
 Slot order sets the controller number. **Controller 1** is whichever slot is first. Games assign player numbers based on this order. Emulators bind slots to player ports.
 
-### What rebuilds on reorder
+### What happens on reorder
 
-Within a type group (Xbox / PlayStation / Extended), each visual position keeps a stable kernel-side controller. Reordering repoints the data identity (mappings, profile, devices) at that position. It does not move the kernel slot.
+Reordering two slots of the same type does not disconnect the game, as long as both use the same controller preset. The swap is instant and the game keeps seeing both controllers.
 
-- **Same HIDMaestro profile on both moved slots.** Pure pointer swap. No destroy, no `Initializing…` flicker, no game disconnection. Three slots all using `xbox-360-wired`. Swap any two and the kernel doesn't notice.
-- **Different HIDMaestro profiles.** Only the positions whose profile changed get rebuilt at their new visual location. Other slots in the same reorder, including same-profile slots that moved alongside, stay zero-flicker. Two slots, one `xbox-360-wired` and one `xbox-series-xs-bt`. Swap them and each rebuilds with the right profile at its new position.
-- **Disabled or awaiting-devices slots.** Invisible to the kernel. Moving them around touches no live controller.
-
-Visual position is the kernel-slot anchor. Pad index is the data identity. Reorders move the data identity. The kernel slot stays put unless the profile at that position has to change.
+- **Same preset on both moved slots.** No rebuild. The game notices nothing.
+- **Different presets.** Only the positions whose preset changed rebuild and reconnect at their new spot. Slots that kept their preset stay connected.
+- **Disabled or no-device slots.** Invisible to games. Moving them changes nothing until a device comes back.
 
 ### Automatic type grouping
 
@@ -205,17 +207,35 @@ You can override the grouping by dragging slots by hand.
 
 ## Open a slot
 
-Click a controller card on the [[Dashboard]] or its sidebar entry. The slot's config page opens with a row of tabs. Every slot type gets these:
+Click a controller card on the [[Dashboard]] or its sidebar entry. The slot's config page opens with a row of tabs.
+
+<!-- SCREENSHOT: pad-config-tabs -->
+![The config tab row on a slot page](images/pad-config-tabs.png)
+
+Three tabs are always there:
 
 - [[3D and 2D Visualization]]: live interactive controller view.
 - [[Button and Axis Mappings]]: maps physical inputs to virtual outputs, with shift layers.
 - [[Macros]]: combo triggers and action sequences.
-- [[Stick Deadzones]]: thumbstick deadzones and response curves.
-- [[Trigger Deadzones]]: trigger range and curve.
-- [[Force Feedback]]: rumble strength, audio bass rumble, constant force.
-- [[Gyro]]: motion-sensor calibration, sensitivity, and engage gates.
 
-PlayStation slots also get [[Adaptive Triggers]] and [[Lighting]]. Xbox slots and PlayStation slots both get [[Impulse Triggers]] for trigger-motor effects.
+The rest appear based on the physical device selected in the slot's device dropdown, not the slot's output type. Assign a DualSense to a PlayStation slot and the Adaptive Triggers tab appears. Assign a DualShock 4 to the same slot and it does not, because the DualShock 4 has no adaptive triggers. Switch the device dropdown and the tabs follow the newly selected device.
+
+| Tab | Appears when the selected device has |
+|-----|--------------------------------------|
+| [[Stick Deadzones]] | thumbsticks (hidden on MIDI slots) |
+| [[Trigger Deadzones]] | triggers (hidden on Keyboard+Mouse and MIDI slots) |
+| [[Force Feedback]] | a stick-class input (hidden for keyboard, mouse, touchpad, and MIDI) |
+| [[Gyro]] | a gyro sensor |
+| [[Impulse Triggers]] | Xbox One / Elite / Series trigger motors |
+| [[Adaptive Triggers]] | a DualSense or DualSense Edge |
+| [[Lighting]] | a lightbar (DualSense family, DualShock 4) or a Guide LED (Xbox pads, 2015 Steam Controller) |
+| [[Touchpad]] | a touchpad (DualShock 4, DualSense, Steam Controller) |
+| [[Controller Audio]] | a speaker (DualSense family, DualShock 4, Wii Remote) |
+| [[Wheel]] | a racing wheel (rotation range, auto-center, RPM shift LEDs) |
+| Pointer | an IR camera ([[Wii Remote\|Wii Controllers]]) |
+| Mouse | a mouse (per-device mouse-gesture settings) |
+
+Keyboard+Mouse slots keep the [[Stick Deadzones]] tab for mapping the sticks to mouse movement and scroll. MIDI slots hide the stick and trigger tabs, since a MIDI slot maps to CC and note values, not sticks and triggers.
 
 ---
 
@@ -250,5 +270,11 @@ Each slot-device pairing has its own mappings, deadzones, and settings. The same
 - [[Stick Deadzones]] and [[Trigger Deadzones]]: stick and trigger tuning.
 - [[Force Feedback]] and [[Impulse Triggers]]: body-rumble and trigger-motor effects.
 - [[Adaptive Triggers]] and [[Lighting]]: DualSense-specific effects.
+- [[Touchpad]] and [[Controller Audio]]: touchpad gestures and speaker output.
 - [[Gyro]]: motion-sensor mapping.
+- [[Wheel]]: native force-feedback wheel settings.
 - [[Driver Management]]: driver requirements per controller type.
+
+---
+
+*Last updated for PadForge 4.0.0.*

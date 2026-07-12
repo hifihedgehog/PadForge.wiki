@@ -11,7 +11,7 @@
 | Column | What it does |
 |--------|--------------|
 | **Output** | The virtual output this row controls ("A", "Left Stick X", "D-Pad Up"). What the game sees. |
-| **Sources** | One or more physical inputs that drive this output. Pick by hand, use Record, or click **+ Add source** to add another. Sources get letter tags **a**, **b**, **c**, … in the order you add them. |
+| **Source** | One or more physical inputs that drive this output. Pick by hand, use Record, or click **+ Add source** to add another. Sources get letter tags **a**, **b**, **c**, … in the order you add them. |
 | **Value** | Live readout of the row's combined output. Updates in real time so you can verify on the spot. |
 | **Combine** | How multiple sources merge into the row's output. Hidden until a row has two or more sources. See [Combine modes](#combine-modes). |
 | **Record** | Press a button or move an axis on any assigned physical controller. PadForge fills in the source automatically. |
@@ -44,9 +44,9 @@ PadForge detects buttons (first press), axes (movement past a threshold), D-pad 
 
 Each source has a cascading dropdown: first pick the device, then the input. The manual alternative to recording.
 
-- **Recognized gamepads** (Xbox, DualSense, DualShock 4, Switch Pro, etc.) show friendly names. "A", "B", "Left Stick X", "Right Trigger".
+- **Recognized gamepads** (Xbox, DualSense, DualShock 4, DualShock 3, Switch Pro, etc.) show friendly names. "A", "B", "Left Stick X", "Right Trigger".
 - **Raw or unrecognized devices** (generic joysticks, racing wheels, flight sticks, Force Raw Joystick Mode) show numbered names. "Button 0", "Axis 0", "POV 0 Up".
-- **All raw buttons** are listed, including ones past the standard gamepad set of 11. Devices like the DualShock 3 (via DsHidMini SDF) expose up to 17 raw buttons. Buttons 11 to 16 all appear in the dropdown for mapping.
+- **All raw buttons** are listed, including ones past the standard gamepad set of 11. Arcade encoders and multi-button fight sticks that expose a dozen or more buttons show every one in the dropdown for mapping.
 - **Offline devices** keep their last known inputs. If a controller is disconnected, its dropdown still shows the full input list from the previous session. You can edit mappings without the device plugged in.
 
 Picking an input assigns it on the spot. Same result as recording. The blank entry at the top clears the source.
@@ -120,12 +120,12 @@ Each source carries its own settings:
 
 ### Direction badges
 
-On a bipolar-axis source feeding a stick or trigger, the row shows a direction badge next to the source:
+When a button, a D-pad direction, or a touchpad click feeds a stick axis, the row shows a direction badge next to the source. It marks which way that press drives the stick:
 
-- **→ +** the positive half of the axis maps to the positive output.
-- **← −** the positive half of the axis maps to the negative output.
+- **→ +** the press pushes the stick toward the positive side.
+- **← −** the press pushes the stick toward the negative side.
 
-The badge updates when you toggle **Inv** or **Half** on that source, so the visible badge always reflects what the source will do at runtime.
+Toggling **Inv** on the source flips the badge, so it always matches what the press does at runtime. Axis and slider sources carry their own sign and get no badge. Trigger rows get no badge either.
 
 ---
 
@@ -301,6 +301,7 @@ For unrecognized devices or Force Raw Joystick Mode, the source picker shows num
 | **Mouse Position X**, **Mouse Position Y** | Absolute desktop cursor position. Screen center reads 0, and offset from center normalizes to the stick range. Primary monitor only. |
 | **Mouse Motion X**, **Mouse Motion Y** | Optical mouse motion on a Switch 2 Joy-Con. Map it to sticks, buttons, or scroll. Mouse Motion X can drive horizontal scroll. |
 | **Gyro Pitch**, **Gyro Yaw**, **Gyro Roll** | Calibrated gyro rate axes on devices with motion |
+| **Gyro Horizontal (Yaw + Roll)** | Blended horizontal-turn axis that combines yaw and roll, so aiming works the same whether the pad is held flat or upright |
 | **IR Pointer X**, **IR Pointer Y** | Wii Remote pointer position from the sensor bar |
 | **IR Brightness** | Right Joy-Con IR camera. Rises as an object covers or nears the camera window. |
 | **Balance Total Weight** | Total weight on a Wii Balance Board |
@@ -321,6 +322,20 @@ Both also work as [[Macros]] Input Device triggers.
 
 ---
 
+## Motion passthrough sources
+
+Pads with a motion sensor add whole-sensor sources to the picker. Each binds the device's full three-axis stream to the virtual controller's motion output in one row, separate from the individual **Gyro Pitch / Yaw / Roll** axes.
+
+| Source | What it feeds |
+|--------|---------------|
+| **Motion Gyro** | The device's full gyro stream to the virtual controller's motion gyro output. |
+| **Motion Accelerometer** | The device's full accelerometer stream to the virtual controller's motion accelerometer output. |
+| **Nunchuk Accelerometer** / **Left Joy-Con Accelerometer** | The accelerometer on an attached Nunchuk or left Joy-Con instead of the main body. Shows as **Aux Motion Accelerometer** on other devices. |
+
+Auto-mapping adds the motion rows for pads that report a sensor. Delete a motion row and you can re-add it from the source dropdown. See [[Gyro]] for calibration and tuning, and [[DSU Motion Server]] for broadcasting the feed to emulators.
+
+---
+
 ## Copy, Paste, Copy From
 
 The toolbar above the mapping grid has bulk operations.
@@ -329,7 +344,7 @@ The toolbar above the mapping grid has bulk operations.
 |--------|--------|
 | **Clear All** | Removes every source and resets every Axis-to-Button Deadzone to 50% for this slot. |
 | **Copy** | Copies the current mapping table and every assigned device's tuning (gyro, touchpad, FFB, impulse triggers, adaptive triggers, lighting) to the clipboard. |
-| **Paste** | Applies a copied table. Translates automatically if source and target controller types differ. Each device on the target slot picks up its source-side tuning when InstanceGuid matches (same physical pad), or ProductGuid matches (same controller model on a different physical unit). |
+| **Paste** | Applies a copied table. Translates automatically if source and target controller types differ. Each device on the target slot picks up its source-side tuning when it is the same physical pad, or the same controller model on a different physical unit. |
 | **Copy From** | Same as Paste, sourced from another slot instead of the clipboard. |
 | **Map All** | Starts the [Map All wizard](#3-map-all). |
 
@@ -368,6 +383,19 @@ For Extended (HIDMaestro) slots, the mapping grid adjusts to match the active HI
 
 Sticks and triggers share a pool of 8 axes. Example: 2 sticks (4 axes) + 2 triggers (2 axes) = 6 of 8 used. Changing the DirectInput config rebuilds the mapping grid automatically.
 
+### Clone Device 1:1
+
+**Clone Device 1:1** maps a physical device straight through in one click. Every axis, button, and hat on the selected device binds to the same-numbered virtual output, and the layout resizes to match the device.
+
+<!-- SCREENSHOT: pad-extended-clone-device -->
+![Clone Device 1:1 confirmation dialog listing the resulting axis, button, and POV counts](images/pad-extended-clone-device.png)
+
+1. Select the device on the slot you want to clone.
+2. Click **Clone Device 1:1**.
+3. Confirm the prompt. It lists the resulting layout (axes, buttons, POVs).
+
+The clone replaces that device's existing rows on the slot with its own inputs. If the device has more inputs than an Extended controller can carry, PadForge maps as many as fit and leaves the rest unmapped.
+
 ---
 
 ## Troubleshooting
@@ -393,3 +421,7 @@ Sticks and triggers share a pool of 8 axes. Example: 2 sticks (4 axes) + 2 trigg
 - [[Force Feedback]]: rumble and vibration settings.
 - [[Macros]]: trigger action sequences from button combos.
 - [[Devices]]: assign physical devices to slots before mapping.
+
+---
+
+*Last updated for PadForge 4.0.0*

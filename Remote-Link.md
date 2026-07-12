@@ -34,7 +34,7 @@ On the [[Dashboard]], open the **Remote Link** section and enable it. Each PC st
 
 ### 2. Find the other PC
 
-A PC running Remote Link on the same network shows up under **Nearby PCs**. If it does not appear (some networks block discovery), use **Connect by address** and type the other PC's address and port.
+A PC running Remote Link on the same network shows up under **Nearby PCs (Not Paired)**. If it does not appear (some networks block discovery), open **Or Connect by Address (Advanced)**, type the other PC's address and port, and click **Pair / Connect**.
 
 ### 3. Pair with a six-digit code
 
@@ -54,6 +54,8 @@ Pairing records the other PC as trusted. After that, trusted PCs reconnect on th
 
 Trust is tied to each PC's cryptographic identity, not its name. Renaming a PC does not break a pairing. The display name is only there so you can tell your paired PCs apart.
 
+To end a pairing, find the PC under **Paired PCs** and click **Revoke**. **Revoke all** drops every trusted PC at once. A revoked PC cannot reconnect until it pairs again.
+
 ---
 
 ## Staying safe: gamepad-only
@@ -70,9 +72,9 @@ Each PadForge install has a Remote Link identity, the key that pairings trust. Y
 
 | Mode | Stored as | Use when |
 |---|---|---|
-| Secure | Encrypted to this PC | The normal choice. The identity never leaves this machine, and any Windows user on it can use it. |
-| Portable, password protected | Encrypted with a password you set | You want to carry one identity across installs. Pair once, then clone. |
-| Portable, open | Plain, no password | A throwaway or test identity. |
+| Secure — this PC only | Encrypted to this PC | The normal choice. The identity never leaves this machine, and any Windows user on it can use it. |
+| Portable — password protected | Encrypted with a password you set | You want to carry one identity across installs. Pair once, then clone. |
+| Portable — no password | Plain, no password | A throwaway or test identity. |
 
 A portable identity lets a group of PCs that share one install image pair once and then recognize each other everywhere. Most people never need to change this from Secure.
 
@@ -86,22 +88,25 @@ Remote Link finds other PCs on your **local network** automatically. Discovery i
 |---|---|
 | Network | All the PCs on the same local network |
 | Discovery | UDP broadcast on port 27501 (same subnet) |
-| Connection | Direct PC-to-PC, encrypted end to end |
+| Connection | Direct PC-to-PC on TCP port 27500 by default, encrypted end to end |
+| Listening port | 27500 by default. Change it per PC in the Remote Link settings (any port from 1024 to 65535). The reset button next to the field restores 27500. |
 | Firewall | Allow PadForge through the firewall on each PC |
 
-The **Connect by address** box accepts a host and port directly. PCs joined by a VPN like ZeroTier, which puts them on one virtual network, can connect across the internet that way, even when broadcast discovery does not reach across it.
+If you write per-port firewall rules instead of allowing the whole app, open UDP 27501 for discovery and the connection port (TCP 27500 unless you changed it) on each PC.
+
+The **Or Connect by Address (Advanced)** box accepts a host and port directly. PCs joined by a VPN like ZeroTier, which puts them on one virtual network, can connect across the internet that way, even when broadcast discovery does not reach across it.
 
 ---
 
 ## How the security works
 
-Pairing runs a fresh key exchange (X25519) and signs the whole exchange with each PC's long-term key (Ed25519), so each side proves it is the same PC it paired with before. The six-digit code is derived from the exchange after both sides commit to it, which is why a matching code rules out a machine in the middle. A failed handshake creates no device and shares nothing. Traffic after pairing is encrypted.
+Pairing runs a fresh key exchange and signs the whole exchange with each PC's long-term identity key, so each side proves it is the same PC it paired with before. The six-digit code is derived from the exchange after both sides commit to it, which is why a matching code rules out a machine in the middle. A failed handshake creates no device and shares nothing. Traffic after pairing is encrypted.
 
 ---
 
 ## Limits
 
-- **Discovery is automatic on your local network.** For internet play, put the PCs on one virtual network with a VPN like ZeroTier and use Connect by address.
+- **Discovery is automatic on your local network.** For internet play, put the PCs on one virtual network with a VPN like ZeroTier and use **Or Connect by Address (Advanced)**.
 - **Gamepad-style devices.** Remote Link shares controllers, wheels, and HOTAS hardware, not arbitrary USB devices.
 - **Every PC runs PadForge.** Remote Link is PadForge-to-PadForge.
 
@@ -116,3 +121,7 @@ Pairing runs a fresh key exchange (X25519) and signs the whole exchange with eac
 - [[Wheel]]: native wheel force feedback, including over Remote Link.
 - [[Controller Audio]]: the speaker audio that returns over the link.
 - [[Troubleshooting]]: help when a PC does not appear or pairing fails.
+
+---
+
+*Last updated for PadForge 4.0.0*

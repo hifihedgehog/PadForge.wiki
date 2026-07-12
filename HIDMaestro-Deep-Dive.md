@@ -1,6 +1,6 @@
 # HIDMaestro Deep Dive
 
-PadForge v3 routes every virtual gamepad except the Keyboard+Mouse target through [HIDMaestro](https://github.com/hifihedgehog/HIDMaestro), a single user-mode UMDF2 driver. This page documents the contract between PadForge and HIDMaestro, the OpenXInput shim that keeps PadForge's own slots out of its own enumeration, and the lifecycle invariants every Step 5 / Input Manager edit must uphold.
+PadForge routes every virtual gamepad except the Keyboard+Mouse target through [HIDMaestro](https://github.com/hifihedgehog/HIDMaestro), a single user-mode UMDF2 driver. This page documents the contract between PadForge and HIDMaestro, the OpenXInput shim that keeps PadForge's own slots out of its own enumeration, and the lifecycle invariants every Step 5 / Input Manager edit must uphold.
 
 > If you are reading this looking for the legacy `vJoy-Deep-Dive.md`, that page is gone. v2 used vJoy + ViGEmBus as two separate drivers and inherited a long list of phantom-controller / N²-slot / DLL-cache bugs that came with vJoy's kernel-mode HID stack. v3 replaces both with HIDMaestro and the headaches with them. The "five virtual controller categories" Xbox / PlayStation / Extended / MIDI / KB+M live in [Virtual Controllers](Virtual-Controllers).
 
@@ -47,9 +47,12 @@ context.InstallDriver();          // register HM with Windows (idempotent)
 // Returns HMProfile? (null when the id is not in the catalog).
 HMProfile profile = context.GetProfile("xbox-series-xs-bt");
 //   profile.Id, .Name, .ProductString, .VendorId, .ProductId
-//   profile.AxisCount, .ButtonCount, .HasHat
-//   profile.StickBits, .TriggerBits, .InputReportSize
-//   profile.ExtendedReport, .ExtendedOutputReport (DS4 / DualSense extras)
+//   profile.AxisCount, .StickCount, .TriggerCount, .ButtonCount, .HasHat
+// HMProfile lives inside the HIDMaestro.Core binary. The members above are
+// the ones PadForge's call sites read. PadPage reads AxisCount and splits it
+// by the gamepad convention (first four axes pair into two sticks, the rest
+// are triggers). Step 5 and PadViewModel read StickCount / TriggerCount
+// directly off the SDK's simple-view properties (v1.3.9).
 
 // HMController: a live virtual device instance. Construct via the context.
 HMController controller = context.CreateController(profile);
@@ -61,11 +64,11 @@ HMController controller = context.CreateController(profile);
 //   controller.Dispose()             // tears down the live device
 ```
 
-For Extended slots that build a custom HID descriptor, PadForge constructs the descriptor via `HMProfileBuilder` (axes, triggers, buttons, hats, FFB pages) and calls `context.RegisterCustomProfile(builder.Build())`.
+For Extended slots that build a custom HID descriptor, PadForge starts from the catalog profile with `new HMProfileBuilder().FromProfile(baseProfile)`, feeds a `HidDescriptorBuilder` (sticks, triggers, buttons, hats, plus `AddPidFfbBlock()` when FFB is on) through `FromDescriptorBuilder`, and calls `builder.Build()`. That returns an `HMProfile` handed straight to `CreateController`, the same as any catalog profile. There is no separate register step.
 
 ### Property availability gating
 
-Every HM SDK call is annotated `[SupportedOSPlatform("windows10.0.26100.0")]`. PadForge targets `net10.0-windows10.0.26100.0`, so the calls are reachable, but the .NET CA1416 analyzer warnings fire at every HM call site. Suppressed via `<NoWarn>$(NoWarn);CA1416;WFO0003</NoWarn>` in the csproj.
+Every HM SDK call is annotated `[SupportedOSPlatform("windows10.0.26100.0")]`. The main project targets `net10.0-windows10.0.26100.0`, which satisfies that platform requirement, so the main build's calls are reachable without a CA1416 warning. CA1416 still fires from the auto-generated WPF temp project (`*_wpftmp.csproj`), which does not inherit `TargetPlatformVersion` from the main csproj. That is the reason the csproj comment gives for suppressing it via `<NoWarn>$(NoWarn);CA1416;WFO0003</NoWarn>`. `WFO0003` in the same line is the WinForms HighDPI-migration recommendation, left in the manifest because the app is WPF-primary.
 
 ---
 
@@ -134,7 +137,7 @@ _pendingConnectTask[capturedIndex] = Task.Run(() =>
 
 A user whose mapped device goes offline (laptop sleeps, USB hub unplugged, controller battery dies) will have the slot showing 0 online devices for as long as the device stays gone. Holding the HM controller open while no device feeds it wastes a kernel slot.
 
-`HmInactivityDestroyTimeoutSeconds` (default 60, 0 disables) drives a per-slot countdown in Pass 1. The grace counter only ticks when the slot has at least one mapped device that's currently offline. A slot with no mappings at all destroys its VC immediately, not on a timer:
+`HmInactivityTimeoutSeconds` (default 60, 0 disables) drives a per-slot countdown in Pass 1. The engine property mirrors the `HmInactivityDestroyTimeoutSeconds` setting. The grace counter only ticks when the slot has at least one mapped device that's currently offline. A slot with no mappings at all destroys its VC immediately, not on a timer:
 
 ```csharp
 else if (isHMaestro && vc != null && HmInactivityTimeoutSeconds > 0 && !_hmInactivityFired[padIndex])
@@ -150,19 +153,26 @@ else if (isHMaestro && vc != null && HmInactivityTimeoutSeconds > 0 && !_hmInact
 }
 ```
 
-The event hops to the UI thread, which calls `InputService.OnSlotInactivityTimedOut(padIndex)`. That method tears down the live HM controller (freeing its kernel slot) and, for Xbox-category slots, runs the bubble-up cascade across surviving Xbox HM VCs at higher visual positions in the same group. Slot configuration is preserved end-to-end: `SlotCreated`, `SlotEnabled`, the `PadSetting`, the device mappings, the per-group slot order, and every other piece of slot state stays intact. `PadForge.xml` is not touched by the timeout firing.
+The event hops to the UI thread, which calls `InputService.OnSlotInactivityTimedOut(padIndex)`. That method tears down the live HM controller (freeing its kernel slot) via `DestroyVirtualControllerAsync`, then runs the bubble-down cascade (`RunBubbleDownCascadeFromPosition`) across surviving HM VCs at higher visual positions in the same subgroup. This runs for every HM-backed subgroup (Xbox / PlayStation / Extended), not Xbox alone. Slot configuration is preserved end-to-end: `SlotCreated`, `SlotEnabled`, the `PadSetting`, the device mappings, the per-group slot order, and every other piece of slot state stays intact. `PadForge.xml` is not touched by the timeout firing.
 
 Once the slot's mapped devices return online, `IsSlotActive(padIndex)` flips back to true, the latch clears, and Pass 2 recreates the same VC automatically at the correct visual-position kernel slot. The user's slot, mappings, profile, and per-group order all persist across the timeout cycle. The sidebar power dot stays green during the grace window (VC alive, devices offline) and turns yellow only after the timeout fires and the VC is torn down.
 
-### Invariant 3: Bubble-up cascade on mid-stack destroy
+### Invariant 3: Bubble-down cascade on mid-stack destroy
 
-XInput allocates the lowest free user-index when a controller connects. If slots 1, 2, 3 are all Xbox-category HM virtuals and the user destroys slot 2, XInput's user-index assignment for slots 1 and 3 stays at 0 and 2 respectively. Slot 3 does NOT shift down to slot 1. That contradicts the visual layout (slots renumber 1, 2 in the UI).
+Kernel-slot allocation hands out the lowest free index when a controller connects. Take an Xbox subgroup: positions 1, 2, 3 are all HM virtuals and the user destroys position 2. The kernel's user-index for positions 1 and 3 stays at 0 and 2. Position 3 does NOT drop to index 1. That contradicts the visual layout (positions renumber 1, 2 in the UI). The same order sensitivity applies to PlayStation and Extended: DirectInput, the SDL fork, and the raw-HID writers all observe HM device creation order, not only xinputhid. So the cascade runs for all three HM subgroups, not Xbox alone.
 
-The fix is a deliberate destroy-and-recreate cascade. After the slot data shifts down (so slot 3 becomes slot 2 in UI terms), `InputService.CompactSlotsForGaps()` runs an `ApplyProfile` pass that destroys the surviving Xbox HM controllers that shifted and re-creates them. The kernel allocates fresh user-indices in the new order. xinputhid sees this as a natural disconnect/reconnect, exactly what XInput does when you unplug a real controller.
+The fix is a destroy-and-recreate cascade, split across two engine calls on the delete path (`InputService.OnSlotDeleted`):
 
-The cascade applies only to Xbox-category slots. PlayStation and Extended HM virtuals don't go through XInput's user-index allocation, so their slot mapping is purely UI-side.
+1. `RunBubbleDownCascadeAfterDelete(deletedType, oldPosition)` async-destroys (`DestroyVirtualControllerAsync`) every surviving HM VC at a position at or above the deleted slot's old position in the same subgroup. This is the step that tears the survivors' VCs down.
+2. `CompactSlotsForGaps()` then compacts the pad indices so the controllers list stays contiguous from 0, driving a `PadViewModel` rebuild through `ApplyProfile`. It handles pad-index bookkeeping, not VC teardown.
 
-This cascade fires on *deletion* of a slot (or its inactivity-timeout equivalent). Intra-group *reorder* is a separate flow that does not go through it. A drag-reorder within Xbox / PlayStation / Extended calls `InputManager.RerouteVirtualControllersForReorder`, which keeps the kernel VC at each visual position in place and just moves pad-index pointers. Same-profile positions reuse via pointer swap (zero teardown). Different-profile positions destroy and recreate. See [[Services Layer#slot-reordering]] for the full per-position decision.
+Pass 2 of Step 5 recreates the destroyed VCs in ascending position order, so each lands one kernel slot lower than before. An external observer sees a natural disconnect/reconnect, exactly what happens when you unplug a real controller.
+
+The engine gates each survivor on `IsHmVcAt` (any HM VC in the subgroup). The older Xbox-only `IsXboxHmVcAt` is kept only for Xbox-specific diagnostics. MIDI and KeyboardMouse have no kernel-slot ordering and are no-ops.
+
+The same bubble-down cascade fires on the non-delete transitions, through `RunBubbleDownCascadeFromPosition`, which finds the slot's still-present position in its order list and destroys survivors above it. The inactivity-timeout path is Invariant 2. The sidebar-disable and all-devices-unassigned paths arrive via the engine's `HmVcWentNonActive` event.
+
+This cascade fires on *destroy* transitions. Intra-group *reorder* is a separate flow that does not go through it. A drag-reorder within Xbox / PlayStation / Extended calls `InputManager.RerouteVirtualControllersForReorder`, which keeps the kernel VC at each visual position in place and just moves pad-index pointers. Same-profile positions reuse via pointer swap (zero teardown). Different-profile positions destroy and recreate. See [[Services Layer#slot-reordering]] for the full per-position decision.
 
 ---
 
@@ -181,7 +191,7 @@ internal sealed class HMaestroFfbDecoder
 }
 ```
 
-The decoder's resolve step collapses every active effect into a `Vibration` struct (`LeftMotorSpeed` / `RightMotorSpeed` plus a directional / condition payload). Step 2's `ApplyForceFeedback` reads that `Vibration` through `VibrationStates[padIndex]` and hands it off to the per-pad-family writer (UserEffectsDispatcher for Sony, XboxImpulseHidWriter for Xbox One+, `ForceFeedbackState.SetDeviceForces` for SDL-rumble devices). Mirrors the v2 `ApplyMotorOutput` polar-split + dominant-effect-passthrough semantics but lives inside the decoder now.
+The decoder's `Apply(Vibration vib)` step collapses every active effect into a `Vibration` (a class in `PadForge.Engine/Common/ForceFeedbackState.cs`, null-checked on entry with `if (vib == null) return;`) carrying `LeftMotorSpeed` / `RightMotorSpeed` plus a directional / condition payload. Step 2's `ApplyForceFeedback` reads that `Vibration` through `VibrationStates[padIndex]` and hands it off to the per-pad-family writer (UserEffectsDispatcher for Sony, XboxImpulseHidWriter for Xbox One+, `ForceFeedbackState.SetDeviceForces` for SDL-rumble devices). Mirrors the v2 `ApplyMotorOutput` polar-split + dominant-effect-passthrough semantics but lives inside the decoder now.
 
 ---
 
@@ -197,7 +207,7 @@ Anything you remember from the old `vJoy-Deep-Dive.md` that does not appear abov
 - **HID descriptor written to registry, parsed only at EvtDeviceAdd.** Gone. HM profiles bundle the descriptor. Changing button/axis counts is a profile swap.
 - **Auto-elevation for vJoy SetupAPI calls.** Gone. PadForge declares `requireAdministrator` in its app.manifest, so the whole process starts elevated. HM's `InstallDriver()` runs inside that already-elevated session to register the INF. No v2-style mid-session relaunch via `Verb = "runas"`.
 
-The legacy v2 driver cleanup dialog (offered on first v3 launch when ViGEmBus or vJoy is detected) handles uninstalling them. After that dialog runs, the user's machine has only HIDMaestro, HidHide, and (optionally) Windows MIDI Services. See [Driver Installation Internals](Driver-Installation-Internals).
+The legacy v2 driver cleanup dialog (offered on the first launch that detects ViGEmBus or vJoy from a prior v2 install) handles uninstalling them. After that dialog runs, the user's machine has only HIDMaestro, HidHide, and (optionally) Windows MIDI Services. See [Driver Installation Internals](Driver-Installation-Internals).
 
 ---
 
@@ -208,3 +218,7 @@ The legacy v2 driver cleanup dialog (offered on first v3 launch when ViGEmBus or
 - [Driver Management](Driver-Management): install + status flow for HIDMaestro plus install / uninstall flow for HidHide and Windows MIDI Services.
 - [Driver Installation Internals](Driver-Installation-Internals): the embedded installer and INF / pnputil mechanics.
 - [Force Feedback](Force-Feedback): user-facing rumble/FFB tuning controls.
+
+---
+
+Last updated for PadForge 4.0.0

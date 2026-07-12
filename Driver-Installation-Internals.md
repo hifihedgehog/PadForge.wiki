@@ -1,11 +1,11 @@
 # Driver Installation Internals
 
-PadForge v3 deals with three drivers/services and a legacy v2 cleanup path:
+PadForge v4 deals with three drivers/services and a legacy v2 cleanup path:
 
 1. **HIDMaestro** is the user-mode UMDF2 driver that publishes every virtual gamepad except Keyboard+Mouse. It is **not** installed by `DriverInstaller`. The driver binaries, INF, profiles, and signing tools all ship inside `HIDMaestro.Core.dll`; `HMContext.InstallDriver()` (called from the engine on startup) registers them with Windows.
 2. **HidHide** is the kernel-mode driver that hides physical controllers from games. Embedded as a WiX Burn bootstrapper EXE, install/uninstall via `msiexec`.
 3. **Windows MIDI Services** is downloaded on demand from GitHub releases (the installer is ~210 MB, too large to embed) and run with `/install /quiet /norestart`.
-4. **Legacy v2 driver cleanup** offers to uninstall ViGEmBus and vJoy on first v3 launch when either is detected. v2 used those two drivers as PadForge's virtual-controller backends. v3 replaces both with HIDMaestro.
+4. **Legacy v2 driver cleanup** offers to uninstall ViGEmBus and vJoy on first launch when either is detected. v2 used those two drivers as PadForge's virtual-controller backends. HIDMaestro replaces both.
 
 Driver-side code lives in two files:
 
@@ -146,24 +146,22 @@ private void EnsureHMaestroContext()
 
 ### Settings page surface
 
-`SettingsPage.xaml` shows a fixed green "Installed" dot for HIDMaestro and the SDK assembly version (read once at startup):
+The HIDMaestro card in `SettingsPage.xaml` shows a fixed, always-lit Ember flame (a `Path` styled `LivenessFlameBase`, `Fill="{DynamicResource EmberBrush}"`, with a static `#FF6B2C` `DropShadowEffect`), the localized "Installed" text beside it, and the SDK assembly version below. The version string is bound to `HIDMaestroVersion`, computed once at startup by `SettingsViewModel.GetEmbeddedHidMaestroVersion()` (a view-model method, not markup):
 
 ```csharp
 private static string GetEmbeddedHidMaestroVersion()
 {
-    var asm = typeof(HIDMaestro.HMContext).Assembly;
-    var v = asm.GetName().Version;
-    return v != null ? $"v{v.Major}.{v.Minor}.{v.Build}" : string.Empty;
+    try
+    {
+        var asm = typeof(HIDMaestro.HMContext).Assembly;
+        var v = asm.GetName().Version;
+        return v != null ? $"v{v.Major}.{v.Minor}.{v.Build}" : string.Empty;
+    }
+    catch { return string.Empty; }
 }
 ```
 
-There are no Install or Uninstall buttons. The card is informational only because the SDK assembly is always present in the publish output. Comment in `MainWindow.xaml.cs` (line 1593) documents this:
-
-```csharp
-// HIDMaestro is always available (embedded in HIDMaestro.Core.dll), so the
-// Xbox / PlayStation / Extended categories are always enabled. MIDI still
-// depends on Windows MIDI Services.
-```
+There are no Install or Uninstall buttons. The card is informational only because the SDK assembly is always present in the publish output, so the Xbox / PlayStation / Extended categories are always enabled. MIDI still depends on Windows MIDI Services.
 
 ### Cleanup
 
@@ -172,8 +170,10 @@ There are no Install or Uninstall buttons. The card is informational only becaus
 | Site | When | Purpose |
 |---|---|---|
 | `EnsureHMaestroContext` preflight | Before each `InstallDriver()` | Purge stragglers from a prior crash so the install can succeed. |
-| `ProcessExit` hook | Process teardown | Safety net for ungraceful exits where `HMController.Destroy()` did not run. Skipped when `_cleanShutdownPerformed` is set by the normal Stop path. |
-| `App.xaml.cs` final shutdown | App close | Mirrors the `ProcessExit` hook for graceful exits. |
+| `ProcessExit` hook (Step5) | Process teardown | Safety net for ungraceful exits where the normal Stop path did not run. Skipped when `_cleanShutdownPerformed` is set by `DisposeHMaestroContextOnShutdown()`. |
+| `App.xaml.cs` startup orphan sweep (`OrphanSweepTask`) | App launch, on a background `Task` in `OnStartup` | Purge HM virtuals left by a prior crashed or force-killed session. Runs off the UI thread so `OnStartup` returns at once. `UpdateDevices` does **not** block on it. The SDL3 fork filters HM HIDs out of SDL enumeration whether or not the prior session's kernel cleanup has finished, so enumeration is safe immediately (blocking the poll thread on the sweep once pinned startup past 90 seconds). `MainWindow` shows a "cleaning up previous session" overlay while the sweep runs. Same role as the row-1 preflight, not a shutdown mirror. |
+
+Graceful shutdown does not call `RemoveAllVirtualControllers()`. `InputManager.Stop()` tears each virtual down with `DestroyAllVirtualControllers()`, then `DisposeHMaestroContextOnShutdown()` disposes the static `HMContext` and sets `_cleanShutdownPerformed`. That flag is why the Step5 `ProcessExit` sweep (row 2) no-ops on a clean exit.
 
 PadForge does not expose a "remove HIDMaestro driver" path, and HIDMaestro is not designed to be removed like an ordinary user-mode driver. Removing it through Device Manager or `pnputil /delete-driver` is not supported and may leave the system in an inconsistent state. Deleting the PadForge folder leaves HM registered but inert. It only services PadForge's virtual-device creation requests, so an unused driver is effectively dormant.
 
@@ -274,7 +274,7 @@ Returns `true` if `FindMidiServicesUninstallString()` is non-null. Checks the re
 
 ## Legacy v2 driver cleanup
 
-PadForge v2 used ViGEmBus (Xbox / DS4 virtuals) and vJoy (everything else) as separate drivers. v3 replaces both with HIDMaestro. To keep upgrading users from carrying around dead drivers, `MainWindow.xaml.cs::MaybeOfferLegacyDriverCleanup()` runs once on first v3 launch.
+PadForge v2 used ViGEmBus (Xbox / DS4 virtuals) and vJoy (everything else) as separate drivers. HIDMaestro replaces both. To keep upgrading users from carrying around dead drivers, `MainWindow.xaml.cs::MaybeOfferLegacyDriverCleanup()` runs once on first launch after the upgrade.
 
 ### First-launch dialog
 
@@ -283,7 +283,7 @@ The dialog only fires when both:
 1. `_viewModel.Settings.LegacyDriverCleanupOffered` is `false` (per-user once-only flag persisted in `PadForge.xml`), and
 2. At least one of `DriverInstaller.IsExtendedInstalled()` (vJoy) or `DriverInstaller.GetViGEmVersion() != null` (ViGEmBus) returns truthy.
 
-If neither legacy driver is detected, the flag is flipped to `true` and the offer is silently skipped. Otherwise PadForge raises a `Wpf.Ui.Controls.MessageBox` titled "Legacy Driver Cleanup", listing the detected legacy drivers, and offers Uninstall / Keep buttons. On Uninstall, both `UninstallViGEmBus()` and `UninstallVJoy()` run inline (try/catch wraps the pair so a failure in one still attempts the other, and any exception surfaces a follow-up "encountered an error" dialog). The flag is then flipped to `true` regardless of outcome to avoid re-prompting on every launch.
+If neither legacy driver is detected, the flag is flipped to `true` and the offer is silently skipped. Otherwise PadForge raises a `Wpf.Ui.Controls.MessageBox` titled "Legacy Driver Cleanup", listing the detected legacy drivers, and offers Uninstall / Keep buttons. On Uninstall, `UninstallViGEmBus()` then `UninstallVJoy()` run inline inside a single `try/catch`. Because both calls share one try block, a throw from `UninstallViGEmBus()` skips `UninstallVJoy()`, and the catch surfaces a follow-up "encountered an error" dialog. The flag is flipped to `true` afterward regardless of outcome, including a caught uninstall failure, to avoid re-prompting on every launch.
 
 The whole entry point is wrapped in a top-level `try/catch` that swallows everything because it runs as `async void` from the dispatcher. An unhandled exception there would surface as a generic "unexpected error" dialog at startup. On detection failure, the flag is **not** flipped, so the next launch retries.
 
@@ -326,7 +326,7 @@ Registry-based lookup means PadForge does not have to embed the 6 MB ViGEmBus in
 public static void UninstallVJoy()
 ```
 
-Builds a `.cmd` script at `%TEMP%\PadForge_vjoy_uninstall.cmd` and runs it via `RunElevated("cmd.exe", "/c \"{scriptPath}\"")`, then calls `CleanExtendedRegistryArtifacts()` in-process for the registry mop-up. Script deletion in `finally`.
+Builds a `.cmd` script at `%TEMP%\PadForge_vjoy_uninstall.cmd` and runs it via `RunElevated("cmd.exe", "/c \"{scriptPath}\"")`, then calls `CleanExtendedRegistryArtifacts()` in-process for the registry mop-up. The script file is deleted with a best-effort `try/catch` after `RunElevated` returns (not a `finally`).
 
 The script is generated dynamically because the OEM `.inf` names are determined at runtime by `FindExtendedOemInfs()`.
 
@@ -440,7 +440,9 @@ static void SetActive(bool active)                          // Enable/disable cl
 static void RemoveManagedDevices()                          // Remove only PadForge's entries
 static void SyncManagedDevices(HashSet<string> desiredIds)  // Atomic diff-based blacklist sync
 static void ClearAll()                                      // Clear blacklist + disable cloaking
-static List<string> FindInstanceIdsByVidPid(ushort, ushort) // Enumerate HID devices by VID/PID (USB + BLE formats)
+static List<string> FindInstanceIdsByVidPid(ushort, ushort) // Enumerate HID-class devices by VID/PID (USB + BLE + BT Classic)
+static List<string> ExpandToBaseContainerAndChildren(string hidInstanceId) // Walk Container ID to the base container, add it + every HID child
+static bool IsHidMaestroDeviceInstance(string id)           // True if instance (or an ancestor) is a HIDMaestro virtual
 static string DevicePathToInstanceId(string p)              // \\?\HID#... -> HID\VID_...\...
 static string ToDosDevicePathPublic(string filePath)        // C:\... -> \Device\HarddiskVolumeN\...
 ```
@@ -455,12 +457,27 @@ static string ToDosDevicePathPublic(string filePath)        // C:\... -> \Device
 
 ### VID/PID Format Matching
 
-`FindInstanceIdsByVidPid()` matches device instance IDs in two formats:
+`FindInstanceIdsByVidPid()` enumerates `GUID_DEVCLASS_HIDCLASS` present devices and matches instance IDs in three formats:
 
-- **USB HID**: `HID\VID_045E&PID_0B13\...`. Standard `VID_XXXX&PID_XXXX` pattern
-- **Bluetooth LE (HID-over-GATT)**: `HID\VID&0202D0&PID&0101\...`. Uses `VID&02XXXX` (USB-assigned) or `VID&01XXXX` (Bluetooth SIG-assigned) paired with `PID&XXXX`
+- **USB HID**: `HID\VID_045E&PID_0B13\...`. Standard `VID_XXXX&PID_XXXX` pattern.
+- **Bluetooth LE (HID-over-GATT)**: `HID\VID&0202D0&PID&0101\...`. `VID&02XXXX` (USB-assigned VID source) or `VID&01XXXX` (Bluetooth SIG-assigned), paired with `PID&XXXX`.
+- **Bluetooth Classic (HID-over-RFCOMM, Profile 0x1124)**: `VID&0002054C` style. A four-hex source (`0002` = USB-IF-assigned, `0001` = SIG-assigned) then the four-hex VID, paired with `PID&XXXX`. Added so DualSense over Bluetooth Classic is picked up by the synthetic-path fallback.
 
-This dual matching ensures Bluetooth LE controllers (e.g., Xbox Series X via Bluetooth) are fully hidden. Both the HID child and BTHLEDEVICE parent nodes.
+The match requires the `PID&XXXX` fragment plus any one of the four Bluetooth VID prefixes, or the plain USB `VID_XXXX&PID_XXXX`. HIDMaestro's own virtuals are filtered out via `IsHidMaestroDevice`.
+
+`FindInstanceIdsByVidPid` returns HID-class instance IDs only. It does not reach parent or base-container nodes. That widening is the separate `ExpandToBaseContainerAndChildren` method below.
+
+### Base-Container Blacklist Expansion
+
+`ExpandToBaseContainerAndChildren(string hidInstanceId)` widens a single HID instance ID into the full set of instance paths HidHide needs to hide a device at its container boundary. It mirrors HidHide's own `BlacklistDlg.cpp`:
+
+1. Start with the passed HID instance ID.
+2. Read its Container ID, then walk parents while the Container ID stays the same. The last matching parent is the base container.
+3. Enumerate the base container's immediate children, counting how many are HID-class.
+4. If the base container is HID-class or XUSB-class **and** every child is a HID, add the base-container instance path too. This lets HidHide block the device at the parent boundary so XInput / WGI can't reach it through a sibling child path.
+5. Always add every HID-child instance path.
+
+For an Xbox 360 wired controller the base container is XUSB-class with one HID child, so the base container is blocked. A USB-class root with mixed children (a controller that also exposes audio) keeps the base container unblocked and only its HID interfaces are filtered.
 
 ### DOS Device Path Conversion
 
@@ -483,7 +500,7 @@ The Settings page disables uninstall buttons when a driver/service is in use, pr
 
 Guards are `Func<bool>` delegates on `SettingsViewModel`, injected by `MainWindow.xaml.cs`. `RefreshDriverGuards()` re-evaluates `CanExecute` on the uninstall commands after slot creation, deletion, or type changes.
 
-HIDMaestro has no Install or Uninstall command in v3 (the SDK assembly is always available), so there is no guard to enforce. The legacy v2 cleanup dialog is single-shot and does not appear on the Settings page, so it has no guard either.
+HIDMaestro has no Install or Uninstall command (the SDK assembly is always available), so there is no guard to enforce. The legacy v2 cleanup dialog is single-shot and does not appear on the Settings page, so it has no guard either.
 
 ---
 
@@ -527,7 +544,7 @@ HIDMaestro has no temp directory because PadForge does not unpack any installer 
 
 ### General Strategy
 
-All install/uninstall methods use `try/finally` for cleanup: temp directories always deleted, script files deleted after execution.
+The temp-dir install flows (HidHide, MIDI Services) use `try/finally` so their temp directory is always deleted. The vJoy uninstall deletes its `.cmd` script with a best-effort `try/catch` after the script runs.
 
 ### Per-driver
 
@@ -541,7 +558,7 @@ All install/uninstall methods use `try/finally` for cleanup: temp directories al
 
 ### No Rollback
 
-There is no explicit rollback machinery in `DriverInstaller`. On partial failure of a legacy vJoy uninstall, surviving residue (a stuck service, a stale OEM `.inf`) is harmless to v3 because v3 does not use vJoy at all. The next launch re-runs the legacy cleanup offer (the persisted flag only flips on successful dialog completion, not on failed `Uninstall` choice).
+There is no explicit rollback machinery in `DriverInstaller`. On partial failure of a legacy vJoy uninstall, surviving residue (a stuck service, a stale OEM `.inf`) is harmless because PadForge no longer uses vJoy at all. The `.cmd` script swallows every step's error, so `UninstallVJoy()` rarely throws, and once the dialog completes the persisted flag flips regardless of the uninstall result. The offer re-runs only when detection throws before the dialog, leaving the flag unflipped.
 
 ---
 
@@ -553,3 +570,7 @@ There is no explicit rollback machinery in `DriverInstaller`. On partial failure
 - [[Build and Publish]]: Embedded driver resources (HidHide installer; HIDMaestro is referenced as a managed assembly)
 - [[Settings and Serialization]]: Driver status display in `SettingsViewModel`
 - [[XAML Views]]: `SettingsPage` driver install/uninstall buttons and guards
+
+---
+
+_Last updated for PadForge 4.0.0._
