@@ -163,8 +163,8 @@ Drag a `.pfprofile` file from Explorer and drop it onto the profile grid to impo
 
 **Browse Community Configs** imports a community-made Steam Input config from the Steam Workshop as a new profile. The full flow (opt-in, browsing, the translation manifest) lives on [[Steam Workshop Config Import]]. What matters here:
 
-- An imported profile carries two enabled pads: an **Xbox** pad for the config's controller-shaped bindings and a **Keyboard + Mouse** pad for its key and mouse bindings. Extra action sets arrive as [[Shift Layers]], cursor warps and autofire as [[Macros]].
-- It ships with no device assignments and no executable. Assign your controller to both pads, then select the profile, click **Edit**, and add the game's executable so auto-switch can pick it up.
+- An imported profile carries only the pads the config actually drives. A config with both controller and keyboard/mouse bindings gets an **Xbox** pad and a **Keyboard + Mouse** pad, a pure keyboard/mouse layout gets a single Keyboard + Mouse pad, and a plain controller passthrough gets a single Xbox pad. Extra action sets arrive as [[Shift Layers]], cursor warps and autofire as [[Macros]] on the Xbox pad.
+- It ships with no device assignments and no executable. Assign your controller to each created pad, then select the profile, click **Edit**, and add the game's executable so auto-switch can pick it up.
 - Imports always create a new profile. A taken name gets a number appended.
 - The profile remembers which Workshop config it came from, so **Check Imported Profiles for Updates** on the [[Settings]] page can tell you when the config changed upstream. A **Save As** fork counts as your own work and drops that link.
 

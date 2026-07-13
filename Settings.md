@@ -183,7 +183,7 @@ Controls the [[Steam Workshop Config Import]] feature: browsing community-made S
 
 The master opt-in, off by default. PadForge sends nothing to Steam until you check it.
 
-With it on, PadForge connects directly to Steam, and only when you act (a search, opening a config, or the update check below). The servers are all Steam's own: store.steampowered.com, api.steampowered.com, steamcommunity.com, cdn.steamusercontent.com, and cdn.cloudflare.steamstatic.com. Your search text and the chosen config are the only data sent. No telemetry, no third-party service, no Steam sign-in.
+With it on, PadForge connects directly to Steam, and only when you act (a search, opening a config, or the update check below). The servers are all Steam's own: store.steampowered.com, api.steampowered.com, steamcommunity.com, cdn.steamusercontent.com, cdn.cloudflare.steamstatic.com, and avatars.fastly.steamstatic.com. Your search text and the chosen config are the only data sent. No telemetry, no third-party service, no Steam sign-in.
 
 The **Browse Community Configs** button on the [[Profiles]] page works either way. With the opt-in off, its dialog opens on an explanation panel and offers the enable step there.
 

@@ -147,7 +147,7 @@ Two notes on the record-keeping:
 
 Everything fetched from Steam lands in a local cache at `%LOCALAPPDATA%\PadForge\SteamWorkshopCache`, so repeat visits are instant and polite to Steam:
 
-- Search results and config metadata stay fresh for a day. Game details and creator names for a week.
+- Search results, config metadata, and game details stay fresh for a day. Creator names for a week.
 - Config files are kept per revision and never expire on their own.
 - Artwork refreshes weekly. When Steam is unreachable, the stale copy still shows, so offline browsing keeps its art.
 - The cache is capped: 50 MB for data plus 60 MB for artwork, with the least recently used files evicted first.
