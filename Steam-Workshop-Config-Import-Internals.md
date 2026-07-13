@@ -107,7 +107,7 @@ The version gate rejects anything below 3 with the exact reason: "Steam Input co
 
 ## ConfigTranslator
 
-`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a name and description, and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job.
+`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a name and description, slot-demand flags (`NeedsXboxSlot`, `NeedsKbmSlot`), and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job. The Xbox demand flag is true for rows, activators, identity bindings riding the default automap, or macros (their triggers read the Xbox slot's combined output). The KbM flag is true for its own rows or activators. The materializer creates only the demanded slots, Xbox first when present so macro trigger pad indices hold, so a pure keyboard layout imports as a single KbM pad.
 
 `TranslationOptions` has exactly four fields: `FileId` (feeds deterministic layer names), `PreferredLanguage` (default `"english"`, for localized title fallback), `ProfileNameOverride`, and `IncludedPresetIds`, the preset filter the dialog's chips re-run translation with (null means all).
 

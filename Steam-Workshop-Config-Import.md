@@ -94,14 +94,14 @@ Imports always create a new profile. If the name is taken, PadForge appends a nu
 
 ### What an imported profile looks like
 
-The profile carries two virtual controllers, both enabled:
+The profile carries only the virtual controllers the config actually drives. A config that mixes both natures gets two pads, a pure keyboard/mouse layout gets a single Keyboard + Mouse pad, and a plain controller passthrough gets a single Xbox pad:
 
-| Pad | Type | Gets |
-|---|---|---|
-| First | **Xbox** | Every controller-shaped binding the config remaps (a paddle acting as A, a crossed trigger, a swapped stick). Plain passthrough bindings need no rows: the automap already covers them. |
-| Second | **Keyboard + Mouse** | Every key, mouse button, mouse move, and scroll binding. |
+| Pad | Type | Gets | When it exists |
+|---|---|---|---|
+| First | **Xbox** | Every controller-shaped binding the config remaps (a paddle acting as A, a crossed trigger, a swapped stick). Plain passthrough bindings need no rows: the automap already covers them. | The config binds any controller output, rides the automap passthrough, or carries macros (their triggers read this pad's output). |
+| Next | **Keyboard + Mouse** | Every key, mouse button, mouse move, and scroll binding. | The config binds any key or mouse output. |
 
-Steam Input configs routinely mix both natures in one layout, which is why the import pairs the two. Both pads read the same physical controller.
+All created pads read the same physical controller.
 
 Where everything lands:
 
