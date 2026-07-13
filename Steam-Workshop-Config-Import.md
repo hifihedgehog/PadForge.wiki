@@ -71,7 +71,7 @@ Below the stats, one row per binding, grouped by the physical control it came fr
 
 Real examples of each status:
 
-- **Clean**: "Touchpad 1 Click → Left Mouse Button · translated". The pad-passthrough part of the config (A stays A, bumpers stay bumpers) appears the same way, one row per binding: every binding becomes an explicit mapping row, including the ones that match the automap defaults. Imports from older PadForge versions may still show the retired one-line summary "14 bindings covered by the default automap".
+- **Clean**: "Touchpad 1 Click → Left Mouse Button · translated". The pad-passthrough part of the config (A stays A, bumpers stay bumpers, sticks stay sticks) appears the same way, one row per output: every binding becomes an explicit mapping row, including the ones that match the automap defaults, and the implicit analog passthroughs (a matched stick, a matched trigger pull) get explicit rows of their own. Imports from older PadForge versions may still show the retired one-line summary "14 bindings covered by the default automap".
 - **Partial**: "Soft_Press approximated as a press threshold" (Steam's partial-pull activator becomes a plain threshold), "touchpad tuning applies per pad, not per row" (the config's touchpad sensitivity is a per-device setting in PadForge), or "fires from the Xbox slot's combined output" (a cursor warp or key autofire arrives as a macro triggered by the virtual pad).
 - **Skipped**: "12 in-game actions, Steam-only, no game-side hook" (bindings that call the game's own action API, which only Steam can deliver), "radial-menu overlay dropped (8 sectors)", or "long-press activator not supported here".
 
@@ -98,7 +98,7 @@ The profile carries only the virtual controllers the config actually drives. A c
 
 | Pad | Type | Gets | When it exists |
 |---|---|---|---|
-| First | **Xbox** | Every controller-shaped binding, remapped (a paddle acting as A, a crossed trigger, a swapped stick) or plain passthrough (A stays A). Both become explicit mapping rows. | The config binds any controller output or carries macros (their triggers read this pad's output). |
+| First | **Xbox** | Every controller-shaped output, remapped (a paddle acting as A, a crossed trigger, a swapped stick) or plain passthrough (A stays A, a matched stick or trigger pull). All become explicit mapping rows. | The config binds any controller output or carries macros (their triggers read this pad's output). |
 | Next | **Keyboard + Mouse** | Every key, mouse button, mouse move, and scroll binding. | The config binds any key or mouse output. |
 
 All created pads read the same physical controller.

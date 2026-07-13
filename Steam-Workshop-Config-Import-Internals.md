@@ -110,7 +110,7 @@ The version gate rejects anything below 3 with the exact reason: "Steam Input co
 
 ## ConfigTranslator
 
-`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a name and description, slot-demand flags (`NeedsXboxSlot`, `NeedsKbmSlot`), and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job. The Xbox demand flag is true for rows (identity bindings included, since they emit rows now), activators, or macros (their triggers read the Xbox slot's combined output). An `Identities.Count` clause remains as belt-and-braces for the row-cap edge. The KbM flag is true for its own rows or activators. The materializer creates only the demanded slots, Xbox first when present so macro trigger pad indices hold, so a pure keyboard layout imports as a single KbM pad. It also stamps `MappingSet.Authoritative` on both sets it places.
+`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a name and description, slot-demand flags (`NeedsXboxSlot`, `NeedsKbmSlot`), and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job. The Xbox demand flag is true for rows (identity bindings and matched-side analog passthroughs included, since they emit rows now), activators, or macros (their triggers read the Xbox slot's combined output). An `Identities.Count` clause remains as belt-and-braces for the row-cap edge. The KbM flag is true for its own rows or activators. The materializer creates only the demanded slots, Xbox first when present so macro trigger pad indices hold, so a pure keyboard layout imports as a single KbM pad. It also stamps `MappingSet.Authoritative` on both sets it places.
 
 `TranslationOptions` has exactly four fields: `FileId` (feeds deterministic layer names), `PreferredLanguage` (default `"english"`, for localized title fallback), `ProfileNameOverride`, and `IncludedPresetIds`, the preset filter the dialog's chips re-run translation with (null means all).
 
@@ -118,9 +118,11 @@ The version gate rejects anything below 3 with the exact reason: "Steam Input co
 
 Every binding lands by nature, not by a user-chosen slot. `xinput_button` targets go to the Xbox set (`ButtonA`, `DPadUp`, `LeftTrigger`, `LeftThumbAxisX`...). Key, mouse-button, mouse-move, and scroll targets go to the KbM set (`KbmKey##`, `KbmMBtn0-4`, `KbmMouseX/Y`, `KbmScroll`, `KbmScrollH`). One config routinely fills both.
 
-### Identity bindings and authoritative sets
+### Identity bindings, matched analogs, and authoritative sets
 
 An `xinput_button` binding whose resolved source already maps to that target through the device automap (no soft-press, no click gate) is an identity. Every identity emits an explicit row. In `Finalize`, an identity whose `(slot, layer, target)` gained a real row from some other binding is re-absorbed onto that row as an extra source. The rest materialize as rows of their own. Both paths report Clean `RowEmitted`.
+
+Matched-side implicit analog outputs get the same treatment. A `trigger` group with no `output_trigger` redirect passes the analog pull through in Steam without any binding object, and a `joystick_move` group with no `output_joystick` redirect passes the stick through the same way. `Finalize` materializes each as an explicit full-axis row ("Gamepad LeftTrigger" → `LeftTrigger`, "Gamepad LeftStickX/Y" → `LeftThumbAxisX/Y`, right side likewise), one Clean `RowEmitted` per row. The analog source lands first, so a trigger's click identity absorbs behind it, and such rows keep the axis default combine (max-abs) rather than Sum, keeping the pull a clean analog read. These rows only materialize when the Xbox side is in play through bindings at all: a pure keyboard/mouse config keeps zero Xbox rows and no Xbox pad, and a macro-only config keeps its zero-row set on the whole-set passthrough.
 
 The rows must be explicit because imported sets are authoritative (`MappingSet.Authoritative`, stamped by the materializer). `MergeMappingSetsFromLegacy` contributes nothing to an authoritative set when a device is assigned: no sources injected into existing rows, no automap rows appended. Departed-device source cleanup and the empty-row drop still run. That merge was the double-mapping bug: the imported rows spelled a binding out, then the assigned device's auto-mapped legacy descriptors landed on top and the input fired twice.
 
@@ -153,8 +155,8 @@ Only six setting keys are read anywhere in the translator:
 | `hold_repeats` | `key_press` → a `RepeatKeyWhileHeld` macro (Partial). `xinput_button` → row translates, repeat drops (Partial `RepeatDropped`). |
 | `repeat_rate` | Only meaningful with `hold_repeats`. Clamped 10–1000 ms into the macro interval. |
 | `requires_click` | Trackpad d-pad wedges gain an AND-combined `"Touchpad {p} Click"` gate source. Dropped (Partial `ClickGateDropped`) when a second source joins the target. |
-| `output_trigger` | Crossed side emits an axis row to the opposite trigger. Matched side emits no row of its own (the trigger group's click binding, when present, is the identity row that carries the pull). |
-| `output_joystick` | Crossed stick emits `{dst}ThumbAxisX/Y` rows. Trackpad-as-stick emits them as Partial `TrackpadFeatureRequired`. |
+| `output_trigger` | Crossed side emits an axis row to the opposite trigger. Matched side emits its own full-axis passthrough row via the `Finalize` matched-analog pass, with any click identity absorbed behind the analog source. |
+| `output_joystick` | Crossed stick emits `{dst}ThumbAxisX/Y` rows. Matched stick emits its own axis pair via the matched-analog pass. Trackpad-as-stick emits them as Partial `TrackpadFeatureRequired`. |
 
 `haptic_intensity`, `trackball`, `mouse_dampening_trigger`, and double-tap timing are not referenced and fall through silently (double-press activators are skipped whole).
 
