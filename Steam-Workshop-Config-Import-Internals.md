@@ -110,7 +110,7 @@ The version gate rejects anything below 3 with the exact reason: "Steam Input co
 
 ## ConfigTranslator
 
-`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a name and description, slot-demand flags (`NeedsXboxSlot`, `NeedsKbmSlot`), and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job. The Xbox demand flag is true for rows, activators, identity bindings riding the default automap, or macros (their triggers read the Xbox slot's combined output). The KbM flag is true for its own rows or activators. The materializer creates only the demanded slots, Xbox first when present so macro trigger pad indices hold, so a pure keyboard layout imports as a single KbM pad.
+`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a name and description, slot-demand flags (`NeedsXboxSlot`, `NeedsKbmSlot`), and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job. The Xbox demand flag is true for rows (identity bindings included, since they emit rows now), activators, or macros (their triggers read the Xbox slot's combined output). An `Identities.Count` clause remains as belt-and-braces for the row-cap edge. The KbM flag is true for its own rows or activators. The materializer creates only the demanded slots, Xbox first when present so macro trigger pad indices hold, so a pure keyboard layout imports as a single KbM pad. It also stamps `MappingSet.Authoritative` on both sets it places.
 
 `TranslationOptions` has exactly four fields: `FileId` (feeds deterministic layer names), `PreferredLanguage` (default `"english"`, for localized title fallback), `ProfileNameOverride`, and `IncludedPresetIds`, the preset filter the dialog's chips re-run translation with (null means all).
 
@@ -118,9 +118,15 @@ The version gate rejects anything below 3 with the exact reason: "Steam Input co
 
 Every binding lands by nature, not by a user-chosen slot. `xinput_button` targets go to the Xbox set (`ButtonA`, `DPadUp`, `LeftTrigger`, `LeftThumbAxisX`...). Key, mouse-button, mouse-move, and scroll targets go to the KbM set (`KbmKey##`, `KbmMBtn0-4`, `KbmMouseX/Y`, `KbmScroll`, `KbmScrollH`). One config routinely fills both.
 
-### Default-automap recognition
+### Identity bindings and authoritative sets
 
-An `xinput_button` binding whose resolved source already maps to that target through the device automap (no soft-press, no click gate) is an identity. Identities emit zero rows. In `Finalize`, an identity whose `(slot, layer, target)` gained a real row from some other binding is re-absorbed onto that row (a row suppresses the per-target automap fallback, so the identity leg must ride it, reported Clean `RowEmitted`). The rest aggregate into one Clean `DefaultAutomapPassthrough` entry per preset with the count as the argument. The inverse case also reports: a source re-natured away from its automap default, with nothing else claiming that default, gets a Partial `AutomapAlsoActive` entry because the device automap keeps that passthrough live.
+An `xinput_button` binding whose resolved source already maps to that target through the device automap (no soft-press, no click gate) is an identity. Every identity emits an explicit row. In `Finalize`, an identity whose `(slot, layer, target)` gained a real row from some other binding is re-absorbed onto that row as an extra source. The rest materialize as rows of their own. Both paths report Clean `RowEmitted`.
+
+The rows must be explicit because imported sets are authoritative (`MappingSet.Authoritative`, stamped by the materializer). `MergeMappingSetsFromLegacy` contributes nothing to an authoritative set when a device is assigned: no sources injected into existing rows, no automap rows appended. Departed-device source cleanup and the empty-row drop still run. That merge was the double-mapping bug: the imported rows spelled a binding out, then the assigned device's auto-mapped legacy descriptors landed on top and the input fired twice.
+
+One deliberate exception: a set with zero rows (a macro-only import) still rides the whole-set legacy passthrough at runtime. The assigned pad automaps wholesale and the macros trigger from that combined output.
+
+Older imports carried two report entries this design retires: the per-preset Clean `DefaultAutomapPassthrough` aggregate (identities emitted zero rows then) and the Partial `AutomapAlsoActive` warning (the automap no longer asserts alongside an authoritative set, so there is nothing to warn about). Both reason keys stay renderable for reports serialized before the change.
 
 ### Presets and layers
 
@@ -147,7 +153,7 @@ Only six setting keys are read anywhere in the translator:
 | `hold_repeats` | `key_press` → a `RepeatKeyWhileHeld` macro (Partial). `xinput_button` → row translates, repeat drops (Partial `RepeatDropped`). |
 | `repeat_rate` | Only meaningful with `hold_repeats`. Clamped 10–1000 ms into the macro interval. |
 | `requires_click` | Trackpad d-pad wedges gain an AND-combined `"Touchpad {p} Click"` gate source. Dropped (Partial `ClickGateDropped`) when a second source joins the target. |
-| `output_trigger` | Crossed side emits an axis row to the opposite trigger. Matched side stays automap. |
+| `output_trigger` | Crossed side emits an axis row to the opposite trigger. Matched side emits no row of its own (the trigger group's click binding, when present, is the identity row that carries the pull). |
 | `output_joystick` | Crossed stick emits `{dst}ThumbAxisX/Y` rows. Trackpad-as-stick emits them as Partial `TrackpadFeatureRequired`. |
 
 `haptic_intensity`, `trackball`, `mouse_dampening_trigger`, and double-tap timing are not referenced and fall through silently (double-press activators are skipped whole).
@@ -174,7 +180,7 @@ Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display 
 |---|---|
 | `Workshop_Tr_RowEmitted` | A mapping-row source emitted normally. |
 | `Workshop_Tr_ShiftLayerEmitted` | A shift activator emitted (`layer: {name}`). |
-| `Workshop_Tr_DefaultAutomapPassthrough` | Per-preset aggregate of zero-row identity pad bindings (`{count}`). |
+| `Workshop_Tr_DefaultAutomapPassthrough` | Legacy, render-only. Older imports aggregated zero-row identity pad bindings per preset (`{count}`). Current imports emit explicit identity rows instead. |
 
 ### Approximations and caveats (Partial)
 
@@ -188,7 +194,7 @@ Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display 
 | `Workshop_Tr_RepeatDropped` | `xinput_button` with `hold_repeats`: row kept, turbo dropped. |
 | `Workshop_Tr_RemoveLayerApproximated` | `REMOVE_LAYER` has no direct activator equivalent. |
 | `Workshop_Tr_ClickGateDropped` | A `requires_click` gate abandoned when a second source joined the target. |
-| `Workshop_Tr_AutomapAlsoActive` | A re-natured source leaves its automap-default target live. |
+| `Workshop_Tr_AutomapAlsoActive` | Legacy, render-only. Under the old zero-row design a re-natured source left its automap-default target live. Authoritative imported sets retired the condition. |
 | `Workshop_Tr_MissingModeShiftGroup`, `Workshop_Tr_MissingPreset`, `Workshop_Tr_ActivatorInputNotSupported`, `Workshop_Tr_ShiftLayerEmpty`, `Workshop_Tr_PresetHasNoActivator` | Layer and preset-switch diagnostics: dangling references, activator sources that cannot drive a layer (gesture-gated wedges, gyro), layers that produced no rows, presets nothing switches to. |
 
 ### Skipped
