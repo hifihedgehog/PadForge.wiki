@@ -177,6 +177,15 @@ Type a block of plain text as keystrokes. It sends Unicode, so accents, CJK, and
 
 Use Key Press for key combos like Ctrl+C. Use Text Block for literal text.
 
+### Repeat Key While Held
+
+Keyboard autofire. While the macro's trigger is held, the key presses and releases on a fixed beat.
+
+- **Key.** Picked with the same dropdown as Key Press.
+- **Interval.** Milliseconds between presses, 10 to 1000, default 100. The first press fires the moment the trigger engages, the next each time the interval elapses.
+
+Pair it with the **While Held** fire mode. Where the Until Release repeat mode loops a whole action sequence, Repeat Key While Held taps one key on its own clock and mixes with other actions in the same macro.
+
 ### Run Program
 
 Launch a program or file. You choose what runs.
@@ -266,6 +275,15 @@ A toggle that fences the cursor inside an inset rectangle. Fire once to clamp, f
 - **Inset X / Inset Y.** How far in from each screen edge the fence sits.
 
 These three pair with the **Mouse Position X / Y** mapping sources (see [[Button and Axis Mappings]]). While a pin or clamp is active, PadForge writes the cursor every frame, so a game that also moves the cursor can fight it. The action editor notes this.
+
+### Move Mouse to Position
+
+Warp the cursor to a fixed screen spot in one press. One jump, no pinning: the cursor is free again the instant it lands.
+
+- **Mouse X / Mouse Y.** The target coordinate in pixels on the primary monitor.
+- **Pick on screen.** Click it, then place the cursor where you want it. The button counts down three seconds ("Capturing in 3...") and captures the spot into the two fields.
+
+Good for map pings, minimap clicks, and menu buttons that always live at the same spot. Community configs imported from the [[Steam Workshop|Steam Workshop Config Import]] use this action for their cursor-warp bindings.
 
 ### Lightbar Color
 
@@ -427,8 +445,8 @@ Consume only applies to buttons on the Output Controller source. Input Device tr
 
 | Type | Actions | Behavior |
 |---|---|---|
-| Sequential | Button Press / Release, Key Press / Release, Mouse Button Press / Release, Delay, Axis Set | One at a time, top to bottom. |
-| Continuous | System Volume, App Volume, Mouse Move, Mouse Scroll | Every frame, all in parallel. |
+| Sequential | Button Press / Release, Key Press / Release, Mouse Button Press / Release, Move Mouse to Position, Delay, Axis Set | One at a time, top to bottom. |
+| Continuous | System Volume, App Volume, Mouse Move, Mouse Scroll, Repeat Key While Held | Every frame, all in parallel. |
 
 Both types mix in one macro. Two Mouse Move actions (X and Y) run in parallel while a Button Press in the same list runs in sequence next to them.
 
@@ -526,8 +544,9 @@ Extended slots set to **Custom** support up to 128 buttons. The trigger recorder
 - [[Devices]]: pick the physical device for Input Device triggers.
 - [[Force Feedback]]: rumble and vibration settings the macro layers over.
 - [[Profiles]]: Macros save per profile, so each game can have its own set.
+- [[Steam Workshop Config Import]]: imported community configs arrive with cursor-warp and autofire macros pre-built.
 - [[Troubleshooting]]: fixes for macros that do not fire.
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*

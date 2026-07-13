@@ -1055,6 +1055,11 @@ ScrollViewer (Padding="24,16")
       │   ├─ Icon E8D6 + title + description
       │   ├─ Status: dot + MidiServicesStatusText + MidiServicesVersion
       │   └─ Install/Uninstall buttons (Install disabled tooltip when IsMidiOsSupported=False)
+      ├─ Community Configs card (#9)
+      │   ├─ Icon E716 (EmberBrush) + title + description (the endpoint / privacy statement)
+      │   ├─ Enable Community Configs checkbox (EnableCommunityConfigLookup)
+      │   ├─ Show Legacy Workshop Configs checkbox (ShowLegacyWorkshopConfigs, visible only when enabled)
+      │   └─ Clear Cached Configs + Check Imported Profiles for Updates buttons
       ├─ Settings File card
       │   ├─ Icon E8A5 + title + description
       │   ├─ SettingsFilePath (Consolas, wrapping)
@@ -1089,6 +1094,8 @@ ScrollViewer (Padding="24,16")
 | `AddWhitelistPathCommand` / `RemoveWhitelistPathCommand` | ICommand | Whitelist management |
 | `IsMidiServicesInstalled` / `IsMidiOsSupported` | bool | MIDI Services status. Controls Install button visibility and disabled-tooltip |
 | `SaveCommand` / `ReloadCommand` / `ResetCommand` / `OpenSettingsFolderCommand` | ICommand | Settings file operations |
+| `EnableCommunityConfigLookup` / `ShowLegacyWorkshopConfigs` | CheckBox | Steam Workshop opt-in + legacy sub-toggle (#9) |
+| `ClearWorkshopCacheCommand` / `CheckWorkshopUpdatesCommand` | ICommand | Workshop cache clear and imported-profile update check |
 | `HasUnsavedChanges` | bool | Orange warning visibility |
 
 ### Code-Behind
@@ -1401,6 +1408,12 @@ Remote Link consent screen (#138). `FluentWindow` (460 wide) that shows the shor
 **Files:** `RemoteLinkPasswordDialog.xaml`, `RemoteLinkPasswordDialog.xaml.cs`
 
 Remote Link password prompt (#138). `FluentWindow` (440 wide) with two `PasswordBox` fields (entry + confirm) and an error `InfoBar`. OK submits, Enter in either box submits too.
+
+### WorkshopBrowseDialog
+
+**Files:** `WorkshopBrowseDialog.xaml`, `WorkshopBrowseDialog.xaml.cs`
+
+The Steam Workshop config browser (#9). `FluentWindow` (Mica, 1280x760, min 1080x640) with a three-state flow: cold-forge opt-in panel, game-search shelf, game room (config cards plus the translation manifest pane). Search debounces 500 ms. Preset chips re-run the translation live. Art crossfades 240 ms through steel and honors the Windows animation setting. On Save it hands the materialized profile to MainWindow's `AddWorkshopProfile` import sink. Full anatomy on [[Steam Workshop Config Import Internals]].
 
 ---
 
@@ -1742,4 +1755,4 @@ private void CustomizeToggle_Changed(object sender, RoutedEventArgs e)
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

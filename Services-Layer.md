@@ -107,6 +107,7 @@ graph TB
   - [NfcReaderService](#nfcreaderservice)
   - [WinScard](#winscard)
   - [BluetoothLinkHelper](#bluetoothlinkhelper)
+- [WorkshopProfileMaterializer (v4.1, #9)](#workshopprofilematerializer-v41-9)
 
 ---
 
@@ -1314,6 +1315,14 @@ Per-family Bluetooth disconnect / power-off (issue #162). `TryDisconnectDevice()
 
 ---
 
+## WorkshopProfileMaterializer (v4.1, #9)
+
+**File:** `PadForge.App/Services/WorkshopProfileMaterializer.cs`
+
+Static bridge between the `PadForge.SteamWorkshop` translator and the app's profile model. `Materialize(TranslatedProfile, SteamWorkshopSource)` builds a `ProfileData` with slot 0 as an Xbox VC and slot 1 as a Keyboard + Mouse VC (both created and enabled, default HIDMaestro profile ids, device assignments deliberately empty), attaches the two translated `MappingSet`s, converts translated macros to `MacroData` on pad 0 with `OutputController` triggers, converts Steam's normalized 0..65535 cursor coordinates to primary-monitor pixels for `MoveMouseToScreenPosition`, and stamps the provenance block. MainWindow's `AddWorkshopProfile` sink then mirrors the `.pfprofile` import path (name dedup, `Profiles` append, `MarkDirty`, optional `LoadProfile`). Full detail on [[Steam Workshop Config Import Internals]].
+
+---
+
 ## MainWindow Service Wiring
 
 **File:** `PadForge.App/MainWindow.xaml.cs`
@@ -1433,4 +1442,4 @@ User clicks Record button
 
 ---
 
-_Last updated for PadForge 4.0.0._
+_Last updated for PadForge 4.1.0._

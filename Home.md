@@ -20,6 +20,22 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
+### 4.1: Steam Workshop config import
+
+Steam Workshop holds years of community controller layouts built in Steam Input. PadForge now reads them straight from Steam, anonymously and strictly opt-in, and translates them into its own profiles.
+
+#### Browse and import community configs
+
+[[Steam Workshop Config Import]] adds a **Browse Community Configs** button to the [[Profiles]] page. Search a game, read the config cards (vote share, subscriber count, controller chips), and open one to get a per-binding translation manifest: Clean, Partial, or Skipped, each with a reason, before anything saves. An import lands as a profile with an Xbox pad and a Keyboard + Mouse pad, action sets as shift layers, cursor warps and key autofire as macros. Imported profiles remember their source config, and a Settings button checks Steam for upstream updates. The feature is off by default. PadForge sends nothing to Steam until you enable the Community Configs card in [[Settings]].
+
+#### Gamepad sources and per-source sensitivity
+
+Mappings can now name inputs by role instead of by device. Twenty-five **Gamepad** sources ("Gamepad A", "Gamepad Left Stick X") resolve to whichever recognized controller the slot reads, so one layout works across pads, and imported configs work on yours. Plain axis and slider sources gain a per-source **Sensitivity** slider that also scales axis-to-button thresholds, and controller touchpads expose a per-finger **Pressure** source. See [[Button and Axis Mappings]].
+
+#### Two macro actions
+
+**Move Mouse to Position** warps the cursor to a fixed screen spot, with a pick-on-screen capture. **Repeat Key While Held** is keyboard autofire on an adjustable interval. See [[Macros]].
+
 ### 4.0: DualShock 3, Wii pointer modes, mouse gestures, a visual overhaul
 
 The PlayStation 3 controller joins the lineup, the Wii Remote points like a light gun, and physical mouse motion becomes a gesture layer. Several mapping and feedback additions come with them, and the whole app gets a fresh look.
@@ -241,6 +257,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 |:---:|---|---|
 | ⚡ | [Macros](Macros) | Combo triggers mixing buttons, axes, and POV directions across devices. Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Four fire modes. |
 | 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
+| 🧩 | [Steam Workshop Config Import](Steam-Workshop-Config-Import) | Browse community-made Steam Input configs for any game, read a per-binding translation manifest (Clean / Partial / Skipped, each with a reason), and save the result as a dual-pad profile. Opt-in, anonymous, direct to Steam. |
 | 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, touchpad, media remote, and NFC reader as a card. Battery charge indicator. Per-device hiding. Idle disconnect for wireless pads. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |
 | 🎮 | [Wii Controllers](Wii-Controllers) | Pair a Wii Remote, Nunchuk, Classic Controller, or Wii U Pro Controller over Bluetooth from the Devices page. Seven Wii Remote buttons and a D-pad POV, the Nunchuk stick, Motion Plus gyro, IR pointer aiming, and Balance Board weight sources. |
 | 🎮 | [DualShock 3](DualShock-3) | Use a PlayStation 3 controller over USB by plugging in, or over Bluetooth after a one-time pairing from the Devices page. Motion, ten pressure-sensitive buttons, rumble, player light, and battery, on both transports. |
@@ -257,7 +274,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 
 | | Page | What it covers |
 |:---:|---|---|
-| ⚙️ | [Settings](Settings) | Language (10 locales). Theme. Polling interval. Auto-start. Window behavior. Driver install controls. |
+| ⚙️ | [Settings](Settings) | Language (10 locales). Theme. Polling interval. Auto-start. Window behavior. Driver install controls. The Community Configs opt-in, cache, and update check. |
 | ⚒ | [Driver Management](Driver-Management) | HIDMaestro (required, auto-installed on first run). HidHide (optional, for hiding physical controllers). Windows MIDI Services (optional, for the MIDI controller type). |
 | ⏱ | [Input Precision](Input-Precision) | 1000 Hz polling with sub-millisecond jitter. Bit-perfect axis pipeline. The math behind deadzones and sensitivity curves. |
 | ❓ | [Troubleshooting](Troubleshooting) | Common problems and fixes. No devices detected. Virtual controller not appearing in games. Double input. Driver install failures. Rumble issues. |
@@ -270,7 +287,7 @@ PadForge is open source. These pages document every layer of the codebase for co
 
 | | Page | What it covers |
 |:---:|---|---|
-| 🏗 | [Architecture Overview](Architecture-Overview) | The 3-project .NET 10 solution (App, Engine, Tests). Project layout. SDL3-only input philosophy. MVVM model. Multi-thread layout. |
+| 🏗 | [Architecture Overview](Architecture-Overview) | The 5-project .NET 10 solution (App, Engine, SteamWorkshop, and two test projects). Project layout. SDL3-only input philosophy. MVVM model. Multi-thread layout. |
 | 🔁 | [Input Pipeline](Input-Pipeline) | The 6-step polling loop from SDL device enumeration through mapping, merge, macros, virtual controller output. |
 | 📡 | [SDL3 Integration](SDL3-Integration) | The P/Invoke layer. Hint configuration. Device enumeration with HIDMaestro filter. Gamepad vs joystick API dispatch. Custom SDL3 fork. |
 | 🕹 | [Virtual Controllers](Virtual-Controllers) | The IVirtualController interface and its three implementations: HIDMaestro-backed (Xbox / PlayStation / Extended), Keyboard + Mouse, and MIDI. State submission, rumble and FFB, type-specific quirks. |
@@ -288,6 +305,7 @@ PadForge is open source. These pages document every layer of the codebase for co
 | 🎹 | [MIDI Input Internals](MIDI-Input-Internals) | MidiInputDevice as an ISdlInputDevice, the Windows MIDI Services runtime, the UMP parser, descriptor resolution and source coercion. |
 | 🎯 | [Wii Controllers Internals](Wii-Controllers-Internals) | WiiPairingService Bluetooth pairing ceremony (a port of Dolphin's IOWin), the SDL `hidapi_wii` read path, the RescanWiiControllers hint-toggle recovery, and the stickless-axis capability gate. |
 | 🔧 | [Driver Installation Internals](Driver-Installation-Internals) | DriverInstaller class. HidHide WiX bootstrapper. Windows MIDI Services release query. HIDMaestro registers itself in-engine via `HMContext.InstallDriver()` and is not a DriverInstaller responsibility. |
+| 🧩 | [Steam Workshop Config Import Internals](Steam-Workshop-Config-Import-Internals) | The PadForge.SteamWorkshop assembly: anonymous SteamKit2 CM session, original VDF parser, typed config model, the translator and its reason-key vocabulary, cache budgets, the legacy local-folder fallback, and import provenance. Plus the abstract Gamepad descriptor family and generic per-source Sensitivity. |
 | 📦 | [Engine Library](Engine-Library) | PadForge.Engine assembly. Gamepad struct. ExtendedRawState. KbmRawState. ForceFeedbackState. ISdlInputDevice surface. |
 | 🛠 | [Build and Publish](Build-and-Publish) | Building from source. Single-file publish. Native DLL packaging. Release workflow. |
 
@@ -295,10 +313,10 @@ PadForge is open source. These pages document every layer of the codebase for co
 
 <div align="center">
 
-Built on SDL3, HIDMaestro, OpenXInput, HelixToolkit, .NET 10 WPF, and Fluent Design.
+Built on SDL3, HIDMaestro, OpenXInput, SteamKit2, HelixToolkit, .NET 10 WPF, and Fluent Design.
 
 </div>
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*

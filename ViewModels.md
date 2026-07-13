@@ -451,6 +451,16 @@ HIDMaestro is shipped as an embedded managed SDK (`HIDMaestro.Core`, bundled at 
 |----------|------|---------|-------------|
 | `Use2DControllerView` | `bool` | `false` | Show 2D controller view instead of 3D. |
 
+### Community Configs (v4.1, #9)
+
+| Member | Type | Default | Description |
+|--------|------|---------|-------------|
+| `EnableCommunityConfigLookup` | `bool` | `false` | Master opt-in for the Steam Workshop clients. Persisted, dirty-gate allowlisted. |
+| `ShowLegacyWorkshopConfigs` | `bool` | `false` | Legacy sub-toggle. Persisted, dirty-gate allowlisted. |
+| `ClearWorkshopCacheCommand` | `ICommand` | | Raised to MainWindow's `OnClearWorkshopCache` (empties `SteamWorkshopCache`). |
+| `CheckWorkshopUpdatesCommand` | `ICommand` | | Raised to MainWindow's `OnCheckWorkshopUpdates` (batched provenance check). |
+| `BrowseCommunityConfigsCommand` | `ICommand` | | The Profiles-page entry. No CanExecute gate: with the opt-in off the dialog opens on its cold state and offers the enable step. |
+
 ### Remote Link Peer Manager (#138)
 
 The trusted-peer list and identity-protection mode live here. The Dashboard's Remote Link section binds them through `DashboardViewModel.RemoteLink`.
@@ -2552,4 +2562,4 @@ One PadForge PC discovered on the LAN (#138), shown in the "Nearby PCs" list. Im
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

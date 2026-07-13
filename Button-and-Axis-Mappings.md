@@ -116,7 +116,7 @@ Each source carries its own settings:
 | **Half** | Treats a bipolar axis source as half-range (one side of center only). |
 | **Bidirectional** | Half-axis only. Fires the axis-to-button gate when the input moves past the deadzone in either direction from center. Renamed from "Either" in 3.2. |
 | **Deadzone** | Per-source axis-to-button activation threshold. See [Axis-to-Button Deadzone](#axis-to-button-deadzone). |
-| **Sensitivity** | Gyro, Mouse Position, IR Pointer, and Mouse Motion sources. A per-source multiplier with a reset button. On a gyro source, 1.0 is the engine default (500°/s reaches full deflection). On a Mouse Position source, the slider runs 0.1–5.0 (default 1.0), where 1.0 reaches full stick deflection at 10% of screen width from center. On IR Pointer and Mouse Motion sources, 0.1–5.0 (default 1.0) scales that family's read. Above 1.0 = more sensitive, below 1.0 = less. |
+| **Sensitivity** | A per-source multiplier with a reset button, 0.1–5.0, default 1.0. Above 1.0 = more sensitive, below 1.0 = less. On a plain axis or slider source, including the [Gamepad sources](#gamepad-sources), it scales the read directly: values above 1.0 reach full deflection with less travel, and the same scaling applies when the axis feeds a button through the Axis-to-Button Deadzone. On a gyro source, 1.0 is the engine default (500°/s reaches full deflection). On a Mouse Position source, 1.0 reaches full stick deflection at 10% of screen width from center. On IR Pointer and Mouse Motion sources, it scales that family's read. Each source shows exactly one Sensitivity slider. |
 
 ### Direction badges
 
@@ -330,6 +330,34 @@ For unrecognized devices or Force Raw Joystick Mode, the source picker shows num
 
 The **I** and **H** [modifier prefixes](#descriptor-prefixes) can appear before any of these.
 
+Two touchpad entries also ride the raw list on pads with a touchpad:
+
+| Descriptor | Meaning |
+|------------|---------|
+| **Touchpad 1 Finger 1 X / Y**, **Touchpad Click** | Finger position and the hard click. See [[Touchpad]] for the full touchpad surface. |
+| **Touchpad 1 Finger 1 Pressure** | The finger's reported press level, 0 to 1. Pads without a force sensor report full while the finger is down, so it also works as a plain touch contact. One entry per touchpad and finger. |
+
+---
+
+## Gamepad sources
+
+Every recognized gamepad's source dropdown carries a **Gamepad** group next to its device-specific entries. A Gamepad source names the input by its standard-layout role ("Gamepad A", "Gamepad Left Stick X") instead of pinning it to one physical pad. The row then reads that role from whichever controller the slot evaluates, so the mapping survives a device swap with no rework: build a layout once, and it works the same on an Xbox pad, a DualSense, or a Switch Pro.
+
+| Group | Sources |
+|---|---|
+| Face buttons | Gamepad A, Gamepad B, Gamepad X, Gamepad Y |
+| Shoulders | Gamepad Left Shoulder, Gamepad Right Shoulder |
+| System | Gamepad Back, Gamepad Start, Gamepad Guide |
+| Stick clicks | Gamepad Left Stick Button, Gamepad Right Stick Button |
+| Paddles | Gamepad Right Paddle 1, Gamepad Left Paddle 1, Gamepad Right Paddle 2, Gamepad Left Paddle 2 |
+| D-pad | Gamepad D-Pad Up, Down, Left, Right |
+| Stick axes | Gamepad Left Stick X, Left Stick Y, Right Stick X, Right Stick Y |
+| Triggers | Gamepad Left Trigger, Gamepad Right Trigger |
+
+Twenty-five sources in all. Gyro and touchpad inputs already resolve per device under their own names (**Gyro Pitch**, **Touchpad 1 Finger 1 X**), so they have no Gamepad-prefixed twin.
+
+Profiles imported from the [[Steam Workshop|Steam Workshop Config Import]] are built entirely from Gamepad sources, which is what lets one community config drive any recognized controller you assign. Stick and trigger Gamepad sources take the per-source **Sensitivity** slider like any plain axis.
+
 ---
 
 ## Named input-device sources
@@ -442,7 +470,8 @@ The clone replaces that device's existing rows on the slot with its own inputs. 
 - [[Force Feedback]]: rumble and vibration settings.
 - [[Macros]]: trigger action sequences from button combos.
 - [[Devices]]: assign physical devices to slots before mapping.
+- [[Steam Workshop Config Import]]: imported community configs are built from Gamepad sources.
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*

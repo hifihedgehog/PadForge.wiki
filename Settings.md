@@ -175,6 +175,39 @@ For full driver detail see [[Driver Management]].
 
 ---
 
+## Community Configs
+
+Controls the [[Steam Workshop Config Import]] feature: browsing community-made Steam Input controller configs and translating them into PadForge profiles.
+
+### Enable Community Configs
+
+The master opt-in, off by default. PadForge sends nothing to Steam until you check it.
+
+With it on, PadForge connects directly to Steam, and only when you act (a search, opening a config, or the update check below). The servers are all Steam's own: store.steampowered.com, api.steampowered.com, steamcommunity.com, cdn.steamusercontent.com, and cdn.cloudflare.steamstatic.com. Your search text and the chosen config are the only data sent. No telemetry, no third-party service, no Steam sign-in.
+
+The **Browse Community Configs** button on the [[Profiles]] page works either way. With the opt-in off, its dialog opens on an explanation panel and offers the enable step there.
+
+### Show Legacy Workshop Configs
+
+Appears once the opt-in is on. Configs from before 2017 have no downloadable file on Steam's servers, so PadForge lists them with a **LEGACY** badge and reads them through your Steam install instead. Off by default. See [Legacy configs](Steam-Workshop-Config-Import#legacy-configs).
+
+### Clear Cached Configs
+
+Empties the local Workshop cache (search results, config files, artwork) at `%LOCALAPPDATA%\PadForge\SteamWorkshopCache`. No confirmation, and nothing of value is lost: the cache refills as you browse. Imported profiles live in `PadForge.xml`, not the cache, and survive a clear. The status bar confirms with "Workshop cache cleared".
+
+### Check Imported Profiles for Updates
+
+Asks Steam whether any config you imported has been updated since the import, in one query.
+
+| Outcome | What you see |
+|---|---|
+| Everything current | Status bar: "Imported profiles are up to date (3 checked)". |
+| Updates found | A **Workshop Updates** dialog lists each stale profile and its config, with **Browse Community Configs** as the re-import route. |
+| No imported profiles | Status bar: "No profiles imported from the Steam Workshop yet". |
+| Opt-in off | Status bar: "Enable Community Configs to check for updates". Nothing is sent. |
+
+---
+
 ## Settings File
 
 Every slot, mapping, deadzone, [[profile|Profiles]], [[macro|Macros]], and preference lives in one XML file: `PadForge.xml`.
@@ -244,8 +277,9 @@ Paste these into any issue you file.
 - [[Devices]]: physical controllers and assignments.
 - [[Driver Management]]: driver install detail.
 - [[Profiles]]: per-app config and Profile Shortcuts.
+- [[Steam Workshop Config Import]]: the feature behind the Community Configs card.
 - [[Troubleshooting]]: more help.
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*

@@ -333,6 +333,27 @@ iOS Safari kills WebSocket connections when the page loses focus. The web contro
 
 ---
 
+## Community Configs (Steam Workshop) Issues
+
+**"Steam is unreachable" in the Browse Community Configs dialog.**
+
+1. Check your internet connection and click **Retry**.
+2. Corporate or school networks sometimes block Steam. The connection uses standard HTTPS (port 443).
+3. Already-imported profiles keep working offline. They live on this PC.
+
+**An imported profile double-inputs or fights the original Steam config.**
+
+The imported profile replaces what the Steam config did. Disable Steam Input for the game (Steam > game properties > Controller), or close Steam, and cloak the physical pad on the [[Devices]] page.
+
+**An imported profile does nothing in game.**
+
+1. Assign your physical controller to both of the profile's pads. Imports ship with no device assignments.
+2. Confirm the profile is active (load it, or add the game's executable via **Edit** for auto-switch).
+
+See [[Steam Workshop Config Import]] for the full feature guide.
+
+---
+
 ## Sensitivity Curves Not Responding
 
 **A sensitivity curve is set but stick or trigger output seems unaffected.**
@@ -634,4 +655,4 @@ If PadForge has not crashed there is no `crash.log`, and that is normal.
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*

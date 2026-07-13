@@ -1159,12 +1159,13 @@ Every field is an `[XmlAttribute]` (no child elements). Kind-specific fields are
 |---|---|---|---|
 | `Kind` | `string` | `"Direct"` | `"Direct"`, `"Incremental"`, `"InvertOnHold"`, `"Ramped"` (keyboard-to-axis time ramp, #111), or the steering kinds `"WindingStick"` / `"AngleToAxisX"` / `"AngleToAxisY"` / `"MotionLeanX"` (#94). Unknown values treated as Direct. Kind-specific fields persist across kind changes so flipping back keeps the settings. |
 | `DeviceGuid` | `string` | `""` | Physical device instance GUID. Empty = first available device on the VC. |
-| `Descriptor` | `string` | `""` | Input descriptor (`"Button N"`, `"Axis N"`, `"IHAxis N"`, `"POV N Dir"`, `"Slider N"`, `"Gyro Pitch"`, ...). For InvertOnHold, the inner source's input. Ignored for Incremental. |
+| `Descriptor` | `string` | `""` | Input descriptor (`"Button N"`, `"Axis N"`, `"IHAxis N"`, `"POV N Dir"`, `"Slider N"`, `"Gyro Pitch"`, `"Gamepad ButtonA"`, ...). Abstract `"Gamepad ..."` descriptors (#9, v4.1) fold to their canonical per-device form at evaluation via `SourceCoercion.CanonicalDescriptor`. For InvertOnHold, the inner source's input. Ignored for Incremental. |
 | `Invert` | `bool` | `false` | Flip per-source value sign before combine. |
 | `HalfAxis` | `bool` | `false` | Treat bipolar axis as half-range; `Invert` picks which half. |
 | `Bidirectional` | `bool` | `false` | When `HalfAxis` is also true, fire on absolute deflection past deadzone (either side of center). |
 | `DeadZone` | `int` | `50` | Per-source axis-to-button activation threshold, 0–100%. |
 | `GyroSensitivity` | `double` | `1.0` | Multiplier on the engine's calibrated gyro rate. Only affects sources whose descriptor starts with `"Gyro "`. |
+| `Sensitivity` | `double` | `1.0` | (#9, v4.1) Generic per-source multiplier for plain `Axis` / `Slider` descriptors (including the `"Gamepad ..."` stick and trigger aliases). Applied in `ReadAsBipolar`, `ReadAsUnipolar`, and the `ReadAsBool` axis-to-button threshold read, clamped after scaling. A persisted `0` reads as `1.0`. Mutually exclusive with the family-specific sensitivities above and below (one slider per source). |
 | `ParamUp` / `ParamDown` | `string` | `""` | Incremental kind: button descriptors that ramp the accumulator up / down. |
 | `ParamRate` | `double` | `0.5` | Incremental kind: units per second (full sweep takes 1 / Rate seconds). |
 | `ParamSticky` | `bool` | `true` | Incremental kind: hold last value when both released (vs snap to `ParamMin`). |
@@ -1226,7 +1227,7 @@ Converts pre-3.2 per-device button/axis dictionaries (still on `PadSetting`) int
 
 ## AppSettingsData
 
-**File:** `PadForge.App/Services/SettingsService.cs` (inner class)
+**File:** `PadForge.App/Services/SettingsService.cs` (top-level class co-located in the service file)
 
 Application-level settings stored as a single `<AppSettings>` element.
 
@@ -1289,6 +1290,8 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `EnableRemoteLink` | `bool` | `[XmlElement]` | `false` | (v3.4, #138) Whether the Remote Link server listens. Global, not per-profile. |
 | `RemoteLinkAutoReconnect` | `bool` | `[XmlElement]` | `true` | (v3.4, #138) Establish the link without a click when a paired PC is seen on the LAN. |
 | `RemoteLinkPort` | `int` | `[XmlElement]` | `27500` | (v3.4, #138) Remote Link listen port. |
+| `EnableCommunityConfigLookup` | `bool` | `[XmlElement]` | `false` | (v4.1, #9) Master opt-in for the Steam Workshop clients. Default false: PadForge sends nothing to Steam until the user flips it. Every `PadForge.SteamWorkshop` client constructor throws when it is off. |
+| `ShowLegacyWorkshopConfigs` | `bool` | `[XmlElement]` | `false` | (v4.1, #9) Sub-toggle: surface pre-2017 Workshop configs (no CDN `file_url`) with a LEGACY badge and the local-Steam-folder read path. |
 
 ### Default Profile Snapshot Mechanism
 
@@ -1636,7 +1639,7 @@ Both converters map `DisconnectTarget` + `DisconnectDeviceGuid`: `BuildActionDat
 
 ## ProfileData
 
-**File:** `PadForge.App/Services/SettingsService.cs` (inner class)
+**File:** `PadForge.App/Services/SettingsService.cs` (top-level class co-located in the service file)
 
 Per-application profile. Complete snapshot of device assignments, PadSettings, macros, slot topology, Extended/MIDI configs, and server settings.
 
@@ -1722,6 +1725,10 @@ public class ProfileData
     [XmlElement] public double TouchpadOverlayTop { get; set; } = -1;
     [XmlElement] public double TouchpadOverlayWidth { get; set; } = 500;
     [XmlElement] public double TouchpadOverlayHeight { get; set; } = 250;
+
+    // v4.1 (#9): Steam Workshop import provenance. Null on non-imported profiles.
+    [XmlElement("SteamWorkshopSource")]
+    public SteamWorkshopSource WorkshopSource { get; set; }
 }
 ```
 
@@ -1752,6 +1759,15 @@ public class ProfileData
 | `TouchpadOverlayOpacity` | `double` | (v3.2) 0.0–1.0; default 0.25 |
 | `TouchpadOverlayMonitor` | `int` | (v3.2) Monitor index the overlay is pinned to |
 | `TouchpadOverlayLeft` / `Top` / `Width` / `Height` | `double` | (v3.2) Overlay window position and size. `-1` defaults to centered. |
+| `WorkshopSource` | `SteamWorkshopSource` | (v4.1, #9) Steam Workshop import provenance, serialized as `<SteamWorkshopSource>`. Null on non-imported profiles. |
+
+### SteamWorkshopSource (v4.1, #9)
+
+**File:** `PadForge.App/Services/SettingsService.cs` (top-level class co-located in the service file)
+
+Provenance for a profile imported from the Steam Workshop. All members are `[XmlElement]`: `PublishedFileId` (ulong), `AppId` (int), `GameName`, `Title`, `TimeUpdated` (unix seconds of the Workshop item at import), `ImportedAt` (UTC), `TranslationSummary` (the `TranslationReport` digest).
+
+Identity-scoped like `Id` / `Name` / `ExecutableNames`: the runtime snapshot copiers (`UpdateActiveProfileSnapshot`, the `InputService` copy-back, and the 250 ms autosave twin) exclude it by design, and `SnapshotCurrentProfile` never captures it, so a Save As fork carries no provenance. Compaction preserves it. Consumed only by the Settings "Check Imported Profiles for Updates" flow, which compares the live `time_updated` against the stored value. See [[Steam Workshop Config Import Internals]].
 
 ### ProfileEntry
 
@@ -1771,7 +1787,7 @@ public class ProfileEntry
 
 ### GlobalMacroData
 
-**File:** `PadForge.App/Services/SettingsService.cs` (inner class)
+**File:** `PadForge.App/Services/SettingsService.cs` (top-level class co-located in the service file)
 
 A global (not per-slot) macro entry. Currently used for profile shortcuts and window toggle. Serialized inside `<GlobalMacros>` in the XML.
 
@@ -2252,4 +2268,4 @@ On load, `RemoveAll(us => us.MapTo < 0)` purges stale entries with `MapTo == -1`
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

@@ -94,15 +94,17 @@ graph TB
 
 ## Solution Structure
 
-Three-project .NET 10 solution (PadForge.App, PadForge.Engine, PadForge.Tests):
+Five-project .NET 10 solution (PadForge.App, PadForge.Engine, PadForge.SteamWorkshop, and their two test projects):
 
 | Project | Target | Role |
 |---|---|---|
 | **PadForge.App** | `net10.0-windows10.0.26100.0` (WPF, WinExe) | UI, input pipeline, virtual controllers, services |
 | **PadForge.Engine** | `net10.0-windows` (Class Library) | Shared data types, SDL3 P/Invoke, device wrappers, input state structures |
+| **PadForge.SteamWorkshop** | `net10.0-windows` (Class Library) | Steam Workshop config import (#9, v4.1): anonymous Steam clients over SteamKit2, VDF parser, Steam Input config model and translator, file cache. References Engine. See [[Steam Workshop Config Import Internals]] |
 | **PadForge.Tests** | `net10.0-windows10.0.26100.0` (xUnit) | Unit tests. References both App and Engine (`Microsoft.NET.Test.Sdk` + `xunit` + `coverlet.collector`) |
+| **PadForge.SteamWorkshop.Tests** | `net10.0-windows` (xUnit) | Parser, client, cache, and translator tests, including 20 golden Workshop fixtures |
 
-`PadForge.App` references `PadForge.Engine`. The Engine has no WPF dependencies and is reusable. Both projects use `GenerateAssemblyInfo=false` and share `AssemblyVersion` / `AssemblyFileVersion` via the repo-root `SharedVersion.cs` linked into both csproj files (`<Compile Include="..\SharedVersion.cs" />`). Per-project `Properties/AssemblyInfo.cs` carries no version attributes.
+`PadForge.App` references `PadForge.Engine` and `PadForge.SteamWorkshop`. The Engine has no WPF dependencies and is reusable. The non-test projects use `GenerateAssemblyInfo=false` and share `AssemblyVersion` / `AssemblyFileVersion` via the repo-root `SharedVersion.cs` linked into each csproj (`<Compile Include="..\SharedVersion.cs" />`). Per-project `Properties/AssemblyInfo.cs` carries no version attributes.
 
 ---
 
@@ -408,6 +410,22 @@ The `Common/Input/`, `Services/`, `Engine/Data/`, and `Engine/RemoteLink/` trees
 - `Haptics/` (`HapticToneEncoder`, `HapticToneReducer`, `WiiSpeakerAdpcm`). The `RemoteLink/` subtree is listed in full above.
 
 New `InputDeviceType` values `Touchpad = 26`, `Midi = 27`, `Nfc = 28`, `ConsumerControl = 29` (append-only, serialized as ints in `PadForge.xml`) make NFC readers, Consumer Control collections, and MIDI devices device sources. A Remote Link peer's shared controller surfaces through `RemotePeerDevice` (an `ISdlInputDevice`), carrying the peer's own device type.
+
+### PadForge.SteamWorkshop
+
+```
+PadForge.SteamWorkshop/
+  ISteamWorkshopGate.cs      # Opt-in gate; every client constructor throws when it is off
+  Api/                       # SteamWorkshopClient (SteamKit2 anonymous CM), Store / Community /
+                             #   RemoteStorage / UGC / Artwork HTTPS clients, shared SteamHttp
+  Vdf/                       # Original VDF parser (VdfParser, VdfNode, VdfSyntaxException)
+  Model/                     # Typed SteamInputConfig model (groups, presets, activators, bindings)
+  Translation/               # ConfigTranslator, TranslationReport + reason keys, slot resolver, VK tables
+  Cache/                     # SteamWorkshopCache: %LOCALAPPDATA%\PadForge\SteamWorkshopCache, dual budgets
+  Local/                     # LocalWorkshopConfigStore: legacy read from the local Steam install
+```
+
+Added for the Steam Workshop config import (#9, v4.1). Full detail on [[Steam Workshop Config Import Internals]].
 
 ---
 
@@ -804,6 +822,7 @@ Step 2: ApplyForceFeedback() (engine thread)
 | **Nefarius.Utilities.DeviceManagement** | 5.2.0 | App | Driver-store install, class filters, and USB CyclePort for the BthPS3 DualShock 3 stack (#116) |
 | **BouncyCastle.Cryptography** | 2.6.2 | Engine | Remote Link crypto: X25519, Ed25519, ChaCha20-Poly1305, HKDF-SHA256 (#138) |
 | **System.Security.Cryptography.ProtectedData** | 10.0.9 | Engine | DPAPI wrap of the Remote Link private identity key at rest (#138) |
+| **SteamKit2** | 3.4.0 | SteamWorkshop | Anonymous Steam CM session for Workshop search (#9). LGPL 2.1. protobuf-net arrives transitively |
 
 `HIDMaestro.Core.dll` is referenced as a project-local `<Reference>` (`Resources/HIDMaestro/HIDMaestro.Core.dll`), not a NuGet package. The DLL is copied from a tagged HIDMaestro release build to keep PadForge pinned to a known-good HIDMaestro snapshot. See [[HIDMaestro Deep Dive]].
 
@@ -979,4 +998,4 @@ Pad indices are data identity. A pad's mappings, profile, devices, and settings 
 
 ---
 
-_Last updated for PadForge 4.0.0._
+_Last updated for PadForge 4.1.0._

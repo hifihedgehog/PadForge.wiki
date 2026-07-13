@@ -130,6 +130,7 @@ A badge hides when its count is zero. The strip gives you a quick read of the pr
 | **Edit** | Rename and edit the executable list. |
 | **Export...** | Write the selected profile to a shareable `.pfprofile` file. |
 | **Import...** | Read a `.pfprofile` file back in. |
+| **Browse Community Configs** | Open the Steam Workshop browser and import a community-made Steam Input config as a new profile. See [[Steam Workshop Config Import]]. |
 | **Delete** | Remove the selected profile. Default cannot be deleted. |
 
 ---
@@ -155,6 +156,17 @@ Import does not activate the profile. Load it, or let auto-switch pick it up.
 ### Drag and drop
 
 Drag a `.pfprofile` file from Explorer and drop it onto the profile grid to import it. A dashed **Drop to Import Profile** overlay appears while a valid file is over the grid.
+
+---
+
+## Community configs from the Steam Workshop
+
+**Browse Community Configs** imports a community-made Steam Input config from the Steam Workshop as a new profile. The full flow (opt-in, browsing, the translation manifest) lives on [[Steam Workshop Config Import]]. What matters here:
+
+- An imported profile carries two enabled pads: an **Xbox** pad for the config's controller-shaped bindings and a **Keyboard + Mouse** pad for its key and mouse bindings. Extra action sets arrive as [[Shift Layers]], cursor warps and autofire as [[Macros]].
+- It ships with no device assignments and no executable. Assign your controller to both pads, then select the profile, click **Edit**, and add the game's executable so auto-switch can pick it up.
+- Imports always create a new profile. A taken name gets a number appended.
+- The profile remembers which Workshop config it came from, so **Check Imported Profiles for Updates** on the [[Settings]] page can tell you when the config changed upstream. A **Save As** fork counts as your own work and drops that link.
 
 ---
 
@@ -247,7 +259,8 @@ The Toggle Virtual Controllers Disabled shortcut shows its own flyout (enabled o
 - [[Settings]]: turn auto-switch on or off globally.
 - [[Button and Axis Mappings]]: stored per profile.
 - [[Macros]]: stored per profile.
+- [[Steam Workshop Config Import]]: import community configs as profiles.
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*
