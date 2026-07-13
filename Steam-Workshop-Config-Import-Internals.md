@@ -32,7 +32,7 @@ This is the developer-side companion to [[Steam Workshop Config Import]] (the us
 | `PadForge.Engine/Common/Mapping/SourceCoercion.cs` | Gamepad alias table, generic Sensitivity, pressure read. |
 | `PadForge.SteamWorkshop.Tests/` | Parser, client, cache, and translation tests plus 20 golden fixtures. |
 
-The assembly targets `net10.0-windows`, references `PadForge.Engine`, and carries a single NuGet dependency: `SteamKit2` 3.4.0 (LGPL 2.1). protobuf-net arrives transitively through it.
+The assembly targets `net10.0-windows`, references `PadForge.Engine`, and carries a single direct NuGet dependency: `SteamKit2` 3.4.0 (LGPL 2.1). protobuf-net (3.2.56) and ZstdSharp.Port (0.8.7) arrive transitively through it.
 
 ---
 
@@ -63,10 +63,13 @@ Configuration: `SteamConfiguration.Create(b => b.WithProtocolTypes(ProtocolTypes
 
 Search goes through `SteamUnifiedMessages` → `PublishedFile.QueryFiles` with:
 
-- `creator_appid = 241100` (`ControllerConfigsAppId`, Steam's controller-configs bucket),
-- `appid` = the target game,
+- `appid = 241100` (`ControllerConfigsAppId`): the query filters on the *consumer* app, Steam's controller-configs bucket. This is `appid`, not `creator_appid`.
+- `filetype = 15` (`MatchingFileTypeControllerBindings`, Steamworks' `k_PFI_MatchingFileType_ControllerBindings`): the QueryFiles matching-file-type enum, a different enum from the per-item `EWorkshopFileType.ControllerBinding = 12`. Without it the query returns nothing.
+- a required `app` kv-tag (`required_kv_tags`, key `app`, value = the target game's app id): every config carries it, and it scopes the 241100 bucket down to one game.
 - `requiredtags` for the dialog's controller filter chips,
 - `return_vote_data`, `return_tags`, `return_kv_tags`, `return_short_description`, `return_metadata`, `return_details`, `return_playtime_stats = 30`.
+
+The shape was grounded live against the CM (smoke harness, 2026-07-13): Skyrim SE returns 155,694 items under `appid = 241100` + `filetype = 15` + the `app` kv-tag, and zero under `appid = game`.
 
 The browse dialog requests `EPublishedFileQueryType.RankedByVote` (30 per page for the list, a 1-per-page probe for the shelf's config counts). Defaults on `SearchAsync` are `RankedByTotalUniqueSubscriptions`, page 1, 30 per page.
 
@@ -222,9 +225,7 @@ Two constants (`MacroEmitted`, `TriggerThresholdApproximated`) are defined and l
 | Category | Directory | TTL | Budget group |
 |---|---|---|---|
 | `Games` | `games/` | 24 h | General |
-| `Apps` | `apps/` | 7 d | General |
 | `Search` | `search/` | 24 h | General |
-| `Details` | `details/` | 24 h | General |
 | `Vdf` | `vdf/` | none (immutable per file id + `time_updated`, evicted by LRU only) | General |
 | `Personas` | `personas/` | 7 d | General |
 | `Art` | `art/` | 7 d, stale-ok | Art |
@@ -263,7 +264,7 @@ A `FluentWindow` (Mica, 1280×760) with a three-state flow (`WsState`): `Cold` (
 
 ### WorkshopProfileMaterializer
 
-`Materialize(translated, source)` builds the `ProfileData`: slot 0 = `VirtualControllerType.Xbox`, slot 1 = `VirtualControllerType.KeyboardMouse`, both created and enabled, default HIDMaestro profile ids per type, mapping sets attached, remaining slots empty. Device assignments stay empty on purpose, so the abstract Gamepad descriptors resolve on whatever the user assigns. Macros all land on `PadIndex = 0` with `OutputController` triggers. Name falls back to `"Workshop Profile"`. When provenance is supplied it stamps `ImportedAt` and `TranslationSummary`.
+`Materialize(translated, source)` builds the `ProfileData`. It creates only the slots the translation demands (`NeedsXboxSlot` / `NeedsKbmSlot`), packed from slot 0 with the Xbox VC first when present: a split config lands Xbox at slot 0 and keyboard/mouse at slot 1, while a pure keyboard/mouse config imports as a single KbM VC at slot 0. Each created slot is enabled with the default HIDMaestro profile id for its type and its translated mapping set attached. Every other slot stays empty. Device assignments stay empty on purpose, so the abstract Gamepad descriptors resolve on whatever the user assigns. Macros land on `PadIndex = 0` (the Xbox slot, which macros always demand via `NeedsXboxSlot`) with `OutputController` triggers. Name falls back to `"Workshop Profile"`. When provenance is supplied it stamps `ImportedAt` and `TranslationSummary`.
 
 The import sink (`AddWorkshopProfile` in `MainWindow.xaml.cs`) mirrors the `.pfprofile` import path: dedup the display name, append to `Profiles`, build the list card, `MarkDirty()`, and optionally `LoadProfile` for Save and Apply.
 
