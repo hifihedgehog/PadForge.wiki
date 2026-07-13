@@ -55,7 +55,7 @@ Every client constructor calls the guard first: `SteamWorkshopClient`, `SteamSto
 | `SteamUgcDownloader` | HTTPS GET | caller-supplied `file_url` (config CDN) | 10 MB cap, size and HTML-page validation. |
 | `SteamArtworkClient` | HTTPS GET | `cdn.cloudflare.steamstatic.com/steam/apps/{appId}/{file}` | Fallback chains, magic-byte image check, 16 MB cap. |
 
-All REST clients share `SteamHttp.Client`: one lazy `HttpClient`, 15-second timeout, `PadForge/{version}` User-Agent, case-insensitive JSON. No API key, no cookies, no tokens anywhere.
+All REST clients share `SteamHttp.Client`: one lazy `HttpClient`, 15-second timeout, `PadForge/{version}` User-Agent, case-insensitive JSON. No API key, no cookies, no tokens anywhere. Creator avatar images are the one fetch outside these clients: the browse dialog downloads the `avatars.fastly.steamstatic.com` URLs from the profile XML on its own `HttpClient` (same timeout, same User-Agent) and caches them under the art budget.
 
 ### SteamWorkshopClient: the anonymous CM session
 
@@ -180,6 +180,7 @@ Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display 
 | `Workshop_Tr_TrackpadFeatureRequired` | Trackpad wedge / trackpad-as-stick / touch-spot rows that need a touchpad feature enabled (`Touchpad joystick output` or `Touchpad touch spots`). |
 | `Workshop_Tr_TouchpadTuningNotPerRow` | Touchpad-finger mouse axes with non-default `sensitivity`. |
 | `Workshop_Tr_SoftPressApproximated` | `soft_press` becomes a plain press threshold (a 15% deadzone on an analog trigger pull). Sources that need a touchpad feature report `TrackpadFeatureRequired` instead. |
+| `Workshop_Tr_AbsoluteMouseApproximated` | One per active `absolute_mouse` group: Steam positions the cursor absolutely on the pad surface, PadForge emits relative deltas. The group's rows still emit normally. |
 | `Workshop_Tr_MacroTriggerViaXboxOutput` | Key autofire, key-on-release, or cursor-warp macro emitted (triggers from the Xbox slot's combined output). |
 | `Workshop_Tr_RepeatDropped` | `xinput_button` with `hold_repeats`: row kept, turbo dropped. |
 | `Workshop_Tr_RemoveLayerApproximated` | `REMOVE_LAYER` has no direct activator equivalent. |
@@ -210,7 +211,7 @@ Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display 
 | `Workshop_Tr_ReferenceCycle` | `reference` chain cycles, dangles, or exceeds depth 4. |
 | `Workshop_Tr_RowCapExceeded` | A slot class would pass 5000 rows. |
 
-Two constants (`MacroEmitted`, `TriggerThresholdApproximated`) are defined and localized but currently unused by the translator, and two used keys (`ShiftLayerEmpty`, `AutomapAlsoActive`) have no resx string yet and render by key. `mouse_wheel` scroll bindings are not skipped. They emit `KbmScroll`/`KbmScrollH` rows. Empty bindings and `EMPTY_SUB_COMMAND` drop silently.
+Two constants (`MacroEmitted`, `TriggerThresholdApproximated`) are defined and localized but currently unused by the translator. `mouse_wheel` scroll bindings are not skipped. They emit `KbmScroll`/`KbmScrollH` rows. Empty bindings and `EMPTY_SUB_COMMAND` drop silently.
 
 ---
 

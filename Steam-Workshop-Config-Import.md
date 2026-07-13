@@ -18,7 +18,7 @@ The feature is off by default. PadForge sends nothing to Steam until you enable 
 What the toggle allows, exactly:
 
 - PadForge connects directly to Steam, and only when you act: searching for a game, opening a game's config list, opening one config, or clicking the update check. Never at startup, never in the background.
-- The servers contacted are all Steam's own: `store.steampowered.com` (game search and details), `api.steampowered.com` (config metadata), `steamcommunity.com` (creator names), `cdn.steamusercontent.com` (the config files), and `cdn.cloudflare.steamstatic.com` (game artwork).
+- The servers contacted are all Steam's own: `store.steampowered.com` (game search and details), `api.steampowered.com` (config metadata), `steamcommunity.com` (creator names), `cdn.steamusercontent.com` (the config files), `cdn.cloudflare.steamstatic.com` (game artwork), and `avatars.fastly.steamstatic.com` (creator avatars).
 - Your search text and the config you open are the only data sent. Access is anonymous. No Steam sign-in, no Steam account needed, no telemetry, no third-party service.
 
 The card carries three more controls:
@@ -167,6 +167,7 @@ Steam Input has a few features PadForge does not reproduce. The manifest marks e
 | Radial menus | Skipped, with the sector count in the reason. PadForge has no on-screen radial menu. |
 | Touch menus beyond two cells | Skipped, with the cell count. Two-cell touch menus translate as touchpad halves (Partial: they need the touchpad touch-spots feature turned on). |
 | Mouse regions | Skipped. PadForge has no per-binding cursor region constraint. The Limit Mouse Region [[macro action|Macros]] is a manual alternative. |
+| Absolute mouse (the trackpad and gyro absolute-pointer mode) | Translates, marked Partial. Steam warps the cursor to where your finger sits on the pad. PadForge moves it relatively, like a laptop touchpad. |
 | Circular scrolling (the scroll-wheel touchpad mode) | Skipped. Plain scroll bindings still translate. |
 | Long Press and Double Press activators | Skipped. |
 | Turbo on pad buttons | The button binding translates, the auto-repeat drops. Key autofire does translate, as a macro. |
