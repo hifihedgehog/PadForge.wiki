@@ -238,6 +238,7 @@ Calls `Stop()` in a try/catch (best-effort shutdown).
 UiTimer_Tick
   |-- Update Pad ViewModels (gamepad state, vibration, Extended/MIDI/KBM raw state)
   |-- UpdateDashboard()
+  |-- UpdateMenuOverlayWindow()       [radial / touch menu HUD, gated by EnableMenuOverlay]
   |-- UpdateDevicesRawState()         [only if Devices page visible]
   |-- UpdateMappingLiveValues()       [only if a Pad page visible]
   |-- UpdateMacroTriggerRecording()   [only if recording active]
@@ -271,6 +272,10 @@ Two flags gate expensive per-frame work:
 | **`IsPadPageVisible`** | Calls `UpdateMappingLiveValues()` |
 
 Both are set by MainWindow navigation.
+
+#### Menu overlay window (4.1.0, #9 B-17)
+
+`UpdateMenuOverlayWindow()` pulls the poll thread's engaged-menu snapshot (`InputManager.ActiveMenuOverlay`, first-engaged menu wins) and drives the click-through `MenuOverlayWindow` HUD: lazily created on first engage, hidden when no menu is engaged or when `DashboardViewModel.EnableMenuOverlay` (default `true`) is off. Menus keep committing blind when the overlay is disabled. The read side is wired at engine start beside the touchpad and mouse gesture fired providers: `SourceCoercion.MenuItemFiredProvider` maps to `InputManager.IsMenuItemFired`, through which mapping rows, shift activators, and macro descriptor triggers all read fired menu items. Cleared with the other providers at `Stop()`.
 
 ### Dashboard Updates
 
@@ -1217,7 +1222,7 @@ The Engine-side pieces these lean on (the `Haptics/` encoders and reducers, `Con
 **Namespace:** `PadForge.Common.Input`
 **Type:** `internal static`
 
-Turns macro sounds into HD-haptic tones on controllers whose haptics are LRAs (issue #147). Covers Nintendo Joy-Con and Pro (HD Rumble, report `0x10`), the Steam Controller 2015 (`0x8F` feature square wave), the Steam Deck, and the Steam Controller 2026 / Triton (`0x83` LFO-tone output report). An LRA cannot play PCM, so each rumble tick reduces the macro mix to one `(dominant frequency, amplitude)` pair via `HapticToneReducer` and encodes it per family through `HapticToneEncoder`. A pad with more than one actuator still plays that single mono tone.
+Turns macro sounds into HD-haptic tones on controllers whose haptics are LRAs (issue #147). Covers Nintendo Joy-Con and Pro (HD Rumble, report `0x10`), the Steam Controller 2015 (`0x8F` feature square wave), the Steam Deck, and the Steam Controller 2026 / Triton (`0x83` LFO-tone output report). An LRA cannot play PCM, so each rumble tick reduces the macro mix to one `(dominant frequency, amplitude)` pair via `HapticToneReducer` and encodes it per family through `HapticToneEncoder`. A pad with more than one actuator still plays that single mono tone. The combined Joy-Con pair is the exception since #223: its sink opens both children and drives both coils, routing the tone by the slot's active body motor (left motor → left coil, right motor → right, both or neither commanded → both coils), with each side staying hot for 300 ms after its motor drops so packet-rate rumble flapping doesn't strobe the audio.
 
 Structurally the Valve/Nintendo analogue of the Sony speaker path: a controller assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService`, so a macro `PlaySound` fans out to it with no macro-layer change. Family detection (`FamilyOf`) mirrors the bundled SDL's `controller_list.h` VID/PID table rather than a hand-picked PID list. Switch 2 is deliberately excluded (no reference plays an audible tone on its actuator).
 
@@ -1225,13 +1230,50 @@ Reconciled from `InputService`: `EnsureStarted()` (~line 1429) starts a 3 s self
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `DeviceHasHaptics` | `bool DeviceHasHaptics(UserDevice)` | Gates the Audio tab. True for a Joy-Con/Pro/Steam/Deck family device |
+| `DeviceHasHaptics` | `bool DeviceHasHaptics(UserDevice)` | Gates the Audio tab, and through `TouchpadPulseService.DeviceHasSwipePulse` the Touchpad tab's Swipe Haptics card. True for a Joy-Con (L / R / combined pair), Switch Pro, Steam Controller 2015, Steam Deck, or Steam Controller 2026 (Triton) family device |
 | `EnsureStarted` | `void EnsureStarted()` | Starts the periodic reconcile. Idempotent |
 | `Reconcile` | `void Reconcile()` | Rebuilds the sink set from current slot assignments |
 | `GetSlotSinkMixers` | `List<MixingSampleProvider> GetSlotSinkMixers(int slot, Guid? deviceFilter = null)` | Live macro-sink mixers for `SoundMacroService` |
 | `TriggerTestTone` | `bool TriggerTestTone(Guid deviceGuid, float freqHz = 880f, int durationMs = 350)` | Plays a fixed test tone by device GUID, bypassing the mixer/reducer |
+| `QueueTouchpadPulse` | `void QueueTouchpadPulse(Guid deviceGuid, int padIdx, float amplitude)` | (4.1.0, #219) Queues one touchpad swipe-haptic tick for the device's pad-side actuator (pad 0 = left, pad 1 = right). Called from the polling thread. The sink's stream thread drains and sends the family-specific one-shot, so pulse writes never interleave with tone writes on the same handle |
 | `ApplyRemoteTone` | `void ApplyRemoteTone(UserDevice, float toneHz, float amplitude)` | Remote Link owner lane. Drives a local device's tone from a peer's frame |
 | `Shutdown` | `void Shutdown()` | Tears down every sink |
+
+### TouchpadPulseService
+
+**File:** `PadForge.App/Common/Input/TouchpadPulseService.cs`
+**Namespace:** `PadForge.Common.Input`
+**Type:** `internal static`
+
+Sony-side delivery for touchpad swipe-haptic ticks (4.1.0, discussion #219). A tick from the Engine's `SwipeHapticsEvaluator` raises a short-lived pulse level per `(slot, device)`, and `InputService`'s per-device rumble provider mixes the level into the DS4 / DualSense rumble bytes via max(), the same idiom audio-bass rumble uses, so the effects dispatcher stays the sole rumble writer and a pulse coexists with live game rumble instead of replacing it. Burst shape: hold the intensity for `PulseDurationMs` = 80 ms, then drop to zero (DS4MapperTest's DS4 haptic burst duration). Repeated ticks re-arm the window, overlapping ticks max-combine, and 80 ms guarantees the dispatcher's 33 ms tick samples the pulse at least twice (on, then off). The Steam Controller family does NOT come through here. Its ticks ride `HapticToneService.QueueTouchpadPulse`'s per-side actuator commands.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `PulseDurationMs` | `const int` = 80 | Pulse hold time in ms (DS4MapperTest `HAPTICS_DURATION_DEFAULT`) |
+| `IsSonyRumblePad` | `bool IsSonyRumblePad(UserDevice)` | The Sony pads the effects dispatcher is the sole rumble writer for. Mirrors the exact PID set of the SDL-rumble skip in `InputManager.Step2.ApplyForceFeedback` |
+| `DeviceHasSwipePulse` | `bool DeviceHasSwipePulse(UserDevice)` | Gates the Touchpad tab's Swipe Haptics card: the device has a touchpad AND a haptic lane PadForge drives (`HapticToneService.DeviceHasHaptics` or a dispatcher-driven Sony pad) |
+| `Pulse` | `void Pulse(int slot, Guid device, float amp)` | Raises the pulse level for `(slot, device)`. Called from the polling thread on a swipe tick |
+| `CurrentLevel` | `float CurrentLevel(int slot, Guid device)` | Current pulse level 0..1, read by the dispatcher's per-device rumble provider. 0 once the burst expires |
+| `MixIntoMotors` | `void MixIntoMotors(ref ushort scaledLeft, ref ushort scaledRight, float level)` | Max-merges a pulse level into the scaled motor pair. The DS4 / DS5 touchpad sits center, so the tick drives both motors |
+| `IsSlotActive` | `bool IsSlotActive(int slot)` | True while any device on the slot has a live pulse. Keepalive input for Step 2's dispatcher poke, without which the dispatcher's 33 ms timer parks on an otherwise idle slot and the pulse never reaches the motors |
+| `Clear` | `void Clear()` | Drops every live pulse. Called from `InputManager.ResetGestureContexts` (profile switch / engine stop) so a burst never outlives its source |
+
+### SwitchHomeLedSetter
+
+**File:** `PadForge.App/Common/Input/SwitchHomeLedSetter.cs`
+**Namespace:** `PadForge.Common.Input`
+**Type:** `internal static`
+
+HOME-button LED brightness for Nintendo Switch controllers (4.1.0, discussion #226), the third #209 Guide-LED lane beside `XboxGipGuideLedWriter` and `SteamHomeLedSetter`. Rides SDL's per-device `SDL_SetJoystickLED` through `SdlDeviceWrapper.SetHomeLedBrightness`: the Switch HIDAPI driver converts max(r,g,b) to a 0–100 brightness and builds a subcommand 0x38 Set HOME Light packet that holds the LED steady at a 4-bit intensity, so brightness is genuinely variable (15 nonzero hardware steps). Unlike the 2015 Steam Controller's process-global hint, this lane is per device: two Switch pads on different slots hold different brightness values.
+
+PID gate (`IsSwitchHomeLedDevice`, Nintendo VID 0x057E): 0x2007 Joy-Con (R), 0x2008 combined Joy-Con pair (the write fans to both children and the right one acts), 0x2009 Pro Controller, 0x200E charging grip (right slot acts). The gate is PID-only, with no transport check (the Xbox GIP lane, by contrast, is USB-only). Excluded on the SDL source: the standalone Joy-Con (L) (no HOME LED), the Switch 2 family (SDL's driver refuses the write), NSO classic controllers, and third-party pads. A masquerading clone that probes as a licensed controller fails safely inside SDL's own type check.
+
+The Switch driver's subcommand path waits for the controller's ACK (~30 ms typical, 100 ms worst case per attempt) while SDL's global joystick lock is held, so `TrySet` only enqueues: a lazy background worker owns every `SDL_SetJoystickLED` call, latest-wins per device (a slider drag or a flash-on-engage macro collapses to the newest value), change-detected per SDL instance id. Only a successful write is recorded in the ledger, so a failed write retries on the next apply pass. Instance ids are never reused, so a reconnected pad structurally misses the ledger and the configured brightness reapplies on the connect-window `ApplyGuideLeds` pass. Nothing here ever throws into a caller. `ShouldWrite` / `RecordWritten` split the ledger contract out as a unit-test seam (`GuideLedTests`), no SDL required.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `TrySet` | `bool TrySet(UserDevice ud, int percent0to100)` | Queues a HOME LED brightness write for one Switch device. Latest-wins per device. Never throws, never blocks on device I/O |
+| `IsSwitchHomeLedDevice` | `bool IsSwitchHomeLedDevice(ushort vendorId, ushort productId)` | The PID gate above |
 
 ### WiiSpeakerService
 
@@ -1319,7 +1361,7 @@ Per-family Bluetooth disconnect / power-off (issue #162). `TryDisconnectDevice()
 
 **File:** `PadForge.App/Services/WorkshopProfileMaterializer.cs`
 
-Static bridge between the `PadForge.SteamWorkshop` translator and the app's profile model. `Materialize(TranslatedProfile, SteamWorkshopSource)` builds a `ProfileData` that carries only the slots the translation demands (`NeedsXboxSlot` / `NeedsKbmSlot`), packed from slot 0 with the Xbox VC first when present, so a split config lands Xbox at slot 0 and Keyboard + Mouse at slot 1 while a keyboard-only config imports as a single KbM VC at slot 0 (each created slot enabled, default HIDMaestro profile id per type, device assignments deliberately empty). It attaches the translated `MappingSet`s, converts translated macros to `MacroData` on pad 0 with `OutputController` triggers, converts Steam's normalized 0..65535 cursor coordinates to primary-monitor pixels for `MoveMouseToScreenPosition`, and stamps the provenance block. MainWindow's `AddWorkshopProfile` sink then mirrors the `.pfprofile` import path (name dedup, `Profiles` append, `MarkDirty`, optional `LoadProfile`). Full detail on [[Steam Workshop Config Import Internals]].
+Static bridge between the `PadForge.SteamWorkshop` translator and the app's profile model. `Materialize(TranslatedProfile, SteamWorkshopSource)` builds a `ProfileData` that carries only the slots the translation demands (`NeedsXboxSlot` / `NeedsKbmSlot`), packed from slot 0 with the Xbox VC first when present, so a split config lands Xbox at slot 0 and Keyboard + Mouse at slot 1 while a keyboard-only config imports as a single KbM VC at slot 0 (each created slot enabled, default HIDMaestro profile id per type, device assignments deliberately empty). It attaches the translated `MappingSet`s, clones each translated menu (`MenuDefinitionEntry`, #9 B-17) onto every created slot's `MappingSet.Menus` (the menu runtime and the fired-set provider are slot-keyed, so a split config's two slots each carry their own copy, and the overlay publisher dedupes at display time), converts translated macros to `MacroData` on pad 0 with `OutputController` triggers (a macro carrying a device-free descriptor trigger converts instead through the exact picker path, `MacroItem.TryBuildTriggerEntry`, and is dropped when any descriptor fails to convert), converts Steam's normalized 0..65535 cursor coordinates to primary-monitor pixels for `MoveMouseToScreenPosition`, and stamps the provenance block. MainWindow's `AddWorkshopProfile` sink then mirrors the `.pfprofile` import path (name dedup, `Profiles` append, `MarkDirty`, optional `LoadProfile`). Full detail on [[Steam Workshop Config Import Internals]].
 
 ---
 

@@ -650,8 +650,8 @@ public string PadSettingChecksum { get; set; } = string.Empty;
 20. **KBM custom mappings**. Same sorted key=value format
 21. **Mapping deadzones**. Same sorted key=value format (from `MappingDeadZones` dictionary), prefixed with `MDZ:` in the checksum string
 22. **Per-mapping bidirectional flags** (v4). Same sorted key=value format (from the `MappingBidirectional` dictionary), prefixed with `MBD:`. Without these, two devices identical except for a per-mapping Bidirectional flag collide on `SaveToFile`'s dedup and the dropped device inherits the survivor's flag.
-23. **Touchpad per-(device, pad) settings** (v3.3, ~36 fields per entry). Keyed by `DeviceGuid@TouchpadIndex`, prefixed with `TPS:`, sorted by (DeviceGuid, TouchpadIndex) so the checksum is content-defined not array-order-defined. Each entry serializes the master Enable / Mode / CooldownMs, the gesture toggles + thresholds (swipes / radial zones / touch spots (`EnableTouchSpots`) / taps / longpress / two-finger / pinch / rotate / three- to five-finger / shape templates / match threshold), the Stick / D-Pad output knobs (EnableJoystickOutput / max radius / inner deadzone / DPadMode / activation threshold), and the Mouse output knobs (sensitivity X/Y / invert X/Y). Skipping this category lets two devices with identical mappings but different touchpad-tab settings collide on `SaveToFile`'s dedup-by-checksum, silently dropping one device's per-pad toggles.
-24. **Per-device mouse-gesture settings** (v4, #200). Keyed by `DeviceGuid`, prefixed with `MGS:`, sorted by DeviceGuid. Each entry serializes Enabled, GestureButtons, FlickThresholdCounts, CooldownMs. Same dedup-collision guard as the touchpad block.
+23. **Touchpad per-(device, pad) settings** (v3.3, ~40 fields per entry). Keyed by `DeviceGuid@TouchpadIndex`, prefixed with `TPS:`, sorted by (DeviceGuid, TouchpadIndex) so the checksum is content-defined not array-order-defined. Each entry serializes the master Enable / Mode / CooldownMs, the gesture toggles + thresholds (swipes / radial zones / touch spots (`EnableTouchSpots`) / taps / longpress / two-finger / pinch / rotate / three- to five-finger / shape templates / match threshold), the Stick / D-Pad output knobs (EnableJoystickOutput / max radius / inner deadzone / DPadMode / activation threshold), the Mouse output knobs (sensitivity X/Y / invert X/Y), the swipe-haptics pair (EnableSwipeHaptics / SwipeHapticsIntensity, v4.1, discussion #219), and the absolute-pointer stretch pair (PointerStretchX/Y, v4.1, #9). Skipping this category lets two devices with identical mappings but different touchpad-tab settings collide on `SaveToFile`'s dedup-by-checksum, silently dropping one device's per-pad toggles.
+24. **Per-device mouse-gesture settings** (v4, #200). Keyed by `DeviceGuid`, prefixed with `MGS:`, sorted by DeviceGuid. Each entry serializes Enabled, GestureButtons, FlickThresholdCounts, CooldownMs, plus CustomEngageButton and CustomEngageDeviceGuid (v4.1, discussion #216). Without the custom pair, two devices differing only in the recorded Custom input collide and one gets dropped. Same dedup-collision guard as the touchpad block.
 
 The string is UTF-8 encoded, hashed with `MD5.HashData()`, and the first 4 bytes returned as 8-char uppercase hex:
 
@@ -904,6 +904,8 @@ Extended (HIDMaestro custom-HID) slot with arbitrary axis/button/POV counts. Key
 - `ExtendedPov0Up`, `ExtendedPov0Down`, `ExtendedPov0Left`, `ExtendedPov0Right`. POV directions
 - `ExtendedStick{N}DzX`, `ExtendedStick{N}DzY`, `ExtendedStick{N}AdzX`, etc.. Per-stick deadzone/calibration settings
 
+The same dictionary carries the Flick Stick card's per-device tuning (#225, v4.1), regardless of slot type. Eight keys per device: `FlickStickDots` (default 14400), `FlickStickTime` (0.1), `FlickStickThreshold` (0.9), `FlickStickSnapMode` (`"None"`), `FlickStickSnapStrength` (1.0), `FlickStickForwardDz` (0), `FlickStickSmoothing` (-1), `FlickStickOnEngage` (`"1"` / `"0"`, default off). `SaveFlickStickCard` writes them (invariant-culture numbers, snap mode as a plain string) and `LoadFlickStickCard` reads them (both in `PadForge.App/Services/SettingsService.cs`). The save path also re-stamps the stored values onto every `"Flick Stick ..."` source's `ParamFlick*` fields via `ApplyFlickStickParamsToRow`. An absent `FlickStickDots` means the card was never stored for that device. The load path then seeds the card from the slot's flick source, so a Workshop import's translator-carried tuning survives until the user tunes the card. The keys ride the normal sorted Extended fold in the checksum (item 18 above) and survive `ClearMappingDescriptors()` through `IsPerDeviceTuningKey`'s `StartsWith("FlickStick")` clause, the same per-device-tuning carve-out the `MotionSteer*` and steering keys use.
+
 ```csharp
 [XmlArray("ExtendedMappings")]
 [XmlArrayItem("Map")]
@@ -1027,7 +1029,9 @@ On-disk XML (one outer wrapper per device-touchpad pair, with the actual setting
               EnableLongPress="true" LongPressTimeWindowMs="500" LongPressMaxMotion="0.05"
               EnableShapeGestures="true" GestureMatchThreshold="3.0"
               EnableJoystickOutput="false" JoystickMaxRadius="0.30"
-              MouseSensitivityX="1.0" MouseSensitivityY="1.0" />
+              MouseSensitivityX="1.0" MouseSensitivityY="1.0"
+              PointerStretchX="1.0" PointerStretchY="1.0"
+              EnableSwipeHaptics="false" SwipeHapticsIntensity="0.5" />
   </Settings>
   <Settings DeviceGuid="..." TouchpadIndex="0">
     ...
@@ -1036,6 +1040,8 @@ On-disk XML (one outer wrapper per device-touchpad pair, with the actual setting
 ```
 
 The outer `<Settings>` is the `TouchpadSettingsEntry` wrapper that carries the `(DeviceGuid, TouchpadIndex)` key. The inner `<Settings>` is the actual `TouchpadGestureSettings` bundle, which serializes every toggle and threshold as `[XmlAttribute]`s on a single element.
+
+v4.1 adds four attributes: `PointerStretchX` / `PointerStretchY` (default `1.0`), the absolute pointer's margin stretch around the pad center (#9, `1.5` reaches the screen edges at 2/3 of the physical travel), and `EnableSwipeHaptics` (default `false`) / `SwipeHapticsIntensity` (default `0.5`), the opt-in per-(device, pad) swipe-haptic ticks (discussion #219, a detent fires each time a finger travels a fixed distance across the pad).
 
 **Lookup at runtime:** the engine reads through `InputManager.TouchpadGestureSettingsProvider`, a static `Func<int, string, int, TouchpadGestureSettings>` the App layer binds at engine start. The Func walks `UserSettings` to find the slot's `PadSetting`, then scans its `TouchpadSettings` array for the matching `(deviceGuid, touchpadIndex)`. Unbound or missing entries return `TouchpadGestureSettings.Default()` (every feature off).
 
@@ -1051,7 +1057,7 @@ Per-device mouse-gesture settings, the twin of `TouchpadSettings` minus the pad 
 public PadForge.Engine.Mouse.MouseGestureSettingsEntry[] MouseGestureSettings { get; set; }
 ```
 
-Each entry carries a `DeviceGuid` key and a `MouseGestureSettings` payload (Enabled, GestureButtons, FlickThresholdCounts, CooldownMs), serialized into the `MGS:` checksum block. **Excluded from `CopyablePropertyNames`:** deep-copied separately in `CopyFrom()` via `DeepCopyMouseGestureSettings`, and round-tripped through clipboard JSON under `__MouseGestureSettings`.
+Each entry carries a `DeviceGuid` key and a `MouseGestureSettings` payload (Enabled, GestureButtons, CustomEngageButton, CustomEngageDeviceGuid, FlickThresholdCounts, CooldownMs), serialized into the `MGS:` checksum block. `GestureButtons` is a bitmask over the raw mouse-button indices (bit 0 Left through bit 4 X2) plus bit 5, the Custom activation (v4.1, discussion #216): `CustomEngageButton` + `CustomEngageDeviceGuid` name a recorded cross-device input (a keyboard key, a gamepad button, or an axis past the button threshold, the same pair shape as `GyroAimEngageButton`) that arms the gesture session while held instead of a mouse button. An empty `CustomEngageButton` keeps the Custom session inert even with bit 5 set. The empty-descriptor pass-through convention of the engage family does not apply here. **Excluded from `CopyablePropertyNames`:** deep-copied separately in `CopyFrom()` via `DeepCopyMouseGestureSettings`, and round-tripped through clipboard JSON under `__MouseGestureSettings`.
 
 ### CopyablePropertyNames
 
@@ -1091,11 +1097,11 @@ The `Gyro tuning` block carries a code comment flagging it as the historical clo
 - `ExtendedMappingEntries`, `MidiMappingEntries`, `KbmMappingEntries`, `MappingDeadZoneEntries`, `MappingBidirectionalEntries`. Deep-copied separately in `CopyFrom()` and serialized separately in `ToJson()` / `FromJson()`.
 - `TouchpadSettings`. The v3.3 per-(device, padIdx) typed sub-tree. Deep-copied separately in `CopyFrom()`, serialized as `__TouchpadSettings` in `ToJson()` / `FromJson()`.
 - `MouseGestureSettings`. The v4 per-device typed sub-tree (#200). Deep-copied separately in `CopyFrom()`, serialized as `__MouseGestureSettings`.
-- `SlotMultiSourceRows`, `DeviceScopedMultiSourceRows`, `SlotPerDeviceSettingsJson`, `SlotDeviceConfigsJson`, `SlotExtendedConfigJson`, `SlotMidiConfigJson`, `SlotKbmConfigJson`, `SlotShiftActivatorsJson`. Clipboard-only payloads populated by the Copy path on the source side. `[XmlIgnore]` + `[JsonIgnore]` so they never reach the on-disk XML.
+- `SlotMultiSourceRows`, `DeviceScopedMultiSourceRows`, `SlotPerDeviceSettingsJson`, `SlotDeviceConfigsJson`, `SlotExtendedConfigJson`, `SlotMidiConfigJson`, `SlotKbmConfigJson`, `SlotShiftActivatorsJson`, `SlotMenusJson` (v4.1, #9: the slot's `MappingSet.Menus`, so Copy / Paste carries the Menus-tab state like the shift authoring). Clipboard-only payloads populated by the Copy path on the source side. `[XmlIgnore]` + `[JsonIgnore]` so they never reach the on-disk XML.
 
 **Usage:**
 - `CopyFrom()`. Copies all properties via reflection, deep-copies mapping arrays (including `MappingBidirectionalEntries`), deep-copies `TouchpadSettings` and `MouseGestureSettings`.
-- `ToJson()`. Serializes properties + `__ExtendedMappings` / `__MidiMappings` / `__KbmMappings` / `__MappingDeadZones` / `__MappingBidirectional` / `__TouchpadSettings` / `__MouseGestureSettings` + layout metadata (`__OutputType`, `__IsExtended`) + the clipboard-only payloads (`__SlotPerDeviceSettings`, `__SlotDeviceConfigs`, `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotKbmConfig`, `__SlotShiftActivators`, `__MultiSourceRows` from `DeviceScopedMultiSourceRows`, `__SlotRows` from `SlotMultiSourceRows`).
+- `ToJson()`. Serializes properties + `__ExtendedMappings` / `__MidiMappings` / `__KbmMappings` / `__MappingDeadZones` / `__MappingBidirectional` / `__TouchpadSettings` / `__MouseGestureSettings` + layout metadata (`__OutputType`, `__IsExtended`) + the clipboard-only payloads (`__SlotPerDeviceSettings`, `__SlotDeviceConfigs`, `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotKbmConfig`, `__SlotShiftActivators`, `__SlotMenus`, `__MultiSourceRows` from `DeviceScopedMultiSourceRows`, `__SlotRows` from `SlotMultiSourceRows`).
 - `FromJson()`. Deserializes JSON, extracts layout metadata for cross-layout paste, reattaches the typed sub-trees and the clipboard-only payloads if present. Reads the pre-v4 `__SlotPlayStationConfigs` key into `SlotDeviceConfigsJson` for back-compat.
 
 ### Utility Methods
@@ -1130,6 +1136,7 @@ Per-virtual-controller mapping store. One `MappingSet` per slot, persisted under
 |---|---|---|
 | `<Row>` | `MappingRow[]` | Every row across every layer, tagged by `MappingRow.LayerMask`. Base rows tag `Base`; shift-layer rows tag the activator's mask. A single target can have multiple rows when more than one layer is configured. |
 | `<ShiftActivator>` | `ShiftActivator[]` | One entry per non-Base shift layer. Names the layer (`LayerMask`), the input that engages it, the mode, color, emoji, and debounce. Empty list = Base-only slot. |
+| `<Menu>` | `List<MenuDefinitionEntry>` | (v4.1, #9) Radial / touch menus authored for or imported onto this slot (`PadForge.Engine/Menus/MenuDefinitionEntry.cs`). Every scalar field serializes as an `[XmlAttribute]`: per-entry `DeviceGuid` (`""` = any device on the slot, the Workshop-import form), `MenuId`, `Kind` (`Radial` / `Grid`), `HostDescriptor` (an abstract stick or `"Touchpad N"`), `HostHalf`, `LayerMask`, `FireType`, `CellCount`, `HasCenter`, `ShowLabels`, the overlay geometry (`PosXPercent` / `PosYPercent` / `ScalePercent` / `OpacityPercent`), `EngageDeadzonePercent`, `Enabled`. Cells serialize as `<Item>` child elements (`MenuItemDefinition`: `Index`, `Label`, and the optional direct bindings `VirtualKey` / `XboxButtons`, all attributes). Items without a direct binding deliver through rows / macros keyed on the fired descriptor `"Menu {MenuId} Item {k}"`. Empty list = no menus. |
 
 Last-engaged-wins resolves conflicts between simultaneously-active activators (the most recently engaged activator's layer is the active one).
 
@@ -1187,6 +1194,16 @@ Every field is an `[XmlAttribute]` (no child elements). Kind-specific fields are
 | `ParamMotionInnerDz` | `double` | `15` | MotionLeanX: inner tilt deadzone in degrees. |
 | `ParamMotionOuterDz` | `double` | `135` | MotionLeanX: outer tilt deadzone in degrees. |
 | `ParamControllerOrientation` | `string` | `"Forward"` | MotionLeanX: `Forward` / `Left` / `Right` / `Backward`. |
+| `ParamFlickTime` | `double` | `0.1` | (#225, v4.1) Flick stick (descriptor family `"Flick Stick Left"` / `"Flick Stick Right"` on a `KbmMouseX` row): easing duration in seconds for a full 180° flick. Shorter turns complete in the same time. Tuning is per-source so a Workshop import's per-group values survive materialization. The pad-page Flick Stick card re-stamps all eight `ParamFlick*` fields on save (`ApplyFlickStickParamsToRow`). See the `FlickStick*` Extended keys. |
+| `ParamFlickCountsPer360` | `double` | `14400` | Flick stick: mouse counts emitted per full 360° camera turn (Steam's Dots Per 360°). |
+| `ParamFlickThreshold` | `double` | `0.9` | Flick stick: raw stick deflection (0..1) at which a flick engages. A 0.9× hysteresis applies to the release while flicking. |
+| `ParamFlickSnapMode` | `string` | `"None"` | Flick stick: snap mode. `"None"`, `"Forward"`, `"Half"`, `"Four"`, `"Sixths"`, `"Eight"`. Stored as a string, not a serialized enum, so the value set stays append-only. |
+| `ParamFlickSnapStrength` | `double` | `1.0` | Flick stick: snap lerp strength 0..1. `1.0` = full snap. |
+| `ParamFlickDeadzoneAngle` | `double` | `0` | Flick stick: forward angle deadzone in degrees. A flick angle within this of dead-ahead reads as 0°. |
+| `ParamFlickSmooth` | `double` | `-1` | Flick stick: rotation-smoothing threshold in radians per tick. Negative (default) = automatic tiered window, `0` = no smoothing, positive = manual lower threshold (upper = 2×). |
+| `ParamFlickOnEngage` | `bool` | `false` | Flick stick: arm behavior when evaluation (re)starts with the stick already past the threshold (the shift-layer engage case). `false` arms at the current angle and tracks rotation without firing. `true` fires the flick immediately (JoyShockMapper's behavior, Steam's "Allow Flick on Awake" ON). |
+| `ParamPointerCenter` | `double` | `0.5` | (#9, v4.1) Absolute pointer region: center along this source's screen axis, normalized 0..1 (`0.5` = screen center). Only read by the `"Touchpad N Pointer ..."` family. Each source drives one axis, so one center + one extent per source. Carries Steam's `mouse_region` geometry through the Workshop translator. |
+| `ParamPointerExtent` | `double` | `1.0` | Absolute pointer region: extent along the axis as a fraction of the full axis (`1.0` = the whole screen, `0.1` = a minimap-sized band). The tuned pad position scales by this around the region center, then clamps to the screen. |
 | `NoInherit` | `bool` | `false` | Reserved for per-source fall-through suppression. Current evaluator uses `MappingRow.NoInherit` at row granularity. |
 
 ### ShiftActivator
@@ -1258,6 +1275,7 @@ Application-level settings stored as a single `<AppSettings>` element.
 | `EnableWebController` | `bool` | `[XmlElement]` | `false` | Embedded web controller server |
 | `WebControllerPort` | `int` | `[XmlElement]` | `8080` | Web controller port |
 | `EnableTouchpadOverlay` | `bool` | `[XmlElement]` | `false` | (v3.2) On-screen touchpad overlay window |
+| `EnableMenuOverlay` | `bool` | `[XmlElement]` | `true` | (v4.1, #9) Radial / touch menu overlay window. Default on. Menus still hover and commit blind when disabled. |
 | `TouchpadOverlayOpacity` | `double` | `[XmlElement]` | `0.25` | (v3.2) 0.0–1.0 |
 | `TouchpadOverlayMonitor` | `int` | `[XmlElement]` | `0` | (v3.2) Monitor index |
 | `TouchpadGestures` | `TouchpadCustomGesture[]` | `[XmlArray("DefaultProfileTouchpadGestures")][XmlArrayItem("Gesture")]` | `null` | (v3.3) The default profile's custom touchpad gestures. Named profiles store theirs under `ProfileData.TouchpadGestures`. This holds the active catalog when the default profile is active. |
@@ -1719,6 +1737,8 @@ public class ProfileData
 
     // v3.2: on-screen touchpad overlay per-profile state
     [XmlElement] public bool EnableTouchpadOverlay { get; set; }
+    // v4.1 (#9): radial / touch menu overlay, per-profile copy. Default on.
+    [XmlElement] public bool EnableMenuOverlay { get; set; } = true;
     [XmlElement] public double TouchpadOverlayOpacity { get; set; } = 0.25;
     [XmlElement] public int TouchpadOverlayMonitor { get; set; }
     [XmlElement] public double TouchpadOverlayLeft { get; set; } = -1;
@@ -1756,7 +1776,8 @@ public class ProfileData
 | `EnableWebController` | `bool` | Web controller state |
 | `WebControllerPort` | `int` | Web controller port (default: 8080) |
 | `EnableTouchpadOverlay` | `bool` | (v3.2) Touchpad overlay window enable state |
-| `TouchpadOverlayOpacity` | `double` | (v3.2) 0.0–1.0; default 0.25 |
+| `EnableMenuOverlay` | `bool` | (v4.1, #9) Menu overlay enable state. Default `true`. |
+| `TouchpadOverlayOpacity` | `double` | (v3.2) 0.0–1.0. Default 0.25. |
 | `TouchpadOverlayMonitor` | `int` | (v3.2) Monitor index the overlay is pinned to |
 | `TouchpadOverlayLeft` / `Top` / `Width` / `Height` | `double` | (v3.2) Overlay window position and size. `-1` defaults to centered. |
 | `WorkshopSource` | `SteamWorkshopSource` | (v4.1, #9) Steam Workshop import provenance, serialized as `<SteamWorkshopSource>`. Null on non-imported profiles. |

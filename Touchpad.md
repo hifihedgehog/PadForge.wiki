@@ -1,6 +1,6 @@
 # Touchpad
 
-*Per-slot touchpad tuning: continuous output modes (mouse, virtual analog stick, D-pad) and the gesture stack (swipes, taps, longpress, pinch, rotate, shape templates). One physical touchpad in two slots carries two independent configurations.*
+*Per-slot touchpad tuning: continuous output modes (relative mouse, absolute pointer, virtual analog stick, D-pad), swipe haptics, and the gesture stack (swipes, taps, longpress, pinch, rotate, shape templates). One physical touchpad in two slots carries two independent configurations.*
 
 ![Touchpad tab](images/pad-touchpad.png)
 
@@ -10,15 +10,17 @@ The **Touchpad** tab appears on any slot whose assigned device exposes a touchpa
 
 ## What lives on this tab
 
-Five cards, top to bottom:
+Seven cards, top to bottom:
 
 1. **Stick / D-Pad Output.** Turn a touchpad finger into a virtual analog stick (anchor-relative) and/or a wedge-thresholded D-pad.
 2. **Mouse Output.** Per-axis sensitivity and invert for touchpad-finger → mouse X/Y on a Keyboard / Mouse virtual controller.
-3. **Gesture Detection.** Master enable, recognize mode (in-box / custom / both), and cooldown between fires.
-4. **In-Box Gestures.** Swipes (4-way / 8-way), radial zones, taps, longpress, two-finger swipes, pinch / spread, rotate, three / four / five finger gestures, in-box shape templates.
-5. **Custom Gestures.** The profile's saved custom shape templates plus a recorder dialog to capture new ones.
+3. **Absolute Pointer.** Stretch tuning for the Touchpad Pointer sources, which warp the cursor to where your finger sits on the pad.
+4. **Swipe Haptics.** A haptic tick each time the finger travels a set distance, like Steam Input's trackpad ticks. Shown only for pads PadForge can pulse.
+5. **Gesture Detection.** Master enable, recognize mode (in-box / custom / both), and cooldown between fires.
+6. **In-Box Gestures.** Swipes (4-way / 8-way), radial zones, taps, longpress, two-finger swipes, pinch / spread, rotate, three / four / five finger gestures, in-box shape templates.
+7. **Custom Gestures.** The profile's saved custom shape templates plus a recorder dialog to capture new ones.
 
-The first two are continuous output modes you bind in the [[Button and Axis Mappings|Button-and-Axis-Mappings]] table. The last three drive a per-tick gesture engine whose fires you bind the same way.
+The first three are continuous output modes you bind in the [[Button and Axis Mappings|Button-and-Axis-Mappings]] table. The last three drive a per-tick gesture engine whose fires you bind the same way.
 
 > **Defaults are off.** Every feature toggle starts disabled. Open the tab, flip the master switch, then enable each gesture or output you actually want. Numeric thresholds (cooldown, swipe distance, tap time window, longpress duration, deadzones) keep tuned defaults so a feature works correctly the moment it's turned on.
 
@@ -38,7 +40,7 @@ Anchors where your finger first lands. Current position relative to that anchor 
 
 Bind **Touchpad Stick X** to a virtual stick X axis to use the surface as a thumbstick. Bind **Touchpad D-Pad Up** to a face button to use it as a tap-pad.
 
-On single-pad controllers (DualSense, DualShock 4) the picker shows these labels with no pad number. A device with more than one pad (Steam Controller, Steam Deck) prefixes each entry with its pad number, for example **Touchpad 1: Stick X**.
+On single-pad controllers (DualSense, DualShock 4) the picker shows these labels with no pad number. A device with more than one pad (Steam Controller, Steam Deck) prefixes each entry with its pad number, for example **Touchpad 1: Stick X**. Pad and finger numbers are 1-based everywhere you see them, and a mapping row's source chip renders the same name as its picker entry, including on imported rows with no device assigned.
 
 ---
 
@@ -54,6 +56,41 @@ Tunes cursor speed when a touchpad finger is mapped to mouse X/Y on a Keyboard +
 | Invert Mouse Y | off | Finger down moves the cursor up. |
 
 Bind **Touchpad 1 Finger 1 X** to KBM Mouse X (and **Touchpad 1 Finger 1 Y** to Mouse Y) to use the surface as a trackpad. Finger entries stay 1-based in the picker, so the first contact is Finger 1. The KBM virtual controller produces real Windows mouse input. The cursor moves in whatever app has focus, games and desktop apps alike.
+
+---
+
+## Absolute Pointer
+
+The Mouse Output sources above move the cursor relatively, like a laptop touchpad. The **Touchpad 1 Pointer X** and **Touchpad 1 Pointer Y** sources are the absolute alternative: the cursor warps to wherever your finger sits on the pad, the way Steam Input's absolute pointer works. Bind them to Mouse X and Y on a Keyboard + Mouse virtual controller the same way.
+
+- Touch the pad and the cursor jumps to the matching spot on the primary monitor. Slide and it follows 1:1.
+- Lift the finger and the cursor stays where it was.
+- On a single-pad controller the picker also offers **Left Half** and **Right Half** variants that read one half of the pad as the whole surface.
+- A row that mixes a pointer source with relative sources (gyro, stick) keeps the relative aim live while no finger is down. The moment a finger lands, the pointer takes over.
+
+The card tunes the mapping:
+
+| Knob | Default | Effect |
+|---|---|---|
+| Pointer Stretch X | 1.0 | Horizontal margin stretch around the pad center, 1.0–3.0. At 1.0 the pad maps 1:1 to the screen. At 1.5 the cursor reaches the screen edges at two thirds of the physical travel. |
+| Pointer Stretch Y | 1.0 | The same for vertical motion. |
+
+Steam Workshop configs that use mouse regions arrive on these sources, with the region's position and size carried over. See [[Steam Workshop Config Import]].
+
+---
+
+## Swipe Haptics
+
+Pulses the controller's haptics as your finger travels across this touchpad, like Steam Input's trackpad ticks. Steam Controllers and the Steam Deck tick the actuator under the pad. DualSense and DualShock 4 pulse the rumble motors in a short burst, and game rumble always wins when it is stronger.
+
+| Knob | Default | Effect |
+|---|---|---|
+| Enable Swipe Haptics | off | Fires a short haptic tick each time the finger moves a set distance on this pad. Landing a finger or clicking the pad never ticks. |
+| Pulse Intensity | 50% | Strength of each tick, 5–100%. |
+
+The card appears only when the selected device has a haptic lane PadForge can pulse: Steam Controller (2015 and 2026), Steam Deck, DualSense, DualSense Edge, and DualShock 4. Laptop trackpads, the on-screen overlay, and web touchpads have nothing to pulse, so the card stays hidden for them.
+
+One honest note: the Steam Deck's left/right tick codes are inferred from the 2015 Steam Controller library and have not been hardware-benched, so the worst case on a Deck is a swapped side.
 
 ---
 
@@ -123,10 +160,11 @@ Shape matching runs two open-source gesture recognizers on every single-finger s
 
 - [[Button and Axis Mappings|Button-and-Axis-Mappings]] for binding touchpad entries to virtual outputs.
 - [[Virtual Controllers]] for which output types accept touchpad-finger-as-mouse / stick / D-pad.
+- [[Menus]] for hosting an on-screen radial or touch menu on a touchpad.
 - [[Web Controller]] for using a phone screen as a touchpad source.
 - [[Dashboard]] for the [[Touchpad Overlay|Dashboard#touchpad-overlay]] (transparent on-screen touchpad surface).
 - [[Devices]] for enumerating a laptop trackpad as a touchpad source.
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

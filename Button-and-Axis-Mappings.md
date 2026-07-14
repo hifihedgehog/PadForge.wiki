@@ -330,12 +330,13 @@ For unrecognized devices or Force Raw Joystick Mode, the source picker shows num
 
 The **I** and **H** [modifier prefixes](#descriptor-prefixes) can appear before any of these.
 
-Two touchpad entries also ride the raw list on pads with a touchpad:
+Touchpad entries also ride the raw list on pads with a touchpad:
 
 | Descriptor | Meaning |
 |------------|---------|
 | **Touchpad 1 Finger 1 X / Y**, **Touchpad Click** | Finger position and the hard click. See [[Touchpad]] for the full touchpad surface. |
 | **Touchpad 1 Finger 1 Pressure** | The finger's reported press level, 0 to 1. Pads without a force sensor report full while the finger is down, so it also works as a plain touch contact. One entry per touchpad and finger. |
+| **Touchpad 1 Pointer X / Y** | Absolute finger position for cursor warping. Bind to Mouse X/Y on a Keyboard + Mouse slot and the cursor jumps to where the finger sits. Single-pad devices also offer **Left Half** and **Right Half** variants. Tuning lives on the [[Touchpad]] tab's Absolute Pointer card. |
 
 ---
 
@@ -354,9 +355,11 @@ Every recognized gamepad's source dropdown carries a **Gamepad** group next to i
 | Stick axes | Gamepad Left Stick X, Left Stick Y, Right Stick X, Right Stick Y |
 | Triggers | Gamepad Left Trigger, Gamepad Right Trigger |
 
-Twenty-five sources in all. Gyro and touchpad inputs already resolve per device under their own names (**Gyro Pitch**, **Touchpad 1 Finger 1 X**), so they have no Gamepad-prefixed twin.
+Twenty-five sources in all. Gyro and touchpad inputs already resolve per device under their own names (**Gyro Pitch**, **Touchpad 1 Finger 1 X**), so they have no Gamepad-prefixed twin. Two more device-portable entries sit beside the family on recognized gamepads: **Flick Stick (Right Stick)** and **Flick Stick (Left Stick)**, which read the whole stick as a flick-stick camera source. Map one to Mouse X on a Keyboard + Mouse slot and tune it on the Sticks tab. See [[flick stick|Stick-Deadzones#flick-stick]].
 
-Profiles imported from the [[Steam Workshop|Steam Workshop Config Import]] are built entirely from Gamepad sources, which is what lets one community config drive any recognized controller you assign. Stick and trigger Gamepad sources take the per-source **Sensitivity** slider like any plain axis.
+The source dropdown leads with an **(Any device)** group carrying the Gamepad family plus the device-portable gyro, touchpad, and flick stick entries. A source picked there stores no device, so it reads whichever controller the slot evaluates. Imported rows use this group, and their secondary sources display an **(Any device)** chip until a device is assigned.
+
+Profiles imported from the [[Steam Workshop|Steam Workshop Config Import]] are built entirely from these device-portable sources, which is what lets one community config drive any recognized controller you assign. Stick and trigger Gamepad sources take the per-source **Sensitivity** slider like any plain axis.
 
 ---
 

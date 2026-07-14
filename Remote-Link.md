@@ -20,7 +20,7 @@ Feedback travels the other way too. When the game on the consumer drives the sha
 - DualSense adaptive triggers
 - Lightbar color
 - Player-number LEDs
-- Guide button LED brightness (Xbox pads, and the Home button LED on the 2015 Steam Controller)
+- Guide button LED brightness (Xbox pads, the Home button LED on the 2015 Steam Controller, and the Switch HOME button LED on a Pro Controller or right Joy-Con)
 - Controller speaker audio
 - HD haptic tones (pads with no speaker that play macro sounds through their actuators: Joy-Con, Switch Pro, Steam Controller, Steam Deck)
 
@@ -128,4 +128,4 @@ Pairing runs a fresh key exchange and signs the whole exchange with each PC's lo
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*

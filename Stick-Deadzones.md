@@ -4,7 +4,7 @@
 
 ![Stick deadzone settings with circular preview and sliders](images/pad-sticks.png)
 
-The Sticks tab runs each thumbstick through a fixed chain of processing stages. Every slider has a row reset, and every section has a Reset All. Each stick keeps its own values.
+The Sticks tab runs each thumbstick through a fixed chain of processing stages. Every slider has a row reset, and every section has a Reset All. Each stick keeps its own values. On a Keyboard + Mouse slot the tab also carries the [Flick Stick](#flick-stick) card.
 
 ---
 
@@ -351,6 +351,37 @@ Axial isolates each axis for clean cardinal movement without diagonals. Higher d
 
 ---
 
+## Flick Stick
+
+*Point the stick and the camera turns to match. Sweep the rim to fine-turn.*
+
+Flick stick turns a thumbstick into a compass for mouse-driven camera control. Deflect the stick past the threshold and the camera snaps to the direction you point, easing over the flick time. Hold the stick at the rim and sweep it to keep turning 1:1. Release and the camera stays put. Horizontal turns only, so most players pair it with [[Gyro]] aiming for the vertical.
+
+Flick stick outputs mouse movement, so it lives on a Keyboard + Mouse slot. Two steps:
+
+1. On the **Mappings** tab, map **Flick Stick (Right Stick)** (or **Flick Stick (Left Stick)**) to Mouse X. The source works on any layer, so a shift layer can carry it.
+2. Tune the **Flick Stick** card, which appears on the Sticks tab of a Keyboard + Mouse slot.
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Dots Per 360°** | 14400 | Mouse counts for one full 360° camera turn. This depends on the game's mouse sensitivity: raise it if a flick under-rotates, lower it if it over-rotates. |
+| **Flick Time** | 0.1 s | How long a full 180° flick takes to complete, with an ease-out. Shorter turns finish in the same time. |
+| **Flick Threshold** | 0.9 | Stick deflection that starts a flick, as a fraction of full deflection. While flicking, the release point drops to 90% of this so the flick does not stutter at the rim. |
+| **Snap Angle** | No Snapping | Snap the flick to fixed angles for consistent turns: **Forward Only**, **180 Degrees**, **90 Degrees**, **60 Degrees**, or **45 Degrees**. Forward Only snaps every flick to dead ahead. |
+| **Snap Strength** | 1.0 | How strongly a flick pulls toward the snapped angle. 1 snaps fully, 0 disables snapping, values between blend. |
+| **Front Angle Deadzone** | 0° | A flick within this angle of dead ahead turns nothing, so you can start a rim sweep without a flick-turn. |
+| **Sweep Smoothing** | Automatic (-1) | Smooths rim-sweep noise. -1 uses the automatic tiered window, 0 turns smoothing off, larger values smooth bigger per-tick rotations. |
+| **Allow Flick on Engage** | Off | When the shift layer hosting flick stick engages with the stick already deflected, fire the flick immediately. Off keeps the camera still and tracks rotation from the current stick angle. |
+
+Every row has a reset button, and the card header's Reset All restores the whole card.
+
+Two practical notes:
+
+- **Layer hosting.** Put the flick stick row on a [[shift layer|Shift Layers]] to switch between flick aim and normal stick aim with one button. Leaving the layer never leaves a half-finished turn running, and re-entering it does not fire a surprise flick unless Allow Flick on Engage is on.
+- **Steam Workshop imports.** A community config with a flick stick group arrives with the row and the card pre-tuned, including the config's Dots Per 360°. See [[Steam Workshop Config Import]].
+
+---
+
 ## Custom DirectInput sticks
 
 When a slot uses Extended output with the **Customize** toggle on, the Sticks tab adapts to the number of sticks the layout is set to:
@@ -372,8 +403,9 @@ Every stick gets its own deadzone, anti-deadzone, linear setting, and preview.
 - [[Button and Axis Mappings]]: map physical stick axes to virtual outputs.
 - [[Trigger Deadzones]]: same shape of settings for triggers.
 - [[Force Feedback]]: rumble and haptic settings on the same tab row.
+- [[Gyro]]: motion aiming that pairs with flick stick.
 - [[3D and 2D Visualization]]: watch the stick move on the controller model.
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

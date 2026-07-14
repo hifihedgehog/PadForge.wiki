@@ -73,8 +73,9 @@ graph TB
 | `PadForge.Engine.Common` | `InputHookManager` (LL hook host), (v3.6) `ConsumerUsageTable`, `IdleInputDetector` |
 | `PadForge.Engine.Common.Mapping` | (v3.2) Multi-source mapping helpers: `CombineHelper`, `SourceEvaluator`, `SourceCoercion`, `SourceKindRuntime`, `TargetKind`, `MappingExpression` |
 | `PadForge.Engine.Haptics` | (v3.6) HD haptic tone path (#147): `HapticToneEncoder` (per-family wire bytes), `HapticToneReducer` (PCM to tone), `WiiSpeakerAdpcm` (Yamaha 4-bit ADPCM, off the live path) |
-| `PadForge.Engine.Touchpad` | (v3.3) Touchpad gesture pipeline: `GestureRecognizer` (Tier 1/2/3 detector), `ShapeRecognizer` (canonical $Q point-cloud matcher), `ShapeTemplate`, `AngularMarginRecognizer`, `InBoxShapeTemplates`, `TouchpadCustomGesture`, `TouchpadGestureContext`, `TouchpadGestureSettings` |
+| `PadForge.Engine.Touchpad` | (v3.3) Touchpad gesture pipeline: `GestureRecognizer` (Tier 1/2/3 detector), `ShapeRecognizer` (canonical $Q point-cloud matcher), `ShapeTemplate`, `AngularMarginRecognizer`, `InBoxShapeTemplates`, `TouchpadCustomGesture`, `TouchpadGestureContext`, `TouchpadGestureSettings`, (v4.1) `SwipeHapticsEvaluator` (swipe-haptic distance detents, #219) |
 | `PadForge.Engine.Mouse` | (v4) Mouse-gesture pipeline (#200): `MouseGestureRecognizer` (per-button flick classifier), `MouseGestureContext`, `MouseGestureSettings`, `MouseGestureSettingsEntry` |
+| `PadForge.Engine.Menus` | (v4.1) Radial / touch menus (#9 B-17): `MenuDefinitionEntry` (+ nested `MenuItemDefinition`, enums `MenuKind` / `MenuFireType`), `MenuSelectionMath`, `MenuEvaluator`, `MenuRuntimeState` |
 | `SDL3` | P/Invoke |
 
 ---
@@ -121,10 +122,14 @@ graph TB
 - [TouchpadGestureContext](#touchpadgesturecontext) (Touchpad/TouchpadGestureContext.cs)
 - [TouchpadGestureSettings](#touchpadgesturesettings) (Touchpad/TouchpadGestureSettings.cs)
 - [TouchpadSettingsEntry](#touchpadsettingsentry) (Touchpad/TouchpadSettingsEntry.cs)
+- [SwipeHapticsEvaluator](#swipehapticsevaluator) (Touchpad/SwipeHapticsEvaluator.cs)
 - [MouseGestureRecognizer](#mousegesturerecognizer) (Mouse/MouseGestureRecognizer.cs)
 - [MouseGestureContext](#mousegesturecontext) (Mouse/MouseGestureContext.cs)
 - [MouseGestureSettings](#mousegesturesettings) (Mouse/MouseGestureSettings.cs)
 - [MouseGestureSettingsEntry](#mousegesturesettingsentry) (Mouse/MouseGestureSettingsEntry.cs)
+- [MenuDefinitionEntry](#menudefinitionentry) (Menus/MenuDefinitionEntry.cs)
+- [MenuSelectionMath](#menuselectionmath) (Menus/MenuSelectionMath.cs)
+- [MenuEvaluator](#menuevaluator) (Menus/MenuEvaluator.cs)
 - [PadSetting](#padsetting) (Data/PadSetting.cs)
 - [ExtendedMappingEntry](#extendedmappingentry) (Data/PadSetting.cs)
 - [UserSetting](#usersetting) (Data/UserSetting.cs)
@@ -666,6 +671,7 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 | `GetDeviceObjects` | `DeviceObjectItem[] GetDeviceObjects()` | Builds `DeviceObjectItem[]` for each axis, hat, button. Uses `Math.Max(NumButtons, RawButtonCount)` for button count so extra raw buttons (beyond gamepad 11) are included with generic "Button N" names. First 6 axes use standard GUIDs; extras use Slider. |
 | `GetInputDeviceType` | `int GetInputDeviceType()` | Maps `SDL_JoystickType` to `InputDeviceType`. |
 | `SetRumble` | `bool SetRumble(ushort lowFreq, ushort highFreq, uint durationMs)` | Sends rumble via `SDL_RumbleJoystick`. `false` if unsupported. |
+| `SetHomeLedBrightness` | `bool SetHomeLedBrightness(int percent)` | (4.1.0, #226) Switch HOME-button LED brightness via `SDL_SetJoystickLED` with an equal-RGB byte. SDL's Switch driver recovers max(r,g,b) as a 0–100 brightness and issues subcommand 0x38. Devices without the LED refuse inside SDL's own type check. The subcommand ACK wait blocks ~30–100 ms while SDL's global joystick lock is held, so call from a dedicated worker (`SwitchHomeLedSetter`), never the poll or UI thread. |
 | `StopRumble` | `bool StopRumble()` | `SetRumble(0, 0, 0)`. |
 
 ### Static Methods
@@ -674,6 +680,7 @@ Wraps an SDL joystick (and optionally its Gamepad overlay) for unified device ac
 |--------|-----------|-------------|
 | `BuildProductGuid` | `static Guid BuildProductGuid(ushort vid, ushort pid)` | Synthetic GUID from VID+PID. bytes[0–1]=VID LE, [2–3]=PID LE, [4–15]=0x00. |
 | `BuildInstanceGuid` | `static Guid BuildInstanceGuid(string devicePath, ushort vid, ushort pid, uint instanceId, string serial = null, string sdlGuid = null)` | Deterministic GUID via MD5. Priority: VID+PID+Serial (stable), device path (wired), VID+PID+SDL ID (session-only). |
+| `HomeLedPercentToByte` | `internal static byte HomeLedPercentToByte(int percent)` | (4.1.0) 0–100 percent to the equal-RGB LED byte: `ceil(percent * 255 / 100)`. Ceiling is deliberate. SDL recovers percent as `(int)((v / 255.0f) * 100.0f)`, and the ceiling makes that round-trip exact for every percent where plain rounding slips low on some values (99 to 98). Unit-tested (`GuideLedTests`). |
 | `HatToCentidegrees` | `static int HatToCentidegrees(byte hat)` | SDL hat bitmask to centidegrees (&minus;1 for centered). |
 | `DpadToCentidegrees` | `static int DpadToCentidegrees(bool up, bool down, bool left, bool right)` | 4 D-pad booleans to centidegrees (supports 8-way diagonals). |
 
@@ -1741,6 +1748,7 @@ Opaque payloads the App-side Copy path fills and the Paste path consumes. `ToJso
 | `SlotMidiConfigJson` | `string` | `__SlotMidiConfig` | MIDI slot layout snapshot (channel, velocity, CC + note ranges). |
 | `SlotKbmConfigJson` | `string` | `__SlotKbmConfig` | KBM slot config: SOCD mode + key pairs (#205). |
 | `SlotShiftActivatorsJson` | `string` | `__SlotShiftActivators` | Slot shift authoring: ShiftActivators + Base flyout appearance (#119). |
+| `SlotMenusJson` | `string` | `__SlotMenus` | (4.1.0) Slot radial / touch menu definitions (#9 B-17, `MappingSet.Menus`), so Copy / Paste carries the Menus-tab state like the shift authoring above. |
 | `SlotPerDeviceSettingsJson` | `string` | `__SlotPerDeviceSettings` | Every device's PadSetting on the source slot (`PerDeviceSettingsEntry[]`), so all devices' per-device tuning round-trips through Copy / Paste and Copy From. |
 | `DeviceScopedMultiSourceRows` | `List<MappingRow>` | `__MultiSourceRows` | This device's slice of the slot's multi-source rows (#61). |
 | `SlotMultiSourceRows` | `List<MappingRow>` | `__SlotRows` | Whole-slot snapshot of every multi-source row, source DeviceGuids preserved. |
@@ -1755,7 +1763,7 @@ Opaque payloads the App-side Copy path fills and the Paste path consumes. `ToJso
 | `UpdateChecksum` | `void UpdateChecksum()` | Computes and stores checksum in `PadSettingChecksum`. |
 | `ClearMappingDescriptors` | `void ClearMappingDescriptors()` | Clears all mapping descriptors. Preserves deadzone and FFB settings. |
 | `GetAllMappingDescriptors` | `List<string> GetAllMappingDescriptors()` | All non-empty mapping descriptor strings. |
-| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isExtended)` | JSON for clipboard. Embeds `__OutputType` / `__IsExtended` layout metadata, the mapping dicts (`__ExtendedMappings`, `__MidiMappings`, `__KbmMappings`, `__MappingDeadZones`, `__MappingBidirectional`), the typed touchpad and mouse-gesture sub-trees (`__TouchpadSettings`, `__MouseGestureSettings`), and the clipboard-only per-slot payloads written only when set on the source: `__SlotDeviceConfigs` (was `__SlotPlayStationConfigs` before the DeviceSlotConfig rename), `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotKbmConfig` (#205 SOCD), `__SlotShiftActivators` (#119 shift authoring), `__SlotPerDeviceSettings`, `__MultiSourceRows` (device-scoped rows), and `__SlotRows` (whole-slot rows). |
+| `ToJson` | `string ToJson(VirtualControllerType outputType, bool isExtended)` | JSON for clipboard. Embeds `__OutputType` / `__IsExtended` layout metadata, the mapping dicts (`__ExtendedMappings`, `__MidiMappings`, `__KbmMappings`, `__MappingDeadZones`, `__MappingBidirectional`), the typed touchpad and mouse-gesture sub-trees (`__TouchpadSettings`, `__MouseGestureSettings`), and the clipboard-only per-slot payloads written only when set on the source: `__SlotDeviceConfigs` (was `__SlotPlayStationConfigs` before the DeviceSlotConfig rename), `__SlotExtendedConfig`, `__SlotMidiConfig`, `__SlotKbmConfig` (#205 SOCD), `__SlotShiftActivators` (#119 shift authoring), `__SlotMenus` (#9 B-17 menus), `__SlotPerDeviceSettings`, `__MultiSourceRows` (device-scoped rows), and `__SlotRows` (whole-slot rows). |
 | `FromJson` | `static PadSetting FromJson(string json)` | Deserializes JSON. Returns null on invalid input. |
 | `FromJson` | `static PadSetting FromJson(string json, out VirtualControllerType, out bool)` | Same, also returns the source layout metadata so cross-layout paste can translate. Reattaches the typed `TouchpadSettings` / `MouseGestureSettings` and the clipboard-only payloads listed above. Still accepts the legacy `__SlotPlayStationConfigs` key (mapped to `SlotDeviceConfigsJson`) for payloads copied by pre-v4 builds. `ToJson` no longer writes it. |
 | `CopyFrom` | `void CopyFrom(PadSetting source)` | Reflection copy of every `CopyablePropertyNames` entry. Deep-copies mapping arrays and the `TouchpadSettings` typed sub-tree. Invalidates cached dicts. |
@@ -2489,12 +2497,31 @@ The runtime engine reads entries via `InputManager.TouchpadGestureSettingsProvid
 
 ---
 
+## SwipeHapticsEvaluator
+
+**File:** `PadForge.Engine/Touchpad/SwipeHapticsEvaluator.cs`
+**Namespace:** `PadForge.Engine.Touchpad`
+
+(4.1.0, #219) Distance-detent evaluator for swipe-haptic ticks. `SwipeHapticsState` (same file) is the per-`(slot, device, pad)` travel accumulator, owned by the polling thread with no cross-thread access. Semantics mirror SteamlessController's trackpad-haptics block (`ControllerManager.cpp`), the working Steam-Input-feel implementation for the Steam Controller 2026, generalized from its single-finger pads to one accumulator per finger slot (DS4 / DualSense track two fingers).
+
+`Update(SwipeHapticsState, TouchpadInputState, float tickDistance = DefaultTickDistance)` advances the accumulator with one pad snapshot and returns the number of ticks earned this frame (0 almost always, 1+ while a finger is moving):
+
+- Euclidean finger travel accumulates per frame. One tick per `DefaultTickDistance` = `5000f / 65536f` of the pad span (~0.076, SteamlessController's `TRACKPAD_HAPTIC_TICK_DISTANCE` of 5000 raw units on the int16 axis span). Not a user knob. Neither reference exposes it.
+- A fast frame can earn multiple detents (a while-loop drains the accumulated travel).
+- The first frame of a touch seeds the baseline and never ticks. A same-slot contact-ID change reseeds like a fresh touch (PadForge's `TouchpadInputState` tracks contact identity, a deliberate divergence from the reference).
+- A held pad click follows the finger but never ticks, and reseeds so click travel doesn't convert to a move tick on release.
+- A lifted finger drops its accumulator. The next touch starts fresh.
+
+The InputManager walk routes earned ticks to the device's haptic lane: Steam Controller family pads get a per-side actuator tick through `HapticToneService.QueueTouchpadPulse` (pad 0 = left actuator, pad 1 = right), Sony pads raise a `TouchpadPulseService` burst that the rumble dispatcher mixes into the motors. Both app-side services are documented on [[Services Layer]].
+
+---
+
 ## MouseGestureRecognizer
 
 **File:** `PadForge.Engine/Mouse/MouseGestureRecognizer.cs`
 **Namespace:** `PadForge.Engine.Mouse`
 
-Per-button flick recognizer (#200), Logi Options+ semantics generalized to every mouse button. While a selected gesture button is held, that button's own session accumulates raw mouse displacement. At the button's release the net movement classifies: dominant axis at or past the flick threshold fires exactly one of Left / Right / Up / Down for that button, and net motion below the threshold fires that button's Click. Each button is an independent session with its own cooldown, so different gesture buttons can drive different mapping combos. Static class with one entry point.
+Per-button flick recognizer (#200), Logi Options+ semantics generalized to every mouse button. While a selected gesture button is held, that button's own session accumulates raw mouse displacement. At the button's release the net movement classifies: dominant axis at or past the flick threshold fires exactly one of Left / Right / Up / Down for that button, and net motion below the threshold fires that button's Click. Each button is an independent session with its own cooldown, so different gesture buttons can drive different mapping combos. Since 4.1.0, session index 5 is the Custom activation (#216): a recorded cross-device input (a keyboard key, a gamepad button, or an axis past the button threshold) arms it instead of a mouse button, then it classifies identically. `ComposePressedMask(mouseButtonsMask, settings, slotIndex)` builds the per-tick pressed mask `Update` consumes: the raw mouse buttons clamped to the five physical indices, plus the Custom bit when the recorded input is held (read through `SourceCoercion.ButtonHeldProvider`, consulted only when the Custom bit is selected AND a descriptor is recorded, so an unconfigured Custom button stays inert instead of inheriting the engage family's empty-descriptor pass-through).
 
 ### Entry point
 
@@ -2508,7 +2535,7 @@ public static void Update(
     long nowMs)
 ```
 
-The mapping descriptor is `Mouse Gesture {buttonIndex} {Gesture}`. Fired keys latch in `MouseGestureContext.FiredGesturesThisFrame` as `{buttonIndex} {Gesture}` (for example `3 Left`) across the cooldown window, mirroring the touchpad lane's indexed-pulse contract. The `Keys` table precomposes every `{buttonIndex} {Gesture}` string once, so the 1 kHz path allocates nothing.
+The mapping descriptor is `Mouse Gesture {buttonIndex} {Gesture}`, with `buttonIndex` 0–5 (index 5 = Custom). Fired keys latch in `MouseGestureContext.FiredGesturesThisFrame` as `{buttonIndex} {Gesture}` (for example `3 Left`) across the cooldown window, mirroring the touchpad lane's indexed-pulse contract. The `Keys` table precomposes every `{buttonIndex} {Gesture}` string once, so the 1 kHz path allocates nothing.
 
 ### Delta source
 
@@ -2521,13 +2548,13 @@ The mapping descriptor is `Mouse Gesture {buttonIndex} {Gesture}`. Fired keys la
 **File:** `PadForge.Engine/Mouse/MouseGestureContext.cs`
 **Namespace:** `PadForge.Engine.Mouse`
 
-Per-`(slot, device)` recognizer state. Held by the InputManager walk, allocated lazily, and mutated only by `MouseGestureRecognizer.Update` on the polling thread. `ButtonCount` is 5 (Left / Middle / Right / X1 / X2).
+Per-`(slot, device)` recognizer state. Held by the InputManager walk, allocated lazily, and mutated only by `MouseGestureRecognizer.Update` on the polling thread. `MouseButtonCount` is 5 (Left / Middle / Right / X1 / X2), the only indices that may be armed from the mouse's own button state. `ButtonCount` is 6: `CustomButtonIndex` (5) is the Custom session (#216), armed exclusively from the settings' recorded cross-device descriptor, never from the mouse itself, so a sixth-plus physical mouse button can never bleed into it.
 
 | Field | Type | Purpose |
 |---|---|---|
-| `ButtonWasDown` | `bool[5]` | Per-button held state last tick, for edge detection. |
-| `AccumDx` / `AccumDy` | `double[5]` | Per-button net displacement accumulated while that button is held, in raw counts. |
-| `CooldownUntilTimestampMs` | `long[5]` | Per-button end of the current fired pulse. 0 = none held. |
+| `ButtonWasDown` | `bool[6]` | Per-button held state last tick, for edge detection. |
+| `AccumDx` / `AccumDy` | `double[6]` | Per-button net displacement accumulated while that button is held, in raw counts. |
+| `CooldownUntilTimestampMs` | `long[6]` | Per-button end of the current fired pulse. 0 = none held. |
 | `FiredGesturesThisFrame` | `HashSet<string>` | Keys asserted this window in `{buttonIndex} {Gesture}` form. NOT cleared per tick. A button's keys clear at that button's cooldown expiry or fresh press. |
 
 `Reset()` zeroes every per-button array and clears the fired set. Called when the settings turn off mid-session so no key sticks.
@@ -2544,7 +2571,9 @@ Per-`(slot, device)` toggles and thresholds. Every field is an `[XmlAttribute]` 
 | Property | Default | Purpose |
 |---|---|---|
 | `Enabled` | `false` | Master switch. Off keeps the picker entries and macro triggers visible but inert. |
-| `GestureButtons` | `1 << 3` (X1 only) | Bitmask over raw button indices that arm the recognizer while held: bit 0 Left, bit 1 Middle, bit 2 Right, bit 3 X1, bit 4 X2. Each selected button runs its own session. Defaults to X1 because v1 does not suppress the button's own click while gesturing. |
+| `GestureButtons` | `1 << 3` (X1 only) | Bitmask over raw button indices that arm the recognizer while held: bit 0 Left, bit 1 Middle, bit 2 Right, bit 3 X1, bit 4 X2, plus bit 5 = the Custom activation (#216), armed by the recorded cross-device input below instead of a mouse button. Each selected button runs its own session. Defaults to X1 because v1 does not suppress the button's own click while gesturing. |
+| `CustomEngageButton` | `""` | (4.1.0, #216) Cross-device descriptor that arms the Custom session while held: a keyboard key, a gamepad button, or an axis past the button threshold (a wheel pedal). Recorded through the same freeform recorder the Aim Engage button uses. Empty = the Custom session never arms, even with its bit selected. The engage family's empty-descriptor pass-through convention does NOT apply here (an unconfigured gesture button must stay inert, not always-armed). |
+| `CustomEngageDeviceGuid` | `""` | (4.1.0, #216) Device GUID owning `CustomEngageButton`. Same cross-device pair shape as `PadSetting.GyroAimEngageDeviceGuid`. |
 | `FlickThresholdCounts` | `150` | Net displacement (raw counts, dominant axis) the flick must reach by release to classify as a direction. Below it, the release fires Click. |
 | `CooldownMs` | `100` | How long a fired gesture stays asserted so slower consumers (30 Hz recorder, UI) catch the pulse. |
 
@@ -2566,6 +2595,94 @@ One `(device, settings)` pair inside `PadSetting.MouseGestureSettings`. Twin of 
 
 ---
 
+## MenuDefinitionEntry
+
+**File:** `PadForge.Engine/Menus/MenuDefinitionEntry.cs`
+**Namespace:** `PadForge.Engine.Menus`
+
+(4.1.0, #9 B-17) XML-serializable radial / touch menu model. Lives on the slot's `MappingSet.Menus` as `[XmlElement("Menu")]` entries, the same slot-scoped home `ShiftActivators` use, so menus ride profile capture / apply and Workshop materialization through the existing per-slot plumbing. An empty `DeviceGuid` means "any device on the slot", the device-free form Workshop imports use.
+
+Two enums share the file:
+
+- `MenuKind`: `Radial` (0) / `Grid` (1). Values mirror Steam Input's two menu group modes (`radial_menu` / `touch_menu`).
+- `MenuFireType`: `Click` (0) / `ClickRelease` (1) / `TouchRelease` (2) / `Always` (3). Values are Steam Input's serialized `touchmenu_button_fire_type`. Semantics under [MenuEvaluator](#menuevaluator).
+
+All fields are `[XmlAttribute]` except `Items`:
+
+| Property | Default | Purpose |
+|---|---|---|
+| `DeviceGuid` | `""` | Which assigned device drives the menu. Empty = any device on the slot (Workshop-import form). |
+| `MenuId` | `1` | Stable id unique within the owning slot's menu list. Rides the fired descriptor grammar `Menu {MenuId} Item {k}`. |
+| `Name` | `""` | Display name. |
+| `Kind` | `Radial` | Layout family. |
+| `HostDescriptor` | `"Gamepad RightStick"` | The input surface driving the menu: an abstract stick (`Gamepad LeftStick` / `Gamepad RightStick`) or a touchpad (`Touchpad 0`..`Touchpad 2`). Sticks engage on deflection past `EngageDeadzonePercent`. Touchpads engage on touch. |
+| `HostHalf` | `0` | Horizontal half-window for single-physical-pad hosts (DS4 / DualSense trackpad halves): 0 = whole surface, 1 = left half, 2 = right half. Sticks are always 0. |
+| `LayerMask` | `""` | Shift layer the menu belongs to. Empty or `"Base"` = always available. Anything else engages the menu only while that layer is held (imported mode-shift menus). |
+| `FireType` | `Click` | When a hovered item fires. |
+| `CellCount` | `4` | Grid: total cell count (Steam's `touch_menu_button_count`). Radial: ring slot count, center excluded. |
+| `HasCenter` | `false` | Radial only: item index 0 exists as the center cell, selected while the surface rests inside the deadzone. |
+| `ShowLabels` | `true` | Overlay: render item labels (Steam `touch_menu_show_labels`). |
+| `PosXPercent` / `PosYPercent` | `50` / `50` | Overlay center position as percent of the work area (Steam `touch_menu_position_x` / `_y`). |
+| `ScalePercent` | `100` | Overlay size percent (Steam `touch_menu_scale`). |
+| `OpacityPercent` | `90` | Overlay opacity percent (Steam `touch_menu_opacity`). |
+| `EngageDeadzonePercent` | `25` | Stick engage / radial center deadzone as percent of full deflection. The default sits between sc-controller's engage (1/3 deflection) and cancel (1/8) thresholds. Imported groups carrying `deadzone_inner_radius` override it. |
+| `Enabled` | `true` | Per-menu switch. |
+| `Items` | empty list | `[XmlElement("Item")]` list of `MenuItemDefinition`. |
+
+`Clone()` deep-copies, item list included. Every clone site (profile apply, slot copy, editor round-trips) must use it so item lists never alias.
+
+### MenuItemDefinition
+
+One cell of a menu, nested in the same file. All four properties are `[XmlAttribute]`:
+
+| Property | Purpose |
+|---|---|
+| `Index` | Steam-compatible slot index. Grid cells are 0-based positions. Radial index 0 is the center button, 1..N the ring slots clockwise from the top. |
+| `Label` | Display label rendered by the overlay. |
+| `VirtualKey` | Direct key binding: Win32 virtual-key code, 0 = none. |
+| `XboxButtons` | Direct virtual-controller binding: Xbox button bitmask (`Gamepad.*` constants), 0 = none. |
+
+Bindings come in two shapes. Imported Workshop menus leave the direct-binding fields at 0 and deliver through mapping rows / macros keyed on the item's fired descriptor (`Menu {id} Item {k}`). Hand-authored items may instead carry ONE direct binding that the menu runtime fires itself, so authoring a simple item never requires a hidden row.
+
+---
+
+## MenuSelectionMath
+
+**File:** `PadForge.Engine/Menus/MenuSelectionMath.cs`
+**Namespace:** `PadForge.Engine.Menus`
+
+Pure selection math for radial / grid menus. Inputs are in the SDL frame both sticks and touchpads use: +X right, +Y down.
+
+| Method | Behavior |
+|---|---|
+| `RadialIndexFromVector(dx, dy, ringSlots, hasCenter, deadzone)` | Ring slot for a deflection vector: 0 = center (inside the deadzone, only when `hasCenter`), `-1` = nothing hovered (center without a center item, or no ring slots), 1..N = ring cells clockwise from the top. The wedge math is the shipped #88 radial-zone convention (`GestureRecognizer.DetectRadialZones`): 0 degrees = up, angles increase clockwise, N equal wedges with wedge k centered at k · 360/N. Steam's radial serialization uses exactly this indexing (`touch_menu_button_0` is the center button). |
+| `GridShape(cellCount)` | `(Columns, Rows)` for a cell count: near-square, wider than tall, matching Steam's rectangular counts (2 = 2x1, 4 = 2x2, 9 = 3x3, 12 = 4x3, 16 = 4x4). Steam's hex arrangements (5 / 7 / 13) render rectangular here with trailing empty cells, a named approximation. |
+| `GridIndexFromPosition(nx, ny, cellCount)` | Cell index for a normalized 0..1 top-left-origin position. Positions past the last (partial) row clamp to the last cell so the whole surface always selects something. Out-of-range counts return `-1`. |
+
+---
+
+## MenuEvaluator
+
+**File:** `PadForge.Engine/Menus/MenuEvaluator.cs`
+**Namespace:** `PadForge.Engine.Menus`
+
+The per-menu commit state machine. `MenuRuntimeState` (same file) is one menu's runtime state, one instance per `(slot, device, menu id)`, owned by the poll thread: `Engaged` / `Clicked` (last-frame edges), `HoveredIndex` (`-1` = none), `AssertedIndex` (item held by the hold-shaped fire types), `PulsedIndex` + `PulseUntilMs` (item fired by the one-shot fire types), and `Reset()`.
+
+`Update(state, def, surfaceActive, clicked, dx, dy, nx, ny, nowMs)` advances one menu per poll frame. `surfaceActive` = physically engaged AND the hosting layer active, so a layer ending lands as a release edge, which is exactly Steam's mode-shift-end commit. Hover comes from `MenuSelectionMath`: radial menus use the center-relative deflection `(dx, dy)`, grids the absolute normalized position `(nx, ny)`. Fire-type semantics are grounded on Valve's shipped configurator strings ("Touch Menu Activation Style" / "Radial Menu Button Type"):
+
+| Fire type | Shape | Behavior |
+|---|---|---|
+| `Click` | hold | The hovered item is asserted while the hosting surface is clicked (pad click / stick click). |
+| `ClickRelease` | one-shot | The hovered item fires once when the click releases while still engaged. |
+| `TouchRelease` | one-shot | Disengage (touch lift, stick back inside the deadzone, or the hosting layer ending) commits the last hovered item. Disengaging with nothing hovered (dead center, no center item) dismisses silently. |
+| `Always` | hold | The hovered item is asserted the whole time it is hovered. |
+
+One-shot commits pulse for `CommitPulseMs` = 100 ms, matching the gesture engine's fired-set latch, so downstream readers see a stable fire long enough to pick up the rising edge at any reasonable polling rate. `IsItemFired(state, index, nowMs)` is the read side: true while the item is asserted by a hold-shaped fire type or within a one-shot commit's pulse window.
+
+The App-side runtime (`InputManager.MenuRuntime.cs`) ticks these contexts from Step 2 beside the gesture contexts and exposes fires through `SourceCoercion.MenuItemFiredProvider`, read by mapping rows, shift activators, and macro descriptor triggers. Items carrying a direct binding deliver through `CollectMenuDirectOutputs` in the Step 4b pass.
+
+---
+
 ## See Also
 
 - [[Architecture Overview]]: Solution structure, how Engine and App assemblies relate
@@ -2577,4 +2694,4 @@ One `(device, settings)` pair inside `PadSetting.MouseGestureSettings`. Twin of 
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

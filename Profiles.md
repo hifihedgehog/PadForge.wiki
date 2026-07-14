@@ -22,7 +22,8 @@ Profiles can switch on their own when a game gains focus, or from a controller-b
 | Lighting | [[Lighting]] modes for DualSense and DualShock 4 lightbars. |
 | Gyro | Per-pad-per-slot [[Gyro]] tuning. Reference frame, sensitivity, smoothing, real-world calibration, Aim Engage button. |
 | Macros | All [[Macros]]. Triggers, actions, repeat modes. |
-| Touchpad outputs and gestures | Per-slot [[Touchpad]] toggles (Stick / D-Pad, Mouse, gesture detection) plus custom shape templates recorded with the recorder dialog. Different games can carry different gesture catalogs. |
+| Menus | Per-slot radial and touch [[Menus]]: cells, host input, fire mode, and overlay placement. |
+| Touchpad outputs and gestures | Per-slot [[Touchpad]] toggles (Stick / D-Pad, Mouse, absolute pointer, swipe haptics, gesture detection) plus custom shape templates recorded with the recorder dialog. Different games can carry different gesture catalogs. |
 | Extended slot shape | Per-slot Sticks, Triggers, POVs, and Buttons counts for Extended (HIDMaestro) slots. |
 
 A profile switch changes all of these at once. Physical controllers stay connected. Only the virtual side changes.

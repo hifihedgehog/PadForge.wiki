@@ -235,6 +235,7 @@ On-screen transparent touchpad window that drives the DS4 / DualSense touchpad o
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `EnableTouchpadOverlay` | `bool` | `false` | Overlay visible. |
+| `EnableMenuOverlay` | `bool` | `true` | Radial / touch menu overlay (#9): render the `MenuOverlayWindow` HUD while a menu is engaged. When off, menus still hover and commit blind (the runtime never depends on the window). |
 | `TouchpadOverlayOpacity` | `double` | `0.25` | Surface opacity 0.0–1.0. Notifies `TouchpadOverlayOpacityPercent`. |
 | `TouchpadOverlayOpacityPercent` | `int` | `25` | 0–100 integer view of opacity for NumberBox binding. |
 | `TouchpadOverlayMonitor` | `int` | `0` | Monitor index the overlay is pinned to (0 = primary). |
@@ -1172,6 +1173,20 @@ Per-(active device, pad-index) touchpad-tab settings. Same Load / Sync / guard r
 | `TouchpadMouseInvertX` | `bool` | `false` | Invert X. |
 | `TouchpadMouseInvertY` | `bool` | `false` | Invert Y. |
 
+**Absolute pointer card (#9):**
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TouchpadPointerStretchX` | `double` | `1.0` | Margin stretch for the "Touchpad N Pointer X" absolute cursor sources (1.0–3.0). 1.0 = Steam's 1:1 pad-to-screen map. Higher values reach the screen edges before the pad bezel. |
+| `TouchpadPointerStretchY` | `double` | `1.0` | Y counterpart (1.0–3.0). |
+
+**Swipe haptics card (#219):**
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TouchpadSwipeHapticsEnabled` | `bool` | `false` | Short haptic ticks as the finger travels across this pad. |
+| `TouchpadSwipeHapticsIntensity` | `double` | `0.5` | Tick intensity (0.0–1.0). |
+
 **Custom gestures card:**
 
 | Member | Type | Description |
@@ -1186,7 +1201,7 @@ Per-(active device, pad-index) touchpad-tab settings. Same Load / Sync / guard r
 | `RecordTouchpadGestureRequested` | `RecordTouchpadGestureArgs` | Open the recorder dialog for (device, pad). |
 | `DeleteTouchpadGestureRequested` | `TouchpadCustomGestureItem` | Delete a saved custom gesture. |
 
-**Reset commands:** every setting row carries a `Reset<Property>Command` that restores its default above, plus per-card `ResetTouchpadDetectionCardCommand`, `ResetTouchpadInBoxCardCommand`, `ResetTouchpadJoystickCardCommand`, and `ResetTouchpadMouseCardCommand`. Defaults mirror `TouchpadGestureSettings.Default()`, so Reset to Defaults round-trips the tab by construction.
+**Reset commands:** every setting row carries a `Reset<Property>Command` that restores its default above, plus per-card `ResetTouchpadDetectionCardCommand`, `ResetTouchpadInBoxCardCommand`, `ResetTouchpadJoystickCardCommand`, `ResetTouchpadMouseCardCommand`, `ResetTouchpadPointerCardCommand`, and `ResetTouchpadSwipeHapticsCardCommand`. Defaults mirror `TouchpadGestureSettings.Default()`, so Reset to Defaults round-trips the tab by construction.
 
 | Method | Description |
 |--------|-------------|
@@ -1206,12 +1221,22 @@ Per-(slot, device) mouse-gesture settings. Twin of the Touchpad partial's Load/S
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `MouseGesturesEnabled` | `bool` | `false` | Mouse-gesture recognizer armed for the active mouse device. |
-| `MouseGestureButtons` | `int` | `8` (`1 << 3`, X1) | Bitmask of buttons arming the recognizer: bit 0 Left, bit 1 Middle, bit 2 Right, bit 3 X1, bit 4 X2. Masked to `0x1F`. |
-| `MouseGestureButtonLeft` / `Middle` / `Right` / `X1` / `X2` | `bool` | - | Per-bit wrappers over `MouseGestureButtons` for the checkboxes. |
+| `MouseGestureButtons` | `int` | `8` (`1 << 3`, X1) | Bitmask of buttons arming the recognizer: bit 0 Left, bit 1 Middle, bit 2 Right, bit 3 X1, bit 4 X2, bit 5 Custom (#216, armed by the recorded cross-device input below instead of a mouse button). Masked to `0x3F`. |
+| `MouseGestureButtonLeft` / `Middle` / `Right` / `X1` / `X2` / `Custom` | `bool` | - | Per-bit wrappers over `MouseGestureButtons` for the checkboxes. |
 | `MouseGestureFlickThreshold` | `int` | `150` | Flick distance threshold in mouse counts. Clamped 10–5000. |
 | `MouseGestureCooldownMs` | `int` | `100` | Minimum gap between recognized gestures (ms). Clamped 0–5000. |
 
-**Reset commands:** `ResetMouseGesturesEnabledCommand`, `ResetMouseGestureButtonCommand`, `ResetMouseGestureFlickThresholdCommand`, `ResetMouseGestureCooldownCommand`, `ResetMouseGesturesCardCommand`.
+**Custom activation input (#216).** The recorded cross-device descriptor + owning device GUID that arm the Custom gesture session while held. Same pair shape, picker projection, and record flow as the Gyro tab's Aim Engage cluster, scoped per (slot, mouse device) with the rest of the card.
+
+| Member | Type | Default | Description |
+|--------|------|---------|-------------|
+| `MouseGestureCustomEngageButton` | `string` | `""` | Recorded input descriptor. |
+| `MouseGestureCustomEngageDeviceGuid` | `string` | `""` | Owning device GUID for the recorded input. |
+| `MouseGestureCustomEngageSelectedInput` | `InputChoice` | `null` | Picker projection over the (descriptor, device) pair. Setting it writes both. `OnMouseGestureCustomEngageSelectedInputRefresh()` re-raises it after the choice list repopulates. |
+| `MouseGestureCustomEngageRecording` | `bool` | `false` | Record in progress. Swaps `MouseGestureCustomEngageRecordButtonIcon` / `MouseGestureCustomEngageRecordButtonText`. |
+| `MouseGestureCustomEngageRecordCommand` | `RelayCommand` | - | Raises `MouseGestureCustomEngageRecordRequested` so MainWindow runs the freeform recorder. |
+
+**Reset commands:** `ResetMouseGesturesEnabledCommand`, `ResetMouseGestureButtonCommand`, `ResetMouseGestureFlickThresholdCommand`, `ResetMouseGestureCooldownCommand`, `ResetMouseGestureCustomEngageCommand` (clears the recorded pair), `ResetMouseGesturesCardCommand`.
 
 | Method | Description |
 |--------|-------------|
@@ -1299,6 +1324,23 @@ Per-direction stick gate for Easy-Aim gyro engagement. Both persist per device a
 | `ResetGyroEngageStickSideCommand` | Resets `GyroEngageStickSide` to `"Right"`. |
 | `ResetGyroEngageStickDirectionCommand` | Resets `GyroEngageStickDirection` to `"Full"`. |
 
+### Flick Stick (#225)
+
+Per-(slot, device) lens over the "Flick Stick ..." sources in the slot's KBM mapping set. The save pipeline stamps these onto every flick source (`ApplyFlickStickParamsToRow`, the Motion Steering push pattern) and persists them in the PadSetting extended-mapping bag (`FlickStick*` keys). Defaults mirror the `MappingSource` `ParamFlick*` defaults (JSM-grounded).
+
+| Property | Type | Default | Range | Description |
+|----------|------|---------|-------|-------------|
+| `FlickCountsPer360` | `double` | `14400` | 100–100000 | Mouse counts per full 360° camera turn (Steam "Dots Per 360°"). |
+| `FlickTime` | `double` | `0.1` | 0.01–2.0 | Flick easing duration in seconds for a full 180° flick. |
+| `FlickThreshold` | `double` | `0.9` | 0.1–1.0 | Stick deflection (raw magnitude) at which a flick engages. |
+| `FlickSnapMode` | `string` | `"None"` | `None` / `Forward` / `Half` / `Four` / `Sixths` / `Eight` | Snap interval, Tag-backed combo string (the `GyroEngageStickSide` pattern). Value set = `SourceKindRuntime.FlickSnapIntervalRad`'s. |
+| `FlickSnapStrength` | `double` | `1.0` | 0.0–1.0 | Snap lerp strength. 1.0 = full snap to the interval. |
+| `FlickForwardDeadzone` | `double` | `0` | 0–180 | Forward angle deadzone in degrees: a flick within this of dead-ahead reads as 0°. |
+| `FlickSmoothing` | `double` | `-1` | −1.0 to 0.5 | Rotation smoothing threshold in rad/tick. Negative = automatic tiered window, 0 = off, positive = explicit lower threshold. |
+| `FlickOnEngage` | `bool` | `false` | - | Fire a flick immediately when evaluation starts with the stick already past threshold (the shift-layer engage case). Off arms at the current angle and only tracks rotation. |
+
+**Reset commands:** one per row (`ResetFlickCountsPer360Command`, `ResetFlickTimeCommand`, `ResetFlickThresholdCommand`, `ResetFlickSnapModeCommand`, `ResetFlickSnapStrengthCommand`, `ResetFlickForwardDeadzoneCommand`, `ResetFlickSmoothingCommand`, `ResetFlickOnEngageCommand`) plus the card-level `ResetFlickStickCardCommand`.
+
 ### Deadzone Settings
 
 **Left Stick:**
@@ -1375,11 +1417,36 @@ Drive the `ItemsControl`-based Sticks and Triggers tabs. Gamepad presets: 2 stic
 | `AddMacroCommand` | always | Adds a new macro with auto-numbered name. |
 | `RemoveMacroCommand` | `HasSelectedMacro` | Removes the selected macro. |
 
+### Menus (#9)
+
+Radial / touch menus for this slot. Slot-level like Macros: the collection wraps the LIVE `MenuDefinitionEntry` list on the slot's `MappingSet` (write-through), and every edit fires `ConfigItemDirtyCallback` so the autosave path persists the set. Rows are [MenuEditorItem](#menueditoritem) instances.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Menus` | `ObservableCollection<MenuEditorItem>` | Menus configured for this pad slot. |
+| `SelectedMenu` | `MenuEditorItem` | Selected menu. Notifies `HasSelectedMenu`, refreshes the remove / duplicate commands. |
+| `HasSelectedMenu` | `bool` | Computed: `SelectedMenu != null`. |
+
+| Command | CanExecute | Description |
+|---------|-----------|-------------|
+| `AddMenuCommand` | always | Adds a new entry to the slot set with the next free `MenuId` and an auto-numbered name. |
+| `RemoveMenuCommand` | `HasSelectedMenu` | Removes the selected menu from the slot set. |
+| `DuplicateMenuCommand` | `HasSelectedMenu` | Clones the selected entry under the next free `MenuId` with a "(Copy)"-suffixed name. |
+| `MenuHostRecordCommand` | always | Raises `MenuHostRecordRequested`. |
+
+| Event | Description |
+|-------|-------------|
+| `MenuHostRecordRequested` | Record button on the menu host picker. MainWindow runs the freeform recorder and folds the recorded descriptor onto a host choice (`MenuEditorItem.TryApplyRecordedHost`), the Aim Engage record shape. |
+
+| Method | Description |
+|--------|-------------|
+| `ReloadMenus()` | Rebuilds `Menus` from the slot's live `MappingSet`. Called from `RebuildMappings()`, so profile applies, Workshop imports, output-type changes, and Reset to Defaults all refresh the tab. |
+
 ### Active Config Tab
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `SelectedConfigTab` | `int` | `0` | Always-visible: 0=Preview (the `TabController` RadioButton, `Tag="0"`, binds `Pad_Tab_Preview` = "Preview"), 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. Visibility-gated on the active source device's capability flags: 6=Adaptive Triggers (HasAdaptiveTriggers), 7=Lighting (HasLightbar), 8=Gyro (HasGyro), 9=Impulse Triggers (HasRumbleTriggers), 10=Touchpad (HasTouchpad), 11=Wheel, 12=Audio, 13=Pointer (IR-capable Wii Remote, #146). Tag values match the `RadioButton.Tag` strings on the PadPage tab strip. |
+| `SelectedConfigTab` | `int` | `0` | Always-visible: 0=Preview (the `TabController` RadioButton, `Tag="0"`, binds `Pad_Tab_Preview` = "Preview"), 1=Macros, 2=Mappings, 3=Sticks, 4=Triggers, 5=Force Feedback. Visibility-gated on the active source device's capability flags: 6=Adaptive Triggers (HasAdaptiveTriggers), 7=Lighting (HasLightbar), 8=Gyro (HasGyro), 9=Impulse Triggers (HasRumbleTriggers), 10=Touchpad (HasTouchpad), 11=Wheel, 12=Audio, 13=Pointer (IR-capable Wii Remote, #146), 14=Mouse (source device is a mouse, #200). Slot-scope like tabs 0–2 and always visible: 15=Menus (#9). Tag values match the `RadioButton.Tag` strings on the PadPage tab strip. |
 
 ### Commands
 
@@ -1605,8 +1672,9 @@ One source row within a multi-source `MappingItem` (#61). Represents a single `E
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `DeviceGuid` | `string` | `""` | Device this source reads from. |
+| `DeviceGuid` | `string` | `""` | Device this source reads from. Empty = the picker's "(Any device)" group. |
 | `DeviceLabel` | `string` | `""` | Friendly device name, shown inline below the per-source picker. |
+| `DisplayDeviceLabel` | `string` | - | Computed device label honoring the "(Any device)" contract: a concrete-guid source prefers `SelectedInput.DeviceLabel` (recovers the friendly name when the stored label wasn't hydrated), an empty-guid source keeps its own label and never borrows a concrete device from a descriptor-only picker fallback. Read by the grid subtitle, the annotation overlays, and the pipeline-chip tooltip. |
 | `Descriptor` | `string` | `""` | Input descriptor. Notifies the source-class flags below. |
 | `SelectedInput` | `InputChoice` | `null` | Cross-device picker selection. Setting it writes both `DeviceGuid` and `Descriptor` in one shot. |
 | `IsGyroSource` / `IsMouseCursorSource` / `IsIrPointerSource` / `IsMouseMotionSource` | `bool` | - | Computed from the descriptor prefix. Gate the matching per-source sensitivity sliders. |
@@ -1735,6 +1803,18 @@ A trigger combination of inputs that produces a sequence of output actions. Eval
 | `TriggerAxisDirections` | `MacroAxisDirection[]` | `[]` | Direction filter per axis. Parallel array. Not serialized. |
 | `TriggerAxisDirectionList` | `string` | `null` | Serializable comma-separated form. |
 | `TriggerAxisDirectionIndex` | `int` | - | UI index for direction (0=Any, 1=Positive, 2=Negative). Sets all uniformly. |
+
+### Trigger Condition (Descriptor / Device-Free) (#9)
+
+Descriptor entries carry the trigger shapes that have no raw-entry form: engine-read descriptors (`"Gyro Pitch"`, `"Touchpad 0 Finger 0 Down"`, `"Menu {id} Item {k}"`) evaluated through `SourceCoercion`'s button read with the same per-(device, slot) tuning a mapping row gets. Entry-list only, picked from the trigger dropdown, never recorded.
+
+| Member | Type | Default | Description |
+|--------|------|---------|-------------|
+| `TriggerInputEntry.SourceDescriptor` | `string` | `null` | The engine-read descriptor on a trigger-entry row. Serialized through the pipe-joined `TriggerInputs` spec as `in:{guid}:sd:{descriptor}` (same tail escaping as gestures). |
+| `TriggerInputEntry.DescriptorSource` | `MappingSource` | - | Cached wrapper for the descriptor so the 1 kHz trigger evaluation never allocates. Null when the entry isn't a descriptor entry. |
+| `UsesDescriptorTrigger` | `bool` | - | Computed: any trigger entry carries a `SourceDescriptor`. |
+
+An entry with `DeviceGuid == Guid.Empty` is device-free: the evaluator resolves it against whatever device sits on the macro's slot, and `TriggerDisplayText` renders it under the localized "(Any device)" sentinel (the same group the mapping picker uses).
 
 ### Trigger Options
 
@@ -1964,6 +2044,83 @@ One row in the `DisconnectController` action's Specific-device picker (#162): a 
 |----------|------|-------------|
 | `Guid` | `Guid` | Device instance GUID. |
 | `Name` | `string` | Resolved device name. |
+
+---
+
+## MenuEditorItem
+
+**File:** `MenuEditorItem.cs`
+
+Editor VM for one radial / touch menu (#9), backing a row of `PadViewModel.Menus`. Wraps the LIVE `MenuDefinitionEntry` stored on the slot's `MappingSet` (write-through, like the mapping grid edits its live rows). Every mutation raises `Changed`, which `PadViewModel` forwards to `ConfigItemDirtyCallback` so the settings go dirty. Cells materialize lazily: the editor shows every cell position for the current shape, and a cell's entry exists in `MenuDefinitionEntry.Items` only once it carries a label or a binding.
+
+### Identity and shape
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Name` | `string` | User-facing name. |
+| `Enabled` | `bool` | Menu active. |
+| `KindIndex` | `int` | `0` = Radial, `1` = Grid (combo index = enum value). Switching to Grid forces `HasCenter = false`, both rebuild `Cells`. |
+| `IsRadial` | `bool` | Computed: `Kind == MenuKind.Radial`. Gates the Center Cell checkbox. |
+| `KindOptions` | `IReadOnlyList<MenuIntOption>` | Style combo items (`Menu_Style_*` resx). Instance accessor over a static backing field on purpose: WPF `{Binding}` resolves against the DataContext instance and never finds static properties. |
+| `CellCount` | `int` | Cell count, clamped 1–20. Rebuilds `Cells`. |
+| `HasCenter` | `bool` | Radial only: adds the center cell (index 0, Steam's "Radial Menu Center Button"), selected while inside the deadzone. Rebuilds `Cells`. |
+| `FireTypeIndex` | `int` | Fire mode, clamped 0–3 over `FireOptions` (`Menu_Fire_*` resx): 0 On Click, 1 On Click Release, 2 On Touch Release, 3 While Hovered. |
+| `EngageDeadzonePercent` | `int` | Engage deadzone, clamped 1–95. |
+
+### Host surface
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `HostOptions` | `IReadOnlyList<MenuHostOption>` | The five pickable host surfaces: `Gamepad LeftStick`, `Gamepad RightStick`, `Touchpad 0`–`Touchpad 2` (labels from `Menu_Host_*` resx, touchpads displayed 1-based as "Touchpad 1..3"). |
+| `SelectedHost` | `MenuHostOption` | Selected host. Defaults to the right stick when the stored descriptor matches nothing. Selecting a non-touchpad host resets `HostHalf` to 0. |
+| `HostIsTouchpad` | `bool` | Computed from `SelectedHost`. Shows the Pad Half row. |
+| `HostHalfOptions` / `HostHalfIndex` | list / `int` | Pad Half picker for touchpad hosts: 0 Whole Pad, 1 Left Half, 2 Right Half. Clamped 0–2. |
+| `HostRecording` / `HostRecordIcon` | `bool` / `string` | Freeform-recorder state for the host record button: Stop glyph (`E71A`) while recording, Record (`E7C8`) while idle, mirroring the Aim Engage record button. |
+
+| Method | Description |
+|--------|-------------|
+| `TryApplyRecordedHost(string)` | Folds a freeform-recorded descriptor onto a host choice: stick axis / click reads pick the stick, touchpad-family reads pick the pad. Returns false when the recorded input has no host surface (buttons, gyro, keys). |
+
+### Overlay geometry
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `ShowLabels` | `bool` | Draw cell labels on the overlay. |
+| `PosXPercent` / `PosYPercent` | `int` | Overlay center as work-area percents, clamped 0–100 (50/50 = centered). |
+| `ScalePercent` | `int` | Overlay scale, clamped 10–400. |
+| `OpacityPercent` | `int` | Overlay opacity, clamped 5–100. |
+
+### Cells
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `Cells` | `ObservableCollection<MenuCellItem>` | One row per visible cell position: grid 0..N−1, radial (optional center 0 +) ring 1..N. |
+| `RebuildCells()` | internal | Rebuilds the rows for the current shape. Existing item entries keep their data. Out-of-range entries (a shrunken ring's tail, a removed center) are pruned from the definition so exports and the overlay agree with the editor. |
+| `EnsureItem(int)` / `DropItemIfEmpty(...)` | internal | Write-through for a cell edit: materializes the `MenuItemDefinition` on first use, drops it again when the label and both bindings are cleared. |
+
+**Per-row resets** (canon: every setting row has one): `ResetHostCommand` (right stick, whole pad), `ResetFireCommand` (On Click), `ResetCellsCommand` (4 cells, no center), `ResetGeometryCommand` (50/50, 100%, 90%, labels on), `ResetDeadzoneCommand` (25).
+
+### MenuCellItem
+
+**File:** `MenuEditorItem.cs`
+
+One cell row in the menu editor: label + one direct binding (none / keyboard key / virtual-controller button). The `_item` reference is null until the cell has content.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Index` / `IsCenter` | `int` / `bool` | Cell position. `Header` renders "Center" or the localized "Cell {n}". |
+| `Label` | `string` | Cell label. Setting it materializes the item entry, clearing it drops an otherwise-empty entry. |
+| `BindingKind` | `int` | `0` none, `1` keyboard key, `2` VC button, derived from which field is set. Selecting a kind seeds a default (Space / `Gamepad.A`) and zeroes the other field. |
+| `ShowKeyPicker` / `ShowButtonPicker` | `bool` | Computed from `BindingKind`. |
+| `SelectedKeyVk` | `int` | Virtual-key code, choices from `KbmSlotConfig.GetKeyOptions()`. |
+| `SelectedButtonFlag` | `int` | Xbox-family button flag, labels mirrored from the macro editor's `MacroButtonNames` table. |
+| `ResetCellCommand` | `RelayCommand` | Clears label and binding (which drops the item entry). |
+
+### MenuHostOption / MenuIntOption
+
+**File:** `MenuEditorItem.cs`
+
+`MenuHostOption` is one pickable host surface (`Descriptor`, `Label`, `IsTouchpad`). `MenuIntOption` is a generic labeled int option used by the style / half / fire / binding-kind / button combos (`Value`, `Label`). The key picker reuses `SocdKeyOption` from `KbmSlotConfig` instead. Both option types override `ToString()` with the label.
 
 ---
 

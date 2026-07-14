@@ -1,6 +1,6 @@
 # Lighting
 
-*Lightbar control for DualSense and DualShock 4 with fourteen base modes and three per-press Input Reactive overlays, the player and mute LEDs on DualSense, and the Guide button LED on Xbox and 2015 Steam Controller pads.*
+*Lightbar control for DualSense and DualShock 4 with fourteen base modes and three per-press Input Reactive overlays, the player and mute LEDs on DualSense, and the Guide button LED on Xbox, 2015 Steam Controller, and Switch pads.*
 
 <!-- SCREENSHOT: pad-lighting -->
 ![Lighting tab with mode picker and audio-band cards](images/pad-lighting.png)
@@ -14,6 +14,7 @@ The Lighting tab appears for these devices:
 - DualShock 4, DualSense, and DualSense Edge, for full lightbar control
 - Xbox One and later pads, for the Guide button LED only
 - A 2015 Steam Controller, for the Home button LED only
+- A Switch Pro Controller or right Joy-Con (alone, in a pair, or in the charging grip), for the HOME button LED only
 
 On a Sony pad it controls:
 
@@ -24,7 +25,7 @@ On a Sony pad it controls:
 - The player-indicator LEDs below the DualSense touchpad
 - The mute LED above the DualSense microphone
 
-On an Xbox or 2015 Steam Controller pad the tab shows only the Guide button LED card. The lightbar controls stay hidden.
+On an Xbox, Steam Controller, or Switch pad the tab shows only the Guide button LED card. The lightbar controls stay hidden.
 
 The tab is per pad per slot. Pick a different physical device in the assigned-devices dropdown and the tab re-binds to that device's config. Two Sony pads on the same slot can carry different modes, palettes, and overlay variants. Macro lightbar actions stay slot-level. They fan out across every Sony pad on the slot, each rendering with its own per-device settings.
 
@@ -168,7 +169,7 @@ The DualSense-only fields (player-indicator row, mute LED, adaptive triggers) ar
 
 ## Guide button LED
 
-The Lighting tab shows this card instead of the lightbar controls when the assigned device is an Xbox One or later pad, or a 2015 Steam Controller. It sets the brightness of the glowing Guide or Home button.
+The Lighting tab shows this card instead of the lightbar controls when the assigned device is an Xbox One or later pad, a 2015 Steam Controller, or a Switch pad with a HOME button LED: a Pro Controller, a right Joy-Con, a combined Joy-Con pair, or the charging grip. It sets the brightness of the glowing Guide or Home button.
 
 <!-- SCREENSHOT: pad-lighting-guide-led -->
 ![Guide button LED card with mode dropdown and brightness slider](images/pad-lighting-guide-led.png)
@@ -182,9 +183,13 @@ The Lighting tab shows this card instead of the lightbar controls when the assig
 - **Fixed Brightness** holds the level set by the Brightness slider.
 - **Battery Level** makes a fuller battery brighter and never drops below 10 %.
 
-Xbox controllers accept Guide LED commands over USB only. The setting has no effect on a Bluetooth connection. Every 2015 Steam Controller in the session shares one brightness.
+Connection rules differ by family:
 
-Guide and Home LED brightness also reaches a pad shared from another PC over Remote Link. The USB-only limit still applies at that pad's own PC.
+- Xbox controllers accept Guide LED commands over USB only. The setting has no effect on a Bluetooth connection.
+- Switch Pro Controllers and right Joy-Cons (alone, paired, or in the charging grip) accept it on any connection, with genuinely variable brightness. A left Joy-Con has no HOME LED, so a left Joy-Con alone in the charging grip gets the card but the write does nothing.
+- Every 2015 Steam Controller in the session shares one brightness. The others set it per device.
+
+Guide and Home LED brightness also reaches a pad shared from another PC over Remote Link. The Xbox USB-only limit still applies at that pad's own PC.
 
 ---
 
@@ -201,8 +206,8 @@ Guide and Home LED brightness also reaches a pad shared from another PC over Rem
 
 - [[Force Feedback]]: rumble and audio bass body rumble (the audio capture is shared with the lightbar's Audio modes).
 - [[Adaptive Triggers]]: DualSense trigger effects on the same physical pads that drive the lightbar.
-- [[Macros]]: the Set Lightbar Color, Set Lightbar Mode, and Cycle Lightbar Modes macro action types.
+- [[Macros]]: the Set Lightbar Color, Set Lightbar Mode, Cycle Lightbar Modes, and Set Guide LED Brightness macro action types.
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

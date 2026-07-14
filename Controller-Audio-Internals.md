@@ -102,7 +102,9 @@ Master volume is never scaled into the samples on the controller path. For the D
 
 Some controllers have no speaker but do have haptic actuators: LRAs (linear resonant actuators) on the Nintendo pads, haptic transducers on the Steam pads. `HapticToneService` treats them as a tone generator. A Switch Joy-Con L/R, a combined Joy-Con pair, Switch Pro, Steam Controller 2015, Steam Deck, or Steam Controller 2026 (Triton) assigned to a slot becomes an output sink whose `MacroMixer` is returned to `SoundMacroService` alongside the Sony and Wii sinks, so a macro Play Sound fans out to it with no macro-layer change. `FamilyOf` sorts the device by VID and PID against the SDL `controller_list.h` table, so every transport and revision of a family (wired, BLE, dongle) is caught rather than a hand-picked PID subset. Switch 2 is excluded: no reference plays an audible tone on its actuator, so it gets no Audio tab.
 
-`FamilyOf` maps the paired-set PID `0x2008` to `Family.JoyConPair`, the id SDL reports when it combines two Joy-Cons by default (issue #184). That set has no HID path of its own to open: SDL's `nintendo_joycons_combined` is a synthetic placeholder, not a real `\\?\HID#...` path, so `CreateFileW` on it fails. `BuildSink` calls `ResolveJoyConChildPath` to find a real child path (Left `0x2006` preferred, then Right `0x2007`) and drives that one coil. Full dual-coil playback would need the second Joy-Con's path, which the one-handle sink does not carry.
+`FamilyOf` maps the paired-set PID `0x2008` to `Family.JoyConPair`, the id SDL reports when it combines two Joy-Cons by default (issue #184). That set has no HID path of its own to open: SDL's `nintendo_joycons_combined` is a synthetic placeholder, not a real `\\?\HID#...` path, so `CreateFileW` on it fails. `BuildSink` calls `SelectPairChildPaths` to resolve both real child paths (Left `0x2006` as primary, Right `0x2007` as second) and drives **both coils** (#223). `OpenPairSecondChild` opens the second child on its own handle, timer, probed write path, and `OutputReportByteLength`, and runs the init subcommands (`0x03` arg `0x30` input-report mode, `0x48` arg `0x01` enable vibration) on it. A pair that resolves only one child degrades to single-coil and `RetryPairSecondHandles` picks the missing coil up on the 3-second reconcile.
+
+Side routing follows the slot's merged vibration snapshot: left motor active plays the left coil, right the right, both or neither play both. A side stays hot for `PairSideHoldMs = 300` ms after its motor drops so packet-rate motor flap does not strobe the tone, and a side going cold gets one neutral half before silence. The Audio-tab Test button and remote-driven sinks bypass the routing and always play both coils. Residual on record: two simultaneous pairs resolve the same first-match children, because SDL sets no serial on Switch devices.
 
 An LRA reproduces one frequency at a time: a tone with an amplitude envelope, not PCM. A pad with more than one actuator (a Pro or Joy-Con pair has two coils, the 2015 Steam Controller has two haptics, the Steam Controller 2026 has four LRAs, two trackpads and two grips) still plays that single mono tone. The extra actuators do not buy stereo or fidelity. Beeps, alerts, and melodic cues land. Speech and music do not. Each tick the service collapses the macro mix to one tone:
 
@@ -113,7 +115,7 @@ The encoders differ by family:
 
 | Family | Wire form | Notes |
 |---|---|---|
-| Joy-Con L/R, Pro, combined pair | `0x10` HD Rumble payload, 4-byte group | `EncodeJoyConRumble`: closed-form log2 frequency and two-segment log amplitude. Frequency folded into the `[41, 626]` Hz LF band. The combined pair fills both halves of the same packet but its single handle reaches only the resolved child coil. |
+| Joy-Con L/R, Pro, combined pair | `0x10` HD Rumble payload, 4-byte group | `EncodeJoyConRumble`: closed-form log2 frequency and two-segment log amplitude. Frequency folded into the `[41, 626]` Hz LF band. The combined pair writes each child's own packet on its own handle, side-routed by the active motor (#223). |
 | Steam Controller 2015, Steam Deck | `0x8F` square-wave feature blob, 64 bytes | `EncodeSteamClassic`: period and repeat from the note frequency. Pitch-only, no gain byte. The Deck reuses the 2015 encoder. |
 | Steam Controller 2026 (Triton) | `0x83` LFO-tone OUTPUT report, 10 bytes | `EncodeTritonTone`: frequency `u16` LE plus a signed `gain_db` byte (0 dB unity, floored at -40). Never the 2015 `0x8F` feature report. Grips are driven through a per-note map so they match trackpad pitch. |
 
@@ -169,4 +171,4 @@ On the owner side `InputService` hands each received frame to `HapticToneService
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*

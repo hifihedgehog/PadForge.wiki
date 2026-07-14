@@ -49,6 +49,8 @@ You pick where the trigger reads its inputs:
 
 An **Input Device** source also reaches devices that are not gamepads. An NFC reader shows an **Any NFC Tag** button plus one button per tag you have registered. A media device shows its named media keys (Play/Pause, Mute, and the rest). Tap a registered tag or press a media key to fire the macro, the same way a button press does.
 
+An Input Device trigger does not have to name a specific device. Entries picked from the **(Any device)** group fire from whichever assigned device provides that input, and they render with an "(Any device)" chip. Profiles imported from the [[Steam Workshop|Steam Workshop Config Import]] use these for macros triggered by paddles, touchpads, and gyro, which never pass through the virtual pad's output.
+
 ### Record a trigger
 
 1. Click **Record Trigger**.
@@ -86,7 +88,7 @@ A trigger can be a touchpad gesture or a mouse gesture instead of a button combo
 <!-- SCREENSHOT: macro-add-from-list -->
 ![The Add from List dropdown showing gestures alongside buttons and axes](images/macro-add-from-list.png)
 
-Touchpad gestures (swipes, taps, pinch, rotate, shape templates) appear only after you enable them on the [[Touchpad]] tab. Mouse gestures (flick left, right, up, down, or a plain click) appear once you enable them for that mouse. Gesture triggers work with every fire mode, including On Release.
+Touchpad gestures (swipes, taps, pinch, rotate, shape templates) appear only after you enable them on the [[Touchpad]] tab. Mouse gestures (flick left, right, up, down, or a plain click) appear once you enable them for that mouse, including the gestures armed by a **Custom** activation input. Gesture triggers work with every fire mode, including On Release.
 
 ---
 
@@ -185,6 +187,14 @@ Keyboard autofire. While the macro's trigger is held, the key presses and releas
 - **Interval.** Milliseconds between presses, 10 to 1000, default 100. The first press fires the moment the trigger engages, the next each time the interval elapses.
 
 Pair it with the **While Held** fire mode. Where the Until Release repeat mode loops a whole action sequence, Repeat Key While Held taps one key on its own clock and mixes with other actions in the same macro.
+
+### Repeat Button While Held
+
+Controller-button autofire, the virtual-pad twin of Repeat Key While Held. While the macro's trigger is held, the picked button pulses on and off at the interval. Imported Steam configs use it for turbo on pad buttons.
+
+### Toggle Button / Toggle Key
+
+Each fire latches or unlatches a controller button or a key. A latched output stays held until the next fire or until the macro is disabled. Imported Steam configs use these for their toggle presses.
 
 ### Run Program
 
@@ -345,6 +355,10 @@ Drives the slot's macro gyro-engage bit, OR-combined with the [[Gyro]] tab's Aim
 
 Per slot, volatile (resets on profile switch and app restart). Lets a macro hold gyro on for one trigger pull then release it without rebinding the engage button. Combines with the Aim Engage button via OR. Either source can engage. Both must release to disengage.
 
+### Gyro Recenter
+
+Zeroes the pad's accumulated gyro aim references on press. Smoothing history clears, the Motion Lean neutral re-captures, and the gravity estimate re-seeds from the controller's current pose. Imported Steam configs use it for their camera-reset bindings.
+
 ### Cycle Pointer Modes / Set Pointer Mode
 
 Change the Wii pointer mode for every IR-capable remote on the slot. This is the same Pointer Mode (Mouse, FPS Mouse, 4:3 Border, 16:9 Border) you set on the [[Wii Controllers]] tab.
@@ -358,6 +372,7 @@ Set the brightness of the glowing Guide or Home button, 0 to 100 percent, for ev
 
 - Xbox One and later pads accept it over USB only. Bluetooth is ignored.
 - The 2015 Steam Controller accepts it on any connection.
+- Switch pads with a HOME button LED (Pro Controller, right Joy-Con, combined pair, charging grip) accept it on any connection.
 
 The write is transient and not saved. Pair two of these actions to flash the LED when a macro starts and restore it when the macro ends. The [[Lighting]] tab's Guide Button LED setting reasserts on its next update.
 
@@ -446,7 +461,7 @@ Consume only applies to buttons on the Output Controller source. Input Device tr
 | Type | Actions | Behavior |
 |---|---|---|
 | Sequential | Button Press / Release, Key Press / Release, Mouse Button Press / Release, Move Mouse to Position, Delay, Axis Set | One at a time, top to bottom. |
-| Continuous | System Volume, App Volume, Mouse Move, Mouse Scroll, Repeat Key While Held | Every frame, all in parallel. |
+| Continuous | System Volume, App Volume, Mouse Move, Mouse Scroll, Repeat Key While Held, Repeat Button While Held | Every frame, all in parallel. |
 
 Both types mix in one macro. Two Mouse Move actions (X and Y) run in parallel while a Button Press in the same list runs in sequence next to them.
 
@@ -544,7 +559,7 @@ Extended slots set to **Custom** support up to 128 buttons. The trigger recorder
 - [[Devices]]: pick the physical device for Input Device triggers.
 - [[Force Feedback]]: rumble and vibration settings the macro layers over.
 - [[Profiles]]: Macros save per profile, so each game can have its own set.
-- [[Steam Workshop Config Import]]: imported community configs arrive with cursor-warp and autofire macros pre-built.
+- [[Steam Workshop Config Import]]: imported community configs arrive with cursor-warp, autofire, toggle, and long-press macros pre-built.
 - [[Troubleshooting]]: fixes for macros that do not fire.
 
 ---

@@ -4,7 +4,7 @@
 
 <!-- SCREENSHOT: workshop-browse (capture post-deploy: Browse Community Configs dialog, game open, config cards and translation manifest visible) -->
 
-Steam Workshop holds years of community controller layouts built in Steam Input. PadForge reads those configs straight from Steam and translates them into its own mappings, shift layers, and macros. Nothing applies blind. A manifest shows every binding and what became of it before you save anything.
+Steam Workshop holds years of community controller layouts built in Steam Input. PadForge reads those configs straight from Steam and translates them into its own mappings, shift layers, macros, and on-screen menus. Nothing applies blind. A manifest shows every binding and what became of it before you save anything.
 
 ---
 
@@ -71,9 +71,9 @@ Below the stats, one row per binding, grouped by the physical control it came fr
 
 Real examples of each status:
 
-- **Clean**: "Touchpad 1 Click → Left Mouse Button · translated". The pad-passthrough part of the config (A stays A, bumpers stay bumpers, sticks stay sticks) appears the same way, one row per output: every binding becomes an explicit mapping row, including the ones that match the automap defaults, and the implicit analog passthroughs (a matched stick, a matched trigger pull) get explicit rows of their own. Imports from older PadForge versions may still show the retired one-line summary "14 bindings covered by the default automap".
-- **Partial**: "Soft_Press approximated as a press threshold" (Steam's partial-pull activator becomes a plain threshold), "touchpad tuning applies per pad, not per row" (the config's touchpad sensitivity is a per-device setting in PadForge), or "fires from the Xbox slot's combined output" (a cursor warp or key autofire arrives as a macro triggered by the virtual pad).
-- **Skipped**: "12 in-game actions, Steam-only, no game-side hook" (bindings that call the game's own action API, which only Steam can deliver), "radial-menu overlay dropped (8 sectors)", or "long-press activator not supported here".
+- **Clean**: "Touchpad 1 Click → Left Mouse Button · translated". The pad-passthrough part of the config (A stays A, bumpers stay bumpers, sticks stay sticks) appears the same way, one row per output: every binding becomes an explicit mapping row, including the ones that match the automap defaults, and the implicit analog passthroughs (a matched stick, a matched trigger pull) get explicit rows of their own. A radial or touch menu reports "on-screen menu created (8 bound cells)", and a macro riding a paddle, touchpad, or gyro trigger reports "translated as a macro". Imports from older PadForge versions may still show the retired one-line summary "14 bindings covered by the default automap".
+- **Partial**: "Soft_Press approximated as a press threshold" (Steam's partial-pull activator becomes a plain threshold), "long press taps T at the threshold (Steam holds it until release)", or "fires from the Xbox slot's combined output" (a cursor warp or key autofire on a standard pad button arrives as a macro triggered by the virtual pad).
+- **Skipped**: "12 in-game actions, Steam-only, no game-side hook" (bindings that call the game's own action API, which only Steam can deliver), "double-press activator not supported here", or "menu host surface not supported".
 
 ### Preset chips
 
@@ -98,19 +98,23 @@ The profile carries only the virtual controllers the config actually drives. A c
 
 | Pad | Type | Gets | When it exists |
 |---|---|---|---|
-| First | **Xbox** | Every controller-shaped output, remapped (a paddle acting as A, a crossed trigger, a swapped stick) or plain passthrough (A stays A, a matched stick or trigger pull). All become explicit mapping rows. | The config binds any controller output or carries macros (their triggers read this pad's output). |
-| Next | **Keyboard + Mouse** | Every key, mouse button, mouse move, and scroll binding. | The config binds any key or mouse output. |
+| First | **Xbox** | Every controller-shaped output, remapped (a paddle acting as A, a crossed trigger, a swapped stick) or plain passthrough (A stays A, a matched stick or trigger pull). All become explicit mapping rows. | The config binds any controller output, or carries macros whose triggers read this pad's output. |
+| Next | **Keyboard + Mouse** | Every key, mouse button, mouse move, and scroll binding, including flick stick and absolute-pointer rows. | The config binds any key or mouse output, or carries an on-screen menu. |
 
-All created pads read the same physical controller.
+All created pads read the same physical controller. Radial and touch menus land on every created pad, so they follow whichever pad the game reads.
 
 Imported mapping tables are **authoritative**: they spell out the whole layout, so assigning a controller to an imported pad adds no automap rows on top. Your pad drives exactly what the config authored, nothing doubled. One exception: a macro-only config imports with an empty mapping table, and an empty table still rides the standard automap wholesale, which is what its macro triggers listen to.
 
 Where everything lands:
 
-- **Mappings** go into each pad's [[Button and Axis Mappings]] table. They use device-portable **Gamepad** sources ("Gamepad A", "Gamepad Left Stick X"), so they work on any recognized controller without rework.
+- **Mappings** go into each pad's [[Button and Axis Mappings]] table. They use device-portable **Gamepad** sources ("Gamepad A", "Gamepad Left Stick X"), so they work on any recognized controller without rework. Secondary sources on imported rows show **(Any device)** until you assign a controller.
 - **Action sets and layers** become [[Shift Layers]]: hold-style mode shifts become Hold layers, add-layer commands become Toggle layers, and set-switch buttons become layer jumps or cycles.
-- **Cursor warps and key autofire** become [[Macros]] on the Xbox pad, triggered from the pad's combined output.
-- **Per-group sensitivity** from the config carries over as per-source Sensitivity on the affected rows.
+- **Radial and touch menus** become on-screen [[Menus]] with the config's cell labels, fire mode, and screen placement.
+- **Cursor warps, key autofire, turbo, toggles, long presses, and lighting commands** become [[Macros]]. A macro bound to a standard pad button triggers from the Xbox pad's combined output. A macro bound to a paddle, touchpad, or gyro triggers straight from the physical device, no pad button needed.
+- **Flick stick** groups become the [[flick stick|Stick Deadzones#flick-stick]] source on the Keyboard + Mouse pad, with the config's Dots Per 360° carried over.
+- **Mouse regions on a touchpad** become the absolute [[Touchpad Pointer|Touchpad#absolute-pointer]] sources, so the cursor warps to your finger inside the config's region.
+- **PlayStation touchpad halves** map onto the left and right halves of the single DS4 or DualSense pad.
+- **Per-group sensitivity** from the config carries over as per-source Sensitivity on the affected rows, including per-row touchpad mouse sensitivity.
 
 ### After the import
 
@@ -160,22 +164,22 @@ Everything fetched from Steam lands in a local cache at `%LOCALAPPDATA%\PadForge
 
 ## What does not translate
 
-Steam Input has a few features PadForge does not reproduce. The manifest marks every one with a reason instead of guessing:
+Steam Input has a few features PadForge does not reproduce, and a few it reproduces with a documented difference. The manifest marks every one with a reason instead of guessing:
 
 | Steam Input feature | What happens |
 |---|---|
 | In-game actions | Skipped. These bindings call the game's own action API, which only Steam can deliver. |
-| Steam client actions (screenshot, system key, keyboard popup) | Skipped. They drive the Steam client, which is not running the pad here. |
-| Radial menus | Skipped, with the sector count in the reason. PadForge has no on-screen radial menu. |
-| Touch menus beyond two cells | Skipped, with the cell count. Two-cell touch menus translate as touchpad halves (Partial: they need the touchpad touch-spots feature turned on). |
-| Mouse regions | Skipped. PadForge has no per-binding cursor region constraint. The Limit Mouse Region [[macro action|Macros]] is a manual alternative. |
-| Absolute mouse (the trackpad and gyro absolute-pointer mode) | Translates, marked Partial. Steam warps the cursor to where your finger sits on the pad. PadForge moves it relatively, like a laptop touchpad. |
-| Circular scrolling (the scroll-wheel touchpad mode) | Skipped. Plain scroll bindings still translate. |
-| Long Press and Double Press activators | Skipped. |
-| Turbo on pad buttons | The button binding translates, the auto-repeat drops. Key autofire does translate, as a macro. |
+| Steam client actions (screenshot, system key, keyboard popup, player number, lizard mode) | Skipped. They drive the Steam client, which is not running the pad here. |
+| Double Press activators | Skipped. |
+| Long Press on a key | Translates, marked Partial: the key taps once at the hold threshold, where Steam holds it until release. Long-press layer switches translate whole. |
+| Turbo on pad buttons | Translates as an auto-repeat macro. The exception is a passthrough button or a trigger pull, where the row translates and the repeat drops. |
+| Circular scrolling and directional swipes (the scroll-wheel touchpad modes) | Skipped. Plain scroll bindings still translate. |
+| Mouse regions on a stick or gyro | Partial: a cursor-clamp macro holds the region while the input is engaged. On a touchpad the region translates Clean as the absolute pointer instead. |
+| Menu cell icons | Dropped, with the cell count. Cells render their text labels. |
+| Menus hosted on anything but a stick or touchpad | Skipped, with the host named. |
+| Flick stick on a touchpad | Skipped. PadForge flick stick reads a physical stick. |
+| Haptic feedback settings | Dropped, with a count. Response curve and range settings drop the same way. |
 | Keys with no Windows equivalent (F13 and up, and a few others) | Skipped, named per key. |
-
-One more honest note: a warp or autofire bound to a paddle, touchpad, or gyro is skipped ("no device-free trigger for this input"), because those macros trigger from the virtual pad's output and paddles, touchpads, and gyro do not pass through it.
 
 ---
 
@@ -194,7 +198,8 @@ One more honest note: a warp or autofire bound to a paddle, touchpad, or gyro is
 - [[Settings]]: the Community Configs card, cache clearing, and the update check.
 - [[Button and Axis Mappings]]: the Gamepad sources imported mappings use.
 - [[Shift Layers]]: what action sets become.
-- [[Macros]]: what cursor warps and key autofire become.
+- [[Menus]]: what radial and touch menus become.
+- [[Macros]]: what cursor warps, autofire, toggles, and long presses become.
 - [[Devices]]: assign your controller to the imported pads, and cloak it from games.
 
 ---

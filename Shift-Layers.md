@@ -123,6 +123,16 @@ Latch and Cycle override that stack. A latched layer, or a Cycle stopped on a la
 
 ---
 
+## Beyond mapping rows
+
+Layers carry more than button rows:
+
+- **Any output type.** Layer rows drive every virtual output the slot has: Xbox and PlayStation outputs, Extended buttons, MIDI notes, keyboard keys, mouse moves, and touchpad outputs all follow the active layer.
+- **Flick stick.** A [[flick stick|Stick-Deadzones#flick-stick]] row hosted on a layer arms when the layer engages and goes quiet when it drops, with no half-finished turn left running.
+- **Menus.** An on-screen [[menu|Menus]] imported from a Steam action layer engages only while that layer is held, and releasing the layer commits an On Touch Release menu's hovered cell.
+
+---
+
 ## Worked example: a Pit Stop layer for a racing sim
 
 Goal. Hold or toggle a side button on the wheel and the face buttons of the slot's controller turn into pit-menu commands. Release to drive again.
@@ -177,4 +187,4 @@ Engagement state does not survive a restart. Toggle's on/off flag, Sticky's one-
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

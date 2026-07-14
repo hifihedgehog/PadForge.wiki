@@ -20,21 +20,41 @@ Plug in a steering wheel. The game sees a PlayStation pad. Use a DualSense. The 
 
 ## What's new
 
-### 4.1: Steam Workshop config import
+### 4.1: Steam Workshop config import, flick stick, on-screen menus
 
-Steam Workshop holds years of community controller layouts built in Steam Input. PadForge now reads them straight from Steam, anonymously and strictly opt-in, and translates them into its own profiles.
+Steam Workshop holds years of community controller layouts built in Steam Input. PadForge now reads them straight from Steam, anonymously and strictly opt-in, and translates them into its own profiles. The machinery built for the translator became features in its own right: flick stick, on-screen menus, and an absolute touchpad pointer.
 
 #### Browse and import community configs
 
-[[Steam Workshop Config Import]] adds a **Browse Community Configs** button to the [[Profiles]] page. Search a game, read the config cards (vote share, subscriber count, controller chips), and open one to get a per-binding translation manifest: Clean, Partial, or Skipped, each with a reason, before anything saves. An import lands as a profile carrying only the pads the config drives (an Xbox pad, a Keyboard + Mouse pad, or both), with action sets as shift layers and cursor warps and key autofire as macros. Imported profiles remember their source config, and a Settings button checks Steam for upstream updates. The feature is off by default. PadForge sends nothing to Steam until you enable the Community Configs card in [[Settings]].
+[[Steam Workshop Config Import]] adds a **Browse Community Configs** button to the [[Profiles]] page. Search a game, read the config cards (vote share, subscriber count, controller chips), and open one to get a per-binding translation manifest: Clean, Partial, or Skipped, each with a reason, before anything saves. An import lands as a profile carrying only the pads the config drives (an Xbox pad, a Keyboard + Mouse pad, or both), with action sets as shift layers, radial and touch menus as on-screen menus, and warps, autofire, toggles, and long presses as macros. Imported profiles remember their source config, and a Settings button checks Steam for upstream updates. The feature is off by default. PadForge sends nothing to Steam until you enable the Community Configs card in [[Settings]].
+
+#### Flick stick
+
+Point the stick and the camera turns to match. Sweep the rim to fine-turn. [[Flick stick|Stick-Deadzones#flick-stick]] outputs calibrated mouse movement through a Keyboard + Mouse pad, tuned on the Sticks tab: Dots Per 360°, flick time, snap angles, smoothing. It rides shift layers, so one button can swap between flick aim and normal stick aim.
+
+#### On-screen radial and touch menus
+
+[[Menus]] turn a stick or touchpad into an on-screen ring or grid. Hover to pick a cell, and a fire mode decides when the pick commits. Cells carry a label and a key or button binding, imported Steam menus arrive with their labels and placement intact, and a Dashboard toggle can hide the overlay while the menus keep firing.
+
+#### Touchpad: absolute pointer and swipe haptics
+
+The [[Touchpad]] tab gains two cards. **Absolute Pointer** warps the cursor to where your finger sits on the pad, with per-axis stretch. **Swipe Haptics** ticks the controller as your finger travels, the way Steam Input does: Steam Controllers and the Deck tick the actuator under the pad, DualSense and DualShock 4 pulse the rumble motors.
+
+#### Switch HOME LED and Joy-Con pair audio
+
+The Guide button LED setting now reaches Switch pads with a HOME LED (Pro Controller, right Joy-Con, combined pair, charging grip), with variable brightness on any connection. A combined Joy-Con pair plays its haptic-tone audio through both Joy-Cons, following the side the game's rumble drives. See [[Lighting]] and [[Controller Audio]].
+
+#### Mouse gestures: Custom activation
+
+Mouse gestures can now arm from a recorded input on any device: a key, a controller button, or an analog input past half travel, next to the five mouse-button activations.
 
 #### Gamepad sources and per-source sensitivity
 
 Mappings can now name inputs by role instead of by device. Twenty-five **Gamepad** sources ("Gamepad A", "Gamepad Left Stick X") resolve to whichever recognized controller the slot reads, so one layout works across pads, and imported configs work on yours. Plain axis and slider sources gain a per-source **Sensitivity** slider that also scales axis-to-button thresholds, and controller touchpads expose a per-finger **Pressure** source. See [[Button and Axis Mappings]].
 
-#### Two macro actions
+#### New macro actions
 
-**Move Mouse to Position** warps the cursor to a fixed screen spot, with a pick-on-screen capture. **Repeat Key While Held** is keyboard autofire on an adjustable interval. See [[Macros]].
+**Move Mouse to Position** warps the cursor to a fixed screen spot, with a pick-on-screen capture. **Repeat Key While Held** is keyboard autofire on an adjustable interval. **Repeat Button While Held**, **Toggle Button**, **Toggle Key**, and **Gyro Recenter** carry imported configs' turbo, toggle, and camera-reset bindings. See [[Macros]].
 
 ### 4.0: DualShock 3, Wii pointer modes, mouse gestures, a visual overhaul
 
@@ -237,17 +257,17 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 
 | | Page | What it covers |
 |:---:|---|---|
-| ○ | [Stick Deadzones](Stick-Deadzones) | Six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped Scaled Axial, Sloped Axial). Per-axis anti-deadzone. Sensitivity curves with unlimited draggable points. Per-direction max range. Center calibration. |
+| ○ | [Stick Deadzones](Stick-Deadzones) | Six deadzone shapes (Scaled Radial, Radial, Axial, Hybrid, Sloped Scaled Axial, Sloped Axial). Per-axis anti-deadzone. Sensitivity curves with unlimited draggable points. Per-direction max range. Center calibration. Flick stick. |
 | ◑ | [Steering](Steering) | Make a stick or controller tilt act like a steering wheel. Winding stick, 2D angle-to-axis, and gravity-based motion lean. At-lock rumble, lightbar, and adaptive-trigger feedback. |
 | ▮ | [Trigger Deadzones](Trigger-Deadzones) | Trigger floor and ceiling. Anti-deadzone. Sensitivity curves. Up to 8 triggers shared with sticks for Extended profiles. |
 | 〰 | [Force Feedback](Force-Feedback) | Body rumble passthrough. HID PID 1.0 force feedback for wheels and joysticks. Audio bass rumble synthesized from system audio. Constant force vector. |
 | 🏎 | [Wheel](Wheel) | Native force feedback for Logitech, Fanatec, and Thrustmaster wheels. Rotation range, auto-center, and RPM shift LEDs on a tab of their own. |
 | 💥 | [Impulse Triggers](Impulse-Triggers) | Xbox impulse trigger passthrough for Forza, Gears, and Halo. The same data routes to DualSense as Adaptive Trigger Vibration. Audio-bass-driven trigger rumble. Constant trigger force. |
 | ∧ | [Adaptive Triggers](Adaptive-Triggers) | Seven DualSense trigger effect modes. Live preview that draws the resistance and amplitude curve. One-click GameCube preset. |
-| ☀ | [Lighting](Lighting) | Fourteen DualSense and DualShock 4 lightbar base modes plus an input-reactive overlay, including audio-pulse, audio-band, Strobe, and Battery. Guide button LED brightness for Xbox and Steam Controller pads. |
+| ☀ | [Lighting](Lighting) | Fourteen DualSense and DualShock 4 lightbar base modes plus an input-reactive overlay, including audio-pulse, audio-band, Strobe, and Battery. Guide button LED brightness for Xbox, Steam Controller, and Switch pads. |
 | 🔊 | [Controller Audio](Controller-Audio) | Play sound through a controller. Mirror a Windows output or route macro sounds to a DualSense or DualShock 4 speaker, a Wii Remote speaker, or as haptic tones on Joy-Con, Switch Pro, Steam Controller, Steam Deck, and Steam Controller 2026. |
 | 🌀 | [Gyro](Gyro) | Motion-sensor mapping at Steam Input parity. Local, Player, and World reference frames. Real-world calibration. Cross-device Aim Engage button. Per-stick, per-direction engage gate. Tuning saves per pad per slot. |
-| 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), virtual analog stick (anchor-relative), or D-pad. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
+| 👆 | [Touchpad](Touchpad) | Touchpad finger as virtual mouse (per-axis sensitivity + invert), absolute pointer, virtual analog stick (anchor-relative), or D-pad. Swipe haptics. Gesture stack: swipes, taps, longpress, pinch, rotate, custom shapes. Per slot. |
 
 ---
 
@@ -256,6 +276,7 @@ Recognized gamepads auto-map the moment you assign them. To rebind or to set up 
 | | Page | What it covers |
 |:---:|---|---|
 | ⚡ | [Macros](Macros) | Combo triggers mixing buttons, axes, and POV directions across devices. Custom Expression triggers fire on a formula. Action sequences with key presses, mouse moves, scroll, volume, lightbar overrides, rumble overrides. Four fire modes. |
+| 🎡 | [Menus](Menus) | On-screen radial rings and touch grids hosted on a stick or touchpad. Hover to pick a cell, four fire modes, per-menu overlay placement. Imported Steam menus land here. |
 | 🔄 | [Profiles](Profiles) | Per-app profiles that switch when a matching game gains focus. Controller-shortcut combos to cycle profiles, toggle the PadForge window, or toggle every virtual controller on or off in one combo. |
 | 🧩 | [Steam Workshop Config Import](Steam-Workshop-Config-Import) | Browse community-made Steam Input configs for any game, read a per-binding translation manifest (Clean / Partial / Skipped, each with a reason), and save the result as a ready-to-use profile. Opt-in, anonymous, direct to Steam. |
 | 🧷 | [Devices](Devices) | Every detected gamepad, joystick, keyboard, mouse, touchpad, media remote, and NFC reader as a card. Battery charge indicator. Per-device hiding. Idle disconnect for wireless pads. Live raw input. Force Raw Joystick mode for SDL3 misidentification. |

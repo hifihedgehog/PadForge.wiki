@@ -11,7 +11,7 @@ graph TD
     subgraph "Engine Thread (~1000Hz)"
         SDL[SDL_UpdateJoysticks]
         S1[Step 1: UpdateDevices<br/>SDL enumerate + Raw Input<br/>HIDMaestro virtual filter substring list]
-        S2[Step 2: UpdateInputStates<br/>SDL read axes/buttons/POV<br/>Force feedback + audio bass]
+        S2[Step 2: UpdateInputStates<br/>SDL read axes/buttons/POV<br/>Gesture + menu ticks<br/>Force feedback + audio bass]
         RL[RemoteLinkPollTick<br/>#138 per-device delta accumulate]
         ENG[Engage settles<br/>gyro / trigger-route / haptic-mirror #185]
         MS[UpdateMotionSnapshots<br/>Gyro/Accel, native SDL sensor frame]
@@ -64,11 +64,12 @@ graph TD
     style S6 fill:#e8f5e9
 ```
 
-The pipeline is a `partial class InputManager` split across ten files:
+The pipeline is a `partial class InputManager` split across eleven files:
 
 | File | Step | Purpose |
 |---|---|---|
 | `InputManager.cs` | Main | Fields, Start/Stop, PollingLoop, trigger-route settle, motion snapshots, DSU broadcast |
+| `InputManager.MenuRuntime.cs` | Steps 2–4b | Radial / touch menu runtime (#9): `MenuContexts` keyed (slot, device, menu), ticked in Step 2, fired items read by Step 3 rows and activators, direct bindings delivered in Step 4b |
 | `InputManager.Step1.UpdateDevices.cs` | Step 1 | Device enumeration and lifecycle |
 | `InputManager.Step2.UpdateInputStates.cs` | Step 2 | Input state reading and force feedback |
 | `InputManager.Step3.UpdateOutputStates.cs` | Step 3 | Mapping engine (input -> Gamepad) |
@@ -701,8 +702,9 @@ private void UpdateInputStates()
       For PTP devices, `_ptpReader.ReadInto` allocates `state.Touchpads[0]` if absent and copies the in-progress committed frame state. See [[Engine Library|Engine-Library#precisiontouchpadreader]] for the reader's tip-switch, multi-report frame assembly, and HID-contact-id-stable slot assignment.
    c. **Atomic reference swap**: `ud.InputState = newState` (thread-safe for UI readers)
    d. Set `ud.InputStateTime = DateTime.UtcNow`
-   e. **Drive the touchpad gesture engine**: `UpdateGestureContexts(ud, newState)` ticks the per-(slot, device, padIdx) recognizer for every slot the device is assigned to. See [[Touchpad]] for the per-slot fan-out semantics.
-   f. Call `ApplyForceFeedback(ud)`. Apply rumble to the physical device.
+   e. **Drive the gesture engines**: `UpdateGestureContexts(ud, newState)` ticks the per-(slot, device, padIdx) touchpad recognizer for every slot the device is assigned to (see [[Touchpad]] for the per-slot fan-out semantics), then `UpdateMouseGestureContexts(ud, newState)` runs the mouse-gesture recognizer (#200), the sibling lane for mouse-class devices.
+   f. **Tick the menu runtime**: `UpdateMenuContexts(ud, newState)` advances the per-(slot, device, menu) hover-commit state for every slot the device is assigned to. Unlike the touchpad walk it is not gated on the device having touchpads, because sticks host menus too. Fired items are read back through `SourceCoercion.MenuItemFiredProvider` by mapping rows, shift activators, and macro descriptor triggers.
+   g. Call `ApplyForceFeedback(ud)`. Apply rumble to the physical device.
 
 ### Pointer and Mouse-Sensor Reads
 
@@ -771,6 +773,8 @@ ud.ForceFeedbackState.SetDeviceForces(ud, ud.Device, firstPadSetting, _combinedV
 ```
 
 `ForceFeedbackState.SetDeviceForces` then picks `SDL_RumbleJoystick` (with `uint.MaxValue` duration + change-detection) for the scalar-rumble path, or falls back to SDL haptic effects (LeftRight > Sine > Constant) for devices without native rumble. The directional-haptic branch handles HID PID joysticks / wheels.
+
+**Sony dispatcher keepalive:** Step 2 also walks all 16 slots to keep the Sony `UserEffectsDispatcher`'s 33 ms timer running while anything needs its per-tick write: game or test rumble (main or impulse-trigger motors), an active macro rumble override, a steering at-lock trigger pulse (#94), a live touchpad swipe-haptic burst (`TouchpadPulseService.IsSlotActive(padIndex)`, #219), audio rumble, or a nonzero constant force. The swipe-haptic poke matters on an otherwise idle slot: the burst rides the dispatcher's rumble bytes, so a parked timer would silently drop it.
 
 ### Idle Detection
 
@@ -1015,8 +1019,10 @@ private void UpdateOutputStates()
    f. Save `us.RawMappedState = rawMapped` (pre-deadzone snapshot for UI preview)
    g. **Type-specific raw mapping** based on `SlotControllerTypes[slot]`:
       - Extended Custom HID: `MapInputToExtendedRaw(ud.InputState, ps, SlotCustomLayouts[slot], mappingSet, deviceGuid, slot)` using dictionary-based descriptor mappings
-      - MIDI: `MapInputToMidiRaw(ud.InputState, ps, ccCount, noteCount)` for MIDI CC/note output
-      - KeyboardMouse: `MapInputToKbmRaw(ud.InputState, ps)` for keyboard/mouse output
+      - MIDI: `MapInputToMidiRaw(ud.InputState, ps, ccCount, noteCount, mappingSet, deviceGuid, slot)` for MIDI CC/note output
+      - KeyboardMouse: `MapInputToKbmRaw(ud.InputState, ps, mappingSet, deviceGuid, slot)` for keyboard/mouse output
+
+      All three carry the `MappingSet` context so their per-target evaluators resolve rows shift-layer aware (#221, see [Shift Layer Activators](#shift-layer-activators-and-the-cycle-cursor)).
 
 ### MapInputToGamepad
 
@@ -1342,6 +1348,14 @@ Uses dictionary-based mappings (`ps.GetExtendedMapping("ExtendedAxis0")`, etc.) 
 - **POVs**: Direction buttons (`ExtendedPov0Up`, etc.) mapped to continuous POV values (0–35900 centidegrees, 0xFFFFFFFF = centered) via `DirectionToContinuousPov()`
 - **Deadzones**: Applied per-stick and per-trigger using the same `ApplySingleDeadZone` / `ApplyTriggerDeadZone` methods
 
+### KBM Mouse Lanes: Flick Stick and the Absolute Touchpad Pointer
+
+`MapInputToKbmRaw` runs two 4.1.0 lanes ahead of the relative mouse-delta chain, both resolved layer-aware through `FindActiveRowForTarget`.
+
+**Flick stick (#225).** `TickFlickStickSources(state, mappingSet, thisDeviceGuid, slotIndex)` ticks every "Flick Stick" source on the active `KbmMouseX` row through `SourceKindRuntime.TickFlickStick` and sums the result into `KbmRawState.MouseFlickX`, a dedicated exact-counts lane, additive and independent of the velocity/absolute chain. The tick emits calibrated mouse counts (counts-per-360 on the source), not a `[-1..+1]` deflection. The same sources read as 0 through the coercion path, so a mixed gyro+flick row still sums its other sources normally. `KeyboardMouseVirtualController` forwards the counts 1:1 via `AccumulateMouseMoveInput`, bypassing `MouseSensitivity` and the sub-pixel velocity accumulator, because the engine tick already carries its own sub-count residual and scaling would break the flick = exact camera angle contract. Layer hosting is the headline: while the hosting layer is off the row never evaluates, the tick's frame-sequence gap detection re-arms on the next engage, and no residual counts are emitted.
+
+**Absolute touchpad pointer (#9 B-15).** `FindEngagedTouchpadPointerSource` looks for an engaged "Touchpad N Pointer" source on the active `KbmMouseX` / `KbmMouseY` row and, while a finger is in contact inside the source's window, routes the evaluated position to the absolute-cursor channel (`KbmRawState.MouseAbsX/Y` + `MouseAbsValid`), the same channel the Wii IR pointer drives. The claim is engagement-gated so a row mixing relative sources (gyro, a stick) with a pointer source keeps its relative delta while no finger is down. The moment a finger lands, the row routes absolute and warps the cursor (Steam's `mouse_region` behavior). Delivery is `SetCursorPos` over the primary monitor in `KeyboardMouseVirtualController`. A lifted finger leaves the lane unclaimed and contributes no delta, so the cursor holds its last position.
+
 ---
 
 ## Mouse Cursor as a Mapping Source
@@ -1448,6 +1462,8 @@ The 3.6.0 device work added four `SourceType` values to `SourceCoercion.SourceTy
 
 This is the Step 3 companion path. At the start of each per-device pass, `ApplyMappingSetToGamepad` (in `InputManager.Step3.MappingSetEval.cs`) calls `ResolveActiveLayerMask` to pick the layer mask in force for this slot and device, then rows whose `LayerMask` does not match are skipped. The activator configuration is static data in `MappingSet.ShiftActivators`. The engaged/latched/cursor state is per-slot runtime that resets on launch, profile switch, and slot-index compaction. See [[Shift Layers]] for the user-facing configuration.
 
+Since 4.1.0 the gamepad pass is not the only layer-aware dispatch. The four non-gamepad per-VC output evaluators (Extended, MIDI, Keyboard+Mouse, Touchpad) resolve each target's row through `FindActiveRowForTarget`, which picks the same row `ApplyMappingSetToGamepad` would: the engaged layer's row when it has sources, the Base row under `InheritUnmapped` fallthrough, or a suppressed result (replace mode / `NoInherit`) that tells the caller to skip the legacy per-key descriptor fallback so replace-mode suppression cannot leak the Base mapping back in (#221). They previously hard-filtered to Base via `FindBaseRowForTarget`. The engaged mask is read through the pure `GetEngagedLayerMask`. The activator tick already ran on the slot's gamepad pass, so these reads never re-tick the state machine.
+
 ### The ShiftActivator DTO
 
 **File:** `PadForge.Engine/Data/ShiftActivator.cs`
@@ -1504,7 +1520,7 @@ The activator latch state does not live on the DTO. `InputManager.Step3.MappingS
 
 ### UpdateActivatorState mode machine
 
-`UpdateActivatorState` reads the activator input through `ReadActivatorInput` (which dispatches on `Kind`), applies the `DelayMs` gate, then switches on `Mode`. The shared engagement helper is `UpdateStack(rt, actIdx, engaged)`, which keeps `Stack`'s tail at the most-recently-engaged activator. Re-engaging an already-held activator does not churn the stack, but a release-then-press moves it to the tail, giving last-engaged-wins.
+`UpdateActivatorState` reads the activator input through `ReadActivatorInput` (which dispatches on `Kind`), applies the `DelayMs` gate, then switches on `Mode`. `ReadActivatorInput` takes the true slot index, so an activator descriptor reads the same slot-scoped source families (menu-item fires, per-(device, slot) tuning) a mapping row on the slot would (#9 B-17). The shared engagement helper is `UpdateStack(rt, actIdx, engaged)`, which keeps `Stack`'s tail at the most-recently-engaged activator. Re-engaging an already-held activator does not churn the stack, but a release-then-press moves it to the tail, giving last-engaged-wins.
 
 | `Kind` | Engaged when |
 |---|---|
@@ -1643,6 +1659,14 @@ For each slot (0–15):
    - `EvaluateSlotMacros(ref Gamepad, MacroItem[])` for standard slots (Xbox / PlayStation / Gamepad-preset Extended / KBM)
    - `EvaluateSlotMacrosCustomExtended(ref ExtendedRawState, MacroItem[])` for custom Extended slots (operates on `uint[]` button words instead of `ushort` Gamepad.Buttons)
 
+After the per-slot pass, `CollectMenuDirectOutputs()` delivers menu direct bindings, then `ReconcileLatchedKeys()` settles the frame's latched-key set once for all slots (both below).
+
+### Menu Direct Outputs and the Latched-Key Reconcile
+
+`EvaluateMacros()` opens each frame by clearing `_desiredLatchedKeys`, the set of virtual keys the frame wants held down. The per-slot evaluators add every enabled macro's latched `ToggleKey` action (#9 wave 1b), then `CollectMenuDirectOutputs()` adds fired menu items (#9 B-17): a hand-authored menu cell can carry one direct binding, either a virtual key that joins the desired set (held while the item is fired, released the frame the fire ends) or a VC button mask OR'd into `CombinedOutputStates[slot].Buttons` like a macro ButtonPress (skipped for custom Extended slots). Imported Workshop menus carry no direct bindings. Their items deliver through mapping rows and macro descriptor triggers keyed on the item's fired descriptor.
+
+`ReconcileLatchedKeys()` then runs once, after every slot has contributed. It diffs the desired set against `_latchedKeysDown` and sends only the boundary transitions: one KeyUp per key that left the set, one KeyDown per key that entered. Steady-state frames send nothing. Rebuild-and-diff is what releases a latched key when its macro is disabled, deleted, or replaced by a profile switch, since the key simply stops appearing in the desired set. Restriction is enforced at collection time (a restricted slot's latches never enter the set), so a KeyUp is always deliverable.
+
 ### Trigger Detection
 
 **Combo trigger evaluation**. All active components must match simultaneously (AND logic across categories):
@@ -1659,6 +1683,10 @@ For each slot (0–15):
    - ALL specified axes must exceed their threshold (AND logic within axis group)
 
 3. **POV directions** (`macro.TriggerPovs[]`): Stored as `"povIndex:centidegrees"` strings (e.g., `"0:0"` for POV 0 Up). Each POV must be within a 45-degree sector (+/-2250 centidegrees) of the target direction. Uses `FindOnlineDeviceByInstanceGuid` to read raw POV from the trigger device.
+
+4. **Descriptor entries** (#9 B-9): Trigger entries carrying a mapping-source descriptor evaluate through the same `SourceCoercion.EvaluateForButtonTarget` reader a mapping row gets, with the row's per-(device, slot) tuning and engage gates and a 50% default threshold (`DescriptorTriggerThresholdPercent`, matching `MappingSource.DeadZone`'s default). Any source family a row can read, including menu-item fires, can arm a macro.
+
+**Device-free entries** (#9 B-9): A trigger entry with an empty `DeviceGuid` means "the device on the macro's slot", the macro-side mirror of the mapping engine's empty `MappingSource.DeviceGuid` contract (the Workshop translator emits it on every binding). Where a concrete entry reads one device, a device-free entry is satisfied when ANY online device on the macro's slot satisfies it. A slot with no online devices satisfies nothing, matching the offline-concrete-device behavior.
 
 **Always trigger mode**: When `TriggerMode == Always`, trigger check is skipped and `triggerActive = true`. Runs every frame. Useful for continuous axis-to-mouse or axis-to-volume mappings.
 
@@ -1735,7 +1763,14 @@ public enum MacroActionType
     TextBlock,             // Type Unicode text via SendInput KEYEVENTF_UNICODE (#201)
     PointerModeCycle,      // Advance the Wii pointer mode through a checked subset (#203)
     PointerModeSet,        // Set the Wii pointer mode to a fixed mode (#203 follow-up)
-    GuideLedBrightness     // Set the Guide/Home LED brightness on capable pads (#209)
+    GuideLedBrightness,    // Set the Guide/Home LED brightness on capable pads (#209)
+    // Appended in 4.1.0 (#9, members 33–38, ordinals pinned from 34)
+    MoveMouseToScreenPosition, // Warp the cursor to a fixed primary-monitor pixel (one SetCursorPos per fire)
+    RepeatKeyWhileHeld,    // Keyboard turbo: full key pulse every IntervalMs while the trigger is held
+    RepeatVcButtonWhileHeld, // VC-button turbo: 50% duty-cycle square wave on the target buttons
+    ToggleVcButton,        // Latch/unlatch VC buttons, OR'd into the combined output every frame
+    ToggleKey,             // Latch/unlatch keyboard keys via the per-frame latched-key reconcile
+    GyroRecenter           // Re-reference the slot's gyro-aim state to the current pose (B-18)
 }
 ```
 
@@ -2315,4 +2350,4 @@ The concrete device identity (Xbox 360 Wired, DualSense, Logitech G920, ...) is 
 
 ---
 
-*Last updated for PadForge 4.0.0.*
+*Last updated for PadForge 4.1.0.*

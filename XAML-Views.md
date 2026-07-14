@@ -312,7 +312,7 @@ Drag to reorder (same adorner system as sidebar):
 
 **Files:** `PadPage.xaml`, `PadPage.xaml.cs`
 
-Per-slot configuration: two-tier tab strip, optional config bars, and 15 tab panels (Tags 0-14). Tier 1 (slot scope) holds Preview, Mappings, Macros. Tier 2 (device scope) holds the device selector and the capability tabs, most gated on source-device capability.
+Per-slot configuration: two-tier tab strip, optional config bars, and 16 tab panels (Tags 0-15). Tier 1 (slot scope) holds Preview, Mappings, Macros, Menus. Tier 2 (device scope) holds the device selector and the capability tabs, most gated on source-device capability.
 
 ### Layout Structure
 
@@ -322,7 +322,8 @@ Grid (3 rows)
 │   ├─ Tier 1 (slot scope, ember underline): slot tabs pushed right (TabStripButton, GroupName="PadTab")
 │   │   ├─ RadioButton "Preview" (Tag=0, x:Name="TabController", AutomationId="TabController")
 │   │   ├─ RadioButton "Mappings" (Tag=2, AutomationId="MappingsTab")
-│   │   └─ RadioButton "Macros" (Tag=1, AutomationId="MacrosTab")
+│   │   ├─ RadioButton "Macros" (Tag=1, AutomationId="MacrosTab")
+│   │   └─ RadioButton "Menus" (Tag=15, AutomationId="MenusTab", #9)
 │   └─ Tier 2 (device scope, cold underline): scope label + device ComboBox on the left,
 │      capability tabs pushed right in a WrapPanel (TabStripButtonCold, GroupName="PadTabDevice")
 │       ├─ ComboBox (MappedDevices; item = LivenessFlame Path + Name + battery)
@@ -342,7 +343,7 @@ Grid (3 rows)
 │   ├─ ExtendedConfigBar (Visibility=Collapsed unless OutputType==Extended)
 │   └─ MidiConfigBar (Visibility=Collapsed unless OutputType==Midi)
 ├─ Invisible MappingsCountIndicator (for UI Automation)
-└─ Row 2 (*): TabControl (hidden header via ControlTemplate), one TabItem per Tag (0-14),
+└─ Row 2 (*): TabControl (hidden header via ControlTemplate), one TabItem per Tag (0-15),
    SelectedIndex bound to SelectedConfigTab
 ```
 
@@ -363,7 +364,7 @@ Grid (3 rows)
 
 ### Custom Tab Strip
 
-Two `RadioButton` groups. The slot tier (Preview / Mappings / Macros) uses `TabStripButton` with `GroupName="PadTab"`. The device tier (Sticks through Mouse) uses `TabStripButtonCold` with `GroupName="PadTabDevice"`. The two groups are independent so WPF never auto-unchecks across tiers. `SyncTabStripSelection()` keeps exactly one tab checked overall (#175 item 18: only the tier owning the active tab shows a highlight). Each button stores its Tag (0-14) and sets `vm.SelectedConfigTab = Tag` on click via `TabBtn_Click`.
+Two `RadioButton` groups. The slot tier (Preview / Mappings / Macros / Menus) uses `TabStripButton` with `GroupName="PadTab"`. The device tier (Sticks through Mouse) uses `TabStripButtonCold` with `GroupName="PadTabDevice"`. The two groups are independent so WPF never auto-unchecks across tiers. `SyncTabStripSelection()` keeps exactly one tab checked overall (#175 item 18: only the tier owning the active tab shows a highlight). Its slot-tier test is `selected <= 2 || selected == 15`, since Menus (Tag 15) is the appended TabItem's index rather than a tier-2 tag. Each button stores its Tag (0-15) and sets `vm.SelectedConfigTab = Tag` on click via `TabBtn_Click`.
 
 A `TabControl` with hidden header (custom `ControlTemplate` showing only `PART_SelectedContentHost`) provides content switching. `SelectedIndex` is bound to `SelectedConfigTab`.
 
@@ -376,12 +377,13 @@ Tabs hidden by output type and by source-device capability:
 | Preview | Visible | Visible | Visible | always |
 | Macros | Visible | Visible | Visible | always |
 | Mappings | Visible | Visible | Visible | always |
+| Menus | Visible | Visible | Visible | always (slot scope, #9) |
 | Sticks | Visible | Visible (Mouse X/Y + Scroll) | **Hidden** | always within Xbox/PS/Extended |
 | Triggers | Visible | **Hidden** | **Hidden** | always within Xbox/PS/Extended |
 | Force Feedback | Visible if `hasForceFeedback` | **Hidden** | **Hidden** | selected device's CapType is stick-class (Gamepad / Joystick / Driving / Flight / FirstPerson). Hidden for keyboard / mouse / touchpad / MIDI even on an Xbox/PS/Extended slot |
 | Impulse Triggers | Visible if `hasImpulseTriggers` | **Hidden** | **Hidden** | source device has impulse-trigger motors (Xbox One / One S / Elite / Elite Series 2 / Series X\|S, Microsoft VID). Xbox 360 and DualSense excluded |
 | Adaptive Triggers | Visible if `hasAdaptiveTriggers` | **Hidden** | **Hidden** | source device is a DualSense or DualSense Edge |
-| Lighting | Visible if `hasLightbar \|\| hasGuideLed` | **Hidden** | **Hidden** | a lightbar (DS4 / DualSense family) shows the lightbar cards. A Guide-button LED (XInput/GIP Xbox pad over USB, or the 2015 Steam Controller) shows only the `GuideLedCard` (#209) |
+| Lighting | Visible if `hasLightbar \|\| hasGuideLed` | **Hidden** | **Hidden** | a lightbar (DS4 / DualSense family) shows the lightbar cards. A Guide/HOME-button LED shows only the `GuideLedCard`: XInput/GIP Xbox pad over USB or the 2015 Steam Controller (#209), plus the Switch home-LED population (#226: Pro Controller, right Joy-Con, Joy-Con pair, charging grip) |
 | Gyro | Visible if `hasGyro` | **Hidden** | **Hidden** | source device has a gyro sensor |
 | Pointer | Visible if `hasIrPointer` | **Hidden** | **Hidden** | source device is an IR-capable Wii Remote (#146) |
 | Touchpad | Visible if `hasTouchpad` | **Hidden** | **Hidden** | source device has a touchpad (DualSense family, DS4, Steam Controller) |
@@ -389,7 +391,7 @@ Tabs hidden by output type and by source-device capability:
 | Audio | Visible if `hasAudio` | **Hidden** | **Hidden** | source has a speaker (DualSense / DS4 / Wii Remote) or plays HD haptic tones (Joy-Con, Switch Pro, Steam Controller / Deck, SC 2026) (#147) |
 | Mouse | Visible if source is a mouse | **Hidden** | **Hidden** | source device is a mouse (per-device mouse-gesture settings, #200) |
 
-Tag numbers: Preview 0, Macros 1, Mappings 2, Sticks 3, Triggers 4, Force Feedback 5, Adaptive Triggers 6, Lighting 7, Gyro 8, Impulse Triggers 9, Touchpad 10, Wheel 11, Audio 12, Pointer 13, Mouse 14. The Audio tab was speaker-only before 3.6.0. It now shows for any haptic-tone pad as well. The Lighting tab used to be lightbar-only. It now also raises for a device with only a Guide-button LED (#209): the lightbar cards (`LightbarModeCard`, `LightingLightbarSubtitle`, `LightingPlayerIdleHint`) collapse and the `GuideLedCard` brightness control takes their place.
+Tag numbers: Preview 0, Macros 1, Mappings 2, Sticks 3, Triggers 4, Force Feedback 5, Adaptive Triggers 6, Lighting 7, Gyro 8, Impulse Triggers 9, Touchpad 10, Wheel 11, Audio 12, Pointer 13, Mouse 14, Menus 15. The Audio tab was speaker-only before 3.6.0. It now shows for any haptic-tone pad as well. The Lighting tab used to be lightbar-only. It now also raises for a device with only a Guide/HOME-button LED (#209, and since #226 the Switch home-LED devices: Pro Controller, right Joy-Con, Joy-Con pair, charging grip): the lightbar cards (`LightbarModeCard`, `LightingLightbarSubtitle`, `LightingPlayerIdleHint`) collapse and the `GuideLedCard` brightness control takes their place.
 
 If the selected tab is hidden, the view auto-switches to Preview (index 0). `SyncTabVisibility()` toggles the device-tier capability tabs from the selected device's capabilities, and also drives the motor activity bars (`MotorBarsGrid`).
 
@@ -721,6 +723,50 @@ Two per-source sensitivity rows render inside the mapping source editor, each ga
 ### Pointer Tab (Tab 13). IR Camera Tuning (#146)
 
 Wii Remote IR camera tuning. `TabPointer` (Tag 13) is `Visibility="Collapsed"` by default and shown by `SyncTabVisibility()` only when the selected mapped device is an IR-capable Wii Remote (`hasIrPointer`). Hosts the IR sensor-bar position and related pointer tunables.
+
+### Menus Tab (Tab 15). Detailed
+
+Radial / touch menu editor (#9). Slot tier like Macros: menus live on the slot's `MappingSet`. Tag 15 is the appended TabItem's index.
+
+```
+Grid (3 columns)
+├─ Col 0 (250px): Menu list panel
+│   ├─ WrapPanel.Top: Add / Remove / Duplicate buttons
+│   │   (AutomationIds "MenuAddButton" / "MenuRemoveButton")
+│   └─ ListBox (Menus, SelectedItem=SelectedMenu, DisplayMemberPath="Name",
+│      EmberSelectListItem container style)
+├─ Col 1 (Auto): GridSplitter (4px, draggable)
+└─ Col 2 (*): Empty state OR menu editor
+    ├─ Empty state (visible while !HasSelectedMenu): outline flame Path
+    │   + Menu_EmptyHint cold guidance text, same shape as Macros
+    └─ ScrollViewer (DataContext=SelectedMenu, gated on HasSelectedMenu)
+        └─ StackPanel
+            ├─ Menu Name TextBox (UpdateSourceTrigger=PropertyChanged) + Enabled CheckBox
+            ├─ Style ComboBox (KindOptions → KindIndex: Radial Ring / Touch Grid)
+            ├─ Host Input ComboBox (HostOptions → SelectedHost)
+            │   + Record button (MenuHostRecordCommand from the TabItem DataContext,
+            │     glyph = HostRecordIcon) + Reset (ResetHostCommand)
+            ├─ Pad Half ComboBox (HostHalfOptions → HostHalfIndex,
+            │   visible on HostIsTouchpad)
+            ├─ Fire Mode ComboBox (FireOptions → FireTypeIndex) + Reset
+            ├─ Cells NumberBox (1-20 → CellCount)
+            │   + Center Cell CheckBox (HasCenter, radial only) + Reset
+            ├─ Engage Deadzone Slider + NumberBox (1-95 → EngageDeadzonePercent) + Reset
+            ├─ Menu Overlay geometry card (CardBorder, header + ResetGeometryCommand)
+            │   ├─ Show Labels CheckBox (ShowLabels)
+            │   ├─ Screen Position NumberBox pair (0-100 → PosXPercent / PosYPercent)
+            │   ├─ Size NumberBox (10-400 → ScalePercent) + "%"
+            │   └─ Opacity NumberBox (5-100 → OpacityPercent) + "%"
+            └─ Cell Bindings ItemsControl (Cells)
+                └─ per cell: Header + Label TextBox (LostFocus)
+                    + Binding ComboBox (BindingKindOptions → BindingKind)
+                    + key picker (KeyOptions → SelectedKeyVk, visible on ShowKeyPicker)
+                    OR button picker (ButtonOptions → SelectedButtonFlag,
+                       visible on ShowButtonPicker)
+                    + Reset (ResetCellCommand)
+```
+
+Every setting row carries the canonical Reset button, and the host row carries Record too (the Aim Engage cluster shape). The record button binds `MenuHostRecordCommand` on the PadViewModel through the TabItem's DataContext because the editor panel's own DataContext is the selected `MenuEditorItem`.
 
 ### HIDMaestro Profile Bar
 
@@ -1396,6 +1442,14 @@ Touchpad gesture recorder (#88). `FluentWindow` (640x660) that captures a stroke
 **Files:** `TouchpadOverlay.xaml`, `TouchpadOverlay.xaml.cs`
 
 Transparent, topmost `Window` that mirrors the touchpad surface with live finger dots and a fixed 32px click bar in the bottom row. Repositionable via the surface drag region, stylus press-and-hold / feedback suppressed.
+
+### MenuOverlayWindow
+
+**Files:** `MenuOverlayWindow.xaml`, `MenuOverlayWindow.xaml.cs`
+
+On-screen radial / touch menu HUD (#9). A click-through, never-activated `Window` (`WindowStyle="None"`, `AllowsTransparency`, `Topmost`, `ShowInTaskbar="False"`, `ShowActivated="False"`, `SizeToContent="WidthAndHeight"`) following the ShiftLayerFlyout precedent: `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT` applied on Loaded, plus a `WndProc` hook answering `WM_MOUSEACTIVATE` with `MA_NOACTIVATE`, so it never steals focus from the game and never eats a click.
+
+Owned by `InputService`, which pulls `InputManager.ActiveMenuOverlay` on the ~30 Hz UI timer (created lazily on first engage, hidden when no menu is engaged or the Dashboard's `EnableMenuOverlay` is off) and calls `UpdateFromSnapshot`. Content is built in code on a bare `Canvas`: annular wedge `Path` geometries for radial rings (a single slot renders as the full donut), rounded `Rectangle` cells for grids. Geometry rebuilds only when the menu identity or its `GeometrySig` (kind, cell count, center, labels, scale, position, opacity, name, item labels) changes. The per-tick work is the hover restyle: the hovered cell fills with `SystemAccentColorPrimaryBrush` when resolvable, ember orange otherwise. `MaxRenderCells` (64) caps the visual build. A hand-hacked config past that still hovers and commits, the window just refuses to build an unbounded visual. The window is centered at the menu's `PosXPercent` / `PosYPercent` on the primary work area (50/50 = centered), clamped fully on screen. Theme-aware through dark / light brush pairs re-applied on every rebuild.
 
 ### RemoteLinkPairDialog
 

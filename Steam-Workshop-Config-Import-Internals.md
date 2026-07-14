@@ -1,6 +1,6 @@
 # Steam Workshop Config Import Internals
 
-*The `PadForge.SteamWorkshop` assembly (anonymous Steam clients, VDF parser, typed config model, translator, cache), the engine substrate it rides on (the abstract Gamepad descriptor family, generic per-source Sensitivity, two macro actions), and the app-side dialog, materializer, and provenance plumbing.*
+*The `PadForge.SteamWorkshop` assembly (anonymous Steam clients, VDF parser, typed config model, translator, cache), the engine substrate it rides on (the abstract Gamepad descriptor family, generic per-source Sensitivity, the macro-action family), and the app-side dialog, materializer, and provenance plumbing.*
 
 This is the developer-side companion to [[Steam Workshop Config Import]] (the user guide) and issue #9.
 
@@ -29,8 +29,9 @@ This is the developer-side companion to [[Steam Workshop Config Import]] (the us
 | `PadForge.App/Services/WorkshopProfileMaterializer.cs` | `TranslatedProfile` → `ProfileData`. |
 | `PadForge.App/MainWindow.xaml.cs` | Dialog entry, import sink, cache clear, update check. |
 | `PadForge.App/Services/SettingsService.cs` | `EnableCommunityConfigLookup`, `ShowLegacyWorkshopConfigs`, `SteamWorkshopSource`. |
-| `PadForge.Engine/Common/Mapping/SourceCoercion.cs` | Gamepad alias table, generic Sensitivity, pressure read. |
-| `PadForge.SteamWorkshop.Tests/` | Parser, client, cache, and translation tests plus 20 golden fixtures. |
+| `PadForge.Engine/Common/Mapping/SourceCoercion.cs` | Gamepad alias table, generic Sensitivity, pressure read, the flick stick and touchpad pointer families. |
+| `PadForge.Engine/Menus/MenuDefinitionEntry.cs` (+ `MenuEvaluator.cs`, `MenuSelectionMath.cs`) | The menu model translated menus land on. See [[Menus]] and the engine pages. |
+| `PadForge.SteamWorkshop.Tests/` | Parser, client, cache, and translation tests: `TranslationEdgeTests` plus per-wave suites (`WaveOneA`, `WaveTwoA`, `WaveThree`, `WaveFour`, `WaveFourB`, `WaveFourC`) and 30 golden fixtures. |
 
 The assembly targets `net10.0-windows`, references `PadForge.Engine`, and carries a single direct NuGet dependency: `SteamKit2` 3.4.0 (LGPL 2.1). protobuf-net (3.2.56) and ZstdSharp.Port (0.8.7) arrive transitively through it.
 
@@ -110,9 +111,25 @@ The version gate rejects anything below 3 with the exact reason: "Steam Input co
 
 ## ConfigTranslator
 
-`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a name and description, slot-demand flags (`NeedsXboxSlot`, `NeedsKbmSlot`), and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job. The Xbox demand flag is true for rows (identity bindings and matched-side analog passthroughs included, since they emit rows now), activators, or macros (their triggers read the Xbox slot's combined output). An `Identities.Count` clause remains as belt-and-braces for the row-cap edge. The KbM flag is true for its own rows or activators. The materializer creates only the demanded slots, Xbox first when present so macro trigger pad indices hold, so a pure keyboard layout imports as a single KbM pad. It also stamps `MappingSet.Authoritative` on both sets it places.
+`Translate(config, options)` produces a `TranslatedProfile`: two `MappingSet`s (`XboxMappingSet`, `KbmMappingSet`), a macro list, a menu list (`Menus`, `MenuDefinitionEntry` objects from `PadForge.Engine.Menus`), a name and description, slot-demand flags (`NeedsXboxSlot`, `NeedsKbmSlot`), and a `TranslationReport`. It never touches `ProfileData`. That is the materializer's job. The Xbox demand flag is true for rows (identity bindings and matched-side analog passthroughs included, since they emit rows now), activators, or macros whose triggers read the Xbox slot's combined output. A macro riding a device-free `InputDevice` trigger (paddle, touchpad, gyro) demands no Xbox slot on its own. An `Identities.Count` clause remains as belt-and-braces for the row-cap edge. The KbM flag is true for its own rows or activators, and for menus when no Xbox slot is demanded, so every import with a menu has a slot to carry it. The materializer creates only the demanded slots, Xbox first when present so macro trigger pad indices hold, so a pure keyboard layout imports as a single KbM pad. It stamps `MappingSet.Authoritative` on both sets it places and clones each menu onto every created slot's `MappingSet.Menus`.
 
 `TranslationOptions` has exactly four fields: `FileId` (feeds deterministic layer names), `PreferredLanguage` (default `"english"`, for localized title fallback), `ProfileNameOverride`, and `IncludedPresetIds`, the preset filter the dialog's chips re-run translation with (null means all).
+
+### Translator version history
+
+`TranslationReport.CurrentTranslatorVersion` is **7**. Each report stamps the version it was produced under, and the summary digest leads with it. The bumps:
+
+| Version | Commit | What it added |
+|---|---|---|
+| 1 | `1087f9bb` | Initial translator: authoritative sets, identity rows, matched-side analog passthroughs, split routing, presets and layers, MOUSE_POSITION warp macros. |
+| 2 | `8667de96` (wave 1) | `single_button` and `gyro_to_mouse` modes, Steam Controller digital-trigger switch members, `#token` localized titles, inner deadzone, `set_led` lightbar and Guide-LED macros, `Long_Press` layer carries, the named-drop vocabulary (haptic, response curve, gyro button mask, activator delay, interruptible, player number, lizard mode, scroll gesture). |
+| 3 | `86fd8ef6` (wave 2) | `Long_Press` key and button macros, xinput `hold_repeats` turbo macros, activator `toggle` latches (`ToggleVcButton` / `ToggleKey`), `camera_reset` as gyro recenter, `mouse_region` cursor-clamp macros. |
+| 4 | `6196fa89` (wave 3) | Device-free `InputDevice` macro triggers (retired most `NoDeviceFreeTrigger` skips), DS4 and DualSense trackpad halves as region-windowed sources, `four_buttons`-on-trackpad quadrant collapse, per-row touchpad mouse sensitivity (retired `TouchpadTuningNotPerRow`). |
+| 5 | `caa347dc` (wave 4a) | `flickstick` mode as the Flick Stick source on `KbmMouseX`, with the group's `sensitivity` landing on `ParamFlickCountsPer360`. |
+| 6 | `495c8cc0` (wave 4b) | Trackpad `mouse_region` as Clean absolute `Touchpad {p} Pointer X/Y` rows (region geometry on `ParamPointerCenter` / `ParamPointerExtent`). Retired `AbsoluteMouseApproximated`: `absolute_mouse` is relative in Steam too, so the relative rows are faithful and Clean. |
+| 7 | `b006ee7e` (wave 4c) | `radial_menu` and `touch_menu` as first-class `MenuDefinitionEntry` menus with the on-screen overlay. Retired the `RadialMenuNeedsOverlay` / `TouchMenuNeedsOverlay` skips and the two-cell touch-spot approximation. |
+
+The Nintendo face-button folding (`7cfc8be3`, labels folded to positions for Switch-authored configs via `PhysicalSlotResolver.UsesNintendoLabels`) did not bump the version: it changed slot resolution, not report shape.
 
 ### Split-config routing
 
@@ -136,29 +153,35 @@ The first preset by id becomes the literal layer `"Base"`. Every other preset be
 
 | Steam Input construct | ShiftActivator |
 |---|---|
-| `mode_shift` | `Mode = "Hold"`, `InheritUnmapped = true` |
-| `controller_action HOLD_LAYER` | `Mode = "Hold"`, `InheritUnmapped = true` |
+| `mode_shift` | `Mode = "Hold"` (`"Toggle"` when the activator carries `toggle = 1`), `InheritUnmapped = true` |
+| `controller_action HOLD_LAYER` | `Mode = "Hold"` (`"Toggle"` with `toggle = 1`), `InheritUnmapped = true` |
 | `controller_action ADD_LAYER` | `Mode = "Toggle"`, `InheritUnmapped = true` |
-| `controller_action REMOVE_LAYER` | No activator. Partial `RemoveLayerApproximated`. |
+| `controller_action REMOVE_LAYER` | No activator. Partial `RemoveLayerApproximated` (approximated as toggle-off). |
 | `controller_action CHANGE_PRESET` | `Mode = "Custom"` with `JumpToLayer` |
 | Same-input CHANGE_PRESET pairs | Merged to `Mode = "Cycle"` (`CycleLayers` ordinal-sorted, `CycleIncludeBase` when a jump targeted Base) |
+| `Long_Press` layer switch | The carrying activator gains `DelayMs` from `long_press_time` (v2). |
 
-Activators duplicate onto whichever mapping set(s) actually contain the layer's rows. `Kind` is always `"Button"` (trigger pulls gate at `AxisThreshold = 0.5`).
+Activators duplicate onto whichever mapping set(s) actually contain the layer's rows. `Kind` is always `"Button"` (trigger pulls gate at `AxisThreshold = 0.5`). Since wave 4c, activators evaluate with their true slot index, so an activator descriptor can read slot-scoped families such as menu-item fires.
 
-### Group settings honored
+### Group and activator settings honored
 
-Only six setting keys are read anywhere in the translator:
+The v1 translator read six setting keys. The waves widened that considerably:
 
 | Setting | Handling |
 |---|---|
-| `sensitivity` | Mouse-output groups only. `ratio = clamp(sens / baseline, 0.05, 20.0)` with `StickMouseBaseline = 80`, `TrackpadMouseBaseline = 50`. Stick family → per-source `Sensitivity`; gyro family → `GyroSensitivity`; touchpad-finger family → not applied per row, Partial `TouchpadTuningNotPerRow`. |
-| `hold_repeats` | `key_press` → a `RepeatKeyWhileHeld` macro (Partial). `xinput_button` → row translates, repeat drops (Partial `RepeatDropped`). |
-| `repeat_rate` | Only meaningful with `hold_repeats`. Clamped 10–1000 ms into the macro interval. |
+| `sensitivity` | Mouse-output groups: `ratio = clamp(sens / baseline, 0.05, 20.0)` with `StickMouseBaseline = 80`, `TrackpadMouseBaseline = 50`. Stick family → per-source `Sensitivity`; gyro family → `GyroSensitivity`; touchpad-finger family → per-row `Sensitivity` (since v4). On a `flickstick` group it is Steam's Dots Per 360° and lands on `ParamFlickCountsPer360`. On a menu it is In-Menu Sensitivity, dropped as Partial `MenuTuningDropped`. |
+| `hold_repeats` + `repeat_rate` | `key_press` → a `RepeatKeyWhileHeld` macro. `xinput_button` → a `RepeatVcButtonWhileHeld` turbo macro (since v3), except identity and trigger-axis targets where the row keeps and the repeat drops (Partial `RepeatDropped`). `repeat_rate` clamps 10–1000 ms into the macro interval. |
+| `toggle` | On an activator: a `ToggleVcButton` / `ToggleKey` latch macro, or `Mode = "Toggle"` on a layer carry (since v3). No latch for the output → Partial `ToggleDropped`. |
+| `long_press_time` | Carries into the activator `DelayMs` on long-press layer switches. |
+| `deadzone_inner_radius` | Group deadzone. Also feeds a menu's `EngageDeadzonePercent`. |
 | `requires_click` | Trackpad d-pad wedges gain an AND-combined `"Touchpad {p} Click"` gate source. Dropped (Partial `ClickGateDropped`) when a second source joins the target. |
 | `output_trigger` | Crossed side emits an axis row to the opposite trigger. Matched side emits its own full-axis passthrough row via the `Finalize` matched-analog pass, with any click identity absorbed behind the analog source. |
 | `output_joystick` | Crossed stick emits `{dst}ThumbAxisX/Y` rows. Matched stick emits its own axis pair via the matched-analog pass. Trackpad-as-stick emits them as Partial `TrackpadFeatureRequired`. |
+| `mouse_region` geometry | `position_x/y`, `scale`, `sensitivity_horiz_scale`, `sensitivity_vert_scale` land on the pointer-source region params (trackpad host) or the clamp-macro geometry (stick and gyro hosts). `teleport_*` and `edge_binding_*` → Partial `MouseRegionTuningDropped`. |
+| Menu keys | `touchmenu_button_fire_type` (clamped 0–3), `touch_menu_position_x/_y`, `touch_menu_scale`, `touch_menu_opacity`, `touch_menu_show_labels`, `touch_menu_button_count`. |
+| Named drops | `haptic_intensity` aggregates into Partial `HapticIntensityDropped`. Response-curve and range keys → `ResponseCurveNotSupported`. `gyro_button` masks → `GyroButtonMaskDropped`. `delay_start` / `delay_end` → `ActivatorDelayDropped`. `interruptable` → `InterruptibleDropped`. Flick stick's `edge_binding_radius`, `mouse_smoothing`, `rotation`, `transition_time` → `FlickStickTuningDropped`. |
 
-`haptic_intensity`, `trackball`, `mouse_dampening_trigger`, and double-tap timing are not referenced and fall through silently (double-press activators are skipped whole).
+`trackball`, `mouse_dampening_trigger`, and double-tap timing are still not referenced and fall through silently (double-press activators are skipped whole).
 
 ### MOUSE_POSITION coordinates
 
@@ -172,9 +195,9 @@ Same config + same options = identical output, asserted by test. Ordering: prese
 
 ## TranslationReport
 
-`TranslationStatus`: `Clean = 0`, `Partial = 1`, `Skipped = 2`, `Error = 3`. Entries carry `Status`, `ReasonKey`, `ReasonArgs`, `SourcePath`, `Binding` (raw binding text), and `Emitted` (an unlocalized diagnostic trace like `KbmKey57 <- Touchpad 0 DPadUp`). The report also counts rows, macros, and activators per set, and `ToSummaryString()` renders the provenance digest (`v1 rows:x0+k46 macros:0 layers:3 clean:48 partial:6 skipped:23 errors:0`).
+`TranslationStatus`: `Clean = 0`, `Partial = 1`, `Skipped = 2`, `Error = 3`. Entries carry `Status`, `ReasonKey`, `ReasonArgs`, `SourcePath`, `Binding` (raw binding text), and `Emitted` (an unlocalized diagnostic trace like `KbmKey57 <- Touchpad 0 DPadUp`). The report also counts rows, macros, menus (`MenuCount`), and activators per set, and `ToSummaryString()` renders the provenance digest (`v7 rows:x0+k46 macros:2 menus:1 layers:3 clean:48 partial:6 skipped:23 errors:0`).
 
-Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display time so the manifest localizes. The full vocabulary, by family:
+Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display time so the manifest localizes. The vocabulary is append-only: keys a wave retires stay defined and localized so reports serialized under older translator versions render forever. The full vocabulary at v7, by family:
 
 ### Emission (Clean)
 
@@ -182,21 +205,36 @@ Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display 
 |---|---|
 | `Workshop_Tr_RowEmitted` | A mapping-row source emitted normally. |
 | `Workshop_Tr_ShiftLayerEmitted` | A shift activator emitted (`layer: {name}`). |
-| `Workshop_Tr_DefaultAutomapPassthrough` | Legacy, render-only. Older imports aggregated zero-row identity pad bindings per preset (`{count}`). Current imports emit explicit identity rows instead. |
+| `Workshop_Tr_MenuEmitted` | A radial or touch menu emitted (`{count}` bound cells). v7. |
+| `Workshop_Tr_MacroEmitted` | A macro emitted on a device-free `InputDevice` trigger with no feature gate. v4. |
+| `Workshop_Tr_ToggleLatchEmitted` | An activator `toggle` latch emitted (`latches {output}`). Clean when descriptor-triggered, Partial when it rides the Xbox combined output. v3. |
 
 ### Approximations and caveats (Partial)
 
 | Key | Trigger |
 |---|---|
 | `Workshop_Tr_TrackpadFeatureRequired` | Trackpad wedge / trackpad-as-stick / touch-spot rows that need a touchpad feature enabled (`Touchpad joystick output` or `Touchpad touch spots`). |
-| `Workshop_Tr_TouchpadTuningNotPerRow` | Touchpad-finger mouse axes with non-default `sensitivity`. |
 | `Workshop_Tr_SoftPressApproximated` | `soft_press` becomes a plain press threshold (a 15% deadzone on an analog trigger pull). Sources that need a touchpad feature report `TrackpadFeatureRequired` instead. |
-| `Workshop_Tr_AbsoluteMouseApproximated` | One per active `absolute_mouse` group: Steam positions the cursor absolutely on the pad surface, PadForge emits relative deltas. The group's rows still emit normally. |
-| `Workshop_Tr_MacroTriggerViaXboxOutput` | Key autofire, key-on-release, or cursor-warp macro emitted (triggers from the Xbox slot's combined output). |
-| `Workshop_Tr_RepeatDropped` | `xinput_button` with `hold_repeats`: row kept, turbo dropped. |
-| `Workshop_Tr_RemoveLayerApproximated` | `REMOVE_LAYER` has no direct activator equivalent. |
+| `Workshop_Tr_MacroTriggerViaXboxOutput` | A macro whose trigger reads the Xbox slot's combined output (autofire, key-on-release, or cursor warp on a standard pad button). |
+| `Workshop_Tr_RepeatDropped` | `xinput_button` with `hold_repeats` on an identity or trigger-axis target: row kept, turbo dropped. Other targets get a turbo macro instead (v3). |
+| `Workshop_Tr_RemoveLayerApproximated` | `REMOVE_LAYER` approximated as toggle-off. |
 | `Workshop_Tr_ClickGateDropped` | A `requires_click` gate abandoned when a second source joined the target. |
-| `Workshop_Tr_AutomapAlsoActive` | Legacy, render-only. Under the old zero-row design a re-natured source left its automap-default target live. Authoritative imported sets retired the condition. |
+| `Workshop_Tr_LongPressKeyTap` | A `Long_Press` key: taps at the threshold where Steam holds until release. v3. |
+| `Workshop_Tr_ToggleDropped` | An activator `toggle` with no latch for that output. v3. |
+| `Workshop_Tr_CameraResetApproximated` | `camera_reset` approximated as a gyro recenter. v3. |
+| `Workshop_Tr_MouseRegionApproximated` | A stick- or gyro-hosted `mouse_region` approximated as a centered cursor clamp while the surface is held (`{scale}%`, region center `{x}%, {y}%`). v3. Trackpad hosts go Clean via the pointer family instead (v6). |
+| `Workshop_Tr_MouseRegionTuningDropped` | `teleport_*` / `edge_binding_*` mouse-region keys dropped. v3. |
+| `Workshop_Tr_TouchQuadrantApproximated` | `four_buttons` cells share the hosting touch surface (no per-cell zones). v4. |
+| `Workshop_Tr_TrackpadHalfApproximated` | A binding hosted on one half of the touchpad where PadForge reads the whole pad. v4. |
+| `Workshop_Tr_MenuIconsDropped` | Menu cells with icons render text labels (`{count}` cells). v7. |
+| `Workshop_Tr_MenuTuningDropped` | In-menu `sensitivity` and other unsupported menu tuning. v7. |
+| `Workshop_Tr_FlickStickTuningDropped` | Flick stick keys with no PadForge equivalent (`edge_binding_radius`, `mouse_smoothing`, `rotation`, `transition_time`). v5. |
+| `Workshop_Tr_SetLedDefaultApproximated` | A restore-default `set_led` approximated as clearing the override. v2. |
+| `Workshop_Tr_HapticIntensityDropped` | Per-config aggregate of dropped haptic-feedback settings (`{count}` bindings). v2. |
+| `Workshop_Tr_ResponseCurveNotSupported` | Response curve and range settings dropped (`{keys}`). v2. |
+| `Workshop_Tr_GyroButtonMaskDropped` | `gyro_button` engage masks dropped (gyro engage is per pad in PadForge). v2. |
+| `Workshop_Tr_ActivatorDelayDropped` | `delay_start` / `delay_end` press delays dropped. v2. |
+| `Workshop_Tr_InterruptibleDropped` | A non-interruptible press behaves as a normal press. v2. |
 | `Workshop_Tr_MissingModeShiftGroup`, `Workshop_Tr_MissingPreset`, `Workshop_Tr_ActivatorInputNotSupported`, `Workshop_Tr_ShiftLayerEmpty`, `Workshop_Tr_PresetHasNoActivator` | Layer and preset-switch diagnostics: dangling references, activator sources that cannot drive a layer (gesture-gated wedges, gyro), layers that produced no rows, presets nothing switches to. |
 
 ### Skipped
@@ -205,13 +243,16 @@ Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display 
 |---|---|
 | `Workshop_Tr_GameActionsNotSupported` | Per-preset aggregate of `game_action` bindings (`{count}` in-game actions, Steam-only). |
 | `Workshop_Tr_SteamSystemAction` | `SCREENSHOT`, `SYSTEM_KEY_1`, `SHOW_KEYBOARD`. |
-| `Workshop_Tr_RadialMenuNeedsOverlay` | Every `radial_menu` group (`{sectors}`). Its `click` member still translates. |
-| `Workshop_Tr_TouchMenuNeedsOverlay` | A `touch_menu` that is not exactly a 2-cell trackpad menu (`{cells}`). |
-| `Workshop_Tr_MouseRegionNotSupported` | `mouse_region` groups. `click`/`touch`/`edge` members still translate. |
+| `Workshop_Tr_PlayerNumberActionNotSupported`, `Workshop_Tr_LizardModeActionNotSupported` | Steam-client actions with no equivalent. v2. |
 | `Workshop_Tr_ScrollWheelModeNotSupported` | The `scrollwheel` group mode (circular scrolling). Its `click` member still translates. |
-| `Workshop_Tr_LongPressNotSupported`, `Workshop_Tr_DoublePressNotSupported`, `Workshop_Tr_ReleaseActivatorNotSupported` | Unsupported activators. A `release` on a mouse or pad button skips. On a `key_press` it becomes an on-release macro instead. |
+| `Workshop_Tr_ScrollGestureModeNotSupported` | The `2dscroll` directional-swipe mode. v2. |
+| `Workshop_Tr_MenuEmpty` | A menu with no bound cells. v7. |
+| `Workshop_Tr_MenuSurfaceNotSupported` | A menu hosted on anything but a stick or trackpad (`{host}`). v7. |
+| `Workshop_Tr_FlickStickSurfaceNotSupported` | A trackpad-hosted `flickstick` (PadForge flick stick reads a physical stick). v5. |
+| `Workshop_Tr_LongPressNotSupported` | Residual only: a `Long_Press` that is not a key, button, or layer switch (for example a trigger-axis target). |
+| `Workshop_Tr_DoublePressNotSupported`, `Workshop_Tr_ReleaseActivatorNotSupported` | Unsupported activators. A `release` on a mouse or pad button skips. On a `key_press` it becomes an on-release macro instead. |
 | `Workshop_Tr_EdgeInputNotSupported` | An `edge` input on a non-trigger slot. |
-| `Workshop_Tr_NoDeviceFreeTrigger` | A macro-backed binding whose source has no Xbox button bit or macro axis (paddles, touchpads, gyro). |
+| `Workshop_Tr_NoDeviceFreeTrigger` | Residual only: a `mouse_region` hosted on a stick or gyro with nothing to engage it. Paddle-, touchpad-, and gyro-hosted macros translate via device-free triggers since v4. |
 | `Workshop_Tr_UnknownBindingType`, `Workshop_Tr_UnknownKey`, `Workshop_Tr_UnsupportedKey`, `Workshop_Tr_UnknownMouseButton`, `Workshop_Tr_UnknownXInputButton`, `Workshop_Tr_UnknownPhysicalInput`, `Workshop_Tr_UnknownGroupMode`, `Workshop_Tr_UnknownActivatorType`, `Workshop_Tr_UnsupportedControllerAction` | Unknown-token family: forward-compat catch-alls so translator drift degrades to labeled skips, never a crash. |
 
 ### Errors
@@ -222,7 +263,20 @@ Reason keys are resx keys in the `Workshop_Tr_*` namespace, resolved at display 
 | `Workshop_Tr_ReferenceCycle` | `reference` chain cycles, dangles, or exceeds depth 4. |
 | `Workshop_Tr_RowCapExceeded` | A slot class would pass 5000 rows. |
 
-Two constants (`MacroEmitted`, `TriggerThresholdApproximated`) are defined and localized but currently unused by the translator. `mouse_wheel` scroll bindings are not skipped. They emit `KbmScroll`/`KbmScrollH` rows. Empty bindings and `EMPTY_SUB_COMMAND` drop silently.
+### Legacy, render-only
+
+These keys are no longer emitted. They stay defined so reports serialized under older translator versions keep rendering:
+
+| Key | Retired | Why |
+|---|---|---|
+| `Workshop_Tr_DefaultAutomapPassthrough` | v1 cycle | Identity bindings emit explicit rows now. |
+| `Workshop_Tr_AutomapAlsoActive` | v1 cycle | Authoritative sets retired the condition. |
+| `Workshop_Tr_TouchpadTuningNotPerRow` | v4 | Touchpad mouse sensitivity applies per row now. |
+| `Workshop_Tr_AbsoluteMouseApproximated` | v6 | `absolute_mouse` is relative in Steam too. The relative rows are faithful and report Clean. |
+| `Workshop_Tr_TouchMenuNeedsOverlay`, `Workshop_Tr_RadialMenuNeedsOverlay` | v7 | Menus import as on-screen menus. |
+| `Workshop_Tr_MouseRegionNotSupported` | v3/v6 | Mouse regions route to pointer rows, clamp macros, or the `NoDeviceFreeTrigger` residual. |
+
+One constant (`TriggerThresholdApproximated`) is defined and localized but has never been emitted. `mouse_wheel` scroll bindings are not skipped. They emit `KbmScroll`/`KbmScrollH` rows. Empty bindings and `EMPTY_SUB_COMMAND` drop silently.
 
 ---
 
@@ -323,20 +377,25 @@ The editor slider runs 0.1–5.0 (`MappingItem` clamps), label `Mapping_Sensitiv
 
 The `Touchpad {p} Finger {f} Pressure` descriptor existed in the engine. Phase A put it in the picker (`Mapping_TouchpadFingerPressure_Format`, one entry per pad × finger, gated on `HasTouchpad || IsTouchpad`, finger counts from the live SDL snapshot or the persisted capability). It reads `FingerPressure[f]` as a unipolar 0..1 level and bypasses the touchpad delta path. Values arrive from SDL's per-finger pressure on gamepad touchpads (pads without a force sensor report full on contact). The PTP reader and the touchpad overlay report binary 0/1 while a finger is down. The Workshop translator never emits this descriptor (its trackpad `soft_press` rides the click and touch descriptors as `SoftPressApproximated`). It exists for hand-built mappings.
 
-### The two macro actions
+### The macro-action family
 
-Appended to `MacroActionType` (the enum is append-only because the clipboard serializes ints): `MoveMouseToScreenPosition = 33`, `RepeatKeyWhileHeld = 34`.
+Appended to `MacroActionType` (the enum is append-only because the clipboard serializes ints): `MoveMouseToScreenPosition = 33`, `RepeatKeyWhileHeld = 34`, `RepeatVcButtonWhileHeld = 35`, `ToggleVcButton = 36`, `ToggleKey = 37`, `GyroRecenter = 38`.
 
 - `MoveMouseToScreenPosition`: `MouseX` / `MouseY` (primary-monitor pixels, clamped to the screen), executed as one `CursorControlService.MoveCursorTo` warp. Editor: two numeric fields plus **Pick on screen** (3-second countdown, then captures the live cursor).
 - `RepeatKeyWhileHeld`: the shared key picker plus `IntervalMs` (clamped 10–1000, default 100). A continuous action: while the trigger holds, it sends a full key-down/key-up pulse per parsed key each time the interval elapses, first pulse immediately.
+- `RepeatVcButtonWhileHeld` (v3): the virtual-controller twin, pulsing an Xbox button on the interval (Steam's xinput `hold_repeats` turbo).
+- `ToggleVcButton` / `ToggleKey` (v3): press-to-latch, press-again-to-release, for Steam's activator `toggle` setting.
+- `GyroRecenter` (v3): Steam's `camera_reset`, approximated as a gyro recenter.
 
-Both types dispatch in the gamepad-state and Extended raw-state switches of `InputManager.Step4b.EvaluateMacros.cs`, carry the DTO triple in `SettingsService`, and follow the `Is*Type` editor-visibility pattern in `MacroItem.cs`.
+The translator also reuses existing actions: `LightbarColor` / `LightbarColorClear` / `GuideLedBrightness` for `set_led` (v2, with HSV saturation and brightness folded by the materializer) and `MouseLimitRegion` for stick- and gyro-hosted mouse regions (v3). The translator's neutral shape is `TranslatedMacroAction`, a ten-member 0-based enum in `TranslatedProfile.cs` that the materializer lowers onto `MacroActionType`.
+
+All dispatch in the gamepad-state and Extended raw-state switches of `InputManager.Step4b.EvaluateMacros.cs`, carry the DTO triple in `SettingsService`, and follow the `Is*Type` editor-visibility pattern in `MacroItem.cs`.
 
 ---
 
 ## Tests
 
-`PadForge.SteamWorkshop.Tests` covers the parser (syntax, caps, VBKV), the clients (gate throws, downloader validation, artwork stale-serve), the cache (TTL, budgets, atomicity), the local store (library parsing, both file shapes), and the translator through `TranslationEdgeTests` plus 20 golden fixtures (`Golden/{fileId}.golden.txt`, re-blessed via `PADFORGE_BLESS_GOLDEN=1` so translator changes surface as reviewable diffs). `PadForge.Tests/WorkshopProvenanceTests.cs` pins the provenance XML round-trip, the materializer stamp, and compaction preservation.
+`PadForge.SteamWorkshop.Tests` covers the parser (syntax, caps, VBKV), the clients (gate throws, downloader validation, artwork stale-serve), the cache (TTL, budgets, atomicity), the local store (library parsing, both file shapes), and the translator through `TranslationEdgeTests`, the per-wave suites (`WaveOneATranslationTests` through `WaveFourCTranslationTests`), and 30 golden fixtures (`Golden/{fileId}.golden.txt`, re-blessed via `PADFORGE_BLESS_GOLDEN=1` so translator changes surface as reviewable diffs). `PadForge.Tests/WorkshopProvenanceTests.cs` pins the provenance XML round-trip, the materializer stamp, and compaction preservation.
 
 ---
 
@@ -345,7 +404,8 @@ Both types dispatch in the gamepad-state and Extended raw-state switches of `Inp
 - [[Steam Workshop Config Import]]: the user guide for this feature.
 - [[Button and Axis Mappings]]: the Gamepad sources and the Sensitivity slider as the user sees them.
 - [[Shift Layers]]: the activator modes the translator emits.
-- [[Macros]]: the two new actions in the editor.
+- [[Menus]]: what a translated `MenuDefinitionEntry` looks like in the UI.
+- [[Macros]]: the translated actions in the editor.
 - [[Settings and Serialization]]: `ProfileData`, the settings file, and where provenance persists.
 - [[Services Layer]]: `InputService` profile loading the import path reuses.
 - [[Engine Library]]: `MappingSource`, `MappingSet`, and the coercion layer.

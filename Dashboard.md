@@ -9,7 +9,7 @@
 
 ## Sections
 
-Seven sections, stacked top to bottom.
+Eight sections, stacked top to bottom.
 
 | Section | Purpose |
 |---------|---------|
@@ -18,6 +18,7 @@ Seven sections, stacked top to bottom.
 | **Motion Server** | [DSU/Cemuhook](DSU-Motion-Server) gyro broadcasting for emulators. |
 | **Web Controller** | [Browser-based controller](Web-Controller) for phones, tablets, and other PCs. |
 | **Remote Link** | [Share controllers](Remote-Link) with a paired PadForge on another PC. |
+| **Menu Overlay** | The on-screen ring or grid for [radial and touch menus](Menus). |
 | **Touchpad Overlay** | On-screen touch surface that drives a PlayStation slot's touchpad. |
 | **Drivers** | Install status for [HidHide and Windows MIDI Services](Driver-Management). |
 
@@ -151,6 +152,12 @@ See [[Remote Link]] for full details.
 
 ---
 
+## Menu Overlay
+
+One checkbox, **Menu Overlay**, on by default. It shows the on-screen ring or grid while a radial or touch [[menu|Menus]] is engaged. Menus still fire with the overlay off, so layouts you know by muscle memory can run without the picture. Per-menu position, size, and opacity live on each menu's own settings on the [[Menus]] tab.
+
+---
+
 ## Touchpad Overlay
 
 An on-screen, transparent touch surface you can pin to any monitor. Drives the touchpad on the assigned DualShock 4 or DualSense slot. Useful when no physical touchpad or phone is handy.
@@ -188,7 +195,8 @@ When Windows MIDI Services is missing, the MIDI type icon on a slot card shows a
 - [[Profiles]]: per-app profile switching.
 - [[DSU Motion Server]]: gyro streaming for emulators.
 - [[Web Controller]]: browser-based virtual controller.
+- [[Menus]]: the radial and touch menus the Menu Overlay draws.
 
 ---
 
-*Last updated for PadForge 4.0.0*
+*Last updated for PadForge 4.1.0*
